@@ -398,6 +398,22 @@ the guide labels them.
 
 ### Added
 
+- **Test code that ends the BEAM** (`dream_test/vm`)
+
+  - `vm.run(config, main: main, input: input)` runs a public function in a
+    new BEAM and returns its ending (`Returned`, `Halted` or `Crashed`), its
+    exit code, its stdout and its stderr. `vm.arguments`, `vm.environment`,
+    `vm.directory` and `vm.timeout_ms` change the settings of `vm.new()`
+  - When a coverage run is active, the lines that run in the new BEAM count
+    in its report. The new BEAM loads a copy of each measured module, in
+    which a direct call to `erlang:halt` first writes the line counts. So
+    the line that halts counts toward a minimum of 100%
+  - A run that ends without its line counts while coverage is on is an
+    error (`NoReport`), so no line counts without having run
+  - Needs macOS or Linux. The guide
+    [Test a program that ends the BEAM](docs/guides/testing-commands.md)
+    and the `examples/command_line` project show a whole program
+
 - **Run one test with `--only`** (`dream_test/runner`)
 
   - `gleam test -- --only "Suite/group/test"` runs only that test. The

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs the tests of the example projects failure_showcase, shopping_cart and
-# cache_app. "make examples" runs this script. The snippets project runs in
+# Runs the tests of the example projects failure_showcase, shopping_cart,
+# cache_app and command_line. "make examples" runs this script. The snippets project runs in
 # scripts/check.sh.
 set -eu
 
@@ -21,4 +21,12 @@ cd ../..
 cd examples/cache_app
 gleam test
 DREAM_TEST_COVERAGE=1 gleam test
+cd ../..
+
+# command_line measures coverage of code that runs only in new BEAMs, with a
+# minimum of 100%.
+# guide_output checks the coverage table that its guide shows.
+cd examples/command_line
+gleam test
+gleam run -m guide_output
 cd ../..

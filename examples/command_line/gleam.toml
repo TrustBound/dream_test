@@ -1,0 +1,9 @@
+name = "command_line"
+version = "1.0.0"
+description = "A command-line program whose tests check its exit code, and measure the line that ends the BEAM"
+
+[dependencies]
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+
+[dev-dependencies]
+dream_test = { path = "../.." }
