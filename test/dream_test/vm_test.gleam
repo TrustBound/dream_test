@@ -67,6 +67,9 @@ pub fn print_environment(name: String) -> Nil
 @external(erlang, "dream_test_vm_test_ffi", "print_directory")
 pub fn print_directory(input: Nil) -> Nil
 
+@external(erlang, "dream_test_vm_test_ffi", "current_directory")
+fn current_directory() -> String
+
 @external(erlang, "dream_test_vm_test_ffi", "print_input")
 pub fn print_input(input: a) -> Nil
 
@@ -232,7 +235,7 @@ pub fn tests() {
       )
       outcome.stdout
       |> should
-      |> contain_string("dream_test-coverage/test\n")
+      |> be_equal(current_directory() <> "/test\n")
       |> or_fail_with("expected the test directory")
     }),
     it("sends tuples, lists and maps in the input", fn() {

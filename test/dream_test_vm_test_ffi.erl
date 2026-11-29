@@ -5,6 +5,7 @@
     print_arguments/1,
     print_environment/1,
     print_directory/1,
+    current_directory/0,
     print_input/1,
     halt_here/1,
     suspend_watcher_and_wait/1,
@@ -42,6 +43,11 @@ print_environment(Name) ->
 print_directory(_Input) ->
     {ok, Directory} = file:get_cwd(),
     io:format("~ts~n", [Directory]).
+
+%% The directory of the test BEAM, as a binary.
+current_directory() ->
+    {ok, Directory} = file:get_cwd(),
+    unicode:characters_to_binary(Directory).
 
 print_input(Input) ->
     io:format("~tp~n", [Input]).
