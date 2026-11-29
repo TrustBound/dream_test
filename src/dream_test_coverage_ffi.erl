@@ -10,7 +10,9 @@
     erlang_function_last_line/1,
     system_time_ms/0,
     environment_variable/1,
-    delete_html_pages/1
+    delete_html_pages/1,
+    child_copies/0,
+    add_child_counts/2
 ]).
 
 %% Erlang side of `dream_test/coverage`.
@@ -29,6 +31,9 @@
 -define(MARKER, {dream_test_coverage, line_counters}).
 %% The persistent term that holds the claims, and the name of their lock.
 -define(CLAIMS, {?MODULE, claims}).
+%% The persistent term that holds the line counts that new BEAMs sent
+%% (`add_child_counts/2`), keyed by `{Measurement, Module}`.
+-define(CHILD_COUNTS, {?MODULE, child_counts}).
 
 %% List the `.gleam` and `.erl` files under a source directory.
 %%
@@ -128,19 +133,23 @@ read_then_release(Step, Measurement, Modules) ->
 
 read_and_release(Step, Measurement, Modules) ->
     Step(),
-    Files = read_each(Modules, []),
+    Files = read_each(Measurement, Modules, persistent_term:get(?CHILD_COUNTS, #{}), []),
     ok = release(Measurement),
     Files.
 
 no_step() ->
     ok.
 
-read_each([], Files) ->
+%% The counts of each module are its own counters plus the counts that new
+%% BEAMs sent for this measurement.
+read_each(_Measurement, [], _ChildCounts, Files) ->
     {ok, lists:reverse(Files)};
-read_each([{covered_module, ModuleName, SourcePath} | Rest], Files) ->
+read_each(Measurement, [{covered_module, ModuleName, SourcePath} | Rest], ChildCounts, Files) ->
     Module = binary_to_atom(ModuleName, utf8),
     case is_measured(Module) of
-        true -> read_each(Rest, [{SourcePath, line_coverage(code:get_coverage(line, Module))} | Files]);
+        true ->
+            Entries = code:get_coverage(line, Module) ++ maps:get({Measurement, Module}, ChildCounts, []),
+            read_each(Measurement, Rest, ChildCounts, [{SourcePath, line_coverage(Entries)} | Files]);
         false -> {error, {module_not_analysed, ModuleName, SourcePath, not_instrumented, format_reason(code:which(Module))}}
     end.
 
@@ -161,6 +170,7 @@ add_count({Line, Calls}, Counts) ->
 %% Make one module count its lines. Returns `{ok, BuiltFromErlangSource}`.
 measure_module({covered_module, ModuleName, SourcePath}, Externals) ->
     Module = binary_to_atom(ModuleName, utf8),
+    ok = keep_externals(Module, Externals),
     case code:ensure_loaded(Module) of
         {module, Module} -> measure_loaded({Module, ModuleName, SourcePath}, Externals);
         {error, Reason} -> {error, {module_not_loaded, ModuleName, SourcePath, load_cause(Reason), format_reason(Reason)}}
@@ -314,7 +324,9 @@ is_live(none) -> false.
 
 release(Measurement) ->
     Claims = persistent_term:get(?CLAIMS, #{}),
-    persistent_term:put(?CLAIMS, #{ModuleName => Claim || ModuleName := {Holder, _Process} = Claim <- Claims, Holder =/= Measurement}).
+    persistent_term:put(?CLAIMS, #{ModuleName => Claim || ModuleName := {Holder, _Process} = Claim <- Claims, Holder =/= Measurement}),
+    ChildCounts = persistent_term:get(?CHILD_COUNTS, #{}),
+    persistent_term:put(?CHILD_COUNTS, #{Key => Entries || {Holder, _Module} = Key := Entries <- ChildCounts, Holder =/= Measurement}).
 
 holds_every_module(Measurement, Modules) ->
     Claims = persistent_term:get(?CLAIMS, #{}),
@@ -380,3 +392,83 @@ delete_html_pages(Path) ->
         {error, Reason} ->
             {error, {html_delete_failed, Path, dream_test_file_ffi:make_error(Path, Reason)}}
     end.
+
+%% ---------------------------------------------------------------------------
+%% New BEAMs (dream_test/vm)
+%% ---------------------------------------------------------------------------
+
+%% Keep the `Externals` of a module, so `child_copies/0` can build a child
+%% copy from the same forms. A persistent term is written again only when
+%% its value changes.
+keep_externals(Module, Externals) ->
+    Key = {?MODULE, externals, Module},
+    persistent_term:get(Key, none) =:= Externals orelse persistent_term:put(Key, Externals),
+    ok.
+
+%% For `dream_test_vm_ffi:run/3`: `{Claimed, Copies}`, where Claimed holds
+%% `{Module, Measurement}` for each module that a live measurement claims
+%% and that has its line counters (a measurement that is still starting
+%% claims its modules before it recompiles them), and Copies holds
+%% `{Module, BeamPath, Binary}`, the child copy of each.
+%%
+%% A child copy is built from the same forms and options as the module
+%% that the measurement loaded, so it has the same executable lines. Every
+%% direct call to `erlang:halt` in it, and every `fun erlang:halt/N`, calls
+%% `dream_test_vm_ffi:halt` instead, which writes the counts first. A copy
+%% is kept until the loaded module changes.
+child_copies() ->
+    with_claims_lock(fun claimed_copies/0, []).
+
+claimed_copies() ->
+    Claims = persistent_term:get(?CLAIMS, #{}),
+    Claimed = lists:sort([{Module, Measurement} || ModuleName := {Measurement, _Process} = Claim <- Claims, is_live(Claim), Module <- [binary_to_atom(ModuleName)], is_measured(Module)]),
+    {Claimed, [child_copy(Module) || {Module, _Measurement} <- Claimed]}.
+
+child_copy(Module) ->
+    Md5 = Module:module_info(md5),
+    case persistent_term:get({?MODULE, child_copy, Module}, none) of
+        {Md5, Copy} -> Copy;
+        _Missing -> build_child_copy(Module, Md5)
+    end.
+
+build_child_copy(Module, Md5) ->
+    {ok, Forms} = abstract_code(beam_lib:chunks(code:which(Module), [abstract_code])),
+    Externals = persistent_term:get({?MODULE, externals, Module}),
+    ChildForms = redirect_halts(Module, without_external_wrappers(Forms, Externals)),
+    {ok, Module, Binary} = compile:forms(ChildForms, [binary, return_errors, line_coverage, force_line_counters, ?MARKER]),
+    Copy = {Module, code:which(Module), Binary},
+    persistent_term:put({?MODULE, child_copy, Module}, {Md5, Copy}),
+    Copy.
+
+%% `dream_test_vm_ffi` holds the halt that writes the counts, so its own
+%% calls to `erlang:halt` stay as they are.
+redirect_halts(dream_test_vm_ffi, Forms) -> Forms;
+redirect_halts(_Module, Forms) -> redirect(Forms).
+
+%% Walk the abstract code. A literal in abstract code is itself abstract
+%% code, so only real calls and function references match.
+redirect({call, Anno, {remote, RemoteAnno, {atom, ModuleAnno, erlang}, {atom, NameAnno, halt}}, Arguments}) when length(Arguments) =< 2 ->
+    {call, Anno, {remote, RemoteAnno, {atom, ModuleAnno, dream_test_vm_ffi}, {atom, NameAnno, halt}}, redirect(Arguments)};
+redirect({function, {atom, ModuleAnno, erlang}, {atom, NameAnno, halt}, {integer, _, Arity} = ArityForm}) when Arity =< 2 ->
+    {function, {atom, ModuleAnno, dream_test_vm_ffi}, {atom, NameAnno, halt}, ArityForm};
+redirect(Form) when is_tuple(Form) ->
+    list_to_tuple(redirect(tuple_to_list(Form)));
+redirect([Head | Tail]) ->
+    [redirect(Head) | redirect(Tail)];
+redirect(Form) ->
+    Form.
+
+%% For `dream_test_vm_ffi:run/3`: add the counts that a new BEAM sent, for
+%% each module that the same measurement still claims. `stop_measuring/2`
+%% adds them to the module's own counts.
+add_child_counts(Claimed, Counts) ->
+    with_claims_lock(fun add_held_counts/2, [Claimed, Counts]).
+
+add_held_counts(Claimed, Counts) ->
+    Claims = persistent_term:get(?CLAIMS, #{}),
+    Held = [{{Measurement, Module}, Entries} || {Module, Entries} <- Counts, {ClaimedModule, Measurement} <- Claimed, ClaimedModule =:= Module, is_held_by(Measurement, maps:get(atom_to_binary(Module), Claims, none))],
+    persistent_term:put(?CHILD_COUNTS, lists:foldl(fun add_entries/2, persistent_term:get(?CHILD_COUNTS, #{}), Held)),
+    ok.
+
+add_entries({Key, Entries}, ChildCounts) ->
+    ChildCounts#{Key => Entries ++ maps:get(Key, ChildCounts, [])}.

@@ -128,6 +128,8 @@ const kill_margin_ms = 10_000
 ///   `make check-snippets` too.
 const run_by_other_projects = [
   "examples/cache_app/test/cache_app_test.gleam",
+  "examples/command_line/src/command_line.gleam",
+  "examples/command_line/test/command_line_test.gleam",
   "examples/shopping_cart/test/features/shopping_cart.gleam",
   "examples/shopping_cart/test/steps/cart.gleam",
   "examples/shopping_cart/test/steps/cart_state.gleam",
