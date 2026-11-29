@@ -565,7 +565,7 @@ A test makes sure that no file holds the token. It reads all the files, and fail
 
 CI runs the tests with no `RECORDER_MODE`, so they play back. It needs no network, no API token and no server. This is the CI job of the example project:
 
-### The CI job <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L176-L198"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The CI job <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L172-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   recording:

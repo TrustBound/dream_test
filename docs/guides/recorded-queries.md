@@ -599,7 +599,7 @@ Each record run starts from an empty database, because the server keeps no data.
 
 CI runs the tests with no `RECORDER_MODE`, so they play back. CI needs no PostgreSQL service and no database URL. The job of the example project runs one script, which [Test HTTP calls with recordings](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-http.md#run-the-tests-in-ci) shows in full:
 
-### The CI step <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L196-L198"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The CI step <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L192-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Run the recording tests in playback mode
