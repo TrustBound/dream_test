@@ -15,6 +15,7 @@ is a major release: read the Migration Guide before you update.
 - **Gherkin conformance**: the parser follows the official Gherkin grammar
 - **Typed step state (breaking)**: each Gherkin scenario has one typed state value, and `world` is removed
 - **Clearer failure reports**: a failure of more than one line, such as a changed snapshot, shows as a line diff, and a failure in a Gherkin step names the step, its file and its line
+- **Test code that ends the BEAM**: `vm.run` runs a `main` in a new BEAM, returns its exit code, stdout and stderr, and counts the lines that ran there, the line of `erlang:halt` too
 - **Run one test**: each failed test prints `gleam test -- --only "<path>"`, the command that runs only that test
 - **Guides for tests with recordings**: record HTTP calls and PostgreSQL queries one time, then play them back in CI with no network and no database
 

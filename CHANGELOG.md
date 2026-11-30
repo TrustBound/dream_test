@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The README says that Dream Test runs on the Erlang target only. JavaScript
+  support is planned for a future release.
+
 ## [3.0.0] - 2026-11-24
 
 Dream Test 3.0.0 adds built-in line coverage. It also gives the hooks of
@@ -390,6 +397,22 @@ the guide labels them.
   `dream_test/context` are removed.
 
 ### Added
+
+- **Test code that ends the BEAM** (`dream_test/vm`)
+
+  - `vm.run(config, main: main, input: input)` runs a public function in a
+    new BEAM and returns its ending (`Returned`, `Halted` or `Crashed`), its
+    exit code, its stdout and its stderr. `vm.arguments`, `vm.environment`,
+    `vm.directory` and `vm.timeout_ms` change the settings of `vm.new()`
+  - When a coverage run is active, the lines that run in the new BEAM count
+    in its report. The new BEAM loads a copy of each measured module, in
+    which a direct call to `erlang:halt` first writes the line counts. So
+    the line that halts counts toward a minimum of 100%
+  - A run that ends without its line counts while coverage is on is an
+    error (`NoReport`), so no line counts without having run
+  - Needs macOS or Linux. The guide
+    [Test a program that ends the BEAM](docs/guides/testing-commands.md)
+    and the `examples/command_line` project show a whole program
 
 - **Run one test with `--only`** (`dream_test/runner`)
 
