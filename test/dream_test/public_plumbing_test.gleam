@@ -4,8 +4,8 @@
 //// `suite.RunInput`, and `parallel.run_tree` with a
 //// `parallel.RunTreeConfig`.
 
+import dream_test/internal/parallel
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
 import dream_test/runner
 import dream_test/suite
 import dream_test/types.{

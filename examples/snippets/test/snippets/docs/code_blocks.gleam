@@ -26,9 +26,9 @@
 //// checked.
 
 import dream_test/file
+import dream_test/internal/parallel
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/parallel
-import dream_test/types.{type AssertionResult}
+import dream_test/types.{type AssertionResult, ParallelConfig}
 import dream_test/unit.{describe, it, skip}
 import gleam/int
 import gleam/list
@@ -332,10 +332,8 @@ fn main_test(path: String) -> unit.UnitNode {
 /// `main_deadline_ms`: a main is killed then, and an in-process coverage
 /// test has the default timeout, which is shorter.
 fn main_test_timeout_ms(path: String) -> Int {
-  let parallel.ParallelConfig(
-    max_concurrency: concurrency,
-    default_timeout_ms: _,
-  ) = parallel.default_config()
+  let ParallelConfig(max_concurrency: concurrency, default_timeout_ms: _) =
+    parallel.default_config()
   case string.starts_with(path, coverage_folder) {
     True -> concurrency * main_deadline_ms + kill_margin_ms
     False -> main_deadline_ms + kill_margin_ms

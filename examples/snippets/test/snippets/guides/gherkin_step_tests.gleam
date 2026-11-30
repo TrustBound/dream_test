@@ -1,5 +1,5 @@
-import dream_test/gherkin/step_trie.{CapturedInt, CapturedWord}
 import dream_test/gherkin/steps.{StepContext}
+import dream_test/gherkin/types.{CapturedInt, CapturedWord}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}

@@ -54,8 +54,8 @@
 //// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/gherkin/step_trie
-//// import dream_test/gherkin/types.{ThenPhase}
+//// import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
+//// import dream_test/internal/gherkin/step_trie
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/types as dream_types
 //// import gleam/option.{Some}
@@ -78,8 +78,8 @@
 ////   |> should
 ////   |> be_equal(
 ////     Some(
-////       step_trie.StepMatch(handler: "total_usd", captures: [
-////         step_trie.CapturedFloat(19.99),
+////       StepMatch(handler: "total_usd", captures: [
+////         CapturedFloat(19.99),
 ////       ]),
 ////     ),
 ////   )
@@ -87,7 +87,10 @@
 //// }
 //// ```
 
-import dream_test/gherkin/types.{type StepPhase}
+import dream_test/gherkin/types.{
+  type CapturedValue, type StepMatch, type StepPhase, CapturedFloat, CapturedInt,
+  CapturedString, CapturedWord, StepMatch,
+}
 import gleam/dict.{type Dict}
 import gleam/float
 import gleam/int
@@ -137,21 +140,6 @@ pub type StepSegment {
 // Captured Values
 // ============================================================================
 
-/// A value captured from step text during matching.
-///
-/// Each captured placeholder produces a typed value.
-///
-pub type CapturedValue {
-  /// Integer value from {int}
-  CapturedInt(Int)
-  /// Float value from {float}
-  CapturedFloat(Float)
-  /// String value from {string} (without quotes)
-  CapturedString(String)
-  /// Word value from {word} or {}
-  CapturedWord(String)
-}
-
 // ============================================================================
 // Trie Node
 // ============================================================================
@@ -195,19 +183,6 @@ pub opaque type StepTrie(handler) {
   StepTrie(root: StepTrieNode(handler))
 }
 
-/// Result of a successful step match.
-///
-/// Contains the matched handler and captured values.
-///
-pub type StepMatch(handler) {
-  StepMatch(
-    /// The handler that matched
-    handler: handler,
-    /// Captured values in order of appearance
-    captures: List(CapturedValue),
-  )
-}
-
 // ============================================================================
 // Trie Construction
 // ============================================================================
@@ -221,8 +196,8 @@ pub type StepMatch(handler) {
 /// ### Insert a pattern into a new trie <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/step_trie.{type StepTrie}
 /// import dream_test/gherkin/types.{GivenPhase}
+/// import dream_test/internal/gherkin/step_trie.{type StepTrie}
 ///
 /// pub fn empty_cart_trie() -> Result(StepTrie(String), String) {
 ///   step_trie.new()
@@ -264,8 +239,8 @@ pub fn new() -> StepTrie(handler) {
 /// ### Insert a pattern with a placeholder <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/insert.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/step_trie.{type StepTrie}
 /// import dream_test/gherkin/types.{GivenPhase}
+/// import dream_test/internal/gherkin/step_trie.{type StepTrie}
 ///
 /// pub fn item_count_trie() -> Result(StepTrie(String), String) {
 ///   step_trie.new()
@@ -478,7 +453,7 @@ fn literal_text(segment: StepSegment) -> String {
 /// ### Split a pattern into segments <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/parse_step_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/step_trie
+/// import dream_test/internal/gherkin/step_trie
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -590,8 +565,8 @@ fn add_literal(
 /// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/step_trie
-/// import dream_test/gherkin/types.{ThenPhase}
+/// import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
+/// import dream_test/internal/gherkin/step_trie
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types as dream_types
 /// import gleam/option.{Some}
@@ -614,8 +589,8 @@ fn add_literal(
 ///   |> should
 ///   |> be_equal(
 ///     Some(
-///       step_trie.StepMatch(handler: "total_usd", captures: [
-///         step_trie.CapturedFloat(19.99),
+///       StepMatch(handler: "total_usd", captures: [
+///         CapturedFloat(19.99),
 ///       ]),
 ///     ),
 ///   )
@@ -656,7 +631,7 @@ pub fn lookup(
 /// ### Split step text into words <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/tokenize_step_text.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/step_trie
+/// import dream_test/internal/gherkin/step_trie
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///

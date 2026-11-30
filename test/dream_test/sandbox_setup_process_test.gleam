@@ -1,11 +1,11 @@
 //// Black-box tests of setup processes: `sandbox.run_in_setup_process`,
 //// `sandbox.check_setup_process` and `sandbox.stop_setup_process`.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/sandbox.{
+import dream_test/internal/sandbox.{
   type SetupProcessResult, SetupProcessCaught, SetupProcessExited,
   SetupProcessLost, SetupProcessReturned, SetupProcessTimedOut,
 }
+import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{type Name, type Pid, type Subject}

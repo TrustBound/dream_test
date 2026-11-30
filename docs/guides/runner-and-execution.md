@@ -69,9 +69,9 @@ Here's a runner for CI with all the settings of this guide in one place:
 ```gleam
 import dream_test/discover
 import dream_test/matchers.{succeed}
-import dream_test/parallel
 import dream_test/reporters/bdd
 import dream_test/runner
+import dream_test/types.{type ParallelConfig, ParallelConfig}
 import dream_test/unit.{describe, it}
 import snippets/guides/writing_tests_cart
 
@@ -93,8 +93,8 @@ fn check_suites() {
 
 /// The database tests share one schema, so they run one at a time, and a
 /// slow query gets a minute.
-fn database_config() -> parallel.ParallelConfig {
-  parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+fn database_config() -> ParallelConfig {
+  ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 }
 
 fn database_tests() {
@@ -346,5 +346,5 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
 - [Set up and tear down around tests](https://github.com/TrustBound/dream_test/blob/main/docs/guides/lifecycle-hooks.md): hooks, their processes and their timeouts.
 - [Choose and read the test output](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reporters.md): reporters for CI, and custom ones.
 - [Measure line coverage and gate CI on it](https://github.com/TrustBound/dream_test/blob/main/docs/guides/coverage.md): the fifth way a run fails.
-- [Reference](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reference.md#run-the-executor-directly): the `parallel` executor, for tools of your own.
+- [Reference](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reference.md#runner-settings): every runner setting and its default.
 - [API reference on HexDocs](https://hexdocs.pm/dream_test/dream_test/runner.html): every runner setting.

@@ -1,5 +1,5 @@
+import dream_test/internal/sandbox
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/sandbox
 import dream_test/types.{
   type AssertionResult, AssertionFailed, AssertionFailure, AssertionOk,
 }

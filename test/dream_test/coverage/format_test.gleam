@@ -1,5 +1,5 @@
-import dream_test/coverage/format
 import dream_test/coverage/report.{LineCoverage}
+import dream_test/internal/coverage/format
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}

@@ -1,5 +1,8 @@
-import dream_test/gherkin/step_trie
-import dream_test/gherkin/types.{GivenPhase, ThenPhase, WhenPhase}
+import dream_test/gherkin/types.{
+  type StepMatch, CapturedFloat, CapturedInt, CapturedString, CapturedWord,
+  GivenPhase, StepMatch, ThenPhase, WhenPhase,
+}
+import dream_test/internal/gherkin/step_trie
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/list
@@ -112,8 +115,8 @@ pub fn tests() {
       |> be_equal(
         Ok(
           Some(
-            step_trie.StepMatch(handler: "send", captures: [
-              step_trie.CapturedString(payload),
+            StepMatch(handler: "send", captures: [
+              CapturedString(payload),
             ]),
           ),
         ),
@@ -136,19 +139,19 @@ pub fn tests() {
       |> be_equal(
         Ok([
           Some(
-            step_trie.StepMatch(handler: "add", captures: [
-              step_trie.CapturedString("apple"),
-              step_trie.CapturedString("banana"),
+            StepMatch(handler: "add", captures: [
+              CapturedString("apple"),
+              CapturedString("banana"),
             ]),
           ),
           Some(
-            step_trie.StepMatch(handler: "call", captures: [
-              step_trie.CapturedString("hello world"),
+            StepMatch(handler: "call", captures: [
+              CapturedString("hello world"),
             ]),
           ),
           Some(
-            step_trie.StepMatch(handler: "page", captures: [
-              step_trie.CapturedString("Home"),
+            StepMatch(handler: "page", captures: [
+              CapturedString("Home"),
             ]),
           ),
         ]),
@@ -170,14 +173,14 @@ pub fn tests() {
       |> be_equal(
         Ok([
           Some(
-            step_trie.StepMatch(handler: "valid", captures: [
-              step_trie.CapturedWord("5\""),
+            StepMatch(handler: "valid", captures: [
+              CapturedWord("5\""),
             ]),
           ),
           Some(
-            step_trie.StepMatch(handler: "says", captures: [
-              step_trie.CapturedWord("O\"Brien"),
-              step_trie.CapturedString("hi"),
+            StepMatch(handler: "says", captures: [
+              CapturedWord("O\"Brien"),
+              CapturedString("hi"),
             ]),
           ),
         ]),
@@ -197,9 +200,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "I have {int} items", "handler")
       |> result.map(step_trie.lookup(_, GivenPhase, "I have 42 items"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("handler", [step_trie.CapturedInt(42)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("handler", [CapturedInt(42)]))))
       |> or_fail_with("expected int step match with CapturedInt(42)")
     }),
 
@@ -208,9 +209,7 @@ pub fn tests() {
       |> step_trie.insert(ThenPhase, "the total is ${float}", "money")
       |> result.map(step_trie.lookup(_, ThenPhase, "the total is $19.99"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("money", [step_trie.CapturedFloat(19.99)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("money", [CapturedFloat(19.99)]))))
       |> or_fail_with("expected float step match with CapturedFloat(19.99)")
     }),
 
@@ -219,11 +218,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "the user is {word}", "user")
       |> result.map(step_trie.lookup(_, GivenPhase, "the user is user42"))
       |> should
-      |> be_equal(
-        Ok(
-          Some(step_trie.StepMatch("user", [step_trie.CapturedWord("user42")])),
-        ),
-      )
+      |> be_equal(Ok(Some(StepMatch("user", [CapturedWord("user42")]))))
       |> or_fail_with("{word} should capture user42")
     }),
 
@@ -232,7 +227,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "I enable 2FA", "two_factor")
       |> result.map(step_trie.lookup(_, GivenPhase, "I enable 2FA"))
       |> should
-      |> be_equal(Ok(Some(step_trie.StepMatch("two_factor", []))))
+      |> be_equal(Ok(Some(StepMatch("two_factor", []))))
       |> or_fail_with("a literal pattern should match its own text")
     }),
 
@@ -241,7 +236,7 @@ pub fn tests() {
       |> step_trie.insert(WhenPhase, "I click \"Save changes\"", "save")
       |> result.map(step_trie.lookup(_, WhenPhase, "I click \"Save changes\""))
       |> should
-      |> be_equal(Ok(Some(step_trie.StepMatch("save", []))))
+      |> be_equal(Ok(Some(StepMatch("save", []))))
       |> or_fail_with("a literal pattern should match its own text")
     }),
 
@@ -251,9 +246,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "I have 5 apples", "apples"))
       |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("count", [step_trie.CapturedInt(5)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("count", [CapturedInt(5)]))))
       |> or_fail_with("the {int} pattern should match after the literal fails")
     }),
 
@@ -263,9 +256,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "I see {} there", "any"))
       |> result.map(step_trie.lookup(_, GivenPhase, "I see thing there"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("any", [step_trie.CapturedWord("thing")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("any", [CapturedWord("thing")]))))
       |> or_fail_with("the {} pattern should match after {word} fails")
     }),
 
@@ -277,9 +268,7 @@ pub fn tests() {
         |> result.try(step_trie.insert(_, ThenPhase, "a {word}", "word"))
         |> result.map(step_trie.lookup(_, ThenPhase, "a b"))
         |> should
-        |> be_equal(
-          Ok(Some(step_trie.StepMatch("word", [step_trie.CapturedWord("b")]))),
-        )
+        |> be_equal(Ok(Some(StepMatch("word", [CapturedWord("b")]))))
         |> or_fail_with("the Then pattern should match")
       },
     ),
@@ -290,7 +279,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "I have 5 items", "five"))
       |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
       |> should
-      |> be_equal(Ok(Some(step_trie.StepMatch("five", []))))
+      |> be_equal(Ok(Some(StepMatch("five", []))))
       |> or_fail_with("the literal pattern should win")
     }),
 
@@ -305,9 +294,7 @@ pub fn tests() {
       ))
       |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("count", [step_trie.CapturedInt(5)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("count", [CapturedInt(5)]))))
       |> or_fail_with("the {int} pattern should win")
     }),
 
@@ -324,9 +311,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "I see {} here", "h")
       |> result.map(step_trie.lookup(_, GivenPhase, "I see thing here"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("h", [step_trie.CapturedWord("thing")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("h", [CapturedWord("thing")]))))
       |> or_fail_with("{} should capture the word")
     }),
 
@@ -336,7 +321,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "a c", "h2"))
       |> result.map(step_trie.lookup(_, GivenPhase, "a c"))
       |> should
-      |> be_equal(Ok(Some(step_trie.StepMatch("h2", []))))
+      |> be_equal(Ok(Some(StepMatch("h2", []))))
       |> or_fail_with("the second pattern should match")
     }),
 
@@ -364,7 +349,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, ThenPhase, "a b", "then"))
       |> result.map(step_trie.lookup(_, ThenPhase, "a b"))
       |> should
-      |> be_equal(Ok(Some(step_trie.StepMatch("then", []))))
+      |> be_equal(Ok(Some(StepMatch("then", []))))
       |> or_fail_with("the Then handler should match a Then step")
     }),
 
@@ -440,9 +425,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "the range is a{int}b", "h")
       |> result.map(step_trie.lookup(_, GivenPhase, "the range is a-5b"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("h", [step_trie.CapturedInt(-5)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("h", [CapturedInt(-5)]))))
       |> or_fail_with("{int} should capture -5")
     }),
 
@@ -451,9 +434,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "the rate is {int}%", "h")
       |> result.map(step_trie.lookup(_, GivenPhase, "the rate is 10%"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("h", [step_trie.CapturedInt(10)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("h", [CapturedInt(10)]))))
       |> or_fail_with("{int}% should capture 10")
     }),
 
@@ -502,13 +483,7 @@ pub fn tests() {
         "the message is \"hello world\"",
       ))
       |> should
-      |> be_equal(
-        Ok(
-          Some(
-            step_trie.StepMatch("h", [step_trie.CapturedString("hello world")]),
-          ),
-        ),
-      )
+      |> be_equal(Ok(Some(StepMatch("h", [CapturedString("hello world")]))))
       |> or_fail_with("{string} should capture hello world")
     }),
 
@@ -517,9 +492,7 @@ pub fn tests() {
       |> step_trie.insert(GivenPhase, "the message is {string}", "h")
       |> result.map(step_trie.lookup(_, GivenPhase, "the message is \"\""))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("h", [step_trie.CapturedString("")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("h", [CapturedString("")]))))
       |> or_fail_with("{string} should capture an empty string")
     }),
 
@@ -567,8 +540,8 @@ pub fn tests() {
       |> be_equal(
         Ok(
           Some(
-            step_trie.StepMatch("h", [
-              step_trie.CapturedWord("\"Save changes\""),
+            StepMatch("h", [
+              CapturedWord("\"Save changes\""),
             ]),
           ),
         ),
@@ -584,9 +557,9 @@ pub fn tests() {
       |> be_equal(
         Ok(
           Some(
-            step_trie.StepMatch("h", [
-              step_trie.CapturedWord("a-b"),
-              step_trie.CapturedWord("c"),
+            StepMatch("h", [
+              CapturedWord("a-b"),
+              CapturedWord("c"),
             ]),
           ),
         ),
@@ -605,9 +578,7 @@ pub fn tests() {
       ))
       |> result.map(step_trie.lookup(_, GivenPhase, "the rate is 10%"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("percent", [step_trie.CapturedInt(10)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("percent", [CapturedInt(10)]))))
       |> or_fail_with("{int}% should win over {word}")
     }),
 
@@ -617,9 +588,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "the code is a{word}", "a"))
       |> result.map(step_trie.lookup(_, GivenPhase, "the code is abx"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("a", [step_trie.CapturedWord("bx")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("a", [CapturedWord("bx")]))))
       |> or_fail_with("a{word} should win over {word}x")
     }),
 
@@ -640,9 +609,7 @@ pub fn tests() {
       ))
       |> result.map(step_trie.lookup(_, GivenPhase, "the code is abc"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("ab", [step_trie.CapturedWord("c")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("ab", [CapturedWord("c")]))))
       |> or_fail_with("ab{word} should win over a{word}")
     }),
 
@@ -653,9 +620,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "I see {string}", "string"))
       |> result.map(step_trie.lookup(_, GivenPhase, "I see \"x\""))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("string", [step_trie.CapturedString("x")]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("string", [CapturedString("x")]))))
       |> or_fail_with("{string} should win over {}")
     }),
 
@@ -719,9 +684,9 @@ pub fn tests() {
       |> should
       |> be_equal(
         Ok([
-          Some(step_trie.StepMatch("usd", [step_trie.CapturedFloat(20.0)])),
-          Some(step_trie.StepMatch("rate", [step_trie.CapturedFloat(50.0)])),
-          Some(step_trie.StepMatch("cost", [step_trie.CapturedFloat(20.0)])),
+          Some(StepMatch("usd", [CapturedFloat(20.0)])),
+          Some(StepMatch("rate", [CapturedFloat(50.0)])),
+          Some(StepMatch("cost", [CapturedFloat(20.0)])),
         ]),
       )
       |> or_fail_with("{float} should take a whole number before the text")
@@ -734,9 +699,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "total {float}", "float"))
       |> result.map(step_trie.lookup(_, GivenPhase, "total 20"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("float", [step_trie.CapturedFloat(20.0)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("float", [CapturedFloat(20.0)]))))
       |> or_fail_with("{float} should win over {word} and {}")
     }),
 
@@ -746,9 +709,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "total {int}", "int"))
       |> result.map(step_trie.lookup(_, GivenPhase, "total 20"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("int", [step_trie.CapturedInt(20)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("int", [CapturedInt(20)]))))
       |> or_fail_with("{int} should win over {float}")
     }),
 
@@ -758,9 +719,7 @@ pub fn tests() {
       |> result.try(step_trie.insert(_, GivenPhase, "I see {float}", "float"))
       |> result.map(step_trie.lookup(_, GivenPhase, "I see 1.5"))
       |> should
-      |> be_equal(
-        Ok(Some(step_trie.StepMatch("float", [step_trie.CapturedFloat(1.5)]))),
-      )
+      |> be_equal(Ok(Some(StepMatch("float", [CapturedFloat(1.5)]))))
       |> or_fail_with("{float} should win over {}")
     }),
   ])
@@ -768,7 +727,7 @@ pub fn tests() {
 
 fn lookup_comma_numbers(
   trie: step_trie.StepTrie(String),
-) -> List(option.Option(step_trie.StepMatch(String))) {
+) -> List(option.Option(StepMatch(String))) {
   [
     step_trie.lookup(trie, GivenPhase, "total 1,000"),
     step_trie.lookup(trie, GivenPhase, "total 1,5"),
@@ -777,7 +736,7 @@ fn lookup_comma_numbers(
 
 fn lookup_quotes_before_punctuation(
   trie: step_trie.StepTrie(String),
-) -> List(option.Option(step_trie.StepMatch(String))) {
+) -> List(option.Option(StepMatch(String))) {
   [
     step_trie.lookup(trie, GivenPhase, "I add \"apple\", \"banana\""),
     step_trie.lookup(trie, GivenPhase, "call (\"hello world\")"),
@@ -787,7 +746,7 @@ fn lookup_quotes_before_punctuation(
 
 fn lookup_quotes_in_words(
   trie: step_trie.StepTrie(String),
-) -> List(option.Option(step_trie.StepMatch(String))) {
+) -> List(option.Option(StepMatch(String))) {
   [
     step_trie.lookup(trie, GivenPhase, "the input 5\" is valid"),
     step_trie.lookup(trie, GivenPhase, "O\"Brien says \"hi\""),
@@ -804,18 +763,17 @@ fn float_capture(text: String) -> Result(option.Option(Float), Nil) {
 }
 
 fn captured_float(
-  found: option.Option(step_trie.StepMatch(String)),
+  found: option.Option(StepMatch(String)),
 ) -> option.Option(Float) {
   case found {
-    Some(step_trie.StepMatch(_, [step_trie.CapturedFloat(value)])) ->
-      Some(value)
+    Some(StepMatch(_, [CapturedFloat(value)])) -> Some(value)
     _ -> None
   }
 }
 
 fn lookup_floats_with_text(
   trie: step_trie.StepTrie(String),
-) -> List(option.Option(step_trie.StepMatch(String))) {
+) -> List(option.Option(StepMatch(String))) {
   [
     step_trie.lookup(trie, GivenPhase, "pay $20USD"),
     step_trie.lookup(trie, GivenPhase, "rate 50%"),

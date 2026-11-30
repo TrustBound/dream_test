@@ -1,5 +1,5 @@
-import dream_test/gherkin/step_trie.{type StepTrie}
 import dream_test/gherkin/types.{GivenPhase}
+import dream_test/internal/gherkin/step_trie.{type StepTrie}
 
 pub fn empty_cart_trie() -> Result(StepTrie(String), String) {
   step_trie.new()

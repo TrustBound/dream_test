@@ -8,10 +8,12 @@
 //// hook that never returns or kills its process does not stop the run.
 
 import dream_test/context
+import dream_test/internal/sandbox.{
+  type SandboxResult, SandboxCompleted, SandboxConfig,
+}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/progress
 import dream_test/runner
-import dream_test/sandbox.{type SandboxResult, SandboxCompleted, SandboxConfig}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
   type AssertionResult, type Status, type TestResult, AfterAllHook,

@@ -16,8 +16,8 @@
 //// ### Run a tree and count the results <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
+//// import dream_test/internal/parallel
 //// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-//// import dream_test/parallel
 //// import dream_test/types
 //// import dream_test/unit.{describe, it}
 ////
@@ -40,23 +40,24 @@
 //// }
 //// ```
 
-import dream_test/reporters/progress
-import dream_test/sandbox.{
+import dream_test/internal/sandbox.{
   type SetupProcess, type SetupProcessResult, SetupProcessCaught,
   SetupProcessExited, SetupProcessLost, SetupProcessReturned,
   SetupProcessTimedOut,
 }
+import dream_test/reporters/progress
 import dream_test/timing
 import dream_test/types.{
   type AssertionFailure, type AssertionResult, type Callback, type HookFailure,
-  type Node, type RunReport, type SetupHook, type Status, type SuiteContext,
-  type TeardownHook, type TestInfo, type TestKind, type TestResult, type Tree,
-  AfterAll, AfterAllHook, AfterEach, AfterEachHook, AfterEachTestHook,
-  AssertionFailed, AssertionFailure, AssertionOk, AssertionPending,
-  AssertionSkipped, BeforeAll, BeforeAllHook, BeforeAllSuitesHook, BeforeEach,
-  BeforeEachSuiteHook, ContextFromSetup, ContextSetupHook, ContextTeardownHook,
-  Failed, FixedContext, Group, Passed, Pending, SetupFailed, Skipped,
-  TeardownFailed, Test, TestResult, TimedOut, Tree, WithInput,
+  type Node, type ParallelConfig, type RunReport, type SetupHook, type Status,
+  type SuiteContext, type TeardownHook, type TestInfo, type TestKind,
+  type TestResult, type Tree, AfterAll, AfterAllHook, AfterEach, AfterEachHook,
+  AfterEachTestHook, AssertionFailed, AssertionFailure, AssertionOk,
+  AssertionPending, AssertionSkipped, BeforeAll, BeforeAllHook,
+  BeforeAllSuitesHook, BeforeEach, BeforeEachSuiteHook, ContextFromSetup,
+  ContextSetupHook, ContextTeardownHook, Failed, FixedContext, Group,
+  ParallelConfig, Passed, Pending, SetupFailed, Skipped, TeardownFailed, Test,
+  TestResult, TimedOut, Tree, WithInput,
 }
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{
@@ -69,56 +70,6 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
-
-/// Configuration for the parallel executor.
-///
-/// Most users should configure execution via `dream_test/runner` instead of
-/// calling `dream_test/parallel` directly.
-///
-/// - `max_concurrency`: how many direct tests of one group may run at once
-/// - `default_timeout_ms`: default per-test timeout (used when a test doesn’t
-///   specify its own timeout)
-///
-/// ## Fields
-///
-/// - `max_concurrency`: the most direct tests of one group that run at the
-///   same time. The groups run one after the other: first the direct tests
-///   of a group, then each child group in the written order. A value below
-///   1 counts as 1.
-/// - `default_timeout_ms`: timeout used when a test does not set its own timeout
-///
-/// ## Example
-///
-/// ### Run a tree with a custom config <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-///
-/// ```gleam
-/// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-/// import dream_test/parallel.{ParallelConfig}
-/// import dream_test/types
-/// import dream_test/unit.{describe, it}
-///
-/// pub fn tests() {
-///   let config = ParallelConfig(max_concurrency: 2, default_timeout_ms: 1000)
-///
-///   describe("ParallelConfig", [
-///     it("can be constructed to customize execution", fn() {
-///       let tree =
-///         types.tree("Suite", Nil, [
-///           it("a", fn() { Ok(succeed()) }),
-///         ])
-///
-///       parallel.run_tree_parallel(config, tree)
-///       |> types.report_tests
-///       |> should
-///       |> have_length(1)
-///       |> or_fail_with("expected one result")
-///     }),
-///   ])
-/// }
-/// ```
-pub type ParallelConfig {
-  ParallelConfig(max_concurrency: Int, default_timeout_ms: Int)
-}
 
 /// Configuration for `run_tree_parallel_with_reporter`.
 ///
@@ -535,8 +486,8 @@ type SetupProcesses(context) {
 /// ### Run a tree with the default config <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/parallel
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-/// import dream_test/parallel
 /// import dream_test/types
 /// import dream_test/unit.{describe, it}
 ///
@@ -579,8 +530,8 @@ pub fn default_config() -> ParallelConfig {
 /// ### Run a single tree <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/parallel
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-/// import dream_test/parallel
 /// import dream_test/types
 /// import dream_test/unit.{describe, it}
 ///
@@ -656,8 +607,8 @@ pub fn run_tree_parallel(
 /// ### Run a tree and get its results <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/parallel/run_tree_parallel_with_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/parallel
 /// import dream_test/matchers.{succeed}
-/// import dream_test/parallel
 /// import dream_test/types.{type TestResult, type Tree}
 /// import dream_test/unit.{it}
 /// import gleam/option.{None}
@@ -768,8 +719,8 @@ pub fn run_tree_parallel_with_reporter(
 /// ### Run a tree inside a group <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/parallel/run_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/parallel
 /// import dream_test/matchers.{succeed}
-/// import dream_test/parallel
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit
 /// import gleam/option.{None}

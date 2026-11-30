@@ -1,4 +1,4 @@
-import dream_test/coverage/format
+import dream_test/internal/coverage/format
 
 pub fn escaped_comparison() -> String {
   format.escape_markup("a < b && c")

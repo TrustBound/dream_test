@@ -1,5 +1,5 @@
+import dream_test/internal/parallel
 import dream_test/matchers.{succeed}
-import dream_test/parallel
 import dream_test/reporters/progress
 import dream_test/reporters/summary
 import dream_test/types.{type Tree}

@@ -1,4 +1,4 @@
-import dream_test/sandbox.{type SandboxConfig}
+import dream_test/internal/sandbox.{type SandboxConfig}
 
 pub fn config_for_most_tests() -> SandboxConfig {
   sandbox.default_config()

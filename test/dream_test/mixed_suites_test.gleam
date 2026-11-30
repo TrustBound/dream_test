@@ -3,8 +3,8 @@
 import dream_test/context
 import dream_test/gherkin/feature.{feature, given, scenario, then}
 import dream_test/gherkin/steps
+import dream_test/internal/parallel
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
 import dream_test/runner
 import dream_test/types.{type Status, type TestInfo, type TestResult, Passed}
 import dream_test/unit.{describe, it}

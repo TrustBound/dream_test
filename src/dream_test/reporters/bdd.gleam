@@ -9,10 +9,10 @@
 
 import dream_test/internal/lines
 import dream_test/internal/only
+import dream_test/internal/reporters/hook_failures
 import dream_test/reporters/ansi
 import dream_test/reporters/diff
 import dream_test/reporters/gherkin as gherkin_reporter
-import dream_test/reporters/hook_failures
 import dream_test/reporters/summary
 import dream_test/reporters/types as reporter_types
 import dream_test/timing

@@ -1,12 +1,13 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/parallel.{
+import dream_test/internal/parallel.{
   type OuterSetup, type RunTreeParallelWithReporterResult, SetupRunning,
   SetupStopped,
 }
-import dream_test/sandbox
+import dream_test/internal/sandbox
+import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{
-  type AssertionResult, type Status, type TestResult, AssertionOk,
-  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed,
+  type AssertionResult, type ParallelConfig, type Status, type TestResult,
+  AssertionOk, BeforeAllSuitesHook, BeforeEachSuiteHook, ParallelConfig, Passed,
+  SetupFailed,
 }
 import dream_test/unit.{describe, it}
 import gleam/erlang/process
@@ -221,14 +222,14 @@ fn run_with_concurrency_one(
 ) -> RunTreeParallelWithReporterResult {
   run_with_config(
     tree,
-    parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 1000),
+    ParallelConfig(max_concurrency: 1, default_timeout_ms: 1000),
     setups,
   )
 }
 
 fn run_with_config(
   tree: types.Tree(Nil),
-  config: parallel.ParallelConfig,
+  config: ParallelConfig,
   setups: List(OuterSetup),
 ) -> RunTreeParallelWithReporterResult {
   parallel.run_tree_parallel_with_reporter(

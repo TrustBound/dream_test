@@ -1,5 +1,5 @@
+import dream_test/internal/reporters/hook_failures
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/hook_failures
 import dream_test/types
 import dream_test/unit.{describe, it}
 import fixtures/test_results.{cleanup_failure}

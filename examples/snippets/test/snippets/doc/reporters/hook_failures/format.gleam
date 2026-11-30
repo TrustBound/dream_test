@@ -1,4 +1,4 @@
-import dream_test/reporters/hook_failures
+import dream_test/internal/reporters/hook_failures
 import dream_test/types
 
 pub fn stopped_setup_section() -> String {

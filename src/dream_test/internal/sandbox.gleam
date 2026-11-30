@@ -37,10 +37,10 @@
 //// ### Run functions in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
-//// import dream_test/sandbox.{
+//// import dream_test/internal/sandbox.{
 ////   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
 //// }
+//// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/unit.{describe, it}
 ////
@@ -120,7 +120,7 @@ import gleam/string
 /// ### Make a sandbox configuration <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/sandbox_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/sandbox.{type SandboxConfig, SandboxConfig}
+/// import dream_test/internal/sandbox.{type SandboxConfig, SandboxConfig}
 ///
 /// pub fn one_second_config() -> SandboxConfig {
 ///   SandboxConfig(timeout_ms: 1000, show_crash_reports: False)
@@ -182,8 +182,8 @@ type WorkerMessage(a) {
 /// ### Catch a crash in the calling process <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/run_catching.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 ///
@@ -231,10 +231,10 @@ pub fn run_catching(
 /// ### Run a function in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox.{
+/// import dream_test/internal/sandbox.{
 ///   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
 /// }
+/// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 ///
@@ -393,8 +393,8 @@ fn map_down_to_message(down: process.Down) -> WorkerMessage(a) {
 /// ### Format an abnormal exit reason <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/format_exit_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import gleam/dynamic
@@ -496,8 +496,8 @@ fn handle_timeout(
 /// ### Kill a process and wait until it is gone <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/kill_and_wait.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import gleam/erlang/process
@@ -551,7 +551,7 @@ pub fn kill_and_wait(pid pid: Pid) -> Nil {
 /// ### Use the default sandbox settings <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/default_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/sandbox.{type SandboxConfig}
+/// import dream_test/internal/sandbox.{type SandboxConfig}
 ///
 /// pub fn config_for_most_tests() -> SandboxConfig {
 ///   sandbox.default_config()
@@ -570,7 +570,7 @@ pub fn default_config() -> SandboxConfig {
 /// ### Turn on crash reports <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/with_crash_reports.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/sandbox.{type SandboxConfig}
+/// import dream_test/internal/sandbox.{type SandboxConfig}
 ///
 /// pub fn debugging_config() -> SandboxConfig {
 ///   sandbox.default_config() |> sandbox.with_crash_reports()
@@ -694,8 +694,8 @@ type FinishEvent(output) {
 /// ### Run a function in a new setup process <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/run_in_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox.{SetupProcessReturned}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox.{SetupProcessReturned}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import gleam/option.{None}
@@ -929,8 +929,8 @@ fn exit(reason: atom.Atom) -> Nil
 /// ### Check that a setup process is alive <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/check_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox.{SetupProcessReturned}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox.{SetupProcessReturned}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import gleam/option.{None}
@@ -1025,8 +1025,8 @@ fn format_down_reason(down: process.Down) -> String {
 /// ### Stop a setup process <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/sandbox/stop_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/sandbox.{SetupProcessReturned}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/sandbox.{SetupProcessReturned}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import gleam/option.{None}

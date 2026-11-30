@@ -997,8 +997,7 @@ pub type ReporterCrash {
 /// failed, the results reporters that crashed, and whether a run with no
 /// test is allowed.
 ///
-/// `runner.run` and `parallel.run_tree_parallel` give a `RunReport`, and the
-/// reporters take one. Use `run_report` to make one, `report_tests`,
+/// `runner.run` gives a `RunReport`, and the reporters take one. Use `run_report` to make one, `report_tests`,
 /// `report_hook_failures` and `report_reporter_crashes` to read it, and
 /// `failed` and `failed_with_no_tests` to check it.
 pub opaque type RunReport {
@@ -1287,4 +1286,59 @@ pub fn failed_with_no_tests(report report: RunReport) -> Bool {
 
 fn has_failure_status(result: TestResult) -> Bool {
   is_failure(result.status)
+}
+
+/// How a suite runs: how many tests at once, and the timeout of a test
+/// that sets none.
+///
+/// Give one to `runner.add_suites_with_config` for suites that need other
+/// settings than the rest of the run.
+///
+/// ## Fields
+///
+/// - `max_concurrency`: the most direct tests of one group that run at the
+///   same time. The groups run one after the other: first the direct tests
+///   of a group, then each child group in the written order. A value below
+///   1 counts as 1.
+/// - `default_timeout_ms`: the timeout of a test that does not set its own.
+///
+/// ## Example
+///
+/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/matchers.{succeed}
+/// import dream_test/runner.{
+///   add_suites, add_suites_with_config, default_timeout_ms, max_concurrency, new,
+///   run,
+/// }
+/// import dream_test/suite.{type TestSuite}
+/// import dream_test/types.{type RunReport, ParallelConfig}
+/// import dream_test/unit.{describe, it}
+///
+/// pub fn unit_suite() -> TestSuite {
+///   describe("Unit", [
+///     it("adds", fn() { Ok(succeed()) }),
+///   ])
+/// }
+///
+/// pub fn db_suite() -> TestSuite {
+///   describe("Database", [
+///     it("connects", fn() { Ok(succeed()) }),
+///   ])
+/// }
+///
+/// pub fn run_database_suite_alone() -> RunReport {
+///   let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+///
+///   new([])
+///   |> add_suites([unit_suite()])
+///   |> add_suites_with_config(db_config, [db_suite()])
+///   |> max_concurrency(50)
+///   |> default_timeout_ms(5000)
+///   |> run()
+/// }
+/// ```
+pub type ParallelConfig {
+  ParallelConfig(max_concurrency: Int, default_timeout_ms: Int)
 }

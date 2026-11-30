@@ -8,8 +8,10 @@
 //// This module is not under `test/snippets/`, so test discovery does not
 //// treat it as a suite.
 
-import dream_test/parallel
-import dream_test/types.{type AssertionResult, NoInput, Test, Unit}
+import dream_test/internal/parallel
+import dream_test/types.{
+  type AssertionResult, NoInput, ParallelConfig, Test, Unit,
+}
 import dream_test/unit.{type UnitNode}
 import gleam/int
 import gleam/list
@@ -81,10 +83,8 @@ pub fn it_runs_in_child_vm_with_coverage_lock(
   name: String,
   run: fn() -> Result(AssertionResult, String),
 ) -> UnitNode {
-  let parallel.ParallelConfig(
-    max_concurrency: concurrency,
-    default_timeout_ms: _,
-  ) = parallel.default_config()
+  let ParallelConfig(max_concurrency: concurrency, default_timeout_ms: _) =
+    parallel.default_config()
   test_with_timeout(name, run, concurrency * deadline_ms + kill_margin_ms)
 }
 

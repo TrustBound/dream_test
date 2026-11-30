@@ -18,8 +18,6 @@ This page collects the lists and the exact rules that the guides link to: every 
 - [File helpers](#file-helpers)
 - [Process helpers](#process-helpers)
 - [Timing helpers](#timing-helpers)
-- [The sandbox](#the-sandbox)
-- [Run the executor directly](#run-the-executor-directly)
 
 ## Matchers
 
@@ -158,7 +156,7 @@ pub fn tests() {
 |---|---|---|
 | `runner.max_concurrency(n)` | 4 | The most tests of one group that run at the same time. A value below 1 counts as 1. |
 | `runner.default_timeout_ms(ms)` | 5000 | The timeout of each test body without its own, and of each hook. Must be at least 1. |
-| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `parallel.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
+| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `types.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
 | `runner.filter_tests(predicate)` | every test | Runs only the tests whose `TestInfo` the predicate accepts. |
 | `runner.progress_reporter(progress.new())` | none | Live progress during the run. |
 | `runner.results_reporters([...])` | none | Reports after the run, in list order. |
@@ -168,8 +166,6 @@ pub fn tests() {
 | `runner.allow_no_tests()` | off | A run with no test passes. Without it, such a run fails, and the report ends with a `No tests ran` line. |
 | `runner.coverage(config)`, `runner.coverage_from_environment(config)` | off | Line coverage. |
 | `runner.before_all_suites`, `after_all_suites`, `before_each_suite`, `after_each_suite`, `before_each_test`, `after_each_test` | none | Runner hooks. |
-
-`parallel.default_config()` gives the defaults, `ParallelConfig(max_concurrency: 4, default_timeout_ms: 5000)`.
 
 ## Hook processes
 
@@ -481,110 +477,6 @@ pub fn tests() {
       |> should
       |> be_equal(True)
       |> or_fail_with("expected now_us to be monotonic")
-    }),
-  ])
-}
-```
-
-## The sandbox
-
-`dream_test/sandbox` is how the runner isolates tests: it runs a function in its own process, with a timeout, and turns a crash into a value. `run_isolated(config, run, input)` takes the function and its input. The module also has:
-
-- `run_catching`: run a function in the calling process, and give a crash as an `Error`.
-- `default_config` and `with_crash_reports`: a `SandboxConfig` with the default timeout, and one that shows crash reports.
-- `run_in_setup_process`, `check_setup_process` and `stop_setup_process`: run functions one after another in a process that stays alive, as the runner does for a setup and its teardown.
-- `kill_and_wait` and `format_exit_reason`: stop a process and wait for its exit, and give an exit reason as text.
-
-### Sandboxed functions <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/sandboxing.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-
-```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/sandbox.{
-  SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
-}
-import dream_test/unit.{describe, it}
-
-fn double(number: Int) -> Int {
-  number * 2
-}
-
-fn loop_forever(_input: Nil) -> Nil {
-  loop_forever(Nil)
-}
-
-fn crash(message: String) -> Int {
-  panic as message
-}
-
-pub fn tests() {
-  describe("Sandboxing", [
-    it("run_isolated returns SandboxCompleted(value) on success", fn() {
-      let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-      let result = sandbox.run_isolated(config, double, 61)
-
-      result
-      |> should
-      |> be_equal(SandboxCompleted(122))
-      |> or_fail_with("expected SandboxCompleted(122)")
-    }),
-
-    it(
-      "run_isolated returns SandboxTimedOut when the function is too slow",
-      fn() {
-        let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
-        let result = sandbox.run_isolated(config, loop_forever, Nil)
-
-        result
-        |> should
-        |> be_equal(SandboxTimedOut)
-        |> or_fail_with("expected SandboxTimedOut")
-      },
-    ),
-
-    it("run_isolated returns SandboxCrashed when the function panics", fn() {
-      let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-      let result = sandbox.run_isolated(config, crash, "boom")
-
-      let did_crash = case result {
-        SandboxCrashed(_) -> True
-        _ -> False
-      }
-
-      did_crash
-      |> should
-      |> be_equal(True)
-      |> or_fail_with("expected SandboxCrashed(...)")
-    }),
-  ])
-}
-```
-
-## Run the executor directly
-
-The runner uses `dream_test/parallel` to run each tree. It's public so tools can embed the executor, but most projects never call it. The executor runs a typed tree, a `types.Tree(context)`: one top-level group with its tests and one context. Build one with `types.tree`, not with `unit.describe`, which gives a `TestSuite`. `parallel.run_tree_parallel` returns a `RunReport`.
-
-### Run the executor directly <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-
-```gleam
-import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-import dream_test/parallel
-import dream_test/types
-import dream_test/unit.{describe, it}
-
-pub fn tests() {
-  describe("Parallel executor", [
-    it("can run a tree and return a report of the results", fn() {
-      let tree =
-        types.tree("Suite", Nil, [
-          it("a", fn() { Ok(succeed()) }),
-          it("b", fn() { Ok(succeed()) }),
-        ])
-
-      parallel.run_tree_parallel(parallel.default_config(), tree)
-      |> types.report_tests
-      |> should
-      |> have_length(2)
-      |> or_fail_with("expected two results")
     }),
   ])
 }
