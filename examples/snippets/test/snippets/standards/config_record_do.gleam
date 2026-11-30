@@ -1,8 +1,8 @@
 //// The "Do" example of rule 8 of STANDARDS.md: a config record with named
 //// fields.
 
-import dream_test/parallel.{ParallelConfig, run_tree_parallel}
-import dream_test/types.{type RunReport, type Tree}
+import dream_test/internal/parallel.{run_tree_parallel}
+import dream_test/types.{type RunReport, type Tree, ParallelConfig}
 
 import dream_test/matchers.{have_length, or_fail_with, should, succeed}
 import dream_test/unit.{describe, it}

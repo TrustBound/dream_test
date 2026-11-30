@@ -1,5 +1,5 @@
+import dream_test/internal/parallel
 import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-import dream_test/parallel
 import dream_test/types
 import dream_test/unit.{describe, it}
 

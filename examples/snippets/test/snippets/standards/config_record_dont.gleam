@@ -2,9 +2,9 @@
 //// `Int` parameters side by side. A caller can swap them, and the code
 //// still compiles.
 
+import dream_test/internal/parallel
 import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-import dream_test/parallel.{ParallelConfig}
-import dream_test/types.{type RunReport, type Tree}
+import dream_test/types.{type RunReport, type Tree, ParallelConfig}
 import dream_test/unit.{describe, it}
 
 /// A positional form of `parallel.run_tree_parallel`, to show the problem.

@@ -791,3 +791,31 @@ pub fn empty_examples() -> ExamplesTable {
 pub fn empty_background() -> Background {
   Background(name: "", description: option.None, steps: [])
 }
+
+/// A value captured from step text during matching.
+///
+/// Each captured placeholder produces a typed value.
+///
+pub type CapturedValue {
+  /// Integer value from {int}
+  CapturedInt(Int)
+  /// Float value from {float}
+  CapturedFloat(Float)
+  /// String value from {string} (without quotes)
+  CapturedString(String)
+  /// Word value from {word} or {}
+  CapturedWord(String)
+}
+
+/// Result of a successful step match.
+///
+/// Contains the matched handler and captured values.
+///
+pub type StepMatch(handler) {
+  StepMatch(
+    /// The handler that matched
+    handler: handler,
+    /// Captured values in order of appearance
+    captures: List(CapturedValue),
+  )
+}

@@ -1,6 +1,6 @@
-import dream_test/parallel
 import dream_test/reporters/bdd
 import dream_test/runner
+import dream_test/types.{type ParallelConfig, ParallelConfig}
 import envoy
 import outputs_tests
 import recorded_http/alerts_tests
@@ -17,8 +17,8 @@ pub fn main() {
 }
 
 /// The task tests share one table, so they run one at a time, in order.
-fn one_at_a_time() -> parallel.ParallelConfig {
-  parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
+fn one_at_a_time() -> ParallelConfig {
+  ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
 }
 
 /// The output checks compare the reports of a playback run with the

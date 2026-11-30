@@ -794,8 +794,8 @@ Step functions are plain functions of a state and a `StepContext`, so you can te
 ### Tests for the cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_step_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/step_trie.{CapturedInt, CapturedWord}
 import dream_test/gherkin/steps.{StepContext}
+import dream_test/gherkin/types.{CapturedInt, CapturedWord}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}

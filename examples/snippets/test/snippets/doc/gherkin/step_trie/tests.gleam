@@ -1,5 +1,5 @@
-import dream_test/gherkin/step_trie.{CapturedInt, StepMatch}
-import dream_test/gherkin/types.{GivenPhase} as _
+import dream_test/gherkin/types.{CapturedInt, GivenPhase, StepMatch} as _
+import dream_test/internal/gherkin/step_trie
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}

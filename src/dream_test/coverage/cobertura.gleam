@@ -44,10 +44,10 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
 import dream_test/coverage/report.{
   type CoverageReport, type FileCoverage, type LineCoverage,
 }
+import dream_test/internal/coverage/format
 import gleam/int
 import gleam/list
 import gleam/order.{type Order}

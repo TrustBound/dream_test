@@ -122,11 +122,11 @@ import dream_test/coverage.{
   SessionAlreadyFinished, SourceDirectoryNotFound,
   SourceDirectoryOutsideSourceRoot, SourceReadFailed,
 }
-import dream_test/coverage/format
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage,
 }
 import dream_test/file.{type FileError}
+import dream_test/internal/coverage/format
 import dream_test/reporters/ansi
 import gleam/float
 import gleam/int

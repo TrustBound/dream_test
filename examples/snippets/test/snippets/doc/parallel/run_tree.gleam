@@ -1,5 +1,5 @@
+import dream_test/internal/parallel
 import dream_test/matchers.{succeed}
-import dream_test/parallel
 import dream_test/types.{type AssertionResult}
 import dream_test/unit
 import gleam/option.{None}

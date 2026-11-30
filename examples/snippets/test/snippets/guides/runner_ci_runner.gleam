@@ -1,8 +1,8 @@
 import dream_test/discover
 import dream_test/matchers.{succeed}
-import dream_test/parallel
 import dream_test/reporters/bdd
 import dream_test/runner
+import dream_test/types.{type ParallelConfig, ParallelConfig}
 import dream_test/unit.{describe, it}
 import snippets/guides/writing_tests_cart
 
@@ -24,8 +24,8 @@ fn check_suites() {
 
 /// The database tests share one schema, so they run one at a time, and a
 /// slow query gets a minute.
-fn database_config() -> parallel.ParallelConfig {
-  parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+fn database_config() -> ParallelConfig {
+  ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 }
 
 fn database_tests() {

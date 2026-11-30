@@ -4,12 +4,11 @@
 
 import dream_test/file
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
-import dream_test/parallel
 import dream_test/reporters/bdd
 import dream_test/reporters/types as reporter_types
 import dream_test/runner.{type RunBuilder}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport}
+import dream_test/types.{type ParallelConfig, type RunReport, ParallelConfig}
 import dream_test/unit.{describe, it}
 import envoy
 import gleam/list
@@ -112,8 +111,8 @@ fn read_text(path: String) -> Result(String, String) {
   file.read(path) |> result.map_error(file.error_to_string)
 }
 
-fn one_at_a_time() -> parallel.ParallelConfig {
-  parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
+fn one_at_a_time() -> ParallelConfig {
+  ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
 }
 
 /// Compares the report of the suites with `test/outputs/<name>.txt`.

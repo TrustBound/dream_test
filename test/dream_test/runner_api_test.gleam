@@ -1,8 +1,7 @@
 import dream_test/concurrency_probe.{type Probe}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/parallel
 import dream_test/runner
-import dream_test/types.{AssertionOk, Passed, TimedOut}
+import dream_test/types.{AssertionOk, ParallelConfig, Passed, TimedOut}
 import dream_test/unit.{describe, it, with_tags}
 import gleam/erlang/process
 import gleam/list
@@ -59,7 +58,7 @@ pub fn tests() {
         ])
 
       let timeout_config =
-        parallel.ParallelConfig(max_concurrency: 4, default_timeout_ms: 10)
+        ParallelConfig(max_concurrency: 4, default_timeout_ms: 10)
 
       let results =
         runner.new([])
@@ -116,7 +115,7 @@ pub fn tests() {
           |> list.map(fn(r) { r.status })
 
         let seq_config =
-          parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 2000)
+          ParallelConfig(max_concurrency: 1, default_timeout_ms: 2000)
 
         let mixed_a = concurrency_probe.start(4)
         let mixed_b = concurrency_probe.start(1)

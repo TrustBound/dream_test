@@ -48,10 +48,10 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage,
 }
+import dream_test/internal/coverage/format
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string

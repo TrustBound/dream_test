@@ -221,7 +221,7 @@ gleam deps update dream_test
 Each item that needs a code change has a 2.x and a 3.0.0 example in
 [Upgrade from Dream Test 2.x to 3.0.0](https://github.com/TrustBound/dream_test/blob/3.0.0/docs/guides/upgrading-to-3.md).
 
-- `runner.run` and `parallel.run_tree_parallel` return `types.RunReport`, and
+- `runner.run` returns `types.RunReport`, and
   the reporter functions that format a whole run take one.
   `runner.has_failures` is now `types.failed`.
 - Gherkin: `world` is removed, `steps.new` takes the initial state,
@@ -263,11 +263,14 @@ Each item that needs a code change has a 2.x and a 3.0.0 example in
   example a total below `coverage.minimum_percent`.
 - `reporters/types.ResultsReporter` has the new variant `Custom(render:)`.
   A `case` on a `ResultsReporter` needs a branch for it.
-- `sandbox.run_isolated` takes the function and its input as two parameters.
+- `dream_test/parallel`, `dream_test/sandbox` and
+  `dream_test/gherkin/step_trie` are hidden: they are how Dream Test runs
+  tests. Run tests with `dream_test/runner`. `ParallelConfig` is now
+  `types.ParallelConfig`, and `CapturedValue`, its constructors and
+  `StepMatch` are now in `dream_test/gherkin/types`.
 - `types.Root` is now `types.Tree`, and `types.root` is now `types.tree`:
   a tree is one top-level group with its tests and one context, and a
-  suite holds one or more trees. The `parallel` functions take the tree
-  with the label `tree:` in place of `suite:`.
+  suite holds one or more trees.
 - `unit_context.describe` takes a `dream_test/context.Context` in place
   of the start value: `describe(name, 0, tests)` is now
   `describe(name, context.value(0), tests)`, and
@@ -281,15 +284,6 @@ Each item that needs a code change has a 2.x and a 3.0.0 example in
 - The start value of a tree has the label `initial` in place of `seed`,
   as in `steps.new(initial:)`: `types.tree(name:, initial:, tests:)` and
   the field `types.Tree.initial`.
-- The `parallel` names say "tree" in place of "root": `run_root_parallel`
-  is now `run_tree_parallel`, `run_root_parallel_with_reporter` is now
-  `run_tree_parallel_with_reporter`, and `RunRootParallelWithReporterConfig`
-  and `RunRootParallelWithReporterResult` are now
-  `RunTreeParallelWithReporterConfig` and
-  `RunTreeParallelWithReporterResult`.
-- `RunTreeParallelWithReporterConfig` has the new required field
-  `outer_setups`. `RunTreeParallelWithReporterResult` has the new fields
-  `hook_failures` and `outer_setups`.
 - The `run` field of `types.Test` and of the hook nodes (`BeforeAll`,
   `BeforeEach`, `AfterEach` and `AfterAll`) is a `types.Callback`:
   `NoInput(run:)` or `WithInput(run:)`. In 2.x it was a function.
@@ -320,8 +314,7 @@ Each item that needs a code change has a 2.x and a 3.0.0 example in
   `progress.ProgressEvent`.
 - `types.TestKind.Integration`, `types.TestSuiteItem` and the module
   `dream_test/context` are removed.
-- Gherkin: `find_step` and `step_trie` take a `StepPhase` in place of a
-  keyword.
+- Gherkin: `find_step` takes a `StepPhase` in place of a keyword.
 - A `discover.features` pattern that matches no files is an error, and so
   is a module discovery pattern that matches no test module.
 - Gherkin: `feature.to_test_suite` and `FeatureConfig` are removed. A

@@ -21,12 +21,11 @@
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-//// import dream_test/parallel
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
 //// import dream_test/runner
 //// import dream_test/suite.{type TestSuite}
-//// import dream_test/types.{type RunReport}
+//// import dream_test/types.{type RunReport, ParallelConfig}
 //// import dream_test/unit.{describe, it}
 ////
 //// pub fn tests() -> TestSuite {
@@ -47,8 +46,7 @@
 //// }
 ////
 //// pub fn main() -> RunReport {
-////   let db_config =
-////     parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+////   let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 ////
 ////   runner.new([])
 ////   |> runner.add_suites([tests()])
@@ -63,24 +61,24 @@
 import dream_test/coverage.{type CoverageConfig, type CoverageSession}
 import dream_test/coverage/report.{type CoverageReport}
 import dream_test/internal/only
-import dream_test/parallel
+import dream_test/internal/parallel
+import dream_test/internal/sandbox.{
+  type SetupProcess, type SetupProcessResult, SetupProcessCaught,
+  SetupProcessExited, SetupProcessLost, SetupProcessReturned,
+  SetupProcessTimedOut,
+}
 import dream_test/reporters/bdd
 import dream_test/reporters/coverage as coverage_reporter
 import dream_test/reporters/json
 import dream_test/reporters/progress
 import dream_test/reporters/summary
 import dream_test/reporters/types as reporter_types
-import dream_test/sandbox.{
-  type SetupProcess, type SetupProcessResult, SetupProcessCaught,
-  SetupProcessExited, SetupProcessLost, SetupProcessReturned,
-  SetupProcessTimedOut,
-}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type AssertionFailure, type HookFailure, type RunReport, type SetupHook,
-  type TeardownHook, type TestResult, AfterAllSuitesHook, AfterEachSuiteHook,
-  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed, SetupStopped,
-  TeardownFailed,
+  type AssertionFailure, type HookFailure, type ParallelConfig, type RunReport,
+  type SetupHook, type TeardownHook, type TestResult, AfterAllSuitesHook,
+  AfterEachSuiteHook, BeforeAllSuitesHook, BeforeEachSuiteHook, ParallelConfig,
+  Passed, SetupFailed, SetupStopped, TeardownFailed,
 }
 import gleam/int
 import gleam/io
@@ -134,7 +132,7 @@ pub type TestInfo =
 pub opaque type RunBuilder {
   RunBuilder(
     suite_runs: List(SuiteRun),
-    config: parallel.ParallelConfig,
+    config: ParallelConfig,
     test_filter: Option(fn(TestInfo) -> Bool),
     arguments: Option(List(String)),
     should_exit_on_failure: Bool,
@@ -160,7 +158,7 @@ pub opaque type RunBuilder {
 type SuiteRun {
   SuiteRun(
     suite: TestSuite,
-    config_override: Option(parallel.ParallelConfig),
+    config_override: Option(ParallelConfig),
     tests: List(types.TestInfo),
   )
 }
@@ -303,10 +301,12 @@ pub fn add_suites(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/parallel
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   add_suites, add_suites_with_config, default_timeout_ms, max_concurrency, new,
+///   run,
+/// }
 /// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type RunReport}
+/// import dream_test/types.{type RunReport, ParallelConfig}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn unit_suite() -> TestSuite {
@@ -322,20 +322,19 @@ pub fn add_suites(
 /// }
 ///
 /// pub fn run_database_suite_alone() -> RunReport {
-///   let db_config =
-///     parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+///   let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 ///
-///   runner.new([])
-///   |> runner.add_suites([unit_suite()])
-///   |> runner.add_suites_with_config(db_config, [db_suite()])
-///   |> runner.max_concurrency(50)
-///   |> runner.default_timeout_ms(5000)
-///   |> runner.run()
+///   new([])
+///   |> add_suites([unit_suite()])
+///   |> add_suites_with_config(db_config, [db_suite()])
+///   |> max_concurrency(50)
+///   |> default_timeout_ms(5000)
+///   |> run()
 /// }
 /// ```
 pub fn add_suites_with_config(
   builder builder: RunBuilder,
-  config config: parallel.ParallelConfig,
+  config config: ParallelConfig,
   suites suites: List(TestSuite),
 ) -> RunBuilder {
   let appended =
@@ -408,14 +407,11 @@ pub fn max_concurrency(
   builder builder: RunBuilder,
   max max: Int,
 ) -> RunBuilder {
-  let parallel.ParallelConfig(max_concurrency: _, default_timeout_ms: timeout) =
+  let ParallelConfig(max_concurrency: _, default_timeout_ms: timeout) =
     builder.config
   RunBuilder(
     ..builder,
-    config: parallel.ParallelConfig(
-      max_concurrency: max,
-      default_timeout_ms: timeout,
-    ),
+    config: ParallelConfig(max_concurrency: max, default_timeout_ms: timeout),
   )
 }
 
@@ -475,14 +471,11 @@ pub fn default_timeout_ms(
   builder builder: RunBuilder,
   timeout_ms timeout_ms: Int,
 ) -> RunBuilder {
-  let parallel.ParallelConfig(max_concurrency: max, default_timeout_ms: _) =
+  let ParallelConfig(max_concurrency: max, default_timeout_ms: _) =
     builder.config
   RunBuilder(
     ..builder,
-    config: parallel.ParallelConfig(
-      max_concurrency: max,
-      default_timeout_ms: timeout_ms,
-    ),
+    config: ParallelConfig(max_concurrency: max, default_timeout_ms: timeout_ms),
   )
 }
 
@@ -2013,7 +2006,7 @@ fn suite_scope_message(text: String, scope: List(String)) -> String {
 
 fn run_suites_with_hooks(
   suite_runs: List(#(SuiteRun, types.SuiteInfo)),
-  default_config: parallel.ParallelConfig,
+  default_config: ParallelConfig,
   progress_reporter: Option(progress.ProgressReporter),
   output: Output,
   total: Int,
@@ -2085,7 +2078,7 @@ fn run_suites_with_hooks(
 type SuiteTests {
   SuiteTests(
     suite: TestSuite,
-    config: parallel.ParallelConfig,
+    config: ParallelConfig,
     info: types.SuiteInfo,
     progress_reporter: Option(progress.ProgressReporter),
     output: Output,
@@ -2581,9 +2574,9 @@ fn all_suites_hooks(
 }
 
 fn suite_run_config(
-  default_config: parallel.ParallelConfig,
-  override: Option(parallel.ParallelConfig),
-) -> parallel.ParallelConfig {
+  default_config: ParallelConfig,
+  override: Option(ParallelConfig),
+) -> ParallelConfig {
   case override {
     None -> default_config
     Some(config) -> config
@@ -2901,7 +2894,7 @@ fn suites_to_suite_runs_default(
 }
 
 fn suites_to_suite_runs_with_override(
-  config: parallel.ParallelConfig,
+  config: ParallelConfig,
   suites: List(TestSuite),
   acc_rev: List(SuiteRun),
 ) -> List(SuiteRun) {
@@ -2928,7 +2921,7 @@ fn append_suite_runs_default(
 
 fn append_suite_runs_with_override(
   existing: List(SuiteRun),
-  config: parallel.ParallelConfig,
+  config: ParallelConfig,
   suites: List(TestSuite),
 ) -> List(SuiteRun) {
   list.append(existing, suites_to_suite_runs_with_override(config, suites, []))

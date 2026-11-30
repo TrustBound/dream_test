@@ -1,7 +1,7 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/sandbox.{
+import dream_test/internal/sandbox.{
   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
 }
+import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 
 fn double(number: Int) -> Int {

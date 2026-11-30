@@ -78,11 +78,11 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
   type LineCoverage,
 }
+import dream_test/internal/coverage/format
 import gleam/dict.{type Dict}
 import gleam/int
 import gleam/list

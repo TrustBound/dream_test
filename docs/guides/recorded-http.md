@@ -549,7 +549,6 @@ A test makes sure that no file holds the token. It reads all the files, and fail
 ### Make sure that no recording holds the token <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/recording/test/outputs_tests.gleam#L44-L53"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-    it("keeps the token out of the HTTP recordings", fn() {
       use text <- result.try(all_http_recordings())
       #(
         string.contains(string.lowercase(text), "authorization"),
@@ -559,6 +558,7 @@ A test makes sure that no file holds the token. It reads all the files, and fail
       |> be_equal(#(False, False))
       |> or_fail_with("no HTTP recording should hold the token")
     }),
+    it("keeps the share tokens out of the query recording", fn() {
 ```
 
 ## Run the tests in CI

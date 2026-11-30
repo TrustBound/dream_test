@@ -302,8 +302,8 @@ pub fn main() {
 }
 
 /// The task tests share one table, so they run one at a time, in order.
-fn one_at_a_time() -> parallel.ParallelConfig {
-  parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
+fn one_at_a_time() -> ParallelConfig {
+  ParallelConfig(max_concurrency: 1, default_timeout_ms: 10_000)
 }
 ```
 

@@ -2,8 +2,8 @@
 //// with `context.setup`.
 
 import dream_test/context
+import dream_test/internal/reporters/hook_failures
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/reporters/hook_failures
 import dream_test/reporters/json
 import dream_test/runner
 import dream_test/suite

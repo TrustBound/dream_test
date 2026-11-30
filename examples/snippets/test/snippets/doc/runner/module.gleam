@@ -1,10 +1,9 @@
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport}
+import dream_test/types.{type RunReport, ParallelConfig}
 import dream_test/unit.{describe, it}
 
 pub fn tests() -> TestSuite {
@@ -25,8 +24,7 @@ pub fn db_tests() -> TestSuite {
 }
 
 pub fn main() -> RunReport {
-  let db_config =
-    parallel.ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+  let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 
   runner.new([])
   |> runner.add_suites([tests()])

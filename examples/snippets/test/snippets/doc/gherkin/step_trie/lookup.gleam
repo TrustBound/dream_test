@@ -1,5 +1,5 @@
-import dream_test/gherkin/step_trie
-import dream_test/gherkin/types.{ThenPhase}
+import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
+import dream_test/internal/gherkin/step_trie
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types as dream_types
 import gleam/option.{Some}
@@ -22,8 +22,8 @@ pub fn total_usd_captures_a_float() -> Result(
   |> should
   |> be_equal(
     Some(
-      step_trie.StepMatch(handler: "total_usd", captures: [
-        step_trie.CapturedFloat(19.99),
+      StepMatch(handler: "total_usd", captures: [
+        CapturedFloat(19.99),
       ]),
     ),
   )

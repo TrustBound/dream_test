@@ -2,11 +2,11 @@
 //// crashes, in the parallel and the sequential executor.
 
 import dream_test/context
+import dream_test/internal/parallel
+import dream_test/internal/sandbox
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/parallel
 import dream_test/reporters/progress
 import dream_test/runner
-import dream_test/sandbox
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
   type AssertionFailure, type AssertionResult, type HookFailure, type Node,

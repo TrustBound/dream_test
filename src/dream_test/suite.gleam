@@ -72,14 +72,14 @@
 //// you build yourself (`from_tree`), to put suites in one group (`group`),
 //// or to read what a suite holds (`name`, `tests`).
 
-import dream_test/parallel.{
-  type OuterSetup, type ParallelConfig, type RunTreeParallelWithReporterResult,
-  RunTreeConfig, RunTreeParallelWithReporterResult,
+import dream_test/internal/parallel.{
+  type OuterSetup, type RunTreeParallelWithReporterResult, RunTreeConfig,
+  RunTreeParallelWithReporterResult,
 }
 import dream_test/reporters/progress.{type ProgressReporter}
 import dream_test/types.{
-  type Node, type SuiteContext, type TestInfo, AfterAll, AfterEach, BeforeAll,
-  BeforeEach, FixedContext, Group, Test, TestInfo,
+  type Node, type ParallelConfig, type SuiteContext, type TestInfo, AfterAll,
+  AfterEach, BeforeAll, BeforeEach, FixedContext, Group, Test, TestInfo,
 }
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -125,6 +125,7 @@ type Place {
 ///   test, not its context.
 /// - `outer_setups`: the setups around the suite (see
 ///   `parallel.OuterSetup`).
+@internal
 pub type RunInput {
   RunInput(
     config: ParallelConfig,
@@ -422,8 +423,8 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 /// ### Run one suite directly <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/suite/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
+/// import dream_test/internal/parallel.{type RunTreeParallelWithReporterResult}
 /// import dream_test/matchers.{succeed}
-/// import dream_test/parallel.{type RunTreeParallelWithReporterResult}
 /// import dream_test/suite.{RunInput}
 /// import dream_test/unit.{describe, it}
 /// import gleam/option.{None}
@@ -453,6 +454,7 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 ///   Nil
 /// }
 /// ```
+@internal
 pub fn run(
   suite suite: TestSuite,
   input input: RunInput,
