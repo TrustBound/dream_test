@@ -19,65 +19,65 @@ Dream Test is testing for Gleam with everything you need built in. Write tests i
 
 ### Built-in coverage
 
-Dream Test measures which lines of your code your tests run. One line in your test `main` turns it on. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/coverage.md).
+Find the code that your tests never run. One line in your test `main` turns on coverage. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/coverage.md)
 
 | Feature | What you get |
 |---|---|
-| 📈 **Line coverage** | After the test results, a table shows the percent of lines that ran in each file, and the lines that did not run |
-| 🎯 **Minimums** | The run fails when the total coverage, or the coverage of one file, is below the percent that you set |
-| 🙈 **Exclusions with reasons** | Exclude a file, a line, a block or a function, and the report shows the reason that you give |
-| 📤 **Every format** | Write the report as LCOV, JSON, Cobertura XML, Markdown, or HTML that shows your source code |
-| 🔀 **Merged runs** | Coverage from a server that your tests start, or from another BEAM, goes into the same report |
-| 🧭 **Exact lines** | On Gleam 1.19 or later, each line in the report is a line of your Gleam source file |
+| 📈 **Line coverage** | See which lines your tests miss, file by file, right after your test results |
+| 🎯 **Minimums** | Keep coverage from going down. The run fails below the percent that you set, for the project or for each file |
+| 🙈 **Exclusions with reasons** | Leave out code that does not need a test, and the report shows the reason |
+| 📤 **Every format** | Send coverage to your CI and to coverage services as LCOV, Cobertura XML or JSON. Read it as Markdown or as an HTML page of your code |
+| 🔀 **Merged runs** | Measure the code of a server that your tests start, in the same report as your tests |
+| 🧭 **Exact lines** | Each line in the report points to a line of your Gleam code, not to the generated Erlang. This needs Gleam 1.19 or later |
 
 ### Recorded tests
 
-Record HTTP calls and database queries one time, then play them back in each test run. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-http.md).
+Test code that calls an API or a database, with no network and no database server. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-http.md)
 
 | Feature | What you get |
 |---|---|
-| 🎙️ **Recorded HTTP calls** | Tests of an API client run with no network, from the recordings that Dream HTTP Client writes |
-| 🐘 **Recorded queries** | Tests of database code run with no PostgreSQL server, from the recordings that Dream Postgres writes. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-queries.md) |
-| 🔁 **One command to refresh** | `RECORDER_MODE=record gleam test` makes new recordings, and `gleam test` plays them back |
-| 🚫 **Clear misses** | A request or a query with no recording fails, and the report shows the closest recording and the parts that are different |
+| 🎙️ **Recorded HTTP calls** | Test your API client offline. The tests play back HTTP calls that Dream HTTP Client recorded |
+| 🐘 **Recorded queries** | Test your database code with no PostgreSQL server. The tests play back queries that Dream Postgres recorded. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-queries.md) |
+| 🔁 **One command to refresh** | When the API or the schema changes, one command records everything again |
+| 🚫 **Clear misses** | A call with no recording fails, and shows the closest recording and what is different. You know what to record |
 
 ### Write tests
 
-Unit tests, Gherkin features and snapshot tests, with setup that tests share. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/writing-tests.md).
+Write tests in the style that fits the code, and share setup between them. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/writing-tests.md)
 
 | Feature | What you get |
 |---|---|
-| 🧪 **Unit tests** | `describe` and `group` put tests into named groups, and `it` defines one test |
-| 🥒 **Gherkin specs** | Write scenarios in `.feature` files, or in Gleam code. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md) |
-| 📸 **Snapshot testing** | The first run saves the output to a file, and each later run compares the output with that file. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/snapshot-testing.md) |
-| 🔄 **Lifecycle hooks** | `before_all`, `after_all`, `before_each` and `after_each` run code before and after tests. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/lifecycle-hooks.md) |
-| 🔗 **Shared context** | Start a resource one time, and give a typed value to each test. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/context-aware-tests.md) |
-| 🏷️ **Tags** | Tag a test or a group, and run only the tests that have a given tag |
-| 🖥️ **Command-line programs** | `vm.run` runs a function in a new BEAM and gives its exit code, stdout and stderr. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/testing-commands.md) |
+| 🧪 **Unit tests** | Put tests into named groups, so the output reads as a list of what your code does |
+| 🥒 **Gherkin specs** | Write behavior as Given, When and Then scenarios that people who do not write code can read. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md) |
+| 📸 **Snapshot testing** | Test big output, such as a page or a JSON document, with no hand-written checks. The first run saves the output, and later runs compare with it. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/snapshot-testing.md) |
+| 🔄 **Lifecycle hooks** | Run setup and cleanup one time for a group, or around each test, so tests do not repeat it. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/lifecycle-hooks.md) |
+| 🔗 **Shared context** | Start a resource such as a database one time, and give each test typed access to it. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/context-aware-tests.md) |
+| 🏷️ **Tags** | Mark tests as slow, as integration, or with any label, and run only the tests that you want |
+| 🖥️ **Command-line programs** | Test a program that exits. Check its exit code and its output, and count its lines in coverage. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/testing-commands.md) |
 
 ### Check values
 
-Assertions are pipes: the value goes through one matcher after another. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/assertions-and-matchers.md).
+Checks that read in order, from the value to the expected result. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/assertions-and-matchers.md)
 
 | Feature | What you get |
 |---|---|
-| ⛓️ **Pipe-first assertions** | Matchers chain in a pipe, and `or_fail_with` ends the chain with your failure message |
-| 📦 **Built-in matchers** | Matchers for equality, booleans, options, results, lists, strings and comparisons |
-| 🎁 **Unwrapping matchers** | `be_some`, `be_ok` and `be_error` give the value inside to the next matcher |
-| 🛠️ **Custom matchers** | Write a matcher for your own types, and it chains like a built-in matcher. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/custom-matchers.md) |
+| ⛓️ **Pipe-first assertions** | Write each check in the order that you read it: the value, the expected result, then the failure message |
+| 📦 **Built-in matchers** | Check equality, booleans, options, results, lists, strings and numbers with no helper code |
+| 🎁 **Unwrapping matchers** | Check that an option or a result holds a value, then check that value in the same chain |
+| 🛠️ **Custom matchers** | Write checks for your own types that chain like the built-in checks. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/custom-matchers.md) |
 
 ### Run and report
 
-The runner runs tests in parallel and keeps each test apart. You select the output. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md).
+Fast runs that finish when a test crashes, with output for people and for tools. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md)
 
 | Feature | What you get |
 |---|---|
-| ⚡ **Parallel execution** | Tests run in parallel, and you set the maximum number that run at the same time |
-| 🛡️ **Isolation** | Each test runs in its own process, so a crash or a timeout fails only that test |
-| ⏱️ **Timeouts** | Set a default timeout for each test and hook, and a timeout for each group of suites |
-| 🎯 **Run one test** | Each failed test shows `gleam test -- --only "<path>"`, the command that runs only that test |
-| 🚨 **Exit status for CI** | When a test fails, the run exits with status 1 after all tests run and all output is complete |
-| 📊 **Reporters** | Use the BDD, progress or JSON reporter, or write your own reporter. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reporters.md) |
+| ⚡ **Parallel execution** | Large suites finish faster. Tests run in parallel, up to a limit that you set |
+| 🛡️ **Isolation** | A test that crashes fails alone, and the rest of the run continues |
+| ⏱️ **Timeouts** | A test or a hook that hangs fails after its timeout, and the run continues |
+| 🎯 **Run one test** | Each failure shows the command that runs only that test again |
+| 🚨 **Exit status for CI** | CI sees a failed run only after every test finishes and all output is complete. The run then exits with status 1 |
+| 📊 **Reporters** | Readable output for people, JSON for tools, or a reporter that you write. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reporters.md) |
 
 ## A Quick Example
 
