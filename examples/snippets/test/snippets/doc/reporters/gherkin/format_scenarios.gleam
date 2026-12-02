@@ -1,5 +1,5 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/gherkin as gherkin_reporter
+import dream_test/reporters/gherkin.{format_scenarios}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{GherkinScenario, Passed, TestResult}
 import dream_test/unit.{describe, it}
@@ -23,7 +23,7 @@ pub fn tests() -> TestSuite {
           ),
         )
 
-      gherkin_reporter.format_scenarios([result])
+      format_scenarios([result])
       |> should
       |> be_equal("Feature: Shopping Cart\n  Scenario: Adding items ✓\n")
       |> or_fail_with("expected one feature line and one scenario line")

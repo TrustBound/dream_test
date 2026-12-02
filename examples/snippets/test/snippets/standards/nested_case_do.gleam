@@ -3,7 +3,7 @@
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/int
+import gleam/int.{to_string}
 import gleam/option.{None, Some}
 
 pub fn handle(value1, value2) {
@@ -21,7 +21,7 @@ fn handle_with_value(x, value2) {
 }
 
 fn do_something(first: Int, second: Int) -> String {
-  int.to_string(first + second)
+  to_string(first + second)
 }
 
 fn handle_error(error: String) -> String {

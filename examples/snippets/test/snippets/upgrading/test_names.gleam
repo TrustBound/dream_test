@@ -1,19 +1,19 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type TestInfo}
+import dream_test/runner.{before_each_test, new, run}
+import dream_test/types.{type TestInfo, TestInfo, Unit, full_name}
 import dream_test/unit.{describe, it}
-import gleam/io
+import gleam/io.{println}
 import gleam/option.{None}
-import gleam/string
+import gleam/string.{join}
 
 pub fn tests() {
   describe("Test labels", [
     it("joins the group names and the test name", fn() {
-      types.TestInfo(
+      TestInfo(
         name: "adds",
         groups: ["Cart", "add"],
         tags: [],
-        kind: types.Unit,
+        kind: Unit,
         source: None,
       )
       |> test_label
@@ -25,17 +25,17 @@ pub fn tests() {
 }
 
 pub fn main() {
-  runner.new([tests()])
-  |> runner.before_each_test(before_each_test_hook)
-  |> runner.run()
+  new([tests()])
+  |> before_each_test(before_each_test_hook)
+  |> run()
 }
 
 fn before_each_test_hook(info: TestInfo) -> Result(Nil, String) {
-  io.println("test: " <> test_label(info))
+  println("test: " <> test_label(info))
   Ok(Nil)
 }
 
 fn test_label(info: TestInfo) -> String {
-  types.full_name(info.groups, info.name)
-  |> string.join(" > ")
+  full_name(info.groups, info.name)
+  |> join(" > ")
 }

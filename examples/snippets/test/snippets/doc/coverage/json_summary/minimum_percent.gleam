@@ -1,6 +1,6 @@
-import dream_test/coverage/json_summary.{type Options}
+import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
 
 pub fn total_minimum_of_eighty() -> Options {
-  json_summary.options()
-  |> json_summary.minimum_percent(80.0)
+  options()
+  |> minimum_percent(80.0)
 }

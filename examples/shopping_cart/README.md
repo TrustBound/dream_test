@@ -89,7 +89,7 @@ Each scenario starts from `cart_state.initial()` and passes one `CartState` valu
 pub type CartState {
   CartState(
     /// The cart that the steps change
-    cart: cart_types.Cart,
+    cart: Cart,
     /// What happened at checkout
     checkout: Checkout,
     /// The error of the last cart operation that failed, if any
@@ -100,22 +100,22 @@ pub type CartState {
 /// What happened at checkout.
 pub type Checkout {
   NotCheckedOut
-  CheckedOut(result: cart_types.CheckoutResult)
+  CheckedOut(result: CheckoutResult)
   CheckoutFailed(reason: String)
 }
 ```
 
-### Cart step registration <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/steps/cart.gleam#L18-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Cart step registration <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/steps/cart.gleam#L20-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn register(registry: StepRegistry(CartState)) -> StepRegistry(CartState) {
   registry
-  |> steps.given("I have an empty cart", step_empty_cart)
-  |> steps.given("I add {int} {word} to the cart", step_add_product)
-  |> steps.when("I add {int} {word} to the cart", step_add_product)
-  |> steps.when("I try to add {int} {word} to the cart", step_try_add_product)
-  |> steps.when("I update the {word} quantity to {int}", step_update_quantity)
-  |> steps.when("I remove {word} from the cart", step_remove_product)
+  |> given("I have an empty cart", step_empty_cart)
+  |> given("I add {int} {word} to the cart", step_add_product)
+  |> when("I add {int} {word} to the cart", step_add_product)
+  |> when("I try to add {int} {word} to the cart", step_try_add_product)
+  |> when("I update the {word} quantity to {int}", step_update_quantity)
+  |> when("I remove {word} from the cart", step_remove_product)
 }
 ```
 

@@ -3,22 +3,24 @@
 //// This runner intentionally executes only failing tests so you can quickly
 //// inspect how Dream Test renders different failure modes.
 
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{color}
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  default_timeout_ms, progress_reporter, results_reporters, run,
+}
 import gherkin_failures
-import gleam/io
+import gleam/io.{println}
 import unit_failures
 
 pub fn main() {
-  io.println("")
-  io.println("Failure Showcase — Dream Test Reporting Demo")
-  io.println("===========================================")
-  io.println("")
+  println("")
+  println("Failure Showcase — Dream Test Reporting Demo")
+  println("===========================================")
+  println("")
 
   runner.new([unit_failures.tests(), gherkin_failures.tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new() |> bdd.color()])
-  |> runner.default_timeout_ms(10)
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new() |> color()])
+  |> default_timeout_ms(10)
+  |> run()
 }

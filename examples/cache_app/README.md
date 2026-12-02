@@ -6,16 +6,16 @@ A comprehensive example demonstrating all Dream Test features using AAA (Arrange
 
 Each test follows the AAA pattern:
 
-### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/cache_app/test/cache_app_test.gleam#L37-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/cache_app/test/cache_app_test.gleam#L40-L54"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
         it("retrieves a stored value", fn() {
           // Arrange
-          let cache = cache_app.start()
-          cache_app.set(cache, "name", "Alice")
+          let cache = start()
+          set(cache, "name", "Alice")
 
           // Act
-          let result = cache_app.get(cache, "name")
+          let result = get(cache, "name")
 
           // Assert
           result

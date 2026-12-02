@@ -1,39 +1,37 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed}
+import dream_test/types.{type Status, Passed, full_name, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{Some}
-import snippets/doc/suite/from_tree as from_tree_example
-import snippets/doc/suite/group as group_example
-import snippets/doc/suite/join as join_example
-import snippets/doc/suite/module as module_example
-import snippets/doc/suite/name as name_example
-import snippets/doc/suite/new as new_example
-import snippets/doc/suite/run as run_example
-import snippets/doc/suite/tests_of_suite as tests_of_suite_example
-import snippets/doc/suite/with_source as with_source_example
+import snippets/doc/suite/from_tree.{numbers_suite}
+import snippets/doc/suite/group.{all_suites}
+import snippets/doc/suite/join.{checkout_suite}
+import snippets/doc/suite/module.{run_all_suites}
+import snippets/doc/suite/name.{cart_name}
+import snippets/doc/suite/new.{server_suite} as _
+import snippets/doc/suite/run.{run_one_suite} as _
+import snippets/doc/suite/tests_of_suite.{cart_test_names}
+import snippets/doc/suite/with_source.{cart_suite_with_source}
 
 fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  runner.new([suite])
-  |> runner.silent()
-  |> runner.run()
-  |> types.report_tests
-  |> list.map(fn(result) {
-    #(types.full_name(result.groups, result.name), result.status)
-  })
+  new([suite])
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }
 
 pub fn tests() -> TestSuite {
   describe("Doc examples: suite", [
     it("run_one_suite runs the test of the suite", fn() {
       // Act
-      let result = run_example.run_one_suite()
+      let result = run_one_suite()
 
       // Assert
       #(
-        list.map(result.results, fn(test_result) {
+        map(result.results, fn(test_result) {
           #(test_result.name, test_result.status)
         }),
         result.hook_failures,
@@ -46,9 +44,9 @@ pub fn tests() -> TestSuite {
     it("module.run_all_suites passes the test of each suite", fn() {
       // Act
       let result =
-        module_example.run_all_suites()
-        |> types.report_tests
-        |> list.map(fn(test_result) { #(test_result.name, test_result.status) })
+        run_all_suites()
+        |> report_tests
+        |> map(fn(test_result) { #(test_result.name, test_result.status) })
 
       // Assert
       result
@@ -62,7 +60,7 @@ pub fn tests() -> TestSuite {
     }),
     it("from_tree.numbers_suite passes with the context 41", fn() {
       // Act
-      let result = statuses(from_tree_example.numbers_suite())
+      let result = statuses(numbers_suite())
 
       // Assert
       result
@@ -72,7 +70,7 @@ pub fn tests() -> TestSuite {
     }),
     it("new.server_suite passes with the setup context", fn() {
       // Act
-      let result = statuses(new_example.server_suite())
+      let result = statuses(server_suite())
 
       // Assert
       result
@@ -82,7 +80,7 @@ pub fn tests() -> TestSuite {
     }),
     it("name.cart_name is Cart", fn() {
       // Act
-      let result = name_example.cart_name()
+      let result = cart_name()
 
       // Assert
       result
@@ -92,7 +90,7 @@ pub fn tests() -> TestSuite {
     }),
     it("tests_of_suite.cart_test_names lists the test names", fn() {
       // Act
-      let result = tests_of_suite_example.cart_test_names()
+      let result = cart_test_names()
 
       // Assert
       result
@@ -102,7 +100,7 @@ pub fn tests() -> TestSuite {
     }),
     it("group.all_suites puts all in front of each test", fn() {
       // Act
-      let result = statuses(group_example.all_suites())
+      let result = statuses(all_suites())
 
       // Assert
       result
@@ -115,7 +113,7 @@ pub fn tests() -> TestSuite {
     }),
     it("join.checkout_suite keeps the names of each test", fn() {
       // Act
-      let result = statuses(join_example.checkout_suite())
+      let result = statuses(checkout_suite())
 
       // Assert
       result
@@ -129,8 +127,8 @@ pub fn tests() -> TestSuite {
     it("with_source.cart_suite_with_source sets the source", fn() {
       // Act
       let result =
-        suite.tests(with_source_example.cart_suite_with_source())
-        |> list.map(fn(info) { info.source })
+        suite.tests(cart_suite_with_source())
+        |> map(fn(info) { info.source })
 
       // Assert
       result

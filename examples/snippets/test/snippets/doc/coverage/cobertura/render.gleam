@@ -1,14 +1,14 @@
-import dream_test/coverage/cobertura
-import dream_test/coverage/report.{LineCoverage}
+import dream_test/coverage/cobertura.{render}
+import dream_test/coverage/report.{LineCoverage, file, new}
 
 pub fn half_covered_xml() -> String {
-  report.new([
-    report.file("src/a.gleam", [
+  new([
+    file("src/a.gleam", [
       LineCoverage(line: 1, calls: 1),
       LineCoverage(line: 2, calls: 0),
     ]),
   ])
-  |> cobertura.render(timestamp: 0)
+  |> render(timestamp: 0)
   // -> <?xml version="1.0" ?>
   //    <!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
   //    <coverage line-rate="0.5000" branch-rate="0" lines-covered="1" lines-valid="2" branches-covered="0" branches-valid="0" complexity="0" version="dream_test" timestamp="0">

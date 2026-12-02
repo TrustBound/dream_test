@@ -75,7 +75,7 @@ Here's the whole thing in one module: the steps, the feature and its one scenari
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
 import dream_test/gherkin/steps.{type StepContext, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import gleam/result
+import gleam/result.{try}
 
 pub fn tests() {
   let steps =
@@ -84,13 +84,13 @@ pub fn tests() {
       get_int(context.captures, 0)
     })
     |> steps.when("I add {int} more", fn(cart: Int, context: StepContext) {
-      use added <- result.try(get_int(context.captures, 0))
+      use added <- try(get_int(context.captures, 0))
       Ok(cart + added)
     })
     |> steps.then(
       "I should have {int} items",
       fn(cart: Int, context: StepContext) {
-        use expected <- result.try(get_int(context.captures, 0))
+        use expected <- try(get_int(context.captures, 0))
         cart
         |> should
         |> be_equal(expected)
@@ -145,12 +145,12 @@ pub fn have_items(_cart: Int, context: StepContext) -> Result(Int, String) {
 }
 
 pub fn add_items(cart: Int, context: StepContext) -> Result(Int, String) {
-  use added <- result.try(get_int(context.captures, 0))
+  use added <- try(get_int(context.captures, 0))
   Ok(cart + added)
 }
 
 fn should_have_items(cart: Int, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   cart
   |> should
   |> be_equal(expected)
@@ -200,22 +200,22 @@ Parse the file and give it to `steps.feature_suite` with the registry:
 ### The steps for the shopping cart feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/readme/gherkin_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_file}
 import dream_test/gherkin/steps.{type StepContext, feature_suite, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import gleam/result
+import gleam/result.{try}
 
 fn step_have_items(_cart: Int, context: StepContext) {
   get_int(context.captures, 0)
 }
 
 fn step_add_items(cart: Int, context: StepContext) {
-  use added <- result.try(get_int(context.captures, 0))
+  use added <- try(get_int(context.captures, 0))
   Ok(cart + added)
 }
 
 fn step_verify_count(cart: Int, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   cart
   |> should
   |> be_equal(expected)
@@ -229,8 +229,7 @@ pub fn tests() {
     |> steps.when("I add {int} more items", step_add_items)
     |> steps.then("I should have {int} items total", step_verify_count)
 
-  let assert Ok(feature) =
-    parser.parse_file("test/features/shopping_cart.feature")
+  let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
   feature_suite(registry: steps, feature: feature)
 }
 ```
@@ -244,13 +243,15 @@ Discovery loads every `.feature` file that a pattern matches, and runs them all 
 ### Discover feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_discover.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/discover
+import dream_test/gherkin/discover.{features, to_suite, with_registry}
 import dream_test/gherkin/steps.{type StepContext, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
-import gleam/result
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
+import gleam/result.{try}
 
 pub type Cart {
   Cart(server_running: Bool, items: Int)
@@ -265,12 +266,12 @@ fn step_empty_cart(cart: Cart, _context: StepContext) {
 }
 
 fn step_add_items(cart: Cart, context: StepContext) {
-  use to_add <- result.try(get_int(context.captures, 0))
+  use to_add <- try(get_int(context.captures, 0))
   Ok(Cart(..cart, items: cart.items + to_add))
 }
 
 fn step_verify_count(cart: Cart, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   cart.items
   |> should
   |> be_equal(expected)
@@ -287,17 +288,17 @@ pub fn tests() {
     |> steps.then("the cart should have {int} items", step_verify_count)
 
   // Discover and load all .feature files
-  discover.features("test/*.feature")
-  |> discover.with_registry(steps)
-  |> discover.to_suite("cart_features")
+  features("test/*.feature")
+  |> with_registry(steps)
+  |> to_suite("cart_features")
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -388,30 +389,30 @@ A Rule becomes a group named `Rule: <name>`, under the Feature. Each row of an `
 ### Test names of Rules and Examples <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps
+import dream_test/gherkin/parser.{parse_file}
+import dream_test/gherkin/steps.{feature_suite}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type TestResult}
+import dream_test/runner.{run}
+import dream_test/types.{type TestResult, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
-import gleam/string
+import gleam/list.{map}
+import gleam/string.{join}
 
 fn full_name(result: TestResult) -> String {
-  string.join(types.full_name(result.groups, result.name), " > ")
+  join(types.full_name(result.groups, result.name), " > ")
 }
 
 pub fn tests() {
   describe("Gherkin Rules and Examples", [
     it("names each test after its Rule and its Examples section", fn() {
-      let assert Ok(feature) = parser.parse_file("test/features/stock.feature")
+      let assert Ok(feature) = parse_file("test/features/stock.feature")
       let suite =
-        steps.feature_suite(registry: steps.new(initial: Nil), feature: feature)
+        feature_suite(registry: steps.new(initial: Nil), feature: feature)
 
       runner.new([suite])
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(full_name)
+      |> run()
+      |> report_tests
+      |> map(full_name)
       |> should
       |> be_equal([
         "Stock control > Rule: An item can be sold only when it is in stock > Sell from stock",
@@ -438,7 +439,7 @@ The tags of a test are the Feature tags, then the Rule tags, then the scenario t
 
 Some features need a resource that lives for all their scenarios, such as a server. Make the registry with `steps.new_with_setup` in place of `steps.new`. Here's a small server, a process that answers each ping with "pong":
 
-### The server <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L16-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The server <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L20-L62"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // A small server: a process that answers each ping with "pong".
@@ -453,15 +454,15 @@ pub type ServerState {
 }
 
 fn start_server() -> Result(ServerState, String) {
-  let started = process.new_subject()
-  process.spawn(fn() { serve(started) })
-  process.receive(started, 1000)
-  |> result.replace_error("the server did not start")
-  |> result.map(new_server_state)
+  let started = new_subject()
+  spawn(fn() { serve(started) })
+  receive(started, 1000)
+  |> replace_error("the server did not start")
+  |> map(new_server_state)
 }
 
 fn stop_server(state: ServerState) -> Result(Nil, String) {
-  process.send(state.server, Stop)
+  send(state.server, Stop)
   Ok(Nil)
 }
 
@@ -470,15 +471,15 @@ fn new_server_state(server: Subject(Request)) -> ServerState {
 }
 
 fn serve(started: Subject(Subject(Request))) -> Nil {
-  let requests = process.new_subject()
-  process.send(started, requests)
+  let requests = new_subject()
+  send(started, requests)
   answer(requests)
 }
 
 fn answer(requests: Subject(Request)) -> Nil {
-  case process.receive_forever(requests) {
+  case receive_forever(requests) {
     Ping(reply_to: reply_to) -> {
-      process.send(reply_to, "pong")
+      send(reply_to, "pong")
       answer(requests)
     }
     Stop -> Nil
@@ -488,7 +489,7 @@ fn answer(requests: Subject(Request)) -> Nil {
 
 The registry starts it in its setup and stops it in its teardown:
 
-### The steps with a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L60-L89"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The steps with a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L64-L93"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // The steps. The setup starts the server once, before the first scenario.
@@ -496,7 +497,7 @@ The registry starts it in its setup and stops it in its teardown:
 // the last scenario.
 
 fn server_steps() -> StepRegistry(ServerState) {
-  steps.new_with_setup(setup: start_server, teardown: stop_server)
+  new_with_setup(setup: start_server, teardown: stop_server)
   |> steps.given("the server is running", server_is_running)
   |> steps.when("I ping the server", ping)
   |> steps.then("the reply is {string}", reply_is)
@@ -510,12 +511,12 @@ fn ping(
   state: ServerState,
   _context: StepContext,
 ) -> Result(ServerState, String) {
-  let reply = process.call(state.server, 1000, Ping)
+  let reply = call(state.server, 1000, Ping)
   Ok(ServerState(..state, reply: reply))
 }
 
 fn reply_is(state: ServerState, context: StepContext) {
-  use expected <- result.try(steps.get_string(context.captures, 0))
+  use expected <- try(get_string(context.captures, 0))
   state.reply
   |> should
   |> be_equal(expected)
@@ -523,7 +524,7 @@ fn reply_is(state: ServerState, context: StepContext) {
 }
 ```
 
-### The feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L91-L104"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L95-L108"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn server_feature() -> TestSuite {
@@ -555,7 +556,7 @@ With `discover.to_suite`, the setup runs once for the scenarios of all the files
 
 The feature is a `TestSuite` like any other, so it runs in one `runner.new` with a `unit` suite and a `unit_context` suite:
 
-### One run with three kinds of suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L106-L135"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### One run with three kinds of suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L110-L139"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Suites whose trees have other contexts run in the same `runner.new`.
@@ -584,9 +585,9 @@ pub fn counter_suite() -> TestSuite {
 
 pub fn main() {
   runner.new([server_feature(), math_suite(), counter_suite()])
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -608,17 +609,17 @@ The BDD reporter prints `Feature: <name>` on the group of a Feature, and plain n
 
 To share one setup between several Features that you parse yourself, give each one to `steps.to_suite` as a `steps.Feature` test. The setup runs once for the scenarios of all of them:
 
-### Two Features, one setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_shared_setup.gleam#L39-L52"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Two Features, one setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_shared_setup.gleam#L40-L53"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn shop_steps() -> StepRegistry(Int) {
-  steps.new_with_setup(setup: open_shop, teardown: close_shop)
-  |> steps.then("the shop has {int} items", has_items)
+  new_with_setup(setup: open_shop, teardown: close_shop)
+  |> then("the shop has {int} items", has_items)
 }
 
 /// Two Features in one suite: the setup runs one time for both.
 fn shop_suite(cart: types.Feature, stock: types.Feature) -> TestSuite {
-  steps.to_suite(registry: shop_steps(), name: "Shop", tags: [], tests: [
+  to_suite(registry: shop_steps(), name: "Shop", tags: [], tests: [
     Feature(cart),
     Group(name: "Warehouse", tags: ["warehouse"], tests: [
       Feature(stock),
@@ -713,10 +714,10 @@ The registry adds a When step that panics:
 pub fn failing_feature_file() -> TestSuite {
   let registry =
     cart_steps()
-    |> steps.when("the cart breaks", break_cart)
+    |> when("the cart breaks", break_cart)
   let assert Ok(feature) =
-    parser.parse_file("test/features/shopping_cart_failures.feature")
-  steps.feature_suite(registry: registry, feature: feature)
+    parse_file("test/features/shopping_cart_failures.feature")
+  feature_suite(registry: registry, feature: feature)
 }
 
 fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
@@ -772,8 +773,8 @@ pub const broken_feature =
 "
 
 pub fn parse_broken_feature() -> Result(Feature, String) {
-  parser.parse_string(broken_feature)
-  |> result.map_error(parser.parse_error_to_string)
+  parse_string(broken_feature)
+  |> map_error(parse_error_to_string)
 }
 ```
 
@@ -794,7 +795,7 @@ Step functions are plain functions of a state and a `StepContext`, so you can te
 ### Tests for the cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_step_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/steps.{StepContext}
+import dream_test/gherkin/steps.{StepContext, validate}
 import dream_test/gherkin/types.{CapturedInt, CapturedWord}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
@@ -814,7 +815,7 @@ pub fn tests() {
   describe("The cart steps", [
     it("have no duplicate definition", fn() {
       // Act
-      let problems = steps.validate(cart_steps())
+      let problems = validate(cart_steps())
 
       // Assert
       problems

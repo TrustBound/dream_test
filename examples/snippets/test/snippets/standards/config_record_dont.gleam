@@ -4,7 +4,7 @@
 
 import dream_test/internal/parallel
 import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-import dream_test/types.{type RunReport, type Tree, ParallelConfig}
+import dream_test/types.{type RunReport, type Tree, ParallelConfig, report_tests}
 import dream_test/unit.{describe, it}
 
 /// A positional form of `parallel.run_tree_parallel`, to show the problem.
@@ -39,7 +39,7 @@ pub fn tests() {
       let report = run_swapped(passing_tree())
 
       // Assert
-      types.report_tests(report)
+      report_tests(report)
       |> should
       |> have_length(1)
       |> or_fail_with("the swapped call should still run the test")
@@ -49,7 +49,7 @@ pub fn tests() {
       let report = run_example(passing_tree())
 
       // Assert
-      types.report_tests(report)
+      report_tests(report)
       |> should
       |> have_length(1)
       |> or_fail_with("the example call should run the test")

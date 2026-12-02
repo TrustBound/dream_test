@@ -69,11 +69,11 @@ import gleam/string
 /// ### Load the suites of a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/test_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{type LoadResult}
+/// import dream_test/discover.{type LoadResult, load, tests}
 ///
 /// pub fn load_unit_snippets() -> LoadResult {
-///   discover.tests("snippets/unit/**.gleam")
-///   |> discover.load()
+///   tests("snippets/unit/**.gleam")
+///   |> load()
 /// }
 /// ```
 pub opaque type TestDiscovery {
@@ -95,13 +95,13 @@ pub opaque type TestDiscovery {
 /// ### Take the loaded suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover
+/// import dream_test/discover.{LoadResult, load, tests}
 /// import dream_test/suite.{type TestSuite}
 ///
 /// pub fn loaded_suites() -> List(TestSuite) {
-///   let discover.LoadResult(suites: suites, errors: _errors) =
-///     discover.tests("snippets/**.gleam")
-///     |> discover.load()
+///   let LoadResult(suites: suites, errors: _errors) =
+///     tests("snippets/**.gleam")
+///     |> load()
 ///   suites
 /// }
 /// ```
@@ -220,7 +220,7 @@ pub fn from_path(
 /// ### Discover the tests of one pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/tests_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover
+/// import dream_test/discover.{tests, to_suites}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
@@ -230,8 +230,8 @@ pub fn from_path(
 ///
 /// pub fn main() -> RunReport {
 ///   let suites =
-///     discover.tests("snippets/unit/**.gleam")
-///     |> discover.to_suites()
+///     tests("snippets/unit/**.gleam")
+///     |> to_suites()
 ///
 ///   runner.new(suites)
 ///   |> progress_reporter(progress.new())
@@ -264,11 +264,11 @@ pub fn tests(pattern pattern: String) -> TestDiscovery {
 /// ### List the discovered modules <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/list_modules.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover
+/// import dream_test/discover.{list_modules, tests}
 ///
 /// pub fn main() -> Result(List(String), String) {
-///   discover.tests("snippets/unit/**.gleam")
-///   |> discover.list_modules()
+///   tests("snippets/unit/**.gleam")
+///   |> list_modules()
 /// }
 /// ```
 pub fn list_modules(
@@ -313,11 +313,11 @@ pub fn list_modules(
 /// ### Load the suites and the errors <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{type LoadResult}
+/// import dream_test/discover.{type LoadResult, load, tests}
 ///
 /// pub fn main() -> LoadResult {
-///   discover.tests("snippets/unit/**.gleam")
-///   |> discover.load()
+///   tests("snippets/unit/**.gleam")
+///   |> load()
 /// }
 /// ```
 pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
@@ -400,7 +400,7 @@ pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
 /// ### Run the discovered suites as one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover
+/// import dream_test/discover.{tests, to_suite}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
@@ -410,8 +410,8 @@ pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
 ///
 /// pub fn main() -> RunReport {
 ///   let suite =
-///     discover.tests("snippets/unit/**.gleam")
-///     |> discover.to_suite("discovered tests")
+///     tests("snippets/unit/**.gleam")
+///     |> to_suite("discovered tests")
 ///
 ///   runner.new([suite])
 ///   |> progress_reporter(progress.new())

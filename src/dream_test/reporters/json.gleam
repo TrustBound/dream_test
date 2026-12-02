@@ -63,7 +63,9 @@
 //// import dream_test/matchers.{succeed}
 //// import dream_test/reporters/json
 //// import dream_test/reporters/progress
-//// import dream_test/runner
+//// import dream_test/runner.{
+////   exit_on_failure, progress_reporter, results_reporters, run,
+//// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
 //// import dream_test/unit.{describe, it}
@@ -83,10 +85,10 @@
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> runner.progress_reporter(progress.new())
-////   |> runner.results_reporters([json.new()])
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> progress_reporter(progress.new())
+////   |> results_reporters([json.new()])
+////   |> exit_on_failure()
+////   |> run()
 //// }
 //// ```
 
@@ -119,7 +121,7 @@ import gleam/string
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -129,8 +131,8 @@ import gleam/string
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([json.new()])
-///   |> runner.run()
+///   |> results_reporters([json.new()])
+///   |> run()
 /// }
 /// ```
 pub fn new() -> reporter_types.ResultsReporter {
@@ -145,8 +147,8 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/reporters/json.{pretty}
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -156,8 +158,8 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([json.new() |> json.pretty()])
-///   |> runner.run()
+///   |> results_reporters([json.new() |> pretty()])
+///   |> run()
 /// }
 /// ```
 pub fn pretty(
@@ -177,15 +179,12 @@ pub fn pretty(
 /// ### Render a report as compact JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/json
-/// import dream_test/reporters/types as reporter_types
+/// import dream_test/reporters/json.{render}
+/// import dream_test/reporters/types.{JsonReporterConfig} as _
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn render_compact_json(report: RunReport) -> String {
-///   json.render(
-///     config: reporter_types.JsonReporterConfig(pretty: False),
-///     report: report,
-///   )
+///   render(config: JsonReporterConfig(pretty: False), report: report)
 /// }
 /// ```
 pub fn render(
@@ -217,8 +216,8 @@ pub fn render(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/reporters/json.{format}
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 ///
@@ -229,8 +228,8 @@ pub fn render(
 /// }
 ///
 /// pub fn main() -> String {
-///   let report = runner.new([example_suite()]) |> runner.run()
-///   json.format(report)
+///   let report = new([example_suite()]) |> run()
+///   format(report)
 /// }
 /// ```
 ///
@@ -259,8 +258,8 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/reporters/json.{format_pretty}
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 ///
@@ -271,8 +270,8 @@ pub fn format(report report: RunReport) -> String {
 /// }
 ///
 /// pub fn main() -> String {
-///   let report = runner.new([example_suite()]) |> runner.run()
-///   json.format_pretty(report)
+///   let report = new([example_suite()]) |> run()
+///   format_pretty(report)
 /// }
 /// ```
 ///
@@ -304,11 +303,11 @@ pub fn format_pretty(report report: RunReport) -> String {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{print}
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
@@ -317,8 +316,8 @@ pub fn format_pretty(report report: RunReport) -> String {
 /// }
 ///
 /// pub fn main() -> RunReport {
-///   let report = runner.new([example_suite()]) |> runner.run()
-///   report |> json.report(io.print)
+///   let report = new([example_suite()]) |> run()
+///   report |> json.report(print)
 /// }
 /// ```
 pub fn report(
@@ -348,12 +347,12 @@ pub fn report(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/json
-/// import dream_test/runner
+/// import dream_test/reporters/json.{report_pretty}
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{print}
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
@@ -362,8 +361,8 @@ pub fn report(
 /// }
 ///
 /// pub fn main() -> RunReport {
-///   let report = runner.new([example_suite()]) |> runner.run()
-///   report |> json.report_pretty(io.print)
+///   let report = new([example_suite()]) |> run()
+///   report |> report_pretty(print)
 /// }
 /// ```
 ///

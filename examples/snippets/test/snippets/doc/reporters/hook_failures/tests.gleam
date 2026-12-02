@@ -1,18 +1,22 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport}
+import dream_test/types.{
+  type RunReport, AfterAllHook, TeardownFailed, run_report,
+}
 import dream_test/unit.{describe, it}
-import snippets/doc/reporters/hook_failures/format
-import snippets/doc/reporters/hook_failures/format_in_color
-import snippets/doc/reporters/hook_failures/module
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm}
+import snippets/doc/reporters/hook_failures/format.{stopped_setup_section}
+import snippets/doc/reporters/hook_failures/format_in_color.{
+  print_hook_failures_in_color,
+}
+import snippets/doc/reporters/hook_failures/module.{hook_failure_section}
+import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
 
 fn report_with_failed_teardown() -> RunReport {
-  types.run_report(
+  run_report(
     tests: [],
     hook_failures: [
-      types.TeardownFailed(
-        hook: types.AfterAllHook,
+      TeardownFailed(
+        hook: AfterAllHook,
         path: ["Database"],
         message: "could not drop the schema",
       ),
@@ -25,7 +29,7 @@ pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/hook_failures", [
     it("hook_failure_section lists the failed teardown", fn() {
       // Act
-      let text = module.hook_failure_section(report_with_failed_teardown())
+      let text = hook_failure_section(report_with_failed_teardown())
 
       // Assert
       text
@@ -37,7 +41,7 @@ pub fn tests() -> TestSuite {
     }),
     it("stopped_setup_section lists the tests that did not run", fn() {
       // Act
-      let text = format.stopped_setup_section()
+      let text = stopped_setup_section()
 
       // Assert
       text
@@ -52,7 +56,7 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run(
+          run(
             "snippets/doc/reporters/hook_failures/tests",
             "print_failed_teardown_in_color",
           )
@@ -76,5 +80,5 @@ pub fn tests() -> TestSuite {
 /// For the child VM: print the hook failures of a run with one failed
 /// teardown, in colour.
 pub fn print_failed_teardown_in_color() -> Nil {
-  format_in_color.print_hook_failures_in_color(report_with_failed_teardown())
+  print_hook_failures_in_color(report_with_failed_teardown())
 }

@@ -1,22 +1,34 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/gherkin/parser/feature_file_error
-import snippets/doc/gherkin/parser/feature_file_error_to_string
-import snippets/doc/gherkin/parser/parse_error
-import snippets/doc/gherkin/parser/parse_error_to_string
-import snippets/doc/gherkin/parser/parse_file
-import snippets/doc/gherkin/parser/parse_problem
-import snippets/doc/gherkin/parser/parse_string
-import snippets/doc/gherkin/parser/problem_to_string
-import snippets/doc/gherkin/parser/token_kind
-import snippets/doc/gherkin/parser/token_kind_to_string
+import snippets/doc/gherkin/parser/feature_file_error.{
+  missing_file_is_unreadable,
+}
+import snippets/doc/gherkin/parser/feature_file_error_to_string.{
+  file_error_names_the_path,
+}
+import snippets/doc/gherkin/parser/parse_error.{parse_error_names_its_line}
+import snippets/doc/gherkin/parser/parse_error_to_string.{
+  missing_feature_error_names_line_one,
+}
+import snippets/doc/gherkin/parser/parse_file.{cart_feature}
+import snippets/doc/gherkin/parser/parse_problem.{
+  and_without_a_previous_step_fails,
+}
+import snippets/doc/gherkin/parser/parse_string.{minimal_feature_is_named_demo}
+import snippets/doc/gherkin/parser/problem_to_string.{
+  repeated_doc_string_has_a_message,
+}
+import snippets/doc/gherkin/parser/token_kind.{scenario_line_has_a_description}
+import snippets/doc/gherkin/parser/token_kind_to_string.{
+  end_of_file_has_a_description,
+}
 
 pub fn tests() {
   describe("Doc examples: gherkin/parser", [
     it("scenario_line_has_a_description passes", fn() {
       // Act
-      let result = token_kind.scenario_line_has_a_description()
+      let result = scenario_line_has_a_description()
 
       // Assert
       result
@@ -28,7 +40,7 @@ pub fn tests() {
     }),
     it("and_without_a_previous_step_fails passes", fn() {
       // Act
-      let result = parse_problem.and_without_a_previous_step_fails()
+      let result = and_without_a_previous_step_fails()
 
       // Assert
       result
@@ -40,7 +52,7 @@ pub fn tests() {
     }),
     it("parse_error_names_its_line passes", fn() {
       // Act
-      let result = parse_error.parse_error_names_its_line()
+      let result = parse_error_names_its_line()
 
       // Assert
       result
@@ -52,7 +64,7 @@ pub fn tests() {
     }),
     it("missing_file_is_unreadable passes", fn() {
       // Act
-      let result = feature_file_error.missing_file_is_unreadable()
+      let result = missing_file_is_unreadable()
 
       // Assert
       result
@@ -64,7 +76,7 @@ pub fn tests() {
     }),
     it("minimal_feature_is_named_demo passes", fn() {
       // Act
-      let result = parse_string.minimal_feature_is_named_demo()
+      let result = minimal_feature_is_named_demo()
 
       // Assert
       result
@@ -76,7 +88,7 @@ pub fn tests() {
     }),
     it("end_of_file_has_a_description passes", fn() {
       // Act
-      let result = token_kind_to_string.end_of_file_has_a_description()
+      let result = end_of_file_has_a_description()
 
       // Assert
       result
@@ -88,7 +100,7 @@ pub fn tests() {
     }),
     it("repeated_doc_string_has_a_message passes", fn() {
       // Act
-      let result = problem_to_string.repeated_doc_string_has_a_message()
+      let result = repeated_doc_string_has_a_message()
 
       // Assert
       result
@@ -100,7 +112,7 @@ pub fn tests() {
     }),
     it("missing_feature_error_names_line_one passes", fn() {
       // Act
-      let result = parse_error_to_string.missing_feature_error_names_line_one()
+      let result = missing_feature_error_names_line_one()
 
       // Assert
       result
@@ -112,7 +124,7 @@ pub fn tests() {
     }),
     it("file_error_names_the_path passes", fn() {
       // Act
-      let result = feature_file_error_to_string.file_error_names_the_path()
+      let result = file_error_names_the_path()
 
       // Assert
       result
@@ -124,7 +136,7 @@ pub fn tests() {
     }),
     it("cart_feature is the Shopping Cart feature", fn() {
       // Act
-      let result = parse_file.cart_feature().name
+      let result = cart_feature().name
 
       // Assert
       result

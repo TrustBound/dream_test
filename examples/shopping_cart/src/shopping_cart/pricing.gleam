@@ -1,8 +1,8 @@
 //// Pricing calculations: subtotals, discounts, and totals.
 
-import gleam/dict
-import gleam/float
-import gleam/int
+import gleam/dict.{get, has_key, values}
+import gleam/float.{min}
+import gleam/int.{to_float}
 import gleam/option.{None, Some}
 import shopping_cart/types.{
   type Cart, type CartError, type CartItem, type Discount, BuyXGetYFree, Cart,
@@ -16,7 +16,7 @@ import shopping_cart/types.{
 /// Calculate the subtotal (before discounts)
 pub fn subtotal(cart: Cart) -> Float {
   cart.items
-  |> dict.values()
+  |> values()
   |> do_subtotal(0.0)
 }
 
@@ -24,7 +24,7 @@ fn do_subtotal(items: List(CartItem), acc: Float) -> Float {
   case items {
     [] -> acc
     [item, ..rest] -> {
-      let item_total = item.product.price *. int.to_float(item.quantity)
+      let item_total = item.product.price *. to_float(item.quantity)
       do_subtotal(rest, acc +. item_total)
     }
   }
@@ -41,7 +41,7 @@ pub fn apply_discount(
 ) -> Result(Cart, CartError) {
   case discount {
     BuyXGetYFree(_, _, product_id) -> {
-      case dict.has_key(cart.items, product_id) {
+      case has_key(cart.items, product_id) {
         False -> Error(DiscountNotApplicable)
         True -> Ok(Cart(..cart, discount: Some(discount)))
       }
@@ -61,14 +61,14 @@ pub fn discount_amount(cart: Cart) -> Float {
   case cart.discount {
     None -> 0.0
     Some(PercentOff(percent)) -> sub *. { percent /. 100.0 }
-    Some(FixedAmount(amount)) -> float.min(amount, sub)
+    Some(FixedAmount(amount)) -> min(amount, sub)
     Some(BuyXGetYFree(buy, get_free, product_id)) -> {
-      case dict.get(cart.items, product_id) {
+      case get(cart.items, product_id) {
         Error(_) -> 0.0
         Ok(item) -> {
           let sets = item.quantity / { buy + get_free }
           let free_items = sets * get_free
-          int.to_float(free_items) *. item.product.price
+          to_float(free_items) *. item.product.price
         }
       }
     }

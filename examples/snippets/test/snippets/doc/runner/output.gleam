@@ -1,9 +1,9 @@
 import dream_test/matchers.{succeed}
-import dream_test/runner
+import dream_test/runner.{Output, new, output, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
-import gleam/io
+import gleam/io.{print, print_error}
 
 pub fn tests() -> TestSuite {
   describe("Example", [
@@ -12,7 +12,7 @@ pub fn tests() -> TestSuite {
 }
 
 pub fn main() -> RunReport {
-  runner.new([tests()])
-  |> runner.output(runner.Output(out: io.print, error: io.print_error))
-  |> runner.run()
+  new([tests()])
+  |> output(Output(out: print, error: print_error))
+  |> run()
 }

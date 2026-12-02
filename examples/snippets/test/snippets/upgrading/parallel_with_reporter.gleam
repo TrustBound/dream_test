@@ -1,9 +1,16 @@
-import dream_test/internal/parallel
-import dream_test/matchers.{succeed}
-import dream_test/reporters/progress
-import dream_test/reporters/summary
-import dream_test/types.{type Tree}
-import dream_test/unit.{it}
+import dream_test/internal/parallel.{
+  RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
+  default_config, run_tree_parallel_with_reporter,
+}
+import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/reporters/progress.{
+  RunFinishedProgress, RunStartedProgress, line, new,
+}
+import dream_test/reporters/summary.{count}
+import dream_test/types.{
+  type AssertionResult, type RunReport, type Tree, failed, run_report,
+}
+import dream_test/unit.{describe, it}
 import gleam/option.{Some}
 
 pub fn tree() -> Tree(Nil) {
@@ -16,16 +23,16 @@ pub fn main() {
   let total = 1
   let completed = 0
 
-  let reporter = progress.new()
+  let reporter = new()
   let write = fn(_s: String) { Nil }
 
-  progress.line(reporter, progress.RunStartedProgress(total: total))
+  line(reporter, RunStartedProgress(total: total))
   |> write
 
   let parallel_result =
-    parallel.run_tree_parallel_with_reporter(
-      parallel.RunTreeParallelWithReporterConfig(
-        config: parallel.default_config(),
+    run_tree_parallel_with_reporter(
+      RunTreeParallelWithReporterConfig(
+        config: default_config(),
         tree: tree(),
         progress_reporter: Some(reporter),
         write: write,
@@ -36,7 +43,7 @@ pub fn main() {
         outer_setups: [],
       ),
     )
-  let parallel.RunTreeParallelWithReporterResult(
+  let RunTreeParallelWithReporterResult(
     results: results,
     hook_failures: hook_failures,
     completed: completed_after_suite,
@@ -45,18 +52,18 @@ pub fn main() {
   ) = parallel_result
 
   let report =
-    types.run_report(
+    run_report(
       tests: results,
       hook_failures: hook_failures,
       reporter_crashes: [],
     )
 
   // Count failed teardown hooks and stopped setups apart.
-  let counts = summary.count(report)
+  let counts = count(report)
 
-  progress.line(
+  line(
     reporter,
-    progress.RunFinishedProgress(
+    RunFinishedProgress(
       completed: completed_after_suite,
       total: total,
       teardown_failed: counts.teardown_failed,
@@ -69,23 +76,23 @@ pub fn main() {
 }
 
 pub fn tests() {
-  unit.describe("Upgrading: a run with a progress reporter", [
+  describe("Upgrading: a run with a progress reporter", [
     it("runs the tree, and its test passes", fn() { run_tree() }),
   ])
 }
 
-fn run_tree() -> Result(types.AssertionResult, String) {
+fn run_tree() -> Result(AssertionResult, String) {
   main()
   |> passed_and_failed
-  |> matchers.should
-  |> matchers.be_equal(#(1, False))
-  |> matchers.or_fail_with(
+  |> should
+  |> be_equal(#(1, False))
+  |> or_fail_with(
     "expected the one test of the tree to pass, and no failed teardown",
   )
 }
 
 /// The passed tests of the report, and whether the run failed, also by a
 /// failed teardown hook.
-fn passed_and_failed(report: types.RunReport) -> #(Int, Bool) {
-  #(summary.count(report).passed, types.failed(report))
+fn passed_and_failed(report: RunReport) -> #(Int, Bool) {
+  #(count(report).passed, failed(report))
 }

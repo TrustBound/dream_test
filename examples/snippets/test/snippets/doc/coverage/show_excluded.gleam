@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, new, show_excluded}
 
 pub fn list_excluded_files_and_lines() -> CoverageConfig {
-  coverage.new()
-  |> coverage.show_excluded()
+  new()
+  |> show_excluded()
 }

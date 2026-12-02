@@ -1,22 +1,24 @@
 import dream_test/gherkin/discover
 import dream_test/gherkin/steps
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{run}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, AssertionOk, Passed}
+import dream_test/types.{type Status, AssertionOk, Passed, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
-import snippets/doc/gherkin/discover/features
-import snippets/doc/gherkin/discover/list_files
-import snippets/doc/gherkin/discover/load
+import gleam/list.{map}
+import snippets/doc/gherkin/discover/features.{feature_files}
+import snippets/doc/gherkin/discover/list_files.{
+  list_files_finds_the_cart_feature,
+}
+import snippets/doc/gherkin/discover/load.{load_parses_one_feature}
 import snippets/doc/gherkin/discover/module
 import snippets/doc/gherkin/discover/to_suite
 
 fn statuses(suite: TestSuite) -> List(Status) {
   runner.new([suite])
-  |> runner.run()
-  |> types.report_tests
-  |> list.map(fn(test_result) { test_result.status })
+  |> run()
+  |> report_tests
+  |> map(fn(test_result) { test_result.status })
 }
 
 pub fn tests() {
@@ -35,9 +37,9 @@ pub fn tests() {
       // Act
       let result =
         runner.new([to_suite.cart_features(steps.new(initial: Nil))])
-        |> runner.run()
-        |> types.report_tests
-        |> list.map(fn(test_result) { test_result.name })
+        |> run()
+        |> report_tests
+        |> map(fn(test_result) { test_result.name })
 
       // Assert
       result
@@ -47,7 +49,7 @@ pub fn tests() {
     }),
     it("feature_files finds the cart feature", fn() {
       // Act
-      let result = features.feature_files() |> discover.list_files()
+      let result = feature_files() |> discover.list_files()
 
       // Assert
       result
@@ -57,7 +59,7 @@ pub fn tests() {
     }),
     it("load_parses_one_feature passes", fn() {
       // Act
-      let result = load.load_parses_one_feature()
+      let result = load_parses_one_feature()
 
       // Assert
       result
@@ -69,7 +71,7 @@ pub fn tests() {
     }),
     it("list_files_finds_the_cart_feature passes", fn() {
       // Act
-      let result = list_files.list_files_finds_the_cart_feature()
+      let result = list_files_finds_the_cart_feature()
 
       // Assert
       result

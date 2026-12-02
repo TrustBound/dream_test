@@ -30,7 +30,7 @@ Here is one suite of the example project. It tests a weather client, and it runs
 
 ```gleam
 pub fn tests() -> TestSuite {
-  describe("Forecast", context.setup(start_weather_api, teardown: stop_api), [
+  describe("Forecast", setup(start_weather_api, teardown: stop_api), [
     it("gives the forecast for Oslo", fn(api: Api) {
       forecast(api.base, "oslo")
       |> should
@@ -53,7 +53,7 @@ pub fn tests() -> TestSuite {
 }
 
 fn start_weather_api() -> Result(Api, String) {
-  use mode <- result.try(recorder_mode())
+  use mode <- try(recorder_mode())
   start_api(mode, weather_port, start_mock_weather_api)
 }
 ```
@@ -107,22 +107,22 @@ A test of this kind has two boundaries.
 
 This is black-box testing with one more control. The test does not look inside the box, and it does not replace parts inside the box. It controls the world around the box. Here is a test of the database example. It adds a task through the public function, and checks the open tasks that a caller gets:
 
-### A test through the public interface <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L20-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test through the public interface <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L22-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
-  describe(
-    "Tasks",
-    context.setup(start_task_database, teardown: stop_database),
-    [
-      it("lists a new task as open", fn(database: Database) {
-        use id <- result.try(add(database, "Buy milk"))
-        tasks.open_tasks(database.db)
-        |> should
-        |> be_ok()
-        |> contain(Task(id, "Buy milk"))
-        |> or_fail_with("the new task should be open")
-      }),
+  describe("Tasks", setup(start_task_database, teardown: stop_database), [
+    it("lists a new task as open", fn(database: Database) {
+      use id <- try(add(database, "Buy milk"))
+      open_tasks(database.db)
+      |> should
+      |> be_ok()
+      |> contain(Task(id, "Buy milk"))
+      |> or_fail_with("the new task should be open")
+    }),
+    it("completes tasks in one transaction", fn(database: Database) {
+      use rent <- try(add(database, "Pay rent"))
+      use bank <- try(add(database, "Call the bank"))
 ```
 
 The test does not know how `open_tasks` builds its query. It knows only what the function gives back.
@@ -138,10 +138,10 @@ The HTTP setup puts a recorder on the base request:
 ```gleam
   let base =
     client.new()
-    |> client.scheme(http.Http)
-    |> client.host("localhost")
+    |> scheme(Http)
+    |> host("localhost")
     |> client.port(port)
-    |> client.add_header("Authorization", "Bearer " <> api_token())
+    |> add_header("Authorization", "Bearer " <> api_token())
     |> client.recorder(recorder)
   Ok(Api(base:, recorder:, server:))
 ```
@@ -164,12 +164,12 @@ pub fn start_database(
     |> recorder.start(),
   )
   use config <- result.try(
-    postgres.parse_config(process.new_name("recorded_queries"), database_url)
-    |> result.map_error(string.inspect),
+    parse_config(new_name("recorded_queries"), database_url)
+    |> result.map_error(inspect),
   )
   // In playback mode, nothing connects to the database
   use db <- result.try(
-    recorder.connect(recorder, config) |> result.map_error(string.inspect),
+    recorder.connect(recorder, config) |> result.map_error(inspect),
   )
   use Nil <- result.try(create_schema(db))
   Ok(Database(db:, recorder:))
@@ -208,8 +208,8 @@ A request transformer removes the authorization header:
 pub fn drop_authorization(request: RecordedRequest) -> RecordedRequest {
   RecordedRequest(
     ..request,
-    headers: list.filter(request.headers, fn(header) {
-      string.lowercase(header.0) != "authorization"
+    headers: filter(request.headers, fn(header) {
+      lowercase(header.0) != "authorization"
     }),
   )
 }
@@ -236,13 +236,13 @@ pub fn drop_date(
 }
 
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
-  list.filter(headers, fn(header) { string.lowercase(header.0) != "date" })
+  filter(headers, fn(header) { lowercase(header.0) != "date" })
 }
 ```
 
 A result transformer puts `[hidden]` in place of each share token that the database gives:
 
-### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L101"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L98"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs in record mode only, before the recorder writes a result: the
@@ -251,12 +251,9 @@ fn hide_share_tokens(
   query: RecordedQuery,
   result: RecordedResult,
 ) -> RecordedResult {
-  case string.starts_with(query.sql, "SELECT share_token"), result {
+  case starts_with(query.sql, "SELECT share_token"), result {
     True, Returned(count:, rows:) ->
-      Returned(
-        count:,
-        rows: list.map(rows, fn(_row) { Tuple([Text("[hidden]")]) }),
-      )
+      Returned(count:, rows: map(rows, fn(_row) { Tuple([Text("[hidden]")]) }))
     _, _ -> result
   }
 }

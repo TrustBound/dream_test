@@ -1,14 +1,14 @@
-import dream_test/coverage
+import dream_test/coverage.{finish, new, no_lcov, start}
 import dream_test/matchers.{contain_string, or_fail_with, should}
-import dream_test/reporters/coverage as coverage_reporter
+import dream_test/reporters/coverage.{render} as _
 import dream_test/unit.{describe, it}
-import snippets
-import snippets/utils/coverage_lock
+import snippets.{add}
+import snippets/utils/coverage_lock.{with_coverage_lock}
 
 pub fn tests() {
   describe("Coverage without the runner", [
     it("measures the code that runs between start and finish", fn() {
-      coverage_lock.with_coverage_lock(coverage_table)
+      with_coverage_lock(coverage_table)
       |> should
       |> contain_string("src/snippets.gleam")
       |> or_fail_with("the table should list src/snippets.gleam")
@@ -18,10 +18,10 @@ pub fn tests() {
 
 fn coverage_table() -> String {
   let config =
-    coverage.new()
-    |> coverage.no_lcov()
-  let assert Ok(session) = coverage.start(config)
-  let _sum = snippets.add(1, 2)
-  let assert Ok(coverage_report) = coverage.finish(session)
-  coverage_reporter.render(report: coverage_report, config: config)
+    new()
+    |> no_lcov()
+  let assert Ok(session) = start(config)
+  let _sum = add(1, 2)
+  let assert Ok(coverage_report) = finish(session)
+  render(report: coverage_report, config: config)
 }

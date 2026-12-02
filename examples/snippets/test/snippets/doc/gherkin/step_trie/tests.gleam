@@ -5,17 +5,21 @@ import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import gleam/option.{Some}
 import gleam/result
-import snippets/doc/gherkin/step_trie/insert
-import snippets/doc/gherkin/step_trie/lookup
-import snippets/doc/gherkin/step_trie/new
-import snippets/doc/gherkin/step_trie/parse_step_pattern
-import snippets/doc/gherkin/step_trie/tokenize_step_text
+import snippets/doc/gherkin/step_trie/insert.{item_count_trie}
+import snippets/doc/gherkin/step_trie/lookup.{total_usd_captures_a_float}
+import snippets/doc/gherkin/step_trie/new.{empty_cart_trie}
+import snippets/doc/gherkin/step_trie/parse_step_pattern.{
+  float_with_prefix_and_suffix_splits_into_segments,
+}
+import snippets/doc/gherkin/step_trie/tokenize_step_text.{
+  quoted_run_stays_one_word,
+}
 
 pub fn tests() {
   describe("Doc examples: gherkin/step_trie", [
     it("total_usd_captures_a_float passes", fn() {
       // Act
-      let result = lookup.total_usd_captures_a_float()
+      let result = total_usd_captures_a_float()
 
       // Assert
       result
@@ -27,8 +31,7 @@ pub fn tests() {
     }),
     it("float_with_prefix_and_suffix_splits_into_segments passes", fn() {
       // Act
-      let result =
-        parse_step_pattern.float_with_prefix_and_suffix_splits_into_segments()
+      let result = float_with_prefix_and_suffix_splits_into_segments()
 
       // Assert
       result
@@ -40,7 +43,7 @@ pub fn tests() {
     }),
     it("quoted_run_stays_one_word passes", fn() {
       // Act
-      let result = tokenize_step_text.quoted_run_stays_one_word()
+      let result = quoted_run_stays_one_word()
 
       // Assert
       result
@@ -53,7 +56,7 @@ pub fn tests() {
     it("empty_cart_trie matches its own text", fn() {
       // Act
       let result =
-        new.empty_cart_trie()
+        empty_cart_trie()
         |> result.map(fn(trie) {
           step_trie.lookup(trie, GivenPhase, "I have an empty cart")
         })
@@ -67,7 +70,7 @@ pub fn tests() {
     it("item_count_trie captures the count", fn() {
       // Act
       let result =
-        insert.item_count_trie()
+        item_count_trie()
         |> result.map(fn(trie) {
           step_trie.lookup(trie, GivenPhase, "I have 3 items")
         })

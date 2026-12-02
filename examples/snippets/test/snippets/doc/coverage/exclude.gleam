@@ -1,7 +1,7 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, exclude, new}
 
 pub fn exclude_generated_and_ffi_files() -> CoverageConfig {
-  coverage.new()
-  |> coverage.exclude("src/app/generated/**")
-  |> coverage.exclude("src/**/*_ffi.erl")
+  new()
+  |> exclude("src/app/generated/**")
+  |> exclude("src/**/*_ffi.erl")
 }

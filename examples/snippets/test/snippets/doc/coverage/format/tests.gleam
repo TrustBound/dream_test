@@ -1,23 +1,23 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}
-import snippets/doc/coverage/format/escape_markup
-import snippets/doc/coverage/format/excluded_file
-import snippets/doc/coverage/format/excluded_summary
-import snippets/doc/coverage/format/file_count
-import snippets/doc/coverage/format/ignored_range
-import snippets/doc/coverage/format/line_counts
-import snippets/doc/coverage/format/line_range
-import snippets/doc/coverage/format/missed_lines
-import snippets/doc/coverage/format/module
-import snippets/doc/coverage/format/module_import_style
-import snippets/doc/coverage/format/percent
+import snippets/doc/coverage/format/escape_markup.{escaped_comparison}
+import snippets/doc/coverage/format/excluded_file.{generated_file_text}
+import snippets/doc/coverage/format/excluded_summary.{nothing_was_excluded}
+import snippets/doc/coverage/format/file_count.{two_files}
+import snippets/doc/coverage/format/ignored_range.{debug_only_range_text}
+import snippets/doc/coverage/format/line_counts.{eighteen_of_twenty}
+import snippets/doc/coverage/format/line_range.{lines_twelve_to_thirteen}
+import snippets/doc/coverage/format/missed_lines.{missed_lines_of_file}
+import snippets/doc/coverage/format/module.{ninety_percent}
+import snippets/doc/coverage/format/module_import_style.{all_lines_ran}
+import snippets/doc/coverage/format/percent.{percent_rounds_down}
 
 pub fn tests() {
   describe("Doc examples: coverage/format", [
     it("ninety_percent gives the documented result", fn() {
       // Act
-      let result = module.ninety_percent()
+      let result = ninety_percent()
 
       // Assert
       result
@@ -27,7 +27,7 @@ pub fn tests() {
     }),
     it("all_lines_ran gives the documented result", fn() {
       // Act
-      let result = module_import_style.all_lines_ran()
+      let result = all_lines_ran()
 
       // Assert
       result
@@ -37,7 +37,7 @@ pub fn tests() {
     }),
     it("percent_rounds_down gives the documented result", fn() {
       // Act
-      let result = percent.percent_rounds_down()
+      let result = percent_rounds_down()
 
       // Assert
       result
@@ -49,7 +49,7 @@ pub fn tests() {
     }),
     it("eighteen_of_twenty gives the documented result", fn() {
       // Act
-      let result = line_counts.eighteen_of_twenty()
+      let result = eighteen_of_twenty()
 
       // Assert
       result
@@ -61,7 +61,7 @@ pub fn tests() {
     }),
     it("lines_twelve_to_thirteen gives the documented result", fn() {
       // Act
-      let result = line_range.lines_twelve_to_thirteen()
+      let result = lines_twelve_to_thirteen()
 
       // Assert
       result
@@ -73,7 +73,7 @@ pub fn tests() {
     }),
     it("missed_lines_of_file gives the documented result", fn() {
       // Act
-      let result = missed_lines.missed_lines_of_file()
+      let result = missed_lines_of_file()
 
       // Assert
       result
@@ -85,7 +85,7 @@ pub fn tests() {
     }),
     it("debug_only_range_text gives the documented result", fn() {
       // Act
-      let result = ignored_range.debug_only_range_text()
+      let result = debug_only_range_text()
 
       // Assert
       result
@@ -97,7 +97,7 @@ pub fn tests() {
     }),
     it("generated_file_text gives the documented result", fn() {
       // Act
-      let result = excluded_file.generated_file_text()
+      let result = generated_file_text()
 
       // Assert
       result
@@ -109,7 +109,7 @@ pub fn tests() {
     }),
     it("nothing_was_excluded gives the documented result", fn() {
       // Act
-      let result = excluded_summary.nothing_was_excluded()
+      let result = nothing_was_excluded()
 
       // Assert
       result
@@ -121,7 +121,7 @@ pub fn tests() {
     }),
     it("two_files gives the documented result", fn() {
       // Act
-      let result = file_count.two_files()
+      let result = two_files()
 
       // Assert
       result
@@ -131,7 +131,7 @@ pub fn tests() {
     }),
     it("escaped_comparison gives the documented result", fn() {
       // Act
-      let result = escape_markup.escaped_comparison()
+      let result = escaped_comparison()
 
       // Assert
       result

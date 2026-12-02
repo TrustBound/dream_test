@@ -17,23 +17,23 @@
 //// ### Turn on coverage in the test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_with_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage
+//// import dream_test/coverage.{minimum_percent, show_missing}
 //// import dream_test/reporters/bdd
-//// import dream_test/runner
+//// import dream_test/runner.{exit_on_failure, results_reporters, run}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
 //// import dream_test/unit.{describe}
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> runner.results_reporters([bdd.new()])
+////   |> results_reporters([bdd.new()])
 ////   |> runner.coverage(
 ////     coverage.new()
-////     |> coverage.show_missing()
-////     |> coverage.minimum_percent(80.0),
+////     |> show_missing()
+////     |> minimum_percent(80.0),
 ////   )
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> exit_on_failure()
+////   |> run()
 //// }
 ////
 //// fn tests() -> TestSuite {
@@ -62,23 +62,23 @@
 //// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_without_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import app/cart
-//// import dream_test/coverage
-//// import dream_test/reporters/coverage as coverage_reporter
-//// import gleam/bool
-//// import gleam/io
+//// import app/cart.{total}
+//// import dream_test/coverage.{finish, new, start}
+//// import dream_test/reporters/coverage.{render} as _
+//// import gleam/bool.{to_string}
+//// import gleam/io.{print, println}
 ////
 //// pub fn measure_and_print_coverage() -> Nil {
-////   let config = coverage.new()
-////   let assert Ok(session) = coverage.start(config)
+////   let config = new()
+////   let assert Ok(session) = start(config)
 ////   let tests_passed = run_my_tests()
-////   let assert Ok(coverage_report) = coverage.finish(session)
-////   io.println("Tests passed: " <> bool.to_string(tests_passed))
-////   io.print(coverage_reporter.render(report: coverage_report, config: config))
+////   let assert Ok(coverage_report) = finish(session)
+////   println("Tests passed: " <> to_string(tests_passed))
+////   print(render(report: coverage_report, config: config))
 //// }
 ////
 //// fn run_my_tests() -> Bool {
-////   cart.total([10, 20]) == 30
+////   total([10, 20]) == 30
 //// }
 //// ```
 ////
@@ -125,12 +125,12 @@
 //// ### Leave lines out with ignore markers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_ignore_markers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import gleam/io
-//// import gleam/string
+//// import gleam/io.{println}
+//// import gleam/string.{replace}
 ////
 //// pub fn log(message: String) -> Nil {
 ////   // coverage:ignore
-////   io.println(message)
+////   println(message)
 //// }
 ////
 //// // coverage:ignore-start debug helpers
@@ -144,7 +144,7 @@
 //// /// Converts the old record format.
 //// @deprecated("Use convert instead")
 //// pub fn convert_legacy(record: String) -> String {
-////   string.replace(record, ";", ",")
+////   replace(record, ";", ",")
 //// }
 //// ```
 ////
@@ -235,15 +235,18 @@
 //// ### Write the report in every format <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_other_formats.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{type CoverageConfig}
+//// import dream_test/coverage.{
+////   type CoverageConfig, cobertura_path, html_file, html_path, json_path,
+////   markdown_path, new,
+//// }
 ////
 //// pub fn write_every_format() -> CoverageConfig {
-////   coverage.new()
-////   |> coverage.json_path("build/coverage/coverage.json")
-////   |> coverage.cobertura_path("build/coverage/cobertura.xml")
-////   |> coverage.markdown_path("build/coverage/coverage.md")
-////   |> coverage.html_path("build/coverage/html")
-////   |> coverage.html_file("build/coverage/all.html")
+////   new()
+////   |> json_path("build/coverage/coverage.json")
+////   |> cobertura_path("build/coverage/cobertura.xml")
+////   |> markdown_path("build/coverage/coverage.md")
+////   |> html_path("build/coverage/html")
+////   |> html_file("build/coverage/all.html")
 //// }
 //// ```
 ////
@@ -276,25 +279,25 @@
 //// ### Measure a server and write its LCOV file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_server.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import app/cart
-//// import dream_test/coverage
-//// import gleam/int
-//// import gleam/io
-//// import gleam/list
+//// import app/cart.{total}
+//// import dream_test/coverage.{finish, lcov_path, new, start}
+//// import gleam/int.{to_string}
+//// import gleam/io.{println}
+//// import gleam/list.{each}
 ////
 //// pub fn main() -> Nil {
 ////   let config =
-////     coverage.new()
-////     |> coverage.lcov_path("build/coverage/servers/app.info")
-////   let assert Ok(session) = coverage.start(config)
+////     new()
+////     |> lcov_path("build/coverage/servers/app.info")
+////   let assert Ok(session) = start(config)
 ////   serve_requests([[10, 20], [5]])
-////   let assert Ok(_) = coverage.finish(session)
+////   let assert Ok(_) = finish(session)
 ////   Nil
 //// }
 ////
 //// fn serve_requests(requests: List(List(Int))) -> Nil {
-////   list.each(requests, fn(prices) {
-////     io.println("Cart total: " <> int.to_string(cart.total(prices)))
+////   each(requests, fn(prices) {
+////     println("Cart total: " <> to_string(total(prices)))
 ////   })
 //// }
 //// ```
@@ -305,20 +308,20 @@
 //// ### Merge the server LCOV file into the test run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_test_run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage
-//// import dream_test/file
+//// import dream_test/coverage.{merge_lcov}
+//// import dream_test/file.{delete, error_to_string}
 //// import dream_test/matchers.{succeed}
-//// import dream_test/runner
+//// import dream_test/runner.{run}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult, type RunReport}
 //// import dream_test/unit.{after_all, before_all, describe, it}
-//// import gleam/result
+//// import gleam/result.{map_error}
 ////
 //// pub fn app_tests() -> TestSuite {
 ////   describe("app", [
 ////     before_all(fn() {
-////       file.delete("build/coverage/servers/app.info")
-////       |> result.map_error(file.error_to_string)
+////       delete("build/coverage/servers/app.info")
+////       |> map_error(error_to_string)
 ////     }),
 ////     before_all(start_server),
 ////     after_all(stop_server_and_wait_for_exit),
@@ -330,9 +333,9 @@
 ////   runner.new([app_tests()])
 ////   |> runner.coverage(
 ////     coverage.new()
-////     |> coverage.merge_lcov("build/coverage/servers/*.info"),
+////     |> merge_lcov("build/coverage/servers/*.info"),
 ////   )
-////   |> runner.run()
+////   |> run()
 //// }
 ////
 //// fn start_server() -> Result(Nil, String) {
@@ -422,10 +425,10 @@
 //// ### Import the coverage module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/module_import.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage
+//// import dream_test/coverage.{type CoverageConfig, new}
 ////
-//// pub fn default_settings() -> coverage.CoverageConfig {
-////   coverage.new()
+//// pub fn default_settings() -> CoverageConfig {
+////   new()
 //// }
 //// ```
 
@@ -760,7 +763,7 @@ pub type AnalysisCause {
 ///
 /// ```gleam
 /// import dream_test/coverage
-/// import dream_test/runner
+/// import dream_test/runner.{run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe}
@@ -768,7 +771,7 @@ pub type AnalysisCause {
 /// pub fn run_tests_with_default_coverage() -> RunReport {
 ///   runner.new([tests()])
 ///   |> runner.coverage(coverage.new())
-///   |> runner.run()
+///   |> run()
 /// }
 ///
 /// fn tests() -> TestSuite {
@@ -817,11 +820,11 @@ pub fn new() -> CoverageConfig {
 /// ### Measure a folder inside src <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/source_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, new, source_directory}
 ///
 /// pub fn measure_the_app_folder() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.source_directory("src/app")
+///   new()
+///   |> source_directory("src/app")
 /// }
 /// ```
 pub fn source_directory(
@@ -849,11 +852,11 @@ pub fn source_directory(
 /// ### Write the LCOV file to another path <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/lcov_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, lcov_path, new}
 ///
 /// pub fn write_lcov_to_unit_file() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.lcov_path("build/coverage/unit.lcov")
+///   new()
+///   |> lcov_path("build/coverage/unit.lcov")
 /// }
 /// ```
 pub fn lcov_path(
@@ -883,11 +886,11 @@ pub fn lcov_path(
 /// ### Write a JSON summary <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, json_path, new}
 ///
 /// pub fn write_json_summary() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.json_path("build/coverage/coverage.json")
+///   new()
+///   |> json_path("build/coverage/coverage.json")
 /// }
 /// ```
 pub fn json_path(
@@ -918,11 +921,11 @@ pub fn json_path(
 /// ### Write Cobertura XML <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/cobertura_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, cobertura_path, new}
 ///
 /// pub fn write_cobertura_xml() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.cobertura_path("build/coverage/cobertura.xml")
+///   new()
+///   |> cobertura_path("build/coverage/cobertura.xml")
 /// }
 /// ```
 pub fn cobertura_path(
@@ -953,11 +956,11 @@ pub fn cobertura_path(
 /// ### Write a Markdown table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, markdown_path, new}
 ///
 /// pub fn write_markdown_table() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.markdown_path("build/coverage/coverage.md")
+///   new()
+///   |> markdown_path("build/coverage/coverage.md")
 /// }
 /// ```
 pub fn markdown_path(
@@ -997,11 +1000,11 @@ pub fn markdown_path(
 /// ### Write HTML pages to a directory <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, html_path, new}
 ///
 /// pub fn write_html_pages() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.html_path("build/coverage/html")
+///   new()
+///   |> html_path("build/coverage/html")
 /// }
 /// ```
 pub fn html_path(
@@ -1039,11 +1042,11 @@ pub fn html_path(
 /// ### Write one combined HTML page <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, html_file, new}
 ///
 /// pub fn write_one_html_page() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.html_file("build/coverage/all.html")
+///   new()
+///   |> html_file("build/coverage/all.html")
 /// }
 /// ```
 pub fn html_file(
@@ -1068,11 +1071,11 @@ pub fn html_file(
 /// ### Turn off the LCOV file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/no_lcov.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, new, no_lcov}
 ///
 /// pub fn skip_the_lcov_file() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.no_lcov()
+///   new()
+///   |> no_lcov()
 /// }
 /// ```
 pub fn no_lcov(config config: CoverageConfig) -> CoverageConfig {
@@ -1100,11 +1103,11 @@ pub fn no_lcov(config config: CoverageConfig) -> CoverageConfig {
 /// ### List the lines that did not run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/show_missing.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, new, show_missing}
 ///
 /// pub fn list_missing_lines() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.show_missing()
+///   new()
+///   |> show_missing()
 /// }
 /// ```
 pub fn show_missing(config config: CoverageConfig) -> CoverageConfig {
@@ -1135,11 +1138,11 @@ pub fn show_missing(config config: CoverageConfig) -> CoverageConfig {
 /// ### Require 80 percent total coverage <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/minimum_percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, minimum_percent, new}
 ///
 /// pub fn require_eighty_percent() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.minimum_percent(80.0)
+///   new()
+///   |> minimum_percent(80.0)
 /// }
 /// ```
 pub fn minimum_percent(
@@ -1183,12 +1186,14 @@ pub fn minimum_percent(
 /// ### Require a minimum for each file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/minimum_percent_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{
+///   type CoverageConfig, minimum_percent, minimum_percent_per_file, new,
+/// }
 ///
 /// pub fn require_seventy_percent_in_each_file() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.minimum_percent(90.0)
-///   |> coverage.minimum_percent_per_file(70.0)
+///   new()
+///   |> minimum_percent(90.0)
+///   |> minimum_percent_per_file(70.0)
 /// }
 /// ```
 pub fn minimum_percent_per_file(
@@ -1233,11 +1238,11 @@ pub fn minimum_percent_per_file(
 /// ### Merge the LCOV files of servers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/merge_lcov.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, merge_lcov, new}
 ///
 /// pub fn merge_server_coverage() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.merge_lcov("build/coverage/servers/*.info")
+///   new()
+///   |> merge_lcov("build/coverage/servers/*.info")
 /// }
 /// ```
 pub fn merge_lcov(
@@ -1286,12 +1291,12 @@ pub fn merge_lcov(
 /// ### Exclude generated and FFI files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/exclude.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, exclude, new}
 ///
 /// pub fn exclude_generated_and_ffi_files() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.exclude("src/app/generated/**")
-///   |> coverage.exclude("src/**/*_ffi.erl")
+///   new()
+///   |> exclude("src/app/generated/**")
+///   |> exclude("src/**/*_ffi.erl")
 /// }
 /// ```
 pub fn exclude(
@@ -1327,11 +1332,11 @@ pub fn exclude(
 /// ### Exclude generated code with a reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/exclude_with_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, exclude_with_reason, new}
 ///
 /// pub fn exclude_generated_code_with_reason() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.exclude_with_reason(
+///   new()
+///   |> exclude_with_reason(
 ///     pattern: "src/app/generated/**",
 ///     reason: "generated from the database schema",
 ///   )
@@ -1391,11 +1396,11 @@ fn non_empty_text(text: String) -> Option(String) {
 /// ### List what coverage left out <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/show_excluded.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, new, show_excluded}
 ///
 /// pub fn list_excluded_files_and_lines() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.show_excluded()
+///   new()
+///   |> show_excluded()
 /// }
 /// ```
 pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
@@ -1433,15 +1438,17 @@ pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
 /// ### Require a reason for each exclusion <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/require_exclusion_reasons.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{
+///   type CoverageConfig, exclude_with_reason, new, require_exclusion_reasons,
+/// }
 ///
 /// pub fn require_a_reason_for_each_exclusion() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.exclude_with_reason(
+///   new()
+///   |> exclude_with_reason(
 ///     pattern: "src/app/generated/**",
 ///     reason: "generated code",
 ///   )
-///   |> coverage.require_exclusion_reasons()
+///   |> require_exclusion_reasons()
 /// }
 /// ```
 pub fn require_exclusion_reasons(
@@ -1472,12 +1479,12 @@ pub fn require_exclusion_reasons(
 /// ### Print the table in colour <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, color, new, show_missing}
 ///
 /// pub fn print_missing_lines_in_colour() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.show_missing()
-///   |> coverage.color()
+///   new()
+///   |> show_missing()
+///   |> color()
 /// }
 /// ```
 pub fn color(config config: CoverageConfig) -> CoverageConfig {
@@ -1505,11 +1512,11 @@ pub fn color(config config: CoverageConfig) -> CoverageConfig {
 /// ### List the lowest coverage first <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/sort_by_coverage.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, new, sort_by_coverage}
 ///
 /// pub fn list_lowest_coverage_first() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.sort_by_coverage()
+///   new()
+///   |> sort_by_coverage()
 /// }
 /// ```
 pub fn sort_by_coverage(config config: CoverageConfig) -> CoverageConfig {
@@ -1537,11 +1544,11 @@ pub fn sort_by_coverage(config config: CoverageConfig) -> CoverageConfig {
 /// ### Hide fully covered files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/hide_complete.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig}
+/// import dream_test/coverage.{type CoverageConfig, hide_complete, new}
 ///
 /// pub fn hide_fully_covered_files() -> CoverageConfig {
-///   coverage.new()
-///   |> coverage.hide_complete()
+///   new()
+///   |> hide_complete()
 /// }
 /// ```
 pub fn hide_complete(config config: CoverageConfig) -> CoverageConfig {
@@ -1561,12 +1568,12 @@ pub fn hide_complete(config config: CoverageConfig) -> CoverageConfig {
 /// ### Read the show_missing setting <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/shows_missing.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{new, show_missing, shows_missing}
 ///
 /// pub fn show_missing_is_on() -> Bool {
-///   coverage.new()
-///   |> coverage.show_missing()
-///   |> coverage.shows_missing()
+///   new()
+///   |> show_missing()
+///   |> shows_missing()
 ///   // -> True
 /// }
 /// ```
@@ -1583,12 +1590,12 @@ pub fn shows_missing(config config: CoverageConfig) -> Bool {
 /// ### Read the show_excluded setting <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/shows_excluded.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{new, show_excluded, shows_excluded}
 ///
 /// pub fn show_excluded_is_on() -> Bool {
-///   coverage.new()
-///   |> coverage.show_excluded()
-///   |> coverage.shows_excluded()
+///   new()
+///   |> show_excluded()
+///   |> shows_excluded()
 ///   // -> True
 /// }
 /// ```
@@ -1605,12 +1612,12 @@ pub fn shows_excluded(config config: CoverageConfig) -> Bool {
 /// ### Read the color setting <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/uses_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{color, new, uses_color}
 ///
 /// pub fn color_is_on() -> Bool {
-///   coverage.new()
-///   |> coverage.color()
-///   |> coverage.uses_color()
+///   new()
+///   |> color()
+///   |> uses_color()
 ///   // -> True
 /// }
 /// ```
@@ -1627,12 +1634,12 @@ pub fn uses_color(config config: CoverageConfig) -> Bool {
 /// ### Read the sort_by_coverage setting <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/sorts_by_coverage.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{new, sort_by_coverage, sorts_by_coverage}
 ///
 /// pub fn sort_by_coverage_is_on() -> Bool {
-///   coverage.new()
-///   |> coverage.sort_by_coverage()
-///   |> coverage.sorts_by_coverage()
+///   new()
+///   |> sort_by_coverage()
+///   |> sorts_by_coverage()
 ///   // -> True
 /// }
 /// ```
@@ -1650,12 +1657,12 @@ pub fn sorts_by_coverage(config config: CoverageConfig) -> Bool {
 /// ### Read the hide_complete setting <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/hides_complete.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{hide_complete, hides_complete, new}
 ///
 /// pub fn hide_complete_is_on() -> Bool {
-///   coverage.new()
-///   |> coverage.hide_complete()
-///   |> coverage.hides_complete()
+///   new()
+///   |> hide_complete()
+///   |> hides_complete()
 ///   // -> True
 /// }
 /// ```
@@ -1681,13 +1688,13 @@ pub fn hides_complete(config config: CoverageConfig) -> Bool {
 /// ### Read the total minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/minimum.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{minimum, minimum_percent, new}
 /// import gleam/option.{type Option}
 ///
 /// pub fn minimum_is_eighty() -> Option(Float) {
-///   coverage.new()
-///   |> coverage.minimum_percent(80.0)
-///   |> coverage.minimum()
+///   new()
+///   |> minimum_percent(80.0)
+///   |> minimum()
 ///   // -> Some(80.0)
 /// }
 /// ```
@@ -1714,13 +1721,13 @@ pub fn minimum(config config: CoverageConfig) -> Option(Float) {
 /// ### Read the minimum for each file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/minimum_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{minimum_per_file, minimum_percent_per_file, new}
 /// import gleam/option.{type Option}
 ///
 /// pub fn minimum_per_file_is_seventy() -> Option(Float) {
-///   coverage.new()
-///   |> coverage.minimum_percent_per_file(70.0)
-///   |> coverage.minimum_per_file()
+///   new()
+///   |> minimum_percent_per_file(70.0)
+///   |> minimum_per_file()
 ///   // -> Some(70.0)
 /// }
 /// ```
@@ -1735,12 +1742,12 @@ pub fn minimum_per_file(config config: CoverageConfig) -> Option(Float) {
 /// ### Read the default LCOV file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/lcov_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{lcov_file, new}
 /// import gleam/option.{type Option}
 ///
 /// pub fn default_lcov_file() -> Option(String) {
-///   coverage.new()
-///   |> coverage.lcov_file()
+///   new()
+///   |> lcov_file()
 ///   // -> Some("build/coverage/lcov.info")
 /// }
 /// ```
@@ -1775,12 +1782,14 @@ pub fn lcov_file(config config: CoverageConfig) -> Option(String) {
 /// ### Start coverage in a missing directory <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/start.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageError, type CoverageSession}
+/// import dream_test/coverage.{
+///   type CoverageError, type CoverageSession, new, source_directory, start,
+/// }
 ///
 /// pub fn start_in_missing_directory() -> Result(CoverageSession, CoverageError) {
-///   coverage.new()
-///   |> coverage.source_directory("src/does_not_exist")
-///   |> coverage.start()
+///   new()
+///   |> source_directory("src/does_not_exist")
+///   |> start()
 ///   // -> Error(SourceDirectoryNotFound("src/does_not_exist"))
 /// }
 /// ```
@@ -2190,19 +2199,19 @@ fn erlang_module_name(relative_path: String) -> String {
 /// ### Finish coverage after the tests run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/finish.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import app/cart
-/// import dream_test/coverage
+/// import app/cart.{total}
+/// import dream_test/coverage.{finish, new, start}
 /// import dream_test/coverage/report.{type CoverageReport}
 ///
 /// pub fn measure_my_tests() -> #(Bool, CoverageReport) {
-///   let assert Ok(session) = coverage.start(coverage.new())
+///   let assert Ok(session) = start(new())
 ///   let tests_passed = run_my_tests()
-///   let assert Ok(coverage_report) = coverage.finish(session)
+///   let assert Ok(coverage_report) = finish(session)
 ///   #(tests_passed, coverage_report)
 /// }
 ///
 /// fn run_my_tests() -> Bool {
-///   cart.total([10, 20]) == 30
+///   total([10, 20]) == 30
 /// }
 /// ```
 pub fn finish(
@@ -3710,15 +3719,17 @@ fn render_lcov_line(line: LineCoverage) -> String {
 /// ### Check the total against 80 percent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/check_minimum.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageError}
+/// import dream_test/coverage.{
+///   type CoverageError, check_minimum, minimum_percent, new,
+/// }
 /// import dream_test/coverage/report.{type CoverageReport}
 ///
 /// pub fn check_total_against_eighty_percent(
 ///   coverage_report: CoverageReport,
 /// ) -> Result(Nil, CoverageError) {
-///   coverage.new()
-///   |> coverage.minimum_percent(80.0)
-///   |> coverage.check_minimum(coverage_report)
+///   new()
+///   |> minimum_percent(80.0)
+///   |> check_minimum(coverage_report)
 ///   // -> Error(BelowMinimumPercent(hit: 1567, total: 2230,
 ///   //      minimum_percent: 80.0, lines_needed: 1784))
 /// }
@@ -3785,15 +3796,17 @@ fn check_counts_against_minimum(
 /// ### Check each file against 50 percent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/check_minimum_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageError}
+/// import dream_test/coverage.{
+///   type CoverageError, check_minimum_per_file, minimum_percent_per_file, new,
+/// }
 /// import dream_test/coverage/report.{type CoverageReport}
 ///
 /// pub fn check_each_file_against_fifty_percent(
 ///   coverage_report: CoverageReport,
 /// ) -> Result(Nil, CoverageError) {
-///   coverage.new()
-///   |> coverage.minimum_percent_per_file(50.0)
-///   |> coverage.check_minimum_per_file(coverage_report)
+///   new()
+///   |> minimum_percent_per_file(50.0)
+///   |> check_minimum_per_file(coverage_report)
 ///   // -> Error(FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
 ///   //      coverage.file_below_minimum(source_path: "src/app/cart.gleam",
 ///   //        hit: 3, total: 10, lines_needed: 5),
@@ -3894,10 +3907,10 @@ fn compare_file_paths(
 /// ### Build a file below the minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/file_below_minimum.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type FileBelowMinimum}
+/// import dream_test/coverage.{type FileBelowMinimum, file_below_minimum}
 ///
 /// pub fn cart_below_minimum() -> FileBelowMinimum {
-///   coverage.file_below_minimum(
+///   file_below_minimum(
 ///     source_path: "src/app/cart.gleam",
 ///     hit: 3,
 ///     total: 10,
@@ -3926,16 +3939,16 @@ pub fn file_below_minimum(
 /// ### Read the source path <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/below_minimum_source_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{below_minimum_source_path, file_below_minimum}
 ///
 /// pub fn cart_source_path() -> String {
-///   coverage.file_below_minimum(
+///   file_below_minimum(
 ///     source_path: "src/app/cart.gleam",
 ///     hit: 3,
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> coverage.below_minimum_source_path()
+///   |> below_minimum_source_path()
 ///   // -> "src/app/cart.gleam"
 /// }
 /// ```
@@ -3950,16 +3963,16 @@ pub fn below_minimum_source_path(file file: FileBelowMinimum) -> String {
 /// ### Read the lines that ran <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/below_minimum_hit.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{below_minimum_hit, file_below_minimum}
 ///
 /// pub fn cart_hit_lines() -> Int {
-///   coverage.file_below_minimum(
+///   file_below_minimum(
 ///     source_path: "src/app/cart.gleam",
 ///     hit: 3,
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> coverage.below_minimum_hit()
+///   |> below_minimum_hit()
 ///   // -> 3
 /// }
 /// ```
@@ -3974,16 +3987,16 @@ pub fn below_minimum_hit(file file: FileBelowMinimum) -> Int {
 /// ### Read the executable lines <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/below_minimum_total.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{below_minimum_total, file_below_minimum}
 ///
 /// pub fn cart_total_lines() -> Int {
-///   coverage.file_below_minimum(
+///   file_below_minimum(
 ///     source_path: "src/app/cart.gleam",
 ///     hit: 3,
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> coverage.below_minimum_total()
+///   |> below_minimum_total()
 ///   // -> 10
 /// }
 /// ```
@@ -4001,16 +4014,16 @@ pub fn below_minimum_total(file file: FileBelowMinimum) -> Int {
 /// ### Read the lines needed <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/below_minimum_lines_needed.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
+/// import dream_test/coverage.{below_minimum_lines_needed, file_below_minimum}
 ///
 /// pub fn cart_lines_needed() -> Int {
-///   coverage.file_below_minimum(
+///   file_below_minimum(
 ///     source_path: "src/app/cart.gleam",
 ///     hit: 3,
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> coverage.below_minimum_lines_needed()
+///   |> below_minimum_lines_needed()
 ///   // -> 5
 /// }
 /// ```

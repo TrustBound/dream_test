@@ -55,26 +55,23 @@
 ////
 //// ```gleam
 //// import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
-//// import dream_test/internal/gherkin/step_trie
+//// import dream_test/internal/gherkin/step_trie.{insert, lookup, new}
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
-//// import dream_test/types as dream_types
+//// import dream_test/types.{type AssertionResult} as _
 //// import gleam/option.{Some}
-//// import gleam/result
+//// import gleam/result.{try}
 ////
-//// pub fn total_usd_captures_a_float() -> Result(
-////   dream_types.AssertionResult,
-////   String,
-//// ) {
-////   use trie <- result.try(
-////     step_trie.new()
-////     |> step_trie.insert(
+//// pub fn total_usd_captures_a_float() -> Result(AssertionResult, String) {
+////   use trie <- try(
+////     new()
+////     |> insert(
 ////       phase: ThenPhase,
 ////       pattern: "the total is ${float}USD",
 ////       handler: "total_usd",
 ////     ),
 ////   )
 ////
-////   step_trie.lookup(trie, ThenPhase, "the total is $19.99USD")
+////   lookup(trie, ThenPhase, "the total is $19.99USD")
 ////   |> should
 ////   |> be_equal(
 ////     Some(
@@ -197,11 +194,11 @@ pub opaque type StepTrie(handler) {
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{GivenPhase}
-/// import dream_test/internal/gherkin/step_trie.{type StepTrie}
+/// import dream_test/internal/gherkin/step_trie.{type StepTrie, insert, new}
 ///
 /// pub fn empty_cart_trie() -> Result(StepTrie(String), String) {
-///   step_trie.new()
-///   |> step_trie.insert(
+///   new()
+///   |> insert(
 ///     phase: GivenPhase,
 ///     pattern: "I have an empty cart",
 ///     handler: "empty",
@@ -240,15 +237,11 @@ pub fn new() -> StepTrie(handler) {
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{GivenPhase}
-/// import dream_test/internal/gherkin/step_trie.{type StepTrie}
+/// import dream_test/internal/gherkin/step_trie.{type StepTrie, insert, new}
 ///
 /// pub fn item_count_trie() -> Result(StepTrie(String), String) {
-///   step_trie.new()
-///   |> step_trie.insert(
-///     phase: GivenPhase,
-///     pattern: "I have {int} items",
-///     handler: "count",
-///   )
+///   new()
+///   |> insert(phase: GivenPhase, pattern: "I have {int} items", handler: "count")
 /// }
 /// ```
 ///
@@ -453,7 +446,9 @@ fn literal_text(segment: StepSegment) -> String {
 /// ### Split a pattern into segments <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/parse_step_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/gherkin/step_trie
+/// import dream_test/internal/gherkin/step_trie.{
+///   FloatParam, LiteralText, parse_step_pattern,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -461,16 +456,16 @@ fn literal_text(segment: StepSegment) -> String {
 ///   AssertionResult,
 ///   String,
 /// ) {
-///   step_trie.parse_step_pattern("the total is ${float}USD")
+///   parse_step_pattern("the total is ${float}USD")
 ///   |> should
 ///   |> be_equal([
-///     [step_trie.LiteralText("the")],
-///     [step_trie.LiteralText("total")],
-///     [step_trie.LiteralText("is")],
+///     [LiteralText("the")],
+///     [LiteralText("total")],
+///     [LiteralText("is")],
 ///     [
-///       step_trie.LiteralText("$"),
-///       step_trie.FloatParam,
-///       step_trie.LiteralText("USD"),
+///       LiteralText("$"),
+///       FloatParam,
+///       LiteralText("USD"),
 ///     ],
 ///   ])
 ///   |> or_fail_with(
@@ -566,26 +561,23 @@ fn add_literal(
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
-/// import dream_test/internal/gherkin/step_trie
+/// import dream_test/internal/gherkin/step_trie.{insert, lookup, new}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
-/// pub fn total_usd_captures_a_float() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
-///   use trie <- result.try(
-///     step_trie.new()
-///     |> step_trie.insert(
+/// pub fn total_usd_captures_a_float() -> Result(AssertionResult, String) {
+///   use trie <- try(
+///     new()
+///     |> insert(
 ///       phase: ThenPhase,
 ///       pattern: "the total is ${float}USD",
 ///       handler: "total_usd",
 ///     ),
 ///   )
 ///
-///   step_trie.lookup(trie, ThenPhase, "the total is $19.99USD")
+///   lookup(trie, ThenPhase, "the total is $19.99USD")
 ///   |> should
 ///   |> be_equal(
 ///     Some(
@@ -631,12 +623,12 @@ pub fn lookup(
 /// ### Split step text into words <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/tokenize_step_text.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/gherkin/step_trie
+/// import dream_test/internal/gherkin/step_trie.{tokenize_step_text}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn quoted_run_stays_one_word() -> Result(AssertionResult, String) {
-///   step_trie.tokenize_step_text("I add \"Red Widget\" and pay $19.99USD")
+///   tokenize_step_text("I add \"Red Widget\" and pay $19.99USD")
 ///   |> should
 ///   |> be_equal(["I", "add", "\"Red Widget\"", "and", "pay", "$19.99USD"])
 ///   |> or_fail_with("expected tokenization to keep the quoted run")

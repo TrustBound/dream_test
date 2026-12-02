@@ -1,21 +1,21 @@
-import app/cart
-import dream_test/coverage
-import gleam/int
-import gleam/io
-import gleam/list
+import app/cart.{total}
+import dream_test/coverage.{finish, lcov_path, new, start}
+import gleam/int.{to_string}
+import gleam/io.{println}
+import gleam/list.{each}
 
 pub fn main() -> Nil {
   let config =
-    coverage.new()
-    |> coverage.lcov_path("build/coverage/servers/app.info")
-  let assert Ok(session) = coverage.start(config)
+    new()
+    |> lcov_path("build/coverage/servers/app.info")
+  let assert Ok(session) = start(config)
   serve_requests([[10, 20], [5]])
-  let assert Ok(_) = coverage.finish(session)
+  let assert Ok(_) = finish(session)
   Nil
 }
 
 fn serve_requests(requests: List(List(Int))) -> Nil {
-  list.each(requests, fn(prices) {
-    io.println("Cart total: " <> int.to_string(cart.total(prices)))
+  each(requests, fn(prices) {
+    println("Cart total: " <> to_string(total(prices)))
   })
 }

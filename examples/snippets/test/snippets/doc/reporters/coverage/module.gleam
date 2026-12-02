@@ -1,14 +1,14 @@
-import dream_test/coverage.{type CoverageError}
-import dream_test/reporters/coverage as coverage_reporter
-import gleam/io
-import gleam/result
+import dream_test/coverage.{type CoverageError, finish, new, start}
+import dream_test/reporters/coverage.{render} as _
+import gleam/io.{print}
+import gleam/result.{map, try}
 
 pub fn print_coverage_table(
   run_my_tests: fn() -> Nil,
 ) -> Result(Nil, CoverageError) {
-  let config = coverage.new()
-  use session <- result.try(coverage.start(config))
+  let config = new()
+  use session <- try(start(config))
   run_my_tests()
-  use coverage_report <- result.map(coverage.finish(session))
-  io.print(coverage_reporter.render(report: coverage_report, config: config))
+  use coverage_report <- map(finish(session))
+  print(render(report: coverage_report, config: config))
 }

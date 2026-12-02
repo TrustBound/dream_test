@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, new, no_lcov}
 
 pub fn skip_the_lcov_file() -> CoverageConfig {
-  coverage.new()
-  |> coverage.no_lcov()
+  new()
+  |> no_lcov()
 }

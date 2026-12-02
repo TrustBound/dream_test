@@ -27,7 +27,9 @@
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
-//// import dream_test/runner
+//// import dream_test/runner.{
+////   exit_on_failure, progress_reporter, results_reporters, run,
+//// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
 //// import dream_test/unit_context.{before_each, describe, it}
@@ -54,10 +56,10 @@
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([suite()])
-////   |> runner.progress_reporter(progress.new())
-////   |> runner.results_reporters([bdd.new()])
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> progress_reporter(progress.new())
+////   |> results_reporters([bdd.new()])
+////   |> exit_on_failure()
+////   |> run()
 //// }
 //// ```
 
@@ -103,7 +105,9 @@ pub type ContextNode(context) =
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{before_each, describe, it}
@@ -130,10 +134,10 @@ pub type ContextNode(context) =
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn describe(
@@ -169,7 +173,9 @@ pub fn describe(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{before_each, describe, group, it}
@@ -207,10 +213,10 @@ pub fn describe(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn group(
@@ -243,7 +249,9 @@ pub fn group(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{before_each, describe, it}
@@ -270,10 +278,10 @@ pub fn group(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn it(
@@ -316,7 +324,9 @@ pub fn it(
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{describe, it, skip}
@@ -342,10 +352,10 @@ pub fn it(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn skip(
@@ -375,13 +385,13 @@ pub fn skip(
 /// ### Load the context once for all tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit_context.{before_all, describe, it}
 ///
 /// pub fn suite() -> TestSuite {
-///   describe("Price list", context.value([]), [
+///   describe("Price list", value([]), [
 ///     before_all(fn(_prices) { Ok([10, 20, 30]) }),
 ///     it("has three prices", fn(prices: List(Int)) {
 ///       prices
@@ -405,13 +415,13 @@ pub fn before_all(
 /// ### Give each test a new context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/before_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit_context.{before_each, describe, it}
 ///
 /// pub fn suite() -> TestSuite {
-///   describe("Counter", context.value(0), [
+///   describe("Counter", value(0), [
 ///     before_each(fn(count) { Ok(count + 1) }),
 ///     it("starts at one", fn(count: Int) {
 ///       count
@@ -447,25 +457,25 @@ pub fn before_each(
 /// ### Clean up after each test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/after_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{new, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{after_each, describe, it}
-/// import gleam/io
+/// import gleam/io.{println}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
-///     describe("Session", context.value("session-1"), [
+///   new([
+///     describe("Session", value("session-1"), [
 ///       after_each(close_session),
 ///       it("is open", fn(_session: String) { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.run()
+///   |> run()
 /// }
 ///
 /// fn close_session(session: String) -> Result(Nil, String) {
-///   io.println("closing " <> session)
+///   println("closing " <> session)
 ///   Ok(Nil)
 /// }
 /// ```
@@ -488,26 +498,26 @@ pub fn after_each(
 /// ### Clean up once after all tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/after_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{new, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{after_all, describe, it}
-/// import gleam/io
+/// import gleam/io.{println}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
-///     describe("Pool", context.value("pool-1"), [
+///   new([
+///     describe("Pool", value("pool-1"), [
 ///       after_all(stop_pool),
 ///       it("lends a connection", fn(_pool: String) { Ok(succeed()) }),
 ///       it("takes it back", fn(_pool: String) { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.run()
+///   |> run()
 /// }
 ///
 /// fn stop_pool(pool: String) -> Result(Nil, String) {
-///   io.println("stopping " <> pool)
+///   println("stopping " <> pool)
 ///   Ok(Nil)
 /// }
 /// ```
@@ -536,11 +546,13 @@ pub fn after_all(
 /// ### Tag context tests and groups <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit_context.{describe, group, it, with_tags}
@@ -550,7 +562,7 @@ pub fn after_all(
 /// }
 ///
 /// pub fn suite() -> TestSuite {
-///   describe("Tagging context-aware tests", context.value(Context(counter: 0)), [
+///   describe("Tagging context-aware tests", value(Context(counter: 0)), [
 ///     group("group tagged slow", [
 ///       it("inherits the group tag", fn(_context: Context) { Ok(succeed()) }),
 ///     ])
@@ -563,10 +575,10 @@ pub fn after_all(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn with_tags(
@@ -612,7 +624,7 @@ fn skipped_test_run(_context: a) -> Result(AssertionResult, String) {
 /// ### Add pending tests to a context suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/pending.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{succeed}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
@@ -623,7 +635,7 @@ fn skipped_test_run(_context: a) -> Result(AssertionResult, String) {
 /// }
 ///
 /// pub fn cart_suite() -> TestSuite {
-///   describe("Cart", context.value([]), [
+///   describe("Cart", value([]), [
 ///     it("adds an item", adds_an_item),
 ///     pending("removes an item"),
 ///     pending("empties the cart"),

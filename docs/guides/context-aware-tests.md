@@ -60,7 +60,7 @@ import dream_test/unit.{describe, it}
 ### The unit_context imports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/context_dsl_import.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{succeed}
 import dream_test/unit_context.{describe, it}
 ```
@@ -80,7 +80,9 @@ import dream_test/context
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
 import dream_test/unit_context.{before_each, describe, group, it}
 
 pub type Context {
@@ -116,10 +118,10 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -149,11 +151,13 @@ A counter you can write up front. A running process you can't: something has to 
 ### A store that every test gets <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/context
+import dream_test/context.{setup}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit_context.{before_each, describe, it}
-import gleam/dict.{type Dict}
-import gleam/erlang/process.{type Subject}
+import gleam/dict.{type Dict, get, insert, new}
+import gleam/erlang/process.{
+  type Subject, call, new_subject, receive, receive_forever, send, spawn,
+}
 
 /// A message to the user store: a small process that holds names by id.
 pub type Message {
@@ -164,30 +168,30 @@ pub type Message {
 
 /// Starts the store, and gives the subject to send it messages.
 pub fn start_store() -> Result(Subject(Message), String) {
-  let started = process.new_subject()
-  process.spawn(fn() { serve(started) })
-  case process.receive(started, 1000) {
+  let started = new_subject()
+  spawn(fn() { serve(started) })
+  case receive(started, 1000) {
     Ok(store) -> Ok(store)
     Error(Nil) -> Error("the store did not start")
   }
 }
 
 pub fn stop_store(store: Subject(Message)) -> Result(Nil, String) {
-  process.send(store, Stop)
+  send(store, Stop)
   Ok(Nil)
 }
 
 fn serve(started: Subject(Subject(Message))) -> Nil {
-  let messages = process.new_subject()
-  process.send(started, messages)
-  answer(messages, dict.new())
+  let messages = new_subject()
+  send(started, messages)
+  answer(messages, new())
 }
 
 fn answer(messages: Subject(Message), names: Dict(Int, String)) -> Nil {
-  case process.receive_forever(messages) {
-    Put(id:, name:) -> answer(messages, dict.insert(names, id, name))
+  case receive_forever(messages) {
+    Put(id:, name:) -> answer(messages, insert(names, id, name))
     Get(id:, reply_to:) -> {
-      process.send(reply_to, dict.get(names, id))
+      send(reply_to, get(names, id))
       answer(messages, names)
     }
     Stop -> Nil
@@ -195,16 +199,16 @@ fn answer(messages: Subject(Message), names: Dict(Int, String)) -> Nil {
 }
 
 pub fn tests() {
-  describe("User store", context.setup(start_store, teardown: stop_store), [
+  describe("User store", setup(start_store, teardown: stop_store), [
     before_each(put_alice),
     it("finds a user by id", fn(store: Subject(Message)) {
-      process.call(store, 1000, Get(1, _))
+      call(store, 1000, Get(1, _))
       |> should
       |> be_equal(Ok("Alice"))
       |> or_fail_with("the store should hold Alice as user 1")
     }),
     it("has no user 2", fn(store: Subject(Message)) {
-      process.call(store, 1000, Get(2, _))
+      call(store, 1000, Get(2, _))
       |> should
       |> be_equal(Error(Nil))
       |> or_fail_with("the store should not hold user 2")
@@ -213,7 +217,7 @@ pub fn tests() {
 }
 
 fn put_alice(store: Subject(Message)) -> Result(Subject(Message), String) {
-  process.send(store, Put(1, "Alice"))
+  send(store, Put(1, "Alice"))
   Ok(store)
 }
 ```
@@ -253,7 +257,7 @@ The store might not start: the port is taken, the database is down. Make the set
 pub fn store_down_tests() {
   unit_context.describe(
     "User store",
-    context.setup(
+    setup(
       fn() { Error("the store did not start: port 7000 is in use") },
       teardown: fn(_store: Nil) { Ok(Nil) },
     ),
@@ -305,20 +309,20 @@ The setup and the teardown are plain functions, so test them as plain functions.
 ```gleam
 import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/erlang/process
-import gleam/result
+import gleam/erlang/process.{call, send}
+import gleam/result.{try}
 import snippets/guides/context_store.{Get, Put, start_store, stop_store}
 
 pub fn tests() {
   describe("The user store setup", [
     it("starts a store that keeps what it gets", fn() {
       // Arrange
-      use store <- result.try(start_store())
-      process.send(store, Put(7, "Grace"))
+      use store <- try(start_store())
+      send(store, Put(7, "Grace"))
 
       // Act
-      let found = process.call(store, 1000, Get(7, _))
-      use Nil <- result.try(stop_store(store))
+      let found = call(store, 1000, Get(7, _))
+      use Nil <- try(stop_store(store))
 
       // Assert
       found
@@ -328,7 +332,7 @@ pub fn tests() {
     }),
     it("stops the store in the teardown", fn() {
       // Arrange
-      use store <- result.try(start_store())
+      use store <- try(start_store())
 
       // Act
       let stopped = stop_store(store)

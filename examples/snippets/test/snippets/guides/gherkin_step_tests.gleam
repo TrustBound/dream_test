@@ -1,4 +1,4 @@
-import dream_test/gherkin/steps.{StepContext}
+import dream_test/gherkin/steps.{StepContext, validate}
 import dream_test/gherkin/types.{CapturedInt, CapturedWord}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
@@ -18,7 +18,7 @@ pub fn tests() {
   describe("The cart steps", [
     it("have no duplicate definition", fn() {
       // Act
-      let problems = steps.validate(cart_steps())
+      let problems = validate(cart_steps())
 
       // Assert
       problems

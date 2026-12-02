@@ -1,6 +1,8 @@
-import dream_test/internal/parallel.{type RunTreeParallelWithReporterResult}
+import dream_test/internal/parallel.{
+  type RunTreeParallelWithReporterResult, default_config,
+}
 import dream_test/matchers.{succeed}
-import dream_test/suite.{RunInput}
+import dream_test/suite.{RunInput, run}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}
 
@@ -9,10 +11,10 @@ pub fn run_one_suite() -> RunTreeParallelWithReporterResult {
     describe("Cart", [
       it("starts empty", fn() { Ok(succeed()) }),
     ])
-  suite.run(
+  run(
     suite: cart_suite,
     input: RunInput(
-      config: parallel.default_config(),
+      config: default_config(),
       keep: None,
       progress_reporter: None,
       write: ignore_output,

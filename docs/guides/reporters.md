@@ -287,46 +287,49 @@ A results reporter is any function from a `RunReport` to a `String`. Give it to 
 ### A CI runner with two reporters of its own <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/reporters_ci.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/file
-import dream_test/reporters/bdd
-import dream_test/reporters/json
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
-import dream_test/types.{type AssertionFailure, type RunReport, type TestResult}
-import gleam/list
-import gleam/string
-import snippets/guides/reporters_shop
+import dream_test/file.{error_to_string, write}
+import dream_test/reporters/bdd.{failures_only}
+import dream_test/reporters/json.{format}
+import dream_test/reporters/types.{Custom} as _
+import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/types.{
+  type AssertionFailure, type RunReport, type TestResult, full_name, is_failure,
+  report_tests,
+}
+import gleam/list.{filter, map}
+import gleam/string.{concat, join}
+import snippets/guides/reporters_shop.{shop_tests}
 
 /// Where the JSON report goes.
 pub const json_path = "build/test-report.json"
 
 pub fn main() {
-  runner.new([reporters_shop.shop_tests()])
-  |> runner.results_reporters([
-    bdd.new() |> bdd.failures_only(),
-    reporter_types.Custom(github_annotations),
-    reporter_types.Custom(write_json),
+  runner.new([shop_tests()])
+  |> results_reporters([
+    bdd.new() |> failures_only(),
+    Custom(github_annotations),
+    Custom(write_json),
   ])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> exit_on_failure()
+  |> run()
 }
 
 /// Formats each failed test as a GitHub Actions error annotation, one
 /// line for each test.
 pub fn github_annotations(report: RunReport) -> String {
-  types.report_tests(report)
-  |> list.filter(is_failed)
-  |> list.map(annotation)
-  |> string.concat
+  report_tests(report)
+  |> filter(is_failed)
+  |> map(annotation)
+  |> concat
 }
 
 fn is_failed(result: TestResult) -> Bool {
-  types.is_failure(result.status)
+  is_failure(result.status)
 }
 
 fn annotation(result: TestResult) -> String {
-  let name = string.join(types.full_name(result.groups, result.name), " > ")
-  let messages = string.join(list.map(result.failures, message), "; ")
+  let name = join(full_name(result.groups, result.name), " > ")
+  let messages = join(map(result.failures, message), "; ")
   "::error title=" <> name <> "::" <> messages <> "\n"
 }
 
@@ -336,9 +339,9 @@ fn message(failure: AssertionFailure) -> String {
 
 /// Writes the JSON report to a file, and says where it went.
 pub fn write_json(report: RunReport) -> String {
-  case file.write(json_path, json.format(report)) {
+  case write(json_path, format(report)) {
     Ok(Nil) -> "JSON report: " <> json_path <> "\n"
-    Error(error) -> "No JSON report: " <> file.error_to_string(error) <> "\n"
+    Error(error) -> "No JSON report: " <> error_to_string(error) <> "\n"
   }
 }
 ```
@@ -380,12 +383,12 @@ A reporter is code, and code has bugs. This runner has a reporter that panics:
 ```gleam
 pub fn main() {
   runner.new([cart_tests()])
-  |> runner.results_reporters([
-    bdd.new() |> bdd.summary_only(),
-    reporter_types.Custom(broken_report),
+  |> results_reporters([
+    bdd.new() |> summary_only(),
+    Custom(broken_report),
   ])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> exit_on_failure()
+  |> run()
 }
 
 /// A report that crashes, as one with a bug does.

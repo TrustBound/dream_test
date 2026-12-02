@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, new, show_missing}
 
 pub fn list_missing_lines() -> CoverageConfig {
-  coverage.new()
-  |> coverage.show_missing()
+  new()
+  |> show_missing()
 }

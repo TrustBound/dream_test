@@ -4,8 +4,8 @@
 //// checks that it fails.
 
 import dream_test/matchers.{be_equal, match_snapshot, or_fail_with, should}
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe, it}
 import snippets/guides/snapshot_receipt.{render_receipt}
 
@@ -25,12 +25,12 @@ pub fn tests() {
     it("fails its snapshot test", fn() {
       // Act
       let report =
-        runner.new([changed_receipt_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([changed_receipt_tests()])
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).failed
+      count(report).failed
       |> should
       |> be_equal(1)
       |> or_fail_with("the changed receipt should not match")

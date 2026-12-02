@@ -1,18 +1,21 @@
-import dream_test/coverage/report
-import gleam/int
-import gleam/io
-import gleam/list
+import dream_test/coverage/report.{
+  type CoverageReport, type FileCoverage, executable_line_count, files,
+  hit_line_count, source_path,
+}
+import gleam/int.{to_string}
+import gleam/io.{println}
+import gleam/list.{each}
 
-pub fn print_summary(coverage_report: report.CoverageReport) -> Nil {
-  list.each(report.files(coverage_report), print_file)
+pub fn print_summary(coverage_report: CoverageReport) -> Nil {
+  each(files(coverage_report), print_file)
 }
 
-fn print_file(file: report.FileCoverage) -> Nil {
-  io.println(
-    report.source_path(file)
+fn print_file(file: FileCoverage) -> Nil {
+  println(
+    source_path(file)
     <> ": "
-    <> int.to_string(report.hit_line_count(file))
+    <> to_string(hit_line_count(file))
     <> "/"
-    <> int.to_string(report.executable_line_count(file)),
+    <> to_string(executable_line_count(file)),
   )
 }

@@ -1,6 +1,6 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/suite.{type TestSuite}
+import dream_test/suite.{type TestSuite, group}
 import dream_test/unit
 import dream_test/unit_context
 
@@ -9,7 +9,7 @@ fn plain_suite() -> TestSuite {
 }
 
 fn number_suite() -> TestSuite {
-  unit_context.describe("Numbers", context.value(41), [
+  unit_context.describe("Numbers", value(41), [
     unit_context.it("is 41", fn(number: Int) {
       number
       |> should
@@ -20,5 +20,5 @@ fn number_suite() -> TestSuite {
 }
 
 pub fn all_suites() -> TestSuite {
-  suite.group(name: "all", suites: [plain_suite(), number_suite()])
+  group(name: "all", suites: [plain_suite(), number_suite()])
 }

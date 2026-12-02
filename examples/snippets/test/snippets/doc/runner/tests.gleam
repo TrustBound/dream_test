@@ -1,16 +1,19 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport, type Status, type TestResult, Passed}
+import dream_test/types.{
+  type RunReport, type Status, type TestResult, Passed, report_tests,
+}
 import dream_test/unit.{describe, it}
 import gleam/list
 import gleam/result
-import snippets/doc/coverage/tests as coverage_tests
-import snippets/doc/runner/add_suites
-import snippets/doc/runner/add_suites_with_config
-import snippets/doc/runner/output
+import snippets/doc/coverage/tests.{uncovered_table}
+import snippets/doc/runner/add_suites.{run_unit_and_integration_suites}
+import snippets/doc/runner/add_suites_with_config.{run_database_suite_alone}
+import snippets/doc/runner/output.{main}
 import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, it_runs_in_child_vm_with_coverage_lock,
-  progress_done_line,
+  progress_done_line, run, run_with_coverage_lock,
+  without_progress_and_durations_in,
 }
 
 fn name_and_status(result: TestResult) -> #(String, Status) {
@@ -18,7 +21,7 @@ fn name_and_status(result: TestResult) -> #(String, Status) {
 }
 
 fn names_and_statuses(report: RunReport) -> List(#(String, Status)) {
-  types.report_tests(report)
+  report_tests(report)
   |> list.map(name_and_status)
 }
 
@@ -29,8 +32,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/progress_reporter", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/progress_reporter", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -50,8 +53,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/results_reporters", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/results_reporters", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -75,8 +78,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/allow_no_tests", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/allow_no_tests", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -94,8 +97,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("silent main prints what the example shows", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/runner/silent", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/runner/silent", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -108,8 +111,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/after_each_test", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/after_each_test", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -129,8 +132,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/before_each_suite", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/before_each_suite", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -150,8 +153,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/after_each_suite", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/after_each_suite", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -171,8 +174,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/before_all_suites", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/before_all_suites", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -188,8 +191,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/after_all_suites", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/after_all_suites", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -203,8 +206,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("the module example main runs both suites", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/runner/module", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/runner/module", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -223,8 +226,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("the minimal runner main passes its test", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/runner/minimal_test_runner", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/runner/minimal_test_runner", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -242,7 +245,7 @@ pub fn tests() -> TestSuite {
     }),
     it("run_unit_and_integration_suites runs both suites", fn() {
       // Act
-      let report = add_suites.run_unit_and_integration_suites()
+      let report = run_unit_and_integration_suites()
 
       // Assert
       names_and_statuses(report)
@@ -252,7 +255,7 @@ pub fn tests() -> TestSuite {
     }),
     it("run_database_suite_alone runs both suites", fn() {
       // Act
-      let report = add_suites_with_config.run_database_suite_alone()
+      let report = run_database_suite_alone()
 
       // Assert
       names_and_statuses(report)
@@ -263,8 +266,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("the sequential runner main passes both tests", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/runner/sequential_execution", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/runner/sequential_execution", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -283,8 +286,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("the runner config main passes its test", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/runner/runner_config", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/runner/runner_config", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -302,7 +305,7 @@ pub fn tests() -> TestSuite {
     }),
     it("the output example runs its suite", fn() {
       // Act
-      let report = output.main()
+      let report = main()
 
       // Assert
       names_and_statuses(report)
@@ -315,12 +318,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
-            "snippets/doc/runner/coverage",
-            "main",
-            [],
-          )
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run_with_coverage_lock("snippets/doc/runner/coverage", "main", [])
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -330,7 +329,7 @@ pub fn tests() -> TestSuite {
             status: 0,
             output: "Example\n  ✓ works\n\n"
               <> "Summary: 1 run, 0 failed, 1 passed in <duration>\n\n"
-              <> coverage_tests.uncovered_table
+              <> uncovered_table
               <> "LCOV: build/coverage/lcov.info\n",
             error_output: "",
           )),
@@ -343,12 +342,12 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/runner/coverage_from_environment",
             "main",
             [],
           )
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -369,12 +368,12 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/runner/coverage_from_environment",
             "main",
             [#("DREAM_TEST_COVERAGE", "1")],
           )
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -384,7 +383,7 @@ pub fn tests() -> TestSuite {
             status: 0,
             output: "Example\n  ✓ works\n\n"
               <> "Summary: 1 run, 0 failed, 1 passed in <duration>\n\n"
-              <> coverage_tests.uncovered_table
+              <> uncovered_table
               <> "LCOV: build/coverage/lcov.info\n",
             error_output: "",
           )),
@@ -395,8 +394,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("the filter_tests main runs only the smoke test", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/runner/filter_tests", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/runner/filter_tests", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -417,8 +416,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/runner/before_each_test", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/runner/before_each_test", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result

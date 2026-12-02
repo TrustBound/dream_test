@@ -76,7 +76,7 @@ The full API of the recorder is in the guide [Testing with recorded responses](h
 
 The code under test is a client for a weather API. `forecast` gets the forecast of a city from `GET /v1/forecast/<city>`:
 
-### The weather client <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L16-L52"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The weather client <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L19-L55"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type Forecast {
@@ -94,27 +94,27 @@ pub fn forecast(
   api: ClientRequest,
   city: String,
 ) -> Result(Forecast, ForecastError) {
-  case api |> client.path("/v1/forecast/" <> city) |> client.send() {
+  case api |> path("/v1/forecast/" <> city) |> send() {
     Ok(response) -> decode_forecast(response.body)
-    Error(client.ResponseError(response:)) if response.status == 404 ->
+    Error(ResponseError(response:)) if response.status == 404 ->
       Error(UnknownCity(city))
-    Error(client.ResponseError(response:)) ->
+    Error(ResponseError(response:)) ->
       Error(RequestFailed("HTTP " <> int.to_string(response.status)))
-    Error(client.RequestError(error:)) ->
-      Error(RequestFailed(client.transport_error_to_string(error)))
+    Error(RequestError(error:)) ->
+      Error(RequestFailed(transport_error_to_string(error)))
   }
 }
 
 fn decode_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
   let decoder = {
-    use city <- decode.field("city", decode.string)
-    use high <- decode.field("high", decode.int)
-    use low <- decode.field("low", decode.int)
-    use summary <- decode.field("summary", decode.string)
-    decode.success(Forecast(city:, high:, low:, summary:))
+    use city <- field("city", decode.string)
+    use high <- field("high", decode.int)
+    use low <- field("low", decode.int)
+    use summary <- field("summary", decode.string)
+    success(Forecast(city:, high:, low:, summary:))
   }
-  json.parse_bits(body, decoder)
-  |> result.map_error(fn(error) { BadBody(string.inspect(error)) })
+  parse_bits(body, decoder)
+  |> map_error(fn(error) { BadBody(inspect(error)) })
 }
 ```
 
@@ -135,7 +135,7 @@ pub type Api {
 /// `RECORDER_MODE=record gleam test` records. With no `RECORDER_MODE`,
 /// the tests play back, so CI needs no network.
 pub fn recorder_mode() -> Result(recorder.Mode, String) {
-  case envoy.get("RECORDER_MODE") {
+  case get("RECORDER_MODE") {
     Ok(text) -> recorder.parse_mode(text)
     Error(Nil) -> Ok(recorder.Playback)
   }
@@ -158,16 +158,16 @@ A recorder is a process. Something must start it before the first test and stop 
 pub fn start_api(
   mode: recorder.Mode,
   port: Int,
-  start_server: fn(Int) -> Result(ServerHandle, actor.StartError),
+  start_server: fn(Int) -> Result(ServerHandle, StartError),
 ) -> Result(Api, String) {
-  use server <- result.try(case mode {
+  use server <- try(case mode {
     recorder.Playback -> Ok(None)
     recorder.Record | recorder.Passthrough ->
       start_server(port)
       |> result.map(Some)
-      |> result.map_error(string.inspect)
+      |> map_error(inspect)
   })
-  use recorder <- result.try(
+  use recorder <- try(
     recorder.new()
     |> recorder.directory("test/recordings/http")
     |> recorder.mode(mode)
@@ -177,10 +177,10 @@ pub fn start_api(
   )
   let base =
     client.new()
-    |> client.scheme(http.Http)
-    |> client.host("localhost")
+    |> scheme(Http)
+    |> host("localhost")
     |> client.port(port)
-    |> client.add_header("Authorization", "Bearer " <> api_token())
+    |> add_header("Authorization", "Bearer " <> api_token())
     |> client.recorder(recorder)
   Ok(Api(base:, recorder:, server:))
 }
@@ -210,7 +210,7 @@ Each test gets the `Api` and passes `api.base` to the code under test:
 
 ```gleam
 pub fn tests() -> TestSuite {
-  describe("Forecast", context.setup(start_weather_api, teardown: stop_api), [
+  describe("Forecast", setup(start_weather_api, teardown: stop_api), [
     it("gives the forecast for Oslo", fn(api: Api) {
       forecast(api.base, "oslo")
       |> should
@@ -233,7 +233,7 @@ pub fn tests() -> TestSuite {
 }
 
 fn start_weather_api() -> Result(Api, String) {
-  use mode <- result.try(recorder_mode())
+  use mode <- try(recorder_mode())
   start_api(mode, weather_port, start_mock_weather_api)
 }
 ```
@@ -247,18 +247,18 @@ The mock server of the record run has one route for each city, and a 404 for the
 ```gleam
 /// The mock server that stands in for the weather API in a record run.
 fn start_mock_weather_api(port: Int) {
-  server.start_with_config(port, [
+  start_with_config(port, [
     MockRoute(
       path: "/v1/forecast/oslo",
       path_match: Exact,
-      method: Some(http.Get),
+      method: Some(Get),
       status: 200,
       body: "{\"city\":\"Oslo\",\"high\":4,\"low\":-2,\"summary\":\"Snow\"}",
     ),
     MockRoute(
       path: "/v1/forecast/lisbon",
       path_match: Exact,
-      method: Some(http.Get),
+      method: Some(Get),
       status: 200,
       body: "{\"city\":\"Lisbon\",\"high\":19,\"low\":12,\"summary\":\"Sun\"}",
     ),
@@ -275,16 +275,16 @@ fn start_mock_weather_api(port: Int) {
 
 The suite runs from the test `main` like any other suite:
 
-### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recording_test.gleam#L10-L17"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recording_test.gleam#L12-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn main() {
   runner.new([forecast_tests.tests(), alerts_tests.tests()])
-  |> runner.add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
-  |> runner.add_suites(output_checks())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
+  |> add_suites(output_checks())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -337,22 +337,19 @@ The playback recorder finds the file of each request by its match key. By defaul
 
 In playback mode, a request with no file is not sent. It fails with the transport error `NoRecording`. The error names the method and the URL, and the recordings nearest to the request. A nearest recording has the same method and path, and the error shows each part that differs. Here are two tests with no recording. The first asks for Bergen, a city that the record run did not ask for. The second asks for Oslo on another port:
 
-### Tests with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/miss_tests.gleam#L17-L45"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/miss_tests.gleam#L17-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe(
     "Forecast",
-    context.setup(
-      fn() { start_api(recorder.Playback, 19_801, server.start) },
-      teardown: stop_api,
-    ),
+    setup(fn() { start_api(Playback, 19_801, start) }, teardown: stop_api),
     [
       it("gives the forecast for Bergen", fn(api: Api) {
         forecast(api.base, "bergen") |> have_forecast
       }),
       it("gives the forecast for Oslo on another port", fn(api: Api) {
-        forecast(api.base |> client.port(19_802), "oslo") |> have_forecast
+        forecast(api.base |> port(19_802), "oslo") |> have_forecast
       }),
     ],
   )
@@ -366,7 +363,7 @@ fn have_forecast(
   case result {
     Ok(_forecast) -> Ok(succeed())
     Error(RequestFailed(reason:)) -> Ok(fail_with(reason))
-    Error(error) -> Ok(fail_with(string.inspect(error)))
+    Error(error) -> Ok(fail_with(inspect(error)))
   }
 }
 ```
@@ -423,34 +420,34 @@ The tests run in playback mode even in a record run, because their setup gives `
 
 The recorder also records streams, from `stream_yielder`, `start_stream` and `stream_to`. It keeps each chunk, and the time since the chunk before it. Here is a function that reads a feed of weather alerts, one JSON object for each line:
 
-### Read the messages of an alert feed <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L54-L80"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Read the messages of an alert feed <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L57-L83"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// The message of each alert in the feed at `GET /stream/json`, which
 /// sends one JSON object for each line, as the alerts happen.
 pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
-  use chunks <- result.try(
+  use chunks <- try(
     api
-    |> client.path("/stream/json")
-    |> client.stream_yielder()
-    |> yielder.to_list()
-    |> result.all()
-    |> result.map_error(string.inspect),
+    |> path("/stream/json")
+    |> stream_yielder()
+    |> to_list()
+    |> all()
+    |> map_error(inspect),
   )
   // A line can arrive in two chunks, so join the chunks before the split
-  use text <- result.try(
+  use text <- try(
     chunks
-    |> list.map(bytes_tree.to_bit_array)
-    |> bit_array.concat
+    |> map(to_bit_array)
+    |> concat
     |> bit_array.to_string
-    |> result.replace_error("The feed is not UTF-8 text"),
+    |> replace_error("The feed is not UTF-8 text"),
   )
   text
-  |> string.split("\n")
-  |> list.filter(fn(line) { line != "" })
-  |> list.try_map(fn(line) {
-    json.parse(line, decode.at(["message"], decode.string))
-    |> result.map_error(string.inspect)
+  |> split("\n")
+  |> filter(fn(line) { line != "" })
+  |> try_map(fn(line) {
+    parse(line, at(["message"], decode.string))
+    |> map_error(inspect)
   })
 }
 ```
@@ -461,7 +458,7 @@ The suite has the same form as the forecast suite. Its setup starts the built-in
 
 ```gleam
 pub fn tests() -> TestSuite {
-  describe("Alert feed", context.setup(start_alert_feed, teardown: stop_api), [
+  describe("Alert feed", setup(start_alert_feed, teardown: stop_api), [
     it("reads the message of each alert", fn(api: Api) {
       alert_messages(api.base)
       |> should
@@ -479,8 +476,8 @@ pub fn tests() -> TestSuite {
 // The built-in endpoints of the mock server include /stream/json, which
 // sends five JSON lines, one every 200 ms.
 fn start_alert_feed() -> Result(Api, String) {
-  use mode <- result.try(recorder_mode())
-  start_api(mode, alerts_port, server.start)
+  use mode <- try(recorder_mode())
+  start_api(mode, alerts_port, start)
 }
 ```
 
@@ -502,7 +499,7 @@ You commit the recording files, so they must not hold a secret. The base request
 // A record run against the real API needs a real token. Playback sends
 // nothing, so any text works.
 fn api_token() -> String {
-  envoy.get("WEATHER_API_TOKEN") |> result.unwrap("test-token")
+  get("WEATHER_API_TOKEN") |> unwrap("test-token")
 }
 
 /// Runs on each request before the recorder saves it or looks it up, so
@@ -510,8 +507,8 @@ fn api_token() -> String {
 pub fn drop_authorization(request: RecordedRequest) -> RecordedRequest {
   RecordedRequest(
     ..request,
-    headers: list.filter(request.headers, fn(header) {
-      string.lowercase(header.0) != "authorization"
+    headers: filter(request.headers, fn(header) {
+      lowercase(header.0) != "authorization"
     }),
   )
 }
@@ -540,19 +537,19 @@ pub fn drop_date(
 }
 
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
-  list.filter(headers, fn(header) { string.lowercase(header.0) != "date" })
+  filter(headers, fn(header) { lowercase(header.0) != "date" })
 }
 ```
 
 A test makes sure that no file holds the token. It reads all the files, and fails if one of them holds `authorization` or the token:
 
-### Make sure that no recording holds the token <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs_tests.gleam#L44-L53"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Make sure that no recording holds the token <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs_tests.gleam#L49-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-      use text <- result.try(all_http_recordings())
+      use text <- try(all_http_recordings())
       #(
-        string.contains(string.lowercase(text), "authorization"),
-        string.contains(text, "test-token"),
+        contains(lowercase(text), "authorization"),
+        contains(text, "test-token"),
       )
       |> should
       |> be_equal(#(False, False))

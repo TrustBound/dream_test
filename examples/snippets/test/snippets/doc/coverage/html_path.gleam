@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, html_path, new}
 
 pub fn write_html_pages() -> CoverageConfig {
-  coverage.new()
-  |> coverage.html_path("build/coverage/html")
+  new()
+  |> html_path("build/coverage/html")
 }

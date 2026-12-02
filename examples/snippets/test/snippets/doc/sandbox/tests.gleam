@@ -1,36 +1,34 @@
 import dream_test/internal/sandbox.{SandboxConfig}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed}
+import dream_test/types.{type Status, Passed, full_name, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import snippets/doc/sandbox/check_setup_process as check_setup_process_example
-import snippets/doc/sandbox/default_config as default_config_example
+import snippets/doc/sandbox/default_config.{config_for_most_tests}
 import snippets/doc/sandbox/format_exit_reason as format_exit_reason_example
 import snippets/doc/sandbox/kill_and_wait as kill_and_wait_example
 import snippets/doc/sandbox/run_catching as run_catching_example
 import snippets/doc/sandbox/run_in_setup_process as run_in_setup_process_example
 import snippets/doc/sandbox/run_isolated as run_isolated_example
-import snippets/doc/sandbox/sandbox_config as sandbox_config_example
+import snippets/doc/sandbox/sandbox_config.{one_second_config}
 import snippets/doc/sandbox/stop_setup_process as stop_setup_process_example
-import snippets/doc/sandbox/with_crash_reports as with_crash_reports_example
+import snippets/doc/sandbox/with_crash_reports.{debugging_config}
 
 fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  runner.new([suite])
-  |> runner.silent()
-  |> runner.run()
-  |> types.report_tests
-  |> list.map(fn(result) {
-    #(types.full_name(result.groups, result.name), result.status)
-  })
+  new([suite])
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }
 
 pub fn tests() -> TestSuite {
   describe("Doc examples: sandbox", [
     it("config_for_most_tests gives a 5 second timeout", fn() {
       // Act
-      let config = default_config_example.config_for_most_tests()
+      let config = config_for_most_tests()
 
       // Assert
       config
@@ -72,7 +70,7 @@ pub fn tests() -> TestSuite {
     }),
     it("sandbox_config.one_second_config gives a one second timeout", fn() {
       // Act
-      let result = sandbox_config_example.one_second_config()
+      let result = one_second_config()
 
       // Assert
       result
@@ -82,7 +80,7 @@ pub fn tests() -> TestSuite {
     }),
     it("with_crash_reports.debugging_config shows crash reports", fn() {
       // Act
-      let result = with_crash_reports_example.debugging_config()
+      let result = debugging_config()
 
       // Assert
       result

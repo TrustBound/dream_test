@@ -1,9 +1,9 @@
-import dream_test/coverage/report
-import dream_test/internal/coverage/format
+import dream_test/coverage/report.{new}
+import dream_test/internal/coverage/format.{excluded_summary}
 import gleam/option.{type Option}
 
 pub fn nothing_was_excluded() -> Option(String) {
-  report.new([])
-  |> format.excluded_summary()
+  new([])
+  |> excluded_summary()
   // -> None
 }

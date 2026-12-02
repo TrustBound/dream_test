@@ -1,10 +1,12 @@
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_file}
 import dream_test/gherkin/steps.{type StepContext, feature_suite, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
-import gleam/result
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
+import gleam/result.{try}
 
 pub type Cart {
   Cart(server_running: Bool, items: Int)
@@ -19,12 +21,12 @@ fn step_empty_cart(cart: Cart, _context: StepContext) {
 }
 
 fn step_add_items(cart: Cart, context: StepContext) {
-  use to_add <- result.try(get_int(context.captures, 0))
+  use to_add <- try(get_int(context.captures, 0))
   Ok(Cart(..cart, items: cart.items + to_add))
 }
 
 fn step_verify_count(cart: Cart, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   cart.items
   |> should
   |> be_equal(expected)
@@ -41,7 +43,7 @@ pub fn tests() {
     |> steps.then("the cart should have {int} items", step_verify_count)
 
   // Parse the .feature file
-  let assert Ok(feature) = parser.parse_file("test/cart.feature")
+  let assert Ok(feature) = parse_file("test/cart.feature")
 
   // Make a suite from the Feature
   feature_suite(registry: steps, feature: feature)
@@ -49,8 +51,8 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }

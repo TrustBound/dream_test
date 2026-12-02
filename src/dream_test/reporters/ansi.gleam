@@ -8,10 +8,10 @@
 //// ### Color a line range red <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/reporters/ansi
+//// import dream_test/reporters/ansi.{red}
 ////
 //// pub fn red_line_numbers() -> String {
-////   ansi.red("12-13")
+////   red("12-13")
 ////   // -> "\u{1b}[31m12-13\u{1b}[0m"
 //// }
 //// ```
@@ -41,10 +41,10 @@ import gleam/string
 /// ### Color text red <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/red.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{red}
 ///
 /// pub fn red_failed() -> String {
-///   ansi.red("Failed")
+///   red("Failed")
 ///   // -> "\u{1b}[31mFailed\u{1b}[0m"
 /// }
 /// ```
@@ -67,10 +67,10 @@ pub fn red(text text: String) -> String {
 /// ### Color text green <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/green.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{green}
 ///
 /// pub fn green_percent() -> String {
-///   ansi.green("100.0%")
+///   green("100.0%")
 ///   // -> "\u{1b}[32m100.0%\u{1b}[0m"
 /// }
 /// ```
@@ -93,10 +93,10 @@ pub fn green(text text: String) -> String {
 /// ### Color text yellow <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/yellow.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{yellow}
 ///
 /// pub fn yellow_percent() -> String {
-///   ansi.yellow("90.0%")
+///   yellow("90.0%")
 ///   // -> "\u{1b}[33m90.0%\u{1b}[0m"
 /// }
 /// ```
@@ -119,10 +119,10 @@ pub fn yellow(text text: String) -> String {
 /// ### Color text magenta <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/magenta.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{magenta}
 ///
 /// pub fn magenta_skipped() -> String {
-///   ansi.magenta("Skipped")
+///   magenta("Skipped")
 ///   // -> "\u{1b}[35mSkipped\u{1b}[0m"
 /// }
 /// ```
@@ -145,10 +145,10 @@ pub fn magenta(text text: String) -> String {
 /// ### Color text cyan <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/cyan.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{cyan}
 ///
 /// pub fn cyan_feature() -> String {
-///   ansi.cyan("Feature")
+///   cyan("Feature")
 ///   // -> "\u{1b}[36mFeature\u{1b}[0m"
 /// }
 /// ```
@@ -171,10 +171,10 @@ pub fn cyan(text text: String) -> String {
 /// ### Dim text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/dim.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{dim}
 ///
 /// pub fn dim_duration() -> String {
-///   ansi.dim("12ms")
+///   dim("12ms")
 ///   // -> "\u{1b}[2m12ms\u{1b}[0m"
 /// }
 /// ```
@@ -197,10 +197,10 @@ pub fn dim(text text: String) -> String {
 /// ### Make text bold <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/bold.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{bold}
 ///
 /// pub fn bold_failures() -> String {
-///   ansi.bold("Failures:")
+///   bold("Failures:")
 ///   // -> "\u{1b}[1mFailures:\u{1b}[0m"
 /// }
 /// ```
@@ -228,15 +228,15 @@ pub fn bold(text text: String) -> String {
 /// ### Color text only when color is on <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/ansi/apply_if.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/ansi
+/// import dream_test/reporters/ansi.{apply_if, red}
 ///
 /// pub fn red_when_enabled() -> String {
-///   ansi.apply_if(enabled: True, style: ansi.red, text: "Failed")
+///   apply_if(enabled: True, style: red, text: "Failed")
 ///   // -> "\u{1b}[31mFailed\u{1b}[0m"
 /// }
 ///
 /// pub fn plain_when_disabled() -> String {
-///   ansi.apply_if(enabled: False, style: ansi.red, text: "Failed")
+///   apply_if(enabled: False, style: red, text: "Failed")
 ///   // -> "Failed"
 /// }
 /// ```

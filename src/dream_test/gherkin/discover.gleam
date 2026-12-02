@@ -11,12 +11,12 @@
 //// ### Run all cart feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/gherkin/discover
+//// import dream_test/gherkin/discover.{features, to_suite, with_registry}
 //// import dream_test/gherkin/steps.{type StepContext, get_int}
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result
+//// import gleam/result.{try}
 ////
 //// pub type Cart {
 ////   Cart(server_running: Bool, items: Int)
@@ -34,7 +34,7 @@
 //// }
 ////
 //// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-////   use added <- result.try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0))
 ////   Ok(Cart(..cart, items: cart.items + added))
 //// }
 ////
@@ -42,7 +42,7 @@
 ////   cart: Cart,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- result.try(get_int(context.captures, 0))
+////   use expected <- try(get_int(context.captures, 0))
 ////   cart.items
 ////   |> should
 ////   |> be_equal(expected)
@@ -59,9 +59,9 @@
 ////     |> steps.then("the cart should have {int} items", step_verify_count)
 ////
 ////   // Discover and load all .feature files
-////   discover.features("test/*.feature")
-////   |> discover.with_registry(steps)
-////   |> discover.to_suite("cart_features")
+////   features("test/*.feature")
+////   |> with_registry(steps)
+////   |> to_suite("cart_features")
 //// }
 //// ```
 
@@ -105,15 +105,15 @@ pub opaque type FeatureDiscovery {
 /// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover
+/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
 /// import dream_test/gherkin/steps.{type StepRegistry}
 /// import dream_test/suite.{type TestSuite}
 ///
 /// pub fn cart_features(steps: StepRegistry(state)) -> TestSuite {
 ///   // Discover and load all .feature files
-///   discover.features("test/*.feature")
-///   |> discover.with_registry(steps)
-///   |> discover.to_suite("cart_features")
+///   features("test/*.feature")
+///   |> with_registry(steps)
+///   |> to_suite("cart_features")
 /// }
 /// ```
 ///
@@ -161,10 +161,10 @@ pub type LoadResult {
 /// ### Find feature files by a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/features.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover.{type FeatureDiscovery}
+/// import dream_test/gherkin/discover.{type FeatureDiscovery, features}
 ///
 /// pub fn feature_files() -> FeatureDiscovery {
-///   discover.features("test/*.feature")
+///   features("test/*.feature")
 /// }
 /// ```
 ///
@@ -191,12 +191,12 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 /// ### Attach steps and build a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover
+/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
 /// import dream_test/gherkin/steps.{type StepContext, get_int}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// pub type Cart {
 ///   Cart(server_running: Bool, items: Int)
@@ -214,7 +214,7 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 /// }
 ///
 /// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-///   use added <- result.try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0))
 ///   Ok(Cart(..cart, items: cart.items + added))
 /// }
 ///
@@ -222,7 +222,7 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 ///   cart: Cart,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   cart.items
 ///   |> should
 ///   |> be_equal(expected)
@@ -239,9 +239,9 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 ///     |> steps.then("the cart should have {int} items", step_verify_count)
 ///
 ///   // Discover and load all .feature files
-///   discover.features("test/*.feature")
-///   |> discover.with_registry(steps)
-///   |> discover.to_suite("cart_features")
+///   features("test/*.feature")
+///   |> with_registry(steps)
+///   |> to_suite("cart_features")
 /// }
 /// ```
 ///
@@ -280,15 +280,15 @@ pub fn with_registry(
 /// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover
+/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
 /// import dream_test/gherkin/steps.{type StepRegistry}
 /// import dream_test/suite.{type TestSuite}
 ///
 /// pub fn cart_features(steps: StepRegistry(state)) -> TestSuite {
 ///   // Discover and load all .feature files
-///   discover.features("test/*.feature")
-///   |> discover.with_registry(steps)
-///   |> discover.to_suite("cart_features")
+///   features("test/*.feature")
+///   |> with_registry(steps)
+///   |> to_suite("cart_features")
 /// }
 /// ```
 ///
@@ -340,12 +340,12 @@ pub fn to_suite(
 /// ### Load and parse feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover
+/// import dream_test/gherkin/discover.{features, load}
 /// import dream_test/matchers.{have_length, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn load_parses_one_feature() -> Result(AssertionResult, String) {
-///   let result = discover.features("test/*.feature") |> discover.load()
+///   let result = features("test/*.feature") |> load()
 ///
 ///   result.features
 ///   |> should
@@ -385,13 +385,13 @@ pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
 /// ### List matching feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/list_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover
+/// import dream_test/gherkin/discover.{features, list_files}
 /// import dream_test/matchers.{be_ok, contain, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_files_finds_the_cart_feature() -> Result(AssertionResult, String) {
-///   discover.features("test/*.feature")
-///   |> discover.list_files()
+///   features("test/*.feature")
+///   |> list_files()
 ///   |> should
 ///   |> be_ok()
 ///   |> contain("test/cart.feature")

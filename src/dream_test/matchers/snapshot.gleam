@@ -162,18 +162,16 @@ pub fn match_snapshot_inspect(
 /// ### Delete one snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/file
+/// import dream_test/file.{error_to_string, write}
 /// import dream_test/matchers.{be_equal, clear_snapshot, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn clear_snapshot_deletes_file() -> Result(AssertionResult, String) {
 ///   let path = "./build/doc_examples/clear_snapshot_example.snap"
 ///
 ///   // Setup: create a snapshot file (no assertions during setup)
-///   use _ <- result.try(
-///     file.write(path, "hello") |> result.map_error(file.error_to_string),
-///   )
+///   use _ <- try(write(path, "hello") |> map_error(error_to_string))
 ///
 ///   clear_snapshot(path)
 ///   |> should
@@ -208,12 +206,12 @@ pub fn clear_snapshot(snapshot_path: String) -> Result(Nil, String) {
 /// ### Delete all snapshot files in a directory <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshots_in_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/file
+/// import dream_test/file.{error_to_string, write}
 /// import dream_test/matchers.{
 ///   be_equal, clear_snapshots_in_directory, or_fail_with, should,
 /// }
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn clear_two_snapshots() -> Result(AssertionResult, String) {
 ///   let directory = "./build/doc_examples/clear_snapshots_in_directory_example"
@@ -221,12 +219,8 @@ pub fn clear_snapshot(snapshot_path: String) -> Result(Nil, String) {
 ///   let second_snapshot = directory <> "/b.snap"
 ///
 ///   // Setup: create two snapshot files (no assertions during setup)
-///   use _ <- result.try(
-///     file.write(first_snapshot, "a") |> result.map_error(file.error_to_string),
-///   )
-///   use _ <- result.try(
-///     file.write(second_snapshot, "b") |> result.map_error(file.error_to_string),
-///   )
+///   use _ <- try(write(first_snapshot, "a") |> map_error(error_to_string))
+///   use _ <- try(write(second_snapshot, "b") |> map_error(error_to_string))
 ///
 ///   clear_snapshots_in_directory(directory)
 ///   |> should

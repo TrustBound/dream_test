@@ -1,14 +1,15 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport, Passed, TestResult, Unit}
+import dream_test/types.{type RunReport, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{fold}
 import gleam/result
 import snippets/doc/reporters/json/format
 import snippets/doc/reporters/json/format_pretty
-import snippets/doc/reporters/json/render
+import snippets/doc/reporters/json/render.{render_compact_json}
 import snippets_child_vm.{
-  type ChildRun, ChildRun, it_runs_in_child_vm, progress_done_line,
+  type ChildRun, ChildRun, it_runs_in_child_vm, progress_done_line, replace,
+  without_progress_and_durations_in,
 }
 
 /// The JSON of the example suite of `format` and `report`, with the values
@@ -134,9 +135,9 @@ const run_values = [
 ]
 
 fn without_run_values(json: String) -> String {
-  list.fold(run_values, json, fn(text, pattern_and_replacement) {
+  fold(run_values, json, fn(text, pattern_and_replacement) {
     let #(pattern, replacement) = pattern_and_replacement
-    snippets_child_vm.replace(text, pattern, replacement)
+    replace(text, pattern, replacement)
   })
 }
 
@@ -151,7 +152,7 @@ const cart_suite_json =
 
 /// A run report of the one passed test of the cart suite.
 fn cart_report() -> RunReport {
-  types.run_report(
+  run_report(
     tests: [
       TestResult(
         name: "starts empty",
@@ -207,7 +208,7 @@ pub fn tests() -> TestSuite {
     ),
     it("render_compact_json gives the JSON of the report", fn() {
       // Act
-      let text = render.render_compact_json(cart_report())
+      let text = render_compact_json(cart_report())
 
       // Assert
       without_run_values(text)
@@ -219,7 +220,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/reporters/json/module", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
         |> result.map(without_run_values_in)
 
       // Assert

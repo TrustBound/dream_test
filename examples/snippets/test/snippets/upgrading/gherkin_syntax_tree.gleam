@@ -1,12 +1,12 @@
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_error_to_string, parse_string}
 import dream_test/gherkin/types.{
-  And, Examples, ExamplesTable, Feature, Given, GivenPhase,
+  And, Examples, ExamplesTable, Feature, Given, GivenPhase, KeywordScenario,
   KeywordScenarioOutline, Scenario, Step, resolve_phase,
 }
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
-import gleam/result
+import gleam/result.{map, map_error, try}
 
 pub fn tests() {
   describe("Gherkin syntax tree", [
@@ -45,7 +45,7 @@ pub fn tests() {
         )
       let scenario =
         Scenario(
-          keyword: types.KeywordScenario,
+          keyword: KeywordScenario,
           name: "Example scenario",
           description: None,
           tags: [],
@@ -122,9 +122,9 @@ pub fn tests() {
         <> "  Scenario: One\n"
         <> "    Given a thing\n"
 
-      use feature <- result.try(
-        parser.parse_string(content)
-        |> result.map_error(parser.parse_error_to_string),
+      use feature <- try(
+        parse_string(content)
+        |> map_error(parse_error_to_string),
       )
 
       feature.name
@@ -133,9 +133,9 @@ pub fn tests() {
       |> or_fail_with("expected feature name Demo")
     }),
     it("a parse error names its line", fn() {
-      parser.parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
-      |> result.map(fn(feature) { feature.name })
-      |> result.map_error(parser.parse_error_to_string)
+      parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
+      |> map(fn(feature) { feature.name })
+      |> map_error(parse_error_to_string)
       |> should
       |> be_equal(Error(
         "line 3: \"And a thing\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.",

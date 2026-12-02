@@ -67,28 +67,31 @@ Here's a runner for CI with all the settings of this guide in one place:
 ### A CI runner <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/runner_ci_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/discover
+import dream_test/discover.{to_suites}
 import dream_test/matchers.{succeed}
-import dream_test/reporters/bdd
-import dream_test/runner
+import dream_test/reporters/bdd.{summary_only}
+import dream_test/runner.{
+  add_suites, add_suites_with_config, default_timeout_ms, exit_on_failure,
+  max_concurrency, results_reporters, run,
+}
 import dream_test/types.{type ParallelConfig, ParallelConfig}
 import dream_test/unit.{describe, it}
 import snippets/guides/writing_tests_cart
 
 pub fn main() {
   runner.new([writing_tests_cart.tests()])
-  |> runner.add_suites(check_suites())
-  |> runner.add_suites_with_config(database_config(), [database_tests()])
-  |> runner.max_concurrency(8)
-  |> runner.default_timeout_ms(10_000)
-  |> runner.results_reporters([bdd.new() |> bdd.summary_only()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> add_suites(check_suites())
+  |> add_suites_with_config(database_config(), [database_tests()])
+  |> max_concurrency(8)
+  |> default_timeout_ms(10_000)
+  |> results_reporters([bdd.new() |> summary_only()])
+  |> exit_on_failure()
+  |> run()
 }
 
 fn check_suites() {
   discover.tests("snippets/guides/**_check.gleam")
-  |> discover.to_suites()
+  |> to_suites()
 }
 
 /// The database tests share one schema, so they run one at a time, and a
@@ -130,17 +133,17 @@ pub fn search_tests() {
   describe("Search", [
     it("answers fast", fn() { Ok(succeed()) }),
     it("waits for an index that never comes", fn() {
-      process.sleep(1000)
+      sleep(1000)
       Ok(succeed())
     }),
   ])
 }
 
 pub fn run_with_a_short_timeout() -> RunReport {
-  runner.new([search_tests()])
-  |> runner.default_timeout_ms(200)
-  |> runner.silent()
-  |> runner.run()
+  new([search_tests()])
+  |> default_timeout_ms(200)
+  |> silent()
+  |> run()
 }
 ```
 
@@ -190,7 +193,7 @@ To make one suite from several, use `suite.group` or `suite.join`. Each suite ke
 ```gleam
 /// Each suite becomes a group inside "Shop".
 pub fn grouped() -> TestSuite {
-  suite.group(name: "Shop", suites: [cart_suite(), stock_suite()])
+  group(name: "Shop", suites: [cart_suite(), stock_suite()])
 }
 ```
 
@@ -201,7 +204,7 @@ pub fn grouped() -> TestSuite {
 ```gleam
 /// One suite named "Shop" that holds both suites as they are.
 pub fn joined() -> TestSuite {
-  suite.join(name: "Shop", suites: [cart_suite(), stock_suite()])
+  join(name: "Shop", suites: [cart_suite(), stock_suite()])
 }
 ```
 
@@ -274,8 +277,8 @@ The second case surprises people: a run where every test passed can still fail. 
 
 ```gleam
 import dream_test/matchers.{be_true, or_fail_with, should, succeed}
-import dream_test/runner
-import dream_test/types
+import dream_test/runner.{filter_tests, new, run, silent}
+import dream_test/types.{failed}
 import dream_test/unit.{after_all, describe, it}
 
 /// Every test passes, but the cleanup fails.
@@ -291,12 +294,12 @@ pub fn tests() {
     it("fails a run whose cleanup failed", fn() {
       // Act
       let report =
-        runner.new([suite_with_a_failed_cleanup()])
-        |> runner.silent()
-        |> runner.run()
+        new([suite_with_a_failed_cleanup()])
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("a failed teardown should fail the run")
@@ -304,13 +307,13 @@ pub fn tests() {
     it("fails a run that ran no test", fn() {
       // Act
       let report =
-        runner.new([suite_with_a_failed_cleanup()])
-        |> runner.filter_tests(fn(_info) { False })
-        |> runner.silent()
-        |> runner.run()
+        new([suite_with_a_failed_cleanup()])
+        |> filter_tests(fn(_info) { False })
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("a run with no test should fail")

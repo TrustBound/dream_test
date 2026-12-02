@@ -73,13 +73,13 @@ The [reference page](https://github.com/TrustBound/dream_test/blob/main/docs/gui
 ```gleam
     group("equality and booleans", [
       it("compares whole values", fn() {
-        string.split("a,b,c", ",")
+        split("a,b,c", ",")
         |> should
         |> be_equal(["a", "b", "c"])
         |> or_fail_with("the string should split at each comma")
       }),
       it("checks a Bool", fn() {
-        list.is_empty([1])
+        is_empty([1])
         |> should
         |> be_false()
         |> or_fail_with("a list with one item is not empty")
@@ -112,16 +112,16 @@ Most functions worth testing return a `Result` or an `Option`. Without help, eve
         |> or_fail_with("the error should name the zero")
       }),
       it("unwraps a Some", fn() {
-        dict.from_list([#("alice", 30)])
-        |> dict.get("alice")
-        |> option.from_result
+        from_list([#("alice", 30)])
+        |> get("alice")
+        |> from_result
         |> should
         |> be_some()
         |> be_equal(30)
         |> or_fail_with("alice should be 30")
       }),
       it("checks a None", fn() {
-        option.from_result(dict.get(dict.new(), "bob"))
+        from_result(get(new(), "bob"))
         |> should
         |> be_none()
         |> or_fail_with("an empty dict has no bob")
@@ -147,19 +147,19 @@ Sometimes you don't know the whole value, or you don't care about all of it. A l
         |> or_fail_with("the list should hold 2, and three items")
       }),
       it("checks an empty list", fn() {
-        list.filter([1, 3, 5], int_is_even)
+        filter([1, 3, 5], int_is_even)
         |> should
         |> be_empty()
         |> or_fail_with("no odd number is even")
       }),
       it("checks the start of a string", fn() {
-        string.uppercase("hello world")
+        uppercase("hello world")
         |> should
         |> start_with("HELLO")
         |> or_fail_with("the text should start with HELLO")
       }),
       it("checks a range", fn() {
-        string.length("hello")
+        length("hello")
         |> should
         |> be_between(1, 10)
         |> or_fail_with("the length should be between 1 and 10")
@@ -175,15 +175,14 @@ Two range matchers look alike, so check which one you mean. `be_between(1, 10)` 
 
 Some checks don't fit a matcher: a value with several right answers, or a check that depends on an earlier branch. Write a `case`, and return `Ok(succeed())` or `Ok(fail_with(message))` from each branch. Both give the same type as an `or_fail_with` chain, so the test body stays a normal test body:
 
-### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L87-L96"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L87-L95"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("your own logic", [
       it("passes or fails with a case", fn() {
         case divide(9, 3) {
           Ok(3) -> Ok(succeed())
-          Ok(other) ->
-            Ok(fail_with("expected 3, got " <> string.inspect(other)))
+          Ok(other) -> Ok(fail_with("expected 3, got " <> inspect(other)))
           Error(message) -> Ok(fail_with(message))
         }
       }),
@@ -200,7 +199,7 @@ Here's a suite with seven tests, each failing in a different way. It lives in a 
 
 ```gleam
     it("an Error from the test body", fn() {
-      use quotient <- result.try(divide(1, 0))
+      use quotient <- try(divide(1, 0))
       quotient
       |> should
       |> be_equal(0)
@@ -274,10 +273,12 @@ A failing test proves something only when it fails for the right reason. A test 
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type AssertionFailure, type RunReport, type TestResult}
+import dream_test/runner.{new, run, silent}
+import dream_test/types.{
+  type AssertionFailure, type RunReport, type TestResult, report_tests,
+}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import snippets/guides/assertions_failures.{failing_tests}
 
 pub fn tests() {
@@ -285,9 +286,9 @@ pub fn tests() {
     it("each fail at the matcher that the test name says", fn() {
       // Act
       let report =
-        runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([failing_tests()])
+        |> silent()
+        |> run()
 
       // Assert
       failed_operators(report)
@@ -308,12 +309,12 @@ pub fn tests() {
 
 /// The name of each test, with the operator of each of its failures.
 fn failed_operators(report: RunReport) -> List(#(String, List(String))) {
-  types.report_tests(report)
-  |> list.map(name_and_operators)
+  report_tests(report)
+  |> map(name_and_operators)
 }
 
 fn name_and_operators(result: TestResult) -> #(String, List(String)) {
-  #(result.name, list.map(result.failures, operator))
+  #(result.name, map(result.failures, operator))
 }
 
 fn operator(failure: AssertionFailure) -> String {

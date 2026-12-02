@@ -2,43 +2,62 @@ import dream_test/coverage/report.{LineCoverage}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
-import snippets/doc/coverage/report/add_excluded_files
-import snippets/doc/coverage/report/add_ignored_ranges
-import snippets/doc/coverage/report/add_inexact_line_files
-import snippets/doc/coverage/report/excluded_file
-import snippets/doc/coverage/report/excluded_files
-import snippets/doc/coverage/report/excluded_pattern
-import snippets/doc/coverage/report/excluded_reason
-import snippets/doc/coverage/report/excluded_source_path
-import snippets/doc/coverage/report/executable_line_count
-import snippets/doc/coverage/report/file
-import snippets/doc/coverage/report/files
-import snippets/doc/coverage/report/hit_line_count
-import snippets/doc/coverage/report/ignored_first_line
-import snippets/doc/coverage/report/ignored_last_line
-import snippets/doc/coverage/report/ignored_range
-import snippets/doc/coverage/report/ignored_ranges
-import snippets/doc/coverage/report/ignored_reason
-import snippets/doc/coverage/report/inexact_line_files
-import snippets/doc/coverage/report/lines
-import snippets/doc/coverage/report/missed_ranges
-import snippets/doc/coverage/report/module
-import snippets/doc/coverage/report/module_import_style
-import snippets/doc/coverage/report/new
-import snippets/doc/coverage/report/source_path
-import snippets/doc/coverage/report/total_executable_line_count
-import snippets/doc/coverage/report/total_hit_line_count
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm}
+import snippets/doc/coverage/report/add_excluded_files.{
+  report_with_generated_file_excluded,
+}
+import snippets/doc/coverage/report/add_ignored_ranges.{
+  cart_file_with_debug_lines_ignored,
+}
+import snippets/doc/coverage/report/add_inexact_line_files.{
+  report_with_inexact_cart_lines,
+}
+import snippets/doc/coverage/report/excluded_file.{generated_database_file}
+import snippets/doc/coverage/report/excluded_files.{excluded_files_of_report}
+import snippets/doc/coverage/report/excluded_pattern.{
+  excluded_pattern_is_generated_folder,
+}
+import snippets/doc/coverage/report/excluded_reason.{
+  excluded_reason_is_generated_code,
+}
+import snippets/doc/coverage/report/excluded_source_path.{
+  excluded_path_is_generated_database,
+}
+import snippets/doc/coverage/report/executable_line_count.{
+  two_lines_are_executable,
+}
+import snippets/doc/coverage/report/file.{cart_file_with_sorted_lines}
+import snippets/doc/coverage/report/files.{files_of_report}
+import snippets/doc/coverage/report/hit_line_count.{one_line_was_hit}
+import snippets/doc/coverage/report/ignored_first_line.{
+  range_starts_at_line_forty,
+}
+import snippets/doc/coverage/report/ignored_last_line.{
+  range_ends_at_line_forty_four,
+}
+import snippets/doc/coverage/report/ignored_range.{debug_only_range}
+import snippets/doc/coverage/report/ignored_ranges.{ignored_ranges_of_cart_file}
+import snippets/doc/coverage/report/ignored_reason.{range_reason_is_debug_only}
+import snippets/doc/coverage/report/inexact_line_files.{
+  inexact_line_files_of_report,
+}
+import snippets/doc/coverage/report/lines.{lines_of_file}
+import snippets/doc/coverage/report/missed_ranges.{missed_ranges_of_file}
+import snippets/doc/coverage/report/module.{print_summary}
+import snippets/doc/coverage/report/module_import_style.{cart_report}
+import snippets/doc/coverage/report/new.{report_with_one_file}
+import snippets/doc/coverage/report/source_path.{source_path_of_cart_file}
+import snippets/doc/coverage/report/total_executable_line_count.{
+  executable_lines_in_all_files,
+}
+import snippets/doc/coverage/report/total_hit_line_count.{hit_lines_in_all_files}
+import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
 
 pub fn tests() {
   describe("Doc examples: coverage/report", [
     it_runs_in_child_vm("print_summary prints one line for each file", fn() {
       // Act
       let result =
-        snippets_child_vm.run(
-          "snippets/doc/coverage/report/tests",
-          "print_summary_of_two_files",
-        )
+        run("snippets/doc/coverage/report/tests", "print_summary_of_two_files")
 
       // Assert
       result
@@ -54,7 +73,7 @@ pub fn tests() {
     }),
     it("cart_report gives the documented result", fn() {
       // Act
-      let result = module_import_style.cart_report()
+      let result = cart_report()
 
       // Assert
       result
@@ -68,7 +87,7 @@ pub fn tests() {
     }),
     it("debug_only_range keeps the first line", fn() {
       // Arrange
-      let range = ignored_range.debug_only_range()
+      let range = debug_only_range()
 
       // Act
       let result = report.ignored_first_line(range)
@@ -81,7 +100,7 @@ pub fn tests() {
     }),
     it("debug_only_range keeps the reason", fn() {
       // Arrange
-      let range = ignored_range.debug_only_range()
+      let range = debug_only_range()
 
       // Act
       let result = report.ignored_reason(range)
@@ -94,7 +113,7 @@ pub fn tests() {
     }),
     it("range_starts_at_line_forty gives the documented result", fn() {
       // Act
-      let result = ignored_first_line.range_starts_at_line_forty()
+      let result = range_starts_at_line_forty()
 
       // Assert
       result
@@ -106,7 +125,7 @@ pub fn tests() {
     }),
     it("range_ends_at_line_forty_four gives the documented result", fn() {
       // Act
-      let result = ignored_last_line.range_ends_at_line_forty_four()
+      let result = range_ends_at_line_forty_four()
 
       // Assert
       result
@@ -118,7 +137,7 @@ pub fn tests() {
     }),
     it("range_reason_is_debug_only gives the documented result", fn() {
       // Act
-      let result = ignored_reason.range_reason_is_debug_only()
+      let result = range_reason_is_debug_only()
 
       // Assert
       result
@@ -130,7 +149,7 @@ pub fn tests() {
     }),
     it("generated_database_file holds the expected value", fn() {
       // Arrange
-      let value = excluded_file.generated_database_file()
+      let value = generated_database_file()
 
       // Act
       let result = report.excluded_reason(value)
@@ -145,7 +164,7 @@ pub fn tests() {
     }),
     it("excluded_path_is_generated_database gives the documented result", fn() {
       // Act
-      let result = excluded_source_path.excluded_path_is_generated_database()
+      let result = excluded_path_is_generated_database()
 
       // Assert
       result
@@ -157,7 +176,7 @@ pub fn tests() {
     }),
     it("excluded_pattern_is_generated_folder gives the documented result", fn() {
       // Act
-      let result = excluded_pattern.excluded_pattern_is_generated_folder()
+      let result = excluded_pattern_is_generated_folder()
 
       // Assert
       result
@@ -169,7 +188,7 @@ pub fn tests() {
     }),
     it("excluded_reason_is_generated_code gives the documented result", fn() {
       // Act
-      let result = excluded_reason.excluded_reason_is_generated_code()
+      let result = excluded_reason_is_generated_code()
 
       // Assert
       result
@@ -181,7 +200,7 @@ pub fn tests() {
     }),
     it("report_with_one_file holds the expected value", fn() {
       // Arrange
-      let value = new.report_with_one_file()
+      let value = report_with_one_file()
 
       // Act
       let result = report.files(value)
@@ -198,7 +217,7 @@ pub fn tests() {
     }),
     it("cart_file_with_sorted_lines holds the expected value", fn() {
       // Arrange
-      let value = file.cart_file_with_sorted_lines()
+      let value = cart_file_with_sorted_lines()
 
       // Act
       let result = report.lines(value)
@@ -216,7 +235,7 @@ pub fn tests() {
     }),
     it("cart_file_with_debug_lines_ignored holds the expected value", fn() {
       // Arrange
-      let value = add_ignored_ranges.cart_file_with_debug_lines_ignored()
+      let value = cart_file_with_debug_lines_ignored()
 
       // Act
       let result = report.ignored_ranges(value)
@@ -237,7 +256,7 @@ pub fn tests() {
     }),
     it("ignored_ranges_of_cart_file gives the documented result", fn() {
       // Act
-      let result = ignored_ranges.ignored_ranges_of_cart_file()
+      let result = ignored_ranges_of_cart_file()
 
       // Assert
       result
@@ -251,7 +270,7 @@ pub fn tests() {
     }),
     it("report_with_generated_file_excluded holds the expected value", fn() {
       // Arrange
-      let value = add_excluded_files.report_with_generated_file_excluded()
+      let value = report_with_generated_file_excluded()
 
       // Act
       let result = report.excluded_files(value)
@@ -272,7 +291,7 @@ pub fn tests() {
     }),
     it("excluded_files_of_report gives the documented result", fn() {
       // Act
-      let result = excluded_files.excluded_files_of_report()
+      let result = excluded_files_of_report()
 
       // Assert
       result
@@ -290,7 +309,7 @@ pub fn tests() {
     }),
     it("report_with_inexact_cart_lines holds the expected value", fn() {
       // Arrange
-      let value = add_inexact_line_files.report_with_inexact_cart_lines()
+      let value = report_with_inexact_cart_lines()
 
       // Act
       let result = report.inexact_line_files(value)
@@ -305,7 +324,7 @@ pub fn tests() {
     }),
     it("inexact_line_files_of_report gives the documented result", fn() {
       // Act
-      let result = inexact_line_files.inexact_line_files_of_report()
+      let result = inexact_line_files_of_report()
 
       // Assert
       result
@@ -317,7 +336,7 @@ pub fn tests() {
     }),
     it("files_of_report gives the documented result", fn() {
       // Act
-      let result = files.files_of_report()
+      let result = files_of_report()
 
       // Assert
       result
@@ -329,7 +348,7 @@ pub fn tests() {
     }),
     it("source_path_of_cart_file gives the documented result", fn() {
       // Act
-      let result = source_path.source_path_of_cart_file()
+      let result = source_path_of_cart_file()
 
       // Assert
       result
@@ -341,7 +360,7 @@ pub fn tests() {
     }),
     it("lines_of_file gives the documented result", fn() {
       // Act
-      let result = lines.lines_of_file()
+      let result = lines_of_file()
 
       // Assert
       result
@@ -351,7 +370,7 @@ pub fn tests() {
     }),
     it("missed_ranges_of_file gives the documented result", fn() {
       // Act
-      let result = missed_ranges.missed_ranges_of_file()
+      let result = missed_ranges_of_file()
 
       // Assert
       result
@@ -363,7 +382,7 @@ pub fn tests() {
     }),
     it("one_line_was_hit gives the documented result", fn() {
       // Act
-      let result = hit_line_count.one_line_was_hit()
+      let result = one_line_was_hit()
 
       // Assert
       result
@@ -373,7 +392,7 @@ pub fn tests() {
     }),
     it("two_lines_are_executable gives the documented result", fn() {
       // Act
-      let result = executable_line_count.two_lines_are_executable()
+      let result = two_lines_are_executable()
 
       // Assert
       result
@@ -385,7 +404,7 @@ pub fn tests() {
     }),
     it("hit_lines_in_all_files gives the documented result", fn() {
       // Act
-      let result = total_hit_line_count.hit_lines_in_all_files()
+      let result = hit_lines_in_all_files()
 
       // Assert
       result
@@ -397,7 +416,7 @@ pub fn tests() {
     }),
     it("executable_lines_in_all_files gives the documented result", fn() {
       // Act
-      let result = total_executable_line_count.executable_lines_in_all_files()
+      let result = executable_lines_in_all_files()
 
       // Assert
       result
@@ -413,7 +432,7 @@ pub fn tests() {
 /// For the child VM: print the summary of a report of two files, where two
 /// of the three lines of the first file ran.
 pub fn print_summary_of_two_files() -> Nil {
-  module.print_summary(
+  print_summary(
     report.new([
       report.file("src/app/cart.gleam", [
         LineCoverage(line: 1, calls: 1),

@@ -38,7 +38,7 @@
 ////
 //// ```gleam
 //// import dream_test/internal/sandbox.{
-////   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
+////   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut, run_isolated,
 //// }
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/suite.{type TestSuite}
@@ -60,7 +60,7 @@
 ////   describe("Sandboxing", [
 ////     it("run_isolated returns SandboxCompleted(value) on success", fn() {
 ////       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-////       let result = sandbox.run_isolated(config, double, 61)
+////       let result = run_isolated(config, double, 61)
 ////
 ////       result
 ////       |> should
@@ -72,7 +72,7 @@
 ////       "run_isolated returns SandboxTimedOut when the function is too slow",
 ////       fn() {
 ////         let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
-////         let result = sandbox.run_isolated(config, loop_forever, Nil)
+////         let result = run_isolated(config, loop_forever, Nil)
 ////
 ////         result
 ////         |> should
@@ -83,7 +83,7 @@
 ////
 ////     it("run_isolated returns SandboxCrashed when the function panics", fn() {
 ////       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-////       let result = sandbox.run_isolated(config, crash, "boom")
+////       let result = run_isolated(config, crash, "boom")
 ////
 ////       let did_crash = case result {
 ////         SandboxCrashed(_) -> True
@@ -182,7 +182,7 @@ type WorkerMessage(a) {
 /// ### Catch a crash in the calling process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_catching.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox
+/// import dream_test/internal/sandbox.{run_catching}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
@@ -194,7 +194,7 @@ type WorkerMessage(a) {
 /// pub fn tests() -> TestSuite {
 ///   describe("run_catching", [
 ///     it("returns the value of a function that returns", fn() {
-///       sandbox.run_catching(double, 61)
+///       run_catching(double, 61)
 ///       |> should
 ///       |> be_equal(Ok(122))
 ///       |> or_fail_with("expected Ok(122)")
@@ -232,7 +232,7 @@ pub fn run_catching(
 ///
 /// ```gleam
 /// import dream_test/internal/sandbox.{
-///   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
+///   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut, run_isolated,
 /// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
@@ -254,7 +254,7 @@ pub fn run_catching(
 ///   describe("Sandboxing", [
 ///     it("run_isolated returns SandboxCompleted(value) on success", fn() {
 ///       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-///       let result = sandbox.run_isolated(config, double, 61)
+///       let result = run_isolated(config, double, 61)
 ///
 ///       result
 ///       |> should
@@ -266,7 +266,7 @@ pub fn run_catching(
 ///       "run_isolated returns SandboxTimedOut when the function is too slow",
 ///       fn() {
 ///         let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
-///         let result = sandbox.run_isolated(config, loop_forever, Nil)
+///         let result = run_isolated(config, loop_forever, Nil)
 ///
 ///         result
 ///         |> should
@@ -277,7 +277,7 @@ pub fn run_catching(
 ///
 ///     it("run_isolated returns SandboxCrashed when the function panics", fn() {
 ///       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-///       let result = sandbox.run_isolated(config, crash, "boom")
+///       let result = run_isolated(config, crash, "boom")
 ///
 ///       let did_crash = case result {
 ///         SandboxCrashed(_) -> True
@@ -393,18 +393,18 @@ fn map_down_to_message(down: process.Down) -> WorkerMessage(a) {
 /// ### Format an abnormal exit reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/format_exit_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox
+/// import dream_test/internal/sandbox.{format_exit_reason}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
-/// import gleam/dynamic
-/// import gleam/erlang/process
+/// import gleam/dynamic.{string}
+/// import gleam/erlang/process.{Abnormal}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Exit reasons", [
 ///     it("format_exit_reason shows an abnormal reason as Gleam text", fn() {
-///       process.Abnormal(dynamic.string("boom"))
-///       |> sandbox.format_exit_reason
+///       Abnormal(string("boom"))
+///       |> format_exit_reason
 ///       |> should
 ///       |> be_equal("\"boom\"")
 ///       |> or_fail_with("expected the quoted reason")
@@ -496,19 +496,19 @@ fn handle_timeout(
 /// ### Kill a process and wait until it is gone <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/kill_and_wait.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox
+/// import dream_test/internal/sandbox.{kill_and_wait}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
-/// import gleam/erlang/process
+/// import gleam/erlang/process.{is_alive, sleep_forever, spawn_unlinked}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("kill_and_wait", [
 ///     it("returns when the process is gone", fn() {
-///       let pid = process.spawn_unlinked(process.sleep_forever)
-///       sandbox.kill_and_wait(pid)
+///       let pid = spawn_unlinked(sleep_forever)
+///       kill_and_wait(pid)
 ///
-///       process.is_alive(pid)
+///       is_alive(pid)
 ///       |> should
 ///       |> be_equal(False)
 ///       |> or_fail_with("expected the process to be gone")
@@ -551,10 +551,10 @@ pub fn kill_and_wait(pid pid: Pid) -> Nil {
 /// ### Use the default sandbox settings <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/default_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox.{type SandboxConfig}
+/// import dream_test/internal/sandbox.{type SandboxConfig, default_config}
 ///
 /// pub fn config_for_most_tests() -> SandboxConfig {
-///   sandbox.default_config()
+///   default_config()
 /// }
 /// ```
 pub fn default_config() -> SandboxConfig {
@@ -570,10 +570,12 @@ pub fn default_config() -> SandboxConfig {
 /// ### Turn on crash reports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/with_crash_reports.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox.{type SandboxConfig}
+/// import dream_test/internal/sandbox.{
+///   type SandboxConfig, default_config, with_crash_reports,
+/// }
 ///
 /// pub fn debugging_config() -> SandboxConfig {
-///   sandbox.default_config() |> sandbox.with_crash_reports()
+///   default_config() |> with_crash_reports()
 /// }
 /// ```
 ///
@@ -694,7 +696,10 @@ type FinishEvent(output) {
 /// ### Run a function in a new setup process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_in_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox.{SetupProcessReturned}
+/// import dream_test/internal/sandbox.{
+///   type SetupProcessResult, SetupProcessReturned, run_in_setup_process,
+///   stop_setup_process,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
@@ -704,10 +709,10 @@ type FinishEvent(output) {
 ///   number * 2
 /// }
 ///
-/// fn value(result: sandbox.SetupProcessResult(Int, Int)) -> Result(Int, Nil) {
+/// fn value(result: SetupProcessResult(Int, Int)) -> Result(Int, Nil) {
 ///   case result {
 ///     SetupProcessReturned(setup_process: setup_process, value: value) -> {
-///       sandbox.stop_setup_process(setup_process)
+///       stop_setup_process(setup_process)
 ///       Ok(value)
 ///     }
 ///     _ -> Error(Nil)
@@ -717,7 +722,7 @@ type FinishEvent(output) {
 /// pub fn tests() -> TestSuite {
 ///   describe("Setup processes", [
 ///     it("run_in_setup_process returns the value of the function", fn() {
-///       sandbox.run_in_setup_process(None, 100, double, 21)
+///       run_in_setup_process(None, 100, double, 21)
 ///       |> value
 ///       |> should
 ///       |> be_equal(Ok(42))
@@ -929,7 +934,10 @@ fn exit(reason: atom.Atom) -> Nil
 /// ### Check that a setup process is alive <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/check_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox.{SetupProcessReturned}
+/// import dream_test/internal/sandbox.{
+///   type SetupProcess, type SetupProcessResult, SetupProcessReturned,
+///   check_setup_process, run_in_setup_process, stop_setup_process,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
@@ -939,18 +947,18 @@ fn exit(reason: atom.Atom) -> Nil
 ///   number * 2
 /// }
 ///
-/// fn is_alive(setup_process: sandbox.SetupProcess(Int, Int)) -> Bool {
-///   case sandbox.check_setup_process(setup_process) {
+/// fn is_alive(setup_process: SetupProcess(Int, Int)) -> Bool {
+///   case check_setup_process(setup_process) {
 ///     Ok(_setup_process) -> True
 ///     Error(_reason) -> False
 ///   }
 /// }
 ///
-/// fn still_alive(result: sandbox.SetupProcessResult(Int, Int)) -> Bool {
+/// fn still_alive(result: SetupProcessResult(Int, Int)) -> Bool {
 ///   case result {
 ///     SetupProcessReturned(setup_process: setup_process, value: _) -> {
 ///       let alive = is_alive(setup_process)
-///       sandbox.stop_setup_process(setup_process)
+///       stop_setup_process(setup_process)
 ///       alive
 ///     }
 ///     _ -> False
@@ -960,7 +968,7 @@ fn exit(reason: atom.Atom) -> Nil
 /// pub fn tests() -> TestSuite {
 ///   describe("Setup processes", [
 ///     it("check_setup_process gives back a setup process that is alive", fn() {
-///       sandbox.run_in_setup_process(None, 100, double, 21)
+///       run_in_setup_process(None, 100, double, 21)
 ///       |> still_alive
 ///       |> should
 ///       |> be_equal(True)
@@ -1025,7 +1033,10 @@ fn format_down_reason(down: process.Down) -> String {
 /// ### Stop a setup process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/stop_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/sandbox.{SetupProcessReturned}
+/// import dream_test/internal/sandbox.{
+///   type SetupProcessResult, SetupProcessReturned, run_in_setup_process,
+///   stop_setup_process,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
@@ -1035,10 +1046,10 @@ fn format_down_reason(down: process.Down) -> String {
 ///   number * 2
 /// }
 ///
-/// fn stop(result: sandbox.SetupProcessResult(Int, Int)) -> Bool {
+/// fn stop(result: SetupProcessResult(Int, Int)) -> Bool {
 ///   case result {
 ///     SetupProcessReturned(setup_process: setup_process, value: _) -> {
-///       sandbox.stop_setup_process(setup_process)
+///       stop_setup_process(setup_process)
 ///       True
 ///     }
 ///     _ -> False
@@ -1048,7 +1059,7 @@ fn format_down_reason(down: process.Down) -> String {
 /// pub fn tests() -> TestSuite {
 ///   describe("Setup processes", [
 ///     it("stop_setup_process stops a setup process", fn() {
-///       sandbox.run_in_setup_process(None, 100, double, 21)
+///       run_in_setup_process(None, 100, double, 21)
 ///       |> stop
 ///       |> should
 ///       |> be_equal(True)

@@ -25,24 +25,26 @@
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
-//// import dream_test/runner
+//// import dream_test/runner.{
+////   exit_on_failure, progress_reporter, results_reporters, run,
+//// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
 //// import dream_test/unit.{describe, it}
-//// import gleam/string
+//// import gleam/string.{contains, trim}
 ////
 //// pub fn tests() -> TestSuite {
 ////   describe("String utilities", [
 ////     it("trims whitespace", fn() {
 ////       "  hello  "
-////       |> string.trim()
+////       |> trim()
 ////       |> should
 ////       |> be_equal("hello")
 ////       |> or_fail_with("Should remove surrounding whitespace")
 ////     }),
 ////     it("finds substrings", fn() {
 ////       "hello world"
-////       |> string.contains("world")
+////       |> contains("world")
 ////       |> should
 ////       |> be_equal(True)
 ////       |> or_fail_with("Should find 'world' in string")
@@ -52,10 +54,10 @@
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> runner.progress_reporter(progress.new())
-////   |> runner.results_reporters([bdd.new()])
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> progress_reporter(progress.new())
+////   |> results_reporters([bdd.new()])
+////   |> exit_on_failure()
+////   |> run()
 //// }
 //// ```
 
@@ -90,24 +92,26 @@ pub type UnitNode =
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/string
+/// import gleam/string.{contains, trim}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("String utilities", [
 ///     it("trims whitespace", fn() {
 ///       "  hello  "
-///       |> string.trim()
+///       |> trim()
 ///       |> should
 ///       |> be_equal("hello")
 ///       |> or_fail_with("Should remove surrounding whitespace")
 ///     }),
 ///     it("finds substrings", fn() {
 ///       "hello world"
-///       |> string.contains("world")
+///       |> contains("world")
 ///       |> should
 ///       |> be_equal(True)
 ///       |> or_fail_with("Should find 'world' in string")
@@ -117,10 +121,10 @@ pub type UnitNode =
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -149,7 +153,9 @@ pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, group, it}
@@ -183,10 +189,10 @@ pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -216,24 +222,26 @@ pub fn group(name name: String, tests tests: List(UnitNode)) -> UnitNode {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/string
+/// import gleam/string.{contains, trim}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("String utilities", [
 ///     it("trims whitespace", fn() {
 ///       "  hello  "
-///       |> string.trim()
+///       |> trim()
 ///       |> should
 ///       |> be_equal("hello")
 ///       |> or_fail_with("Should remove surrounding whitespace")
 ///     }),
 ///     it("finds substrings", fn() {
 ///       "hello world"
-///       |> string.contains("world")
+///       |> contains("world")
 ///       |> should
 ///       |> be_equal(True)
 ///       |> or_fail_with("Should find 'world' in string")
@@ -243,10 +251,10 @@ pub fn group(name name: String, tests tests: List(UnitNode)) -> UnitNode {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -292,7 +300,9 @@ fn skipped_test_run() -> Result(AssertionResult, String) {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it, skip}
@@ -323,10 +333,10 @@ fn skipped_test_run() -> Result(AssertionResult, String) {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -381,7 +391,9 @@ pub fn skip(
 /// import dream_test/matchers.{be_empty, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{
@@ -439,10 +451,10 @@ pub fn skip(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -473,7 +485,9 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 /// import dream_test/matchers.{be_empty, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{
@@ -531,10 +545,10 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -567,7 +581,9 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 /// import dream_test/matchers.{be_empty, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{
@@ -625,10 +641,10 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -660,7 +676,9 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 /// import dream_test/matchers.{be_empty, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{
@@ -718,10 +736,10 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -749,7 +767,9 @@ pub fn after_all(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it, with_tags}
@@ -765,10 +785,10 @@ pub fn after_all(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///

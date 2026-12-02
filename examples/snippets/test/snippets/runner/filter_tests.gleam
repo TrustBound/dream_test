@@ -1,9 +1,12 @@
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner.{type TestInfo}
+import dream_test/runner.{
+  type TestInfo, exit_on_failure, filter_tests, progress_reporter,
+  results_reporters, run,
+}
 import dream_test/unit.{describe, it, with_tags}
-import gleam/list
+import gleam/list.{contains}
 
 pub fn tests() {
   describe("Filtering tests", [
@@ -20,14 +23,14 @@ pub fn tests() {
 }
 
 pub fn only_smoke(info: TestInfo) -> Bool {
-  list.contains(info.tags, "smoke")
+  contains(info.tags, "smoke")
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.filter_tests(only_smoke)
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> filter_tests(only_smoke)
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }

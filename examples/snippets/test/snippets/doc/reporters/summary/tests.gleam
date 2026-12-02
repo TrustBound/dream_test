@@ -1,17 +1,17 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/summary
+import dream_test/reporters/summary.{Counts}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
   type RunReport, type Status, type TestResult, Failed, Passed, Skipped,
-  TestResult, Unit,
+  TestResult, Unit, run_report,
 }
 import dream_test/unit.{describe, it}
-import snippets/doc/reporters/summary/count
-import snippets/doc/reporters/summary/counts
-import snippets/doc/reporters/summary/format
-import snippets/doc/reporters/summary/format_in_color
-import snippets/doc/reporters/summary/module
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm}
+import snippets/doc/reporters/summary/count.{failed_count}
+import snippets/doc/reporters/summary/counts.{count_two_results}
+import snippets/doc/reporters/summary/format.{summary_line_with_skipped}
+import snippets/doc/reporters/summary/format_in_color.{print_summary_in_color}
+import snippets/doc/reporters/summary/module.{summary_line}
+import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
 
 fn result_with(name: String, status: Status, duration_ms: Int) -> TestResult {
   TestResult(
@@ -26,7 +26,7 @@ fn result_with(name: String, status: Status, duration_ms: Int) -> TestResult {
 }
 
 fn report_of(results: List(TestResult)) -> RunReport {
-  types.run_report(tests: results, hook_failures: [], reporter_crashes: [])
+  run_report(tests: results, hook_failures: [], reporter_crashes: [])
 }
 
 fn three_results() -> RunReport {
@@ -41,7 +41,7 @@ pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/summary", [
     it("summary_line gives the line for three results", fn() {
       // Act
-      let line = module.summary_line(three_results())
+      let line = summary_line(three_results())
 
       // Assert
       line
@@ -52,7 +52,7 @@ pub fn tests() -> TestSuite {
     it("count_two_results counts one passed and one failed", fn() {
       // Act
       let result =
-        counts.count_two_results(
+        count_two_results(
           result_with("a", Passed, 0),
           result_with("b", Failed, 0),
         )
@@ -60,7 +60,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(summary.Counts(
+      |> be_equal(Counts(
         run: 2,
         passed: 1,
         failed: 1,
@@ -76,7 +76,7 @@ pub fn tests() -> TestSuite {
     }),
     it("failed_count gives one failed test", fn() {
       // Act
-      let failed = count.failed_count(three_results())
+      let failed = failed_count(three_results())
 
       // Assert
       failed
@@ -95,7 +95,7 @@ pub fn tests() -> TestSuite {
         ])
 
       // Act
-      let line = format.summary_line_with_skipped(report)
+      let line = summary_line_with_skipped(report)
 
       // Assert
       line
@@ -108,7 +108,7 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run(
+          run(
             "snippets/doc/reporters/summary/tests",
             "print_summary_of_three_results_in_color",
           )
@@ -131,5 +131,5 @@ pub fn tests() -> TestSuite {
 
 /// For the child VM: print the summary of three results in colour.
 pub fn print_summary_of_three_results_in_color() -> Nil {
-  format_in_color.print_summary_in_color(three_results())
+  print_summary_in_color(three_results())
 }

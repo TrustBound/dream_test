@@ -1,4 +1,4 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
@@ -12,5 +12,5 @@ fn is_empty(items: List(String)) -> Result(AssertionResult, String) {
 }
 
 pub fn cart_suite() -> TestSuite {
-  describe("Cart", context.value([]), [it("starts empty", is_empty)])
+  describe("Cart", value([]), [it("starts empty", is_empty)])
 }

@@ -1,6 +1,6 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner
+import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
@@ -12,7 +12,7 @@ pub fn suite() -> TestSuite {
 }
 
 pub fn context_suite() -> TestSuite {
-  unit_context.describe("context suite", context.value(41), [
+  unit_context.describe("context suite", value(41), [
     unit_context.it("gets 41", fn(number: Int) {
       number
       |> should
@@ -23,8 +23,8 @@ pub fn context_suite() -> TestSuite {
 }
 
 pub fn main() {
-  runner.new([suite(), context_suite()])
-  |> runner.run()
+  new([suite(), context_suite()])
+  |> run()
 }
 
 pub fn tests() {

@@ -1,7 +1,7 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import gleam/int
+import gleam/int.{to_string}
 import gleam/option.{Some}
 
 pub fn be_even(result: MatchResult(Int)) -> MatchResult(Int) {
@@ -21,7 +21,7 @@ fn check_even(value: Int) -> MatchResult(Int) {
         operator: "be_even",
         message: "",
         payload: Some(CustomMatcherFailure(
-          actual: int.to_string(value),
+          actual: to_string(value),
           description: "expected an even number",
         )),
       ))

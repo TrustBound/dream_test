@@ -3,17 +3,14 @@
 //// noisy.
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types as dream_types
+import dream_test/types.{type Node, type Tree, Group, Tree}
 import dream_test/unit.{describe, it}
 
 // Bad: Noisy qualified references
-pub fn nested_tree(
-  name: String,
-  nested: List(dream_types.Node(Nil)),
-) -> dream_types.Tree(Nil) {
+pub fn nested_tree(name: String, nested: List(Node(Nil))) -> Tree(Nil) {
   let tree =
-    dream_types.Tree(initial: Nil, name: name, tags: [], tests: [
-      dream_types.Group(name: "nested", tags: [], tests: nested),
+    Tree(initial: Nil, name: name, tags: [], tests: [
+      Group(name: "nested", tags: [], tests: nested),
     ])
   tree
 }
@@ -28,8 +25,8 @@ pub fn tests() {
       tree
       |> should
       |> be_equal(
-        dream_types.Tree(initial: Nil, name: "root", tags: [], tests: [
-          dream_types.Group(name: "nested", tags: [], tests: []),
+        Tree(initial: Nil, name: "root", tags: [], tests: [
+          Group(name: "nested", tags: [], tests: []),
         ]),
       )
       |> or_fail_with("the tree should hold the nested group")

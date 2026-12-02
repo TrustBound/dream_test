@@ -1,5 +1,5 @@
-import dream_test/types.{type Tree}
+import dream_test/types.{type Tree, tree}
 
 pub fn empty_math_tree() -> Tree(Int) {
-  types.tree(name: "math", initial: 0, tests: [])
+  tree(name: "math", initial: 0, tests: [])
 }

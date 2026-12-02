@@ -3,22 +3,22 @@
 //// every scenario fails, so test discovery does not run this feature as a
 //// test.
 
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps.{type StepContext}
+import dream_test/gherkin/parser.{parse_file}
+import dream_test/gherkin/steps.{type StepContext, feature_suite, when}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/unit
+import dream_test/unit.{describe, it}
 import snippets/guides/gherkin_cart_steps.{cart_steps}
 
 pub fn failing_feature_file() -> TestSuite {
   let registry =
     cart_steps()
-    |> steps.when("the cart breaks", break_cart)
+    |> when("the cart breaks", break_cart)
   let assert Ok(feature) =
-    parser.parse_file("test/features/shopping_cart_failures.feature")
-  steps.feature_suite(registry: registry, feature: feature)
+    parse_file("test/features/shopping_cart_failures.feature")
+  feature_suite(registry: registry, feature: feature)
 }
 
 fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
@@ -26,16 +26,16 @@ fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
 }
 
 pub fn tests() {
-  unit.describe("The failing cart feature file", [
-    unit.it("fails every scenario", fn() {
+  describe("The failing cart feature file", [
+    it("fails every scenario", fn() {
       // Act
       let report =
-        runner.new([failing_feature_file()])
-        |> runner.silent()
-        |> runner.run()
+        new([failing_feature_file()])
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).failed
+      count(report).failed
       |> should
       |> be_equal(3)
       |> or_fail_with(

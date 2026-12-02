@@ -72,7 +72,7 @@ pub type FormatIncrementalPartsResult {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -82,8 +82,8 @@ pub type FormatIncrementalPartsResult {
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.run()
+///   |> results_reporters([bdd.new()])
+///   |> run()
 /// }
 /// ```
 pub fn new() -> reporter_types.ResultsReporter {
@@ -101,8 +101,8 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/reporters/bdd.{color}
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -112,8 +112,8 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([bdd.new() |> bdd.color()])
-///   |> runner.run()
+///   |> results_reporters([bdd.new() |> color()])
+///   |> run()
 /// }
 /// ```
 pub fn color(
@@ -139,8 +139,8 @@ pub fn color(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/reporters/bdd.{summary_only}
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -151,8 +151,8 @@ pub fn color(
 ///       it("adds an item", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([bdd.new() |> bdd.summary_only()])
-///   |> runner.run()
+///   |> results_reporters([bdd.new() |> summary_only()])
+///   |> run()
 /// }
 /// ```
 pub fn summary_only(
@@ -179,8 +179,8 @@ pub fn summary_only(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-/// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/reporters/bdd.{failures_only}
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -196,8 +196,8 @@ pub fn summary_only(
 ///       }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([bdd.new() |> bdd.failures_only()])
-///   |> runner.run()
+///   |> results_reporters([bdd.new() |> failures_only()])
+///   |> run()
 /// }
 /// ```
 pub fn failures_only(
@@ -224,13 +224,13 @@ pub fn failures_only(
 /// ### Render the summary line of a report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/bdd
-/// import dream_test/reporters/types as reporter_types
-/// import dream_test/types.{Passed, TestResult, Unit}
+/// import dream_test/reporters/bdd.{render}
+/// import dream_test/reporters/types.{BddReporterConfig, BddSummaryOnly} as _
+/// import dream_test/types.{Passed, TestResult, Unit, run_report}
 ///
 /// pub fn summary_of_one_passed_test() -> String {
 ///   let report =
-///     types.run_report(
+///     run_report(
 ///       tests: [
 ///         TestResult(
 ///           name: "starts empty",
@@ -245,11 +245,8 @@ pub fn failures_only(
 ///       hook_failures: [],
 ///       reporter_crashes: [],
 ///     )
-///   bdd.render(
-///     config: reporter_types.BddReporterConfig(
-///       color: False,
-///       mode: reporter_types.BddSummaryOnly,
-///     ),
+///   render(
+///     config: BddReporterConfig(color: False, mode: BddSummaryOnly),
 ///     report: report,
 ///   )
 /// }
@@ -367,9 +364,9 @@ fn format_failures_header(color: Bool) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{format}
 /// import dream_test/types.{
-///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
+///   type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
 /// }
 ///
 /// pub fn passing_result() -> TestResult {
@@ -386,8 +383,8 @@ fn format_failures_header(color: Bool) -> String {
 ///
 /// pub fn report_lists_the_passing_test() -> Result(AssertionResult, String) {
 ///   let report =
-///     bdd.format(
-///       types.run_report(
+///     format(
+///       run_report(
 ///         tests: [passing_result()],
 ///         hook_failures: [],
 ///         reporter_crashes: [],
@@ -468,12 +465,12 @@ fn compare_string_lists(a: List(String), b: List(String)) -> order.Order {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{report}
 /// import dream_test/types.{
-///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
+///   type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
 /// }
-/// import gleam/erlang/process
-/// import gleam/result
+/// import gleam/erlang/process.{new_subject, receive, send}
+/// import gleam/result.{replace_error, try}
 ///
 /// pub fn passing_result() -> TestResult {
 ///   TestResult(
@@ -488,20 +485,20 @@ fn compare_string_lists(a: List(String), b: List(String)) -> order.Order {
 /// }
 ///
 /// pub fn report_writes_the_text() -> Result(AssertionResult, String) {
-///   let subject = process.new_subject()
+///   let subject = new_subject()
 ///   let _report =
-///     bdd.report(
-///       types.run_report(
+///     report(
+///       run_report(
 ///         tests: [passing_result()],
 ///         hook_failures: [],
 ///         reporter_crashes: [],
 ///       ),
-///       process.send(subject, _),
+///       send(subject, _),
 ///     )
 ///
-///   use text <- result.try(
-///     process.receive(subject, within: 100)
-///     |> result.replace_error("expected the report to write its text"),
+///   use text <- try(
+///     receive(subject, within: 100)
+///     |> replace_error("expected the report to write its text"),
 ///   )
 ///
 ///   text
@@ -556,7 +553,7 @@ pub fn report(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{FormatIncrementalResult, format_incremental}
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
 /// }
@@ -574,8 +571,8 @@ pub fn report(
 /// }
 ///
 /// pub fn new_path_is_the_describe_path() -> Result(AssertionResult, String) {
-///   let bdd.FormatIncrementalResult(text: _text, new_path: new_path) =
-///     bdd.format_incremental(passing_result(), [])
+///   let FormatIncrementalResult(text: _text, new_path: new_path) =
+///     format_incremental(passing_result(), [])
 ///
 ///   new_path
 ///   |> should
@@ -612,7 +609,9 @@ pub fn format_incremental(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{
+///   FormatIncrementalResult, format_incremental_with_test_indent,
+/// }
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
 /// }
@@ -631,8 +630,8 @@ pub fn format_incremental(
 ///
 /// pub fn first_result_prints_its_group() -> Result(AssertionResult, String) {
 ///   let result = passing_result()
-///   let bdd.FormatIncrementalResult(text: text, new_path: _new_path) =
-///     bdd.format_incremental_with_test_indent(result, [], 0)
+///   let FormatIncrementalResult(text: text, new_path: _new_path) =
+///     format_incremental_with_test_indent(result, [], 0)
 ///
 ///   text
 ///   |> should
@@ -682,7 +681,9 @@ pub fn format_incremental_with_test_indent(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{
+///   FormatIncrementalPartsResult, format_incremental_parts_with_test_indent,
+/// }
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
 /// }
@@ -704,11 +705,11 @@ pub fn format_incremental_with_test_indent(
 ///   String,
 /// ) {
 ///   let result = passing_result()
-///   let bdd.FormatIncrementalPartsResult(
+///   let FormatIncrementalPartsResult(
 ///     headers: headers,
 ///     test_line: test_line,
 ///     new_path: _new_path,
-///   ) = bdd.format_incremental_parts_with_test_indent(result, [], 0)
+///   ) = format_incremental_parts_with_test_indent(result, [], 0)
 ///
 ///   #(headers, test_line)
 ///   |> should
@@ -755,9 +756,9 @@ pub fn format_incremental_parts_with_test_indent(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/bdd
+/// import dream_test/reporters/bdd.{format_summary_only}
 /// import dream_test/types.{
-///   type AssertionResult, type TestResult, Passed, TestResult, Unit,
+///   type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
 /// }
 ///
 /// pub fn passing_result() -> TestResult {
@@ -774,8 +775,8 @@ pub fn format_incremental_parts_with_test_indent(
 ///
 /// pub fn summary_counts_the_passing_test() -> Result(AssertionResult, String) {
 ///   let summary =
-///     bdd.format_summary_only(
-///       types.run_report(
+///     format_summary_only(
+///       run_report(
 ///         tests: [passing_result()],
 ///         hook_failures: [],
 ///         reporter_crashes: [],

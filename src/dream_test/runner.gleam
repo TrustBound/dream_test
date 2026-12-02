@@ -23,7 +23,10 @@
 //// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
-//// import dream_test/runner
+//// import dream_test/runner.{
+////   add_suites, add_suites_with_config, exit_on_failure, progress_reporter,
+////   results_reporters, run,
+//// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport, ParallelConfig}
 //// import dream_test/unit.{describe, it}
@@ -49,12 +52,12 @@
 ////   let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 ////
 ////   runner.new([])
-////   |> runner.add_suites([tests()])
-////   |> runner.add_suites_with_config(db_config, [db_tests()])
-////   |> runner.progress_reporter(progress.new())
-////   |> runner.results_reporters([bdd.new()])
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> add_suites([tests()])
+////   |> add_suites_with_config(db_config, [db_tests()])
+////   |> progress_reporter(progress.new())
+////   |> results_reporters([bdd.new()])
+////   |> exit_on_failure()
+////   |> run()
 //// }
 //// ```
 
@@ -107,7 +110,9 @@ pub type TestInfo =
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -123,10 +128,10 @@ pub type TestInfo =
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub opaque type RunBuilder {
@@ -187,7 +192,9 @@ pub type Output {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -203,10 +210,10 @@ pub type Output {
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -254,7 +261,7 @@ pub fn new(suites suites: List(TestSuite)) -> RunBuilder {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{add_suites, new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
@@ -272,10 +279,10 @@ pub fn new(suites suites: List(TestSuite)) -> RunBuilder {
 /// }
 ///
 /// pub fn run_unit_and_integration_suites() -> RunReport {
-///   runner.new([])
-///   |> runner.add_suites([unit_suite()])
-///   |> runner.add_suites([integration_suite()])
-///   |> runner.run()
+///   new([])
+///   |> add_suites([unit_suite()])
+///   |> add_suites([integration_suite()])
+///   |> run()
 /// }
 /// ```
 pub fn add_suites(
@@ -361,7 +368,10 @@ pub fn add_suites_with_config(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   default_timeout_ms, exit_on_failure, max_concurrency, progress_reporter,
+///   results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -385,12 +395,12 @@ pub fn add_suites_with_config(
 /// pub fn main() {
 ///   // Sequential execution for tests with shared state
 ///   runner.new([tests()])
-///   |> runner.max_concurrency(1)
-///   |> runner.default_timeout_ms(30_000)
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> max_concurrency(1)
+///   |> default_timeout_ms(30_000)
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -429,7 +439,10 @@ pub fn max_concurrency(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   default_timeout_ms, exit_on_failure, max_concurrency, progress_reporter,
+///   results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -445,12 +458,12 @@ pub fn max_concurrency(
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.max_concurrency(8)
-///   |> runner.default_timeout_ms(10_000)
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> max_concurrency(8)
+///   |> default_timeout_ms(10_000)
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -514,7 +527,9 @@ pub fn default_timeout_ms(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -530,10 +545,10 @@ pub fn default_timeout_ms(
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -568,13 +583,16 @@ pub fn exit_on_failure(builder builder: RunBuilder) -> RunBuilder {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
-/// import dream_test/runner.{type TestInfo}
+/// import dream_test/runner.{
+///   type TestInfo, allow_no_tests, exit_on_failure, filter_tests,
+///   results_reporters, run,
+/// }
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/list
+/// import gleam/list.{contains}
 ///
 /// pub fn only_migrations(info: TestInfo) -> Bool {
-///   list.contains(info.tags, "migration")
+///   contains(info.tags, "migration")
 /// }
 ///
 /// pub fn main() -> RunReport {
@@ -583,11 +601,11 @@ pub fn exit_on_failure(builder builder: RunBuilder) -> RunBuilder {
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.filter_tests(only_migrations)
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.allow_no_tests()
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> filter_tests(only_migrations)
+///   |> results_reporters([bdd.new()])
+///   |> allow_no_tests()
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -614,7 +632,7 @@ pub fn allow_no_tests(builder builder: RunBuilder) -> RunBuilder {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{progress_reporter, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -624,8 +642,8 @@ pub fn allow_no_tests(builder builder: RunBuilder) -> RunBuilder {
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> run()
 /// }
 /// ```
 pub fn progress_reporter(
@@ -647,8 +665,8 @@ pub fn progress_reporter(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/reporters/bdd.{summary_only}
+/// import dream_test/runner.{results_reporters, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -658,8 +676,8 @@ pub fn progress_reporter(
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.results_reporters([bdd.new(), bdd.new() |> bdd.summary_only()])
-///   |> runner.run()
+///   |> results_reporters([bdd.new(), bdd.new() |> summary_only()])
+///   |> run()
 /// }
 /// ```
 pub fn results_reporters(
@@ -680,11 +698,11 @@ pub fn results_reporters(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{Output, new, output, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{print, print_error}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Example", [
@@ -693,9 +711,9 @@ pub fn results_reporters(
 /// }
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> runner.output(runner.Output(out: io.print, error: io.print_error))
-///   |> runner.run()
+///   new([tests()])
+///   |> output(Output(out: print, error: print_error))
+///   |> run()
 /// }
 /// ```
 pub fn output(
@@ -725,7 +743,7 @@ pub fn output(
 /// import dream_test/coverage
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/runner.{exit_on_failure, results_reporters, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
@@ -738,10 +756,10 @@ pub fn output(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.results_reporters([bdd.new()])
+///   |> results_reporters([bdd.new()])
 ///   |> runner.coverage(coverage.new())
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 pub fn coverage(
@@ -792,7 +810,9 @@ pub fn coverage(
 /// import dream_test/coverage
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   coverage_from_environment, exit_on_failure, results_reporters, run,
+/// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
@@ -805,10 +825,10 @@ pub fn coverage(
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.coverage_from_environment(coverage.new())
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> results_reporters([bdd.new()])
+///   |> coverage_from_environment(coverage.new())
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -845,7 +865,7 @@ pub fn coverage_from_environment(
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{progress_reporter, results_reporters, run, silent}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -855,10 +875,10 @@ pub fn coverage_from_environment(
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.silent()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> silent()
+///   |> run()
 /// }
 /// ```
 pub fn silent(builder builder: RunBuilder) -> RunBuilder {
@@ -882,9 +902,12 @@ pub fn silent(builder builder: RunBuilder) -> RunBuilder {
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner.{type TestInfo}
+/// import dream_test/runner.{
+///   type TestInfo, exit_on_failure, filter_tests, progress_reporter,
+///   results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it, with_tags}
-/// import gleam/list
+/// import gleam/list.{contains}
 ///
 /// pub fn tests() {
 ///   describe("Filtering tests", [
@@ -901,16 +924,16 @@ pub fn silent(builder builder: RunBuilder) -> RunBuilder {
 /// }
 ///
 /// pub fn only_smoke(info: TestInfo) -> Bool {
-///   list.contains(info.tags, "smoke")
+///   contains(info.tags, "smoke")
 /// }
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.filter_tests(only_smoke)
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> filter_tests(only_smoke)
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///
@@ -952,12 +975,12 @@ pub fn with_arguments(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{before_each_test, new, run}
 /// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type RunReport, type TestInfo}
+/// import dream_test/types.{type RunReport, type TestInfo, full_name}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
-/// import gleam/string
+/// import gleam/io.{println}
+/// import gleam/string.{join}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Example", [
@@ -966,15 +989,15 @@ pub fn with_arguments(
 /// }
 ///
 /// pub fn log_test(info: TestInfo) -> Result(Nil, String) {
-///   let name = string.join(types.full_name(info.groups, info.name), " > ")
-///   io.println("starting " <> name)
+///   let name = join(full_name(info.groups, info.name), " > ")
+///   println("starting " <> name)
 ///   Ok(Nil)
 /// }
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> runner.before_each_test(log_test)
-///   |> runner.run()
+///   new([tests()])
+///   |> before_each_test(log_test)
+///   |> run()
 /// }
 /// ```
 pub fn before_each_test(
@@ -1003,23 +1026,23 @@ pub fn before_each_test(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{after_each_test, new, run}
 /// import dream_test/types.{type RunReport, type TestInfo}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{println}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
+///   new([
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.after_each_test(log_finished_test)
-///   |> runner.run()
+///   |> after_each_test(log_finished_test)
+///   |> run()
 /// }
 ///
 /// fn log_finished_test(info: TestInfo) -> Result(Nil, String) {
-///   io.println("finished " <> info.name)
+///   println("finished " <> info.name)
 ///   Ok(Nil)
 /// }
 /// ```
@@ -1051,23 +1074,23 @@ pub fn after_each_test(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{before_each_suite, new, run}
 /// import dream_test/types.{type RunReport, type SuiteInfo}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{println}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
+///   new([
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.before_each_suite(log_suite_start)
-///   |> runner.run()
+///   |> before_each_suite(log_suite_start)
+///   |> run()
 /// }
 ///
 /// fn log_suite_start(info: SuiteInfo) -> Result(Nil, String) {
-///   io.println("starting suite " <> info.name)
+///   println("starting suite " <> info.name)
 ///   Ok(Nil)
 /// }
 /// ```
@@ -1100,23 +1123,23 @@ pub fn before_each_suite(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{after_each_suite, new, run}
 /// import dream_test/types.{type RunReport, type SuiteInfo}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{println}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
+///   new([
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.after_each_suite(log_suite_end)
-///   |> runner.run()
+///   |> after_each_suite(log_suite_end)
+///   |> run()
 /// }
 ///
 /// fn log_suite_end(info: SuiteInfo) -> Result(Nil, String) {
-///   io.println("finished suite " <> info.name)
+///   println("finished suite " <> info.name)
 ///   Ok(Nil)
 /// }
 /// ```
@@ -1147,15 +1170,15 @@ pub fn after_each_suite(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{before_all_suites, new, run}
 /// import dream_test/types.{type RunReport, type SuiteInfo}
 /// import dream_test/unit.{describe, it}
-/// import gleam/int
-/// import gleam/io
-/// import gleam/list
+/// import gleam/int.{to_string}
+/// import gleam/io.{println}
+/// import gleam/list.{length}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
+///   new([
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
@@ -1163,12 +1186,12 @@ pub fn after_each_suite(
 ///       it("lists no orders", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.before_all_suites(log_suite_count)
-///   |> runner.run()
+///   |> before_all_suites(log_suite_count)
+///   |> run()
 /// }
 ///
 /// fn log_suite_count(suites: List(SuiteInfo)) -> Result(Nil, String) {
-///   io.println("running " <> int.to_string(list.length(suites)) <> " suites")
+///   println("running " <> to_string(length(suites)) <> " suites")
 ///   Ok(Nil)
 /// }
 /// ```
@@ -1201,15 +1224,15 @@ pub fn before_all_suites(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{after_all_suites, new, run}
 /// import dream_test/types.{type RunReport, type SuiteInfo}
 /// import dream_test/unit.{describe, it}
-/// import gleam/int
-/// import gleam/io
-/// import gleam/list
+/// import gleam/int.{to_string}
+/// import gleam/io.{println}
+/// import gleam/list.{length}
 ///
 /// pub fn main() -> RunReport {
-///   runner.new([
+///   new([
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ]),
@@ -1217,12 +1240,12 @@ pub fn before_all_suites(
 ///       it("lists no orders", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.after_all_suites(log_suites_run)
-///   |> runner.run()
+///   |> after_all_suites(log_suites_run)
+///   |> run()
 /// }
 ///
 /// fn log_suites_run(suites: List(SuiteInfo)) -> Result(Nil, String) {
-///   io.println("ran " <> int.to_string(list.length(suites)) <> " suites")
+///   println("ran " <> to_string(length(suites)) <> " suites")
 ///   Ok(Nil)
 /// }
 /// ```
@@ -1275,7 +1298,9 @@ pub fn after_all_suites(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{
+///   exit_on_failure, progress_reporter, results_reporters, run,
+/// }
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -1291,10 +1316,10 @@ pub fn after_all_suites(
 ///
 /// pub fn main() {
 ///   runner.new([tests()])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.results_reporters([bdd.new()])
-///   |> runner.exit_on_failure()
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> results_reporters([bdd.new()])
+///   |> exit_on_failure()
+///   |> run()
 /// }
 /// ```
 ///

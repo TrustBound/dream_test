@@ -54,12 +54,12 @@ import gleam/string
 /// ### Describe a token kind <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{ScenarioLine, token_kind_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn scenario_line_has_a_description() -> Result(AssertionResult, String) {
-///   parser.token_kind_to_string(parser.ScenarioLine)
+///   token_kind_to_string(ScenarioLine)
 ///   |> should
 ///   |> be_equal("a Scenario line")
 ///   |> or_fail_with("expected the Scenario line description")
@@ -98,21 +98,18 @@ pub type TokenKind {
 /// ### Parse an And step with no step before it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_problem.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
-/// import dream_test/gherkin/types as gherkin_types
+/// import dream_test/gherkin/parser.{MissingPreviousStep, ParseError, parse_string}
+/// import dream_test/gherkin/types.{And} as _
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn and_without_a_previous_step_fails() -> Result(AssertionResult, String) {
-///   parser.parse_string("Feature: F\n  Scenario: S\n    And a step\n")
+///   parse_string("Feature: F\n  Scenario: S\n    And a step\n")
 ///   |> should
 ///   |> be_equal(
-///     Error(parser.ParseError(
+///     Error(ParseError(
 ///       line: 3,
-///       problem: parser.MissingPreviousStep(
-///         keyword: gherkin_types.And,
-///         text: "a step",
-///       ),
+///       problem: MissingPreviousStep(keyword: And, text: "a step"),
 ///     )),
 ///   )
 ///   |> or_fail_with("expected a missing previous step error")
@@ -157,15 +154,14 @@ pub type ParseProblem {
 /// ### Render a parse error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{
+///   ParseError, RepeatedDocString, parse_error_to_string,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn parse_error_names_its_line() -> Result(AssertionResult, String) {
-///   parser.parse_error_to_string(parser.ParseError(
-///     line: 3,
-///     problem: parser.RepeatedDocString,
-///   ))
+///   parse_error_to_string(ParseError(line: 3, problem: RepeatedDocString))
 ///   |> should
 ///   |> be_equal("line 3: Step cannot have more than one DocString")
 ///   |> or_fail_with("expected the rendered parse error")
@@ -183,18 +179,16 @@ pub type ParseError {
 /// ### Parse a file that does not exist <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/file
-/// import dream_test/gherkin/parser
+/// import dream_test/file.{NotFound}
+/// import dream_test/gherkin/parser.{UnreadableFeatureFile, parse_file}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn missing_file_is_unreadable() -> Result(AssertionResult, String) {
-///   parser.parse_file("test/missing.feature")
+///   parse_file("test/missing.feature")
 ///   |> should
 ///   |> be_equal(
-///     Error(
-///       parser.UnreadableFeatureFile(error: file.NotFound("test/missing.feature")),
-///     ),
+///     Error(UnreadableFeatureFile(error: NotFound("test/missing.feature"))),
 ///   )
 ///   |> or_fail_with("expected an unreadable file error")
 /// }
@@ -239,11 +233,11 @@ pub type FeatureFileError {
 /// ### Parse a feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{parse_file}
 /// import dream_test/gherkin/types.{type Feature}
 ///
 /// pub fn cart_feature() -> Feature {
-///   let assert Ok(feature) = parser.parse_file("test/cart.feature")
+///   let assert Ok(feature) = parse_file("test/cart.feature")
 ///   feature
 /// }
 /// ```
@@ -281,7 +275,7 @@ fn parse_file_content(
 /// ### Parse a feature from a string <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{parse_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -293,7 +287,7 @@ fn parse_file_content(
 ///     <> "  Scenario: One\n"
 ///     <> "    Given a thing\n"
 ///
-///   let assert Ok(feature) = parser.parse_string(content)
+///   let assert Ok(feature) = parse_string(content)
 ///
 ///   feature.name
 ///   |> should
@@ -315,12 +309,12 @@ pub fn parse_string(content content: String) -> Result(Feature, ParseError) {
 /// ### Describe the end of the file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{EndOfFile, token_kind_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn end_of_file_has_a_description() -> Result(AssertionResult, String) {
-///   parser.token_kind_to_string(parser.EndOfFile)
+///   token_kind_to_string(EndOfFile)
 ///   |> should
 ///   |> be_equal("the end of the file")
 ///   |> or_fail_with("expected the end of file description")
@@ -349,12 +343,12 @@ pub fn token_kind_to_string(kind kind: TokenKind) -> String {
 /// ### Describe a parse problem <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/problem_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{RepeatedDocString, problem_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn repeated_doc_string_has_a_message() -> Result(AssertionResult, String) {
-///   parser.problem_to_string(parser.RepeatedDocString)
+///   problem_to_string(RepeatedDocString)
 ///   |> should
 ///   |> be_equal("Step cannot have more than one DocString")
 ///   |> or_fail_with("expected the repeated DocString message")
@@ -403,15 +397,14 @@ pub fn problem_to_string(problem problem: ParseProblem) -> String {
 /// ### Render a missing Feature error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{
+///   MissingFeature, ParseError, parse_error_to_string,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn missing_feature_error_names_line_one() -> Result(AssertionResult, String) {
-///   parser.parse_error_to_string(parser.ParseError(
-///     line: 1,
-///     problem: parser.MissingFeature,
-///   ))
+///   parse_error_to_string(ParseError(line: 1, problem: MissingFeature))
 ///   |> should
 ///   |> be_equal("line 1: No Feature found in content")
 ///   |> or_fail_with("expected the rendered parse error")
@@ -438,14 +431,16 @@ pub fn parse_error_to_string(error error: ParseError) -> String {
 /// ### Render a feature file error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
+/// import dream_test/gherkin/parser.{
+///   InvalidFeatureFile, MissingFeature, ParseError, feature_file_error_to_string,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn file_error_names_the_path() -> Result(AssertionResult, String) {
-///   parser.feature_file_error_to_string(parser.InvalidFeatureFile(
+///   feature_file_error_to_string(InvalidFeatureFile(
 ///     path: "test/cart.feature",
-///     error: parser.ParseError(line: 1, problem: parser.MissingFeature),
+///     error: ParseError(line: 1, problem: MissingFeature),
 ///   ))
 ///   |> should
 ///   |> be_equal("test/cart.feature: line 1: No Feature found in content")

@@ -1,7 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/io
-import gleam/string
+import gleam/io.{println}
+import gleam/string.{replace}
 
 pub fn tests() {
   describe("Coverage markers", [
@@ -16,7 +16,7 @@ pub fn tests() {
 
 pub fn log(message: String) -> Nil {
   // coverage:ignore
-  io.println(message)
+  println(message)
 }
 
 // coverage:ignore-start debug helpers
@@ -29,5 +29,5 @@ pub fn dump(value: a) -> a {
 // coverage:ignore-function only old callers use this
 /// Converts the old record format.
 pub fn convert_legacy(record: String) -> String {
-  string.replace(record, ";", ",")
+  replace(record, ";", ",")
 }

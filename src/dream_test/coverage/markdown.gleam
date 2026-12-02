@@ -8,11 +8,11 @@
 //// ### Write the table to the job summary <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{type CoverageConfig}
+//// import dream_test/coverage.{type CoverageConfig, markdown_path, new}
 ////
 //// pub fn write_job_summary(summary_path: String) -> CoverageConfig {
-////   coverage.new()
-////   |> coverage.markdown_path(summary_path)
+////   new()
+////   |> markdown_path(summary_path)
 //// }
 //// ```
 ////
@@ -40,11 +40,11 @@
 //// ### Import the Markdown module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage/markdown
-//// import dream_test/coverage/report
+//// import dream_test/coverage/markdown.{render}
+//// import dream_test/coverage/report.{new}
 ////
 //// pub fn empty_table() -> String {
-////   markdown.render(report.new([]))
+////   render(new([]))
 //// }
 //// ```
 
@@ -72,17 +72,17 @@ import gleam/string
 /// ### Render a report as a Markdown table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/markdown
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/markdown.{render}
+/// import dream_test/coverage/report.{LineCoverage, file, new}
 ///
 /// pub fn half_covered_table() -> String {
-///   report.new([
-///     report.file("src/a.gleam", [
+///   new([
+///     file("src/a.gleam", [
 ///       LineCoverage(line: 1, calls: 1),
 ///       LineCoverage(line: 2, calls: 0),
 ///     ]),
 ///   ])
-///   |> markdown.render()
+///   |> render()
 ///   // -> "## Coverage\n\n| File | Lines | Cover | Missing | Excluded |\n| --- | ---: | ---: | --- | --- |\n| src/a.gleam | 1/2 | 50.0% | 2 |  |\n| Total | 1/2 | 50.0% |  |  |\n"
 /// }
 /// ```

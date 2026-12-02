@@ -1,16 +1,16 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/matchers/string/contain_string
-import snippets/doc/matchers/string/end_with
-import snippets/doc/matchers/string/match_regex
-import snippets/doc/matchers/string/start_with
+import snippets/doc/matchers/string/contain_string.{greeting_contains_world}
+import snippets/doc/matchers/string/end_with.{file_name_ends_with_gleam}
+import snippets/doc/matchers/string/match_regex.{identifier_matches_pattern}
+import snippets/doc/matchers/string/start_with.{greeting_starts_with_hello}
 
 pub fn tests() {
   describe("Doc examples: matchers/string", [
     it("greeting_starts_with_hello passes", fn() {
       // Act
-      let result = start_with.greeting_starts_with_hello()
+      let result = greeting_starts_with_hello()
 
       // Assert
       result
@@ -20,7 +20,7 @@ pub fn tests() {
     }),
     it("file_name_ends_with_gleam passes", fn() {
       // Act
-      let result = end_with.file_name_ends_with_gleam()
+      let result = file_name_ends_with_gleam()
 
       // Assert
       result
@@ -30,7 +30,7 @@ pub fn tests() {
     }),
     it("greeting_contains_world passes", fn() {
       // Act
-      let result = contain_string.greeting_contains_world()
+      let result = greeting_contains_world()
 
       // Assert
       result
@@ -40,7 +40,7 @@ pub fn tests() {
     }),
     it("identifier_matches_pattern passes", fn() {
       // Act
-      let result = match_regex.identifier_matches_pattern()
+      let result = identifier_matches_pattern()
 
       // Assert
       result

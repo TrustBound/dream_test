@@ -1,5 +1,5 @@
 import dream_test/internal/sandbox.{
-  SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
+  SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut, run_isolated,
 }
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
@@ -20,7 +20,7 @@ pub fn tests() {
   describe("Sandboxing", [
     it("run_isolated returns SandboxCompleted(value) on success", fn() {
       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-      let result = sandbox.run_isolated(config, double, 61)
+      let result = run_isolated(config, double, 61)
 
       result
       |> should
@@ -32,7 +32,7 @@ pub fn tests() {
       "run_isolated returns SandboxTimedOut when the function is too slow",
       fn() {
         let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
-        let result = sandbox.run_isolated(config, loop_forever, Nil)
+        let result = run_isolated(config, loop_forever, Nil)
 
         result
         |> should
@@ -43,7 +43,7 @@ pub fn tests() {
 
     it("run_isolated returns SandboxCrashed when the function panics", fn() {
       let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
-      let result = sandbox.run_isolated(config, crash, "boom")
+      let result = run_isolated(config, crash, "boom")
 
       let did_crash = case result {
         SandboxCrashed(_) -> True

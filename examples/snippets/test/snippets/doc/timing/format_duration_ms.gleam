@@ -1,10 +1,10 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/timing
+import dream_test/timing.{format_duration_ms}
 import dream_test/types.{type AssertionResult}
 
 pub fn formats_forty_two_milliseconds() -> Result(AssertionResult, String) {
   // Arrange & Act
-  let formatted = timing.format_duration_ms(42)
+  let formatted = format_duration_ms(42)
 
   // Assert
   formatted

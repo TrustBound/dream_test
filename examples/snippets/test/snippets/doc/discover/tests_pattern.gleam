@@ -1,4 +1,4 @@
-import dream_test/discover
+import dream_test/discover.{tests, to_suites}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
@@ -8,8 +8,8 @@ import dream_test/types.{type RunReport}
 
 pub fn main() -> RunReport {
   let suites =
-    discover.tests("snippets/unit/**.gleam")
-    |> discover.to_suites()
+    tests("snippets/unit/**.gleam")
+    |> to_suites()
 
   runner.new(suites)
   |> progress_reporter(progress.new())

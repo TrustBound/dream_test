@@ -1,17 +1,17 @@
-import dream_test/coverage
-import dream_test/file
+import dream_test/coverage.{merge_lcov}
+import dream_test/file.{delete, error_to_string}
 import dream_test/matchers.{succeed}
-import dream_test/runner
+import dream_test/runner.{run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult, type RunReport}
 import dream_test/unit.{after_all, before_all, describe, it}
-import gleam/result
+import gleam/result.{map_error}
 
 pub fn app_tests() -> TestSuite {
   describe("app", [
     before_all(fn() {
-      file.delete("build/coverage/servers/app.info")
-      |> result.map_error(file.error_to_string)
+      delete("build/coverage/servers/app.info")
+      |> map_error(error_to_string)
     }),
     before_all(start_server),
     after_all(stop_server_and_wait_for_exit),
@@ -23,9 +23,9 @@ pub fn main() -> RunReport {
   runner.new([app_tests()])
   |> runner.coverage(
     coverage.new()
-    |> coverage.merge_lcov("build/coverage/servers/*.info"),
+    |> merge_lcov("build/coverage/servers/*.info"),
   )
-  |> runner.run()
+  |> run()
 }
 
 fn start_server() -> Result(Nil, String) {

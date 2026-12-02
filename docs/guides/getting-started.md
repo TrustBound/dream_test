@@ -63,7 +63,9 @@ Start with a list. [Step 5](#step-5-find-test-files-with-discovery) shows discov
 import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
 import dream_test/unit.{describe, it}
 import snippets.{add, divide}
 
@@ -87,10 +89,10 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -132,7 +134,7 @@ The first line is the progress reporter. In a terminal it redraws one line as te
 
 A test you've never seen fail is a test you can't trust yet. So add one that's wrong on purpose. Integer division in Gleam rounds toward zero, but this test expects `7 / 2` to round up:
 
-### A test that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_failing_test.gleam#L29-L35"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_failing_test.gleam#L31-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("rounds a division up", fn() {
@@ -204,24 +206,26 @@ Once you have more than a handful of test modules, the import list in `main` bec
 ### A runner that discovers test modules <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/discover
+import dream_test/discover.{tests, to_suites}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
 
 pub fn main() {
   runner.new(suites())
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 /// The suites of every test module under `test/snippets/guides/` whose
 /// name ends in `_check`.
 pub fn suites() {
-  discover.tests("snippets/guides/**_check.gleam")
-  |> discover.to_suites()
+  tests("snippets/guides/**_check.gleam")
+  |> to_suites()
 }
 ```
 
@@ -278,10 +282,12 @@ Your tests are code too, and the check that matters most is that a broken test r
 
 ```gleam
 import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type RunReport, type TestResult}
+import dream_test/runner.{new, run, silent}
+import dream_test/types.{
+  type RunReport, type TestResult, failed, is_failure, report_tests,
+}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{filter, map}
 import snippets/guides/getting_started_failing_test.{failing_tests}
 
 pub fn tests() {
@@ -289,12 +295,12 @@ pub fn tests() {
     it("fail the run when a test fails", fn() {
       // Act
       let report =
-        runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([failing_tests()])
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("a failing test should fail the run")
@@ -302,9 +308,9 @@ pub fn tests() {
     it("report the failing test by its name", fn() {
       // Act
       let report =
-        runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([failing_tests()])
+        |> silent()
+        |> run()
 
       // Assert
       failed_test_names(report)
@@ -316,13 +322,13 @@ pub fn tests() {
 }
 
 fn failed_test_names(report: RunReport) -> List(String) {
-  types.report_tests(report)
-  |> list.filter(is_failed)
-  |> list.map(test_name)
+  report_tests(report)
+  |> filter(is_failed)
+  |> map(test_name)
 }
 
 fn is_failed(result: TestResult) -> Bool {
-  types.is_failure(result.status)
+  is_failure(result.status)
 }
 
 fn test_name(result: TestResult) -> String {

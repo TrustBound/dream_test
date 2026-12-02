@@ -4,10 +4,10 @@
 //// This is intentionally simple — the point is to show testing patterns,
 //// not to build a production cache.
 
-import gleam/dict.{type Dict}
-import gleam/erlang/process.{type Subject}
+import gleam/dict.{type Dict, insert}
+import gleam/erlang/process.{type Subject, send}
 import gleam/option.{type Option, None, Some}
-import gleam/otp/actor
+import gleam/otp/actor.{type Next, call, continue, on_message}
 
 // ----------------------------------------------------------------------------
 // Types
@@ -46,7 +46,7 @@ pub type CacheError {
 pub fn start() -> Cache(k, v) {
   let assert Ok(started) =
     actor.new(dict.new())
-    |> actor.on_message(handle_message)
+    |> on_message(handle_message)
     |> actor.start
 
   Cache(subject: started.data)
@@ -73,38 +73,36 @@ pub fn stop(cache: Cache(k, v)) -> Nil {
 ///
 /// Returns `Some(value)` if the key exists, `None` otherwise.
 pub fn get(cache: Cache(k, v), key: k) -> Option(v) {
-  actor.call(cache.subject, waiting: 1000, sending: fn(reply) {
-    Get(key, reply)
-  })
+  call(cache.subject, waiting: 1000, sending: fn(reply) { Get(key, reply) })
 }
 
 /// Set a value in the cache.
 ///
 /// Overwrites any existing value for the key.
 pub fn set(cache: Cache(k, v), key: k, value: v) -> Nil {
-  process.send(cache.subject, Set(key, value))
+  send(cache.subject, Set(key, value))
 }
 
 /// Delete a key from the cache.
 ///
 /// No-op if the key doesn't exist.
 pub fn delete(cache: Cache(k, v), key: k) -> Nil {
-  process.send(cache.subject, Delete(key))
+  send(cache.subject, Delete(key))
 }
 
 /// Clear all entries from the cache.
 pub fn clear(cache: Cache(k, v)) -> Nil {
-  process.send(cache.subject, Clear)
+  send(cache.subject, Clear)
 }
 
 /// Get all keys in the cache.
 pub fn keys(cache: Cache(k, v)) -> List(k) {
-  actor.call(cache.subject, waiting: 1000, sending: Keys)
+  call(cache.subject, waiting: 1000, sending: Keys)
 }
 
 /// Get the number of entries in the cache.
 pub fn size(cache: Cache(k, v)) -> Int {
-  actor.call(cache.subject, waiting: 1000, sending: Size)
+  call(cache.subject, waiting: 1000, sending: Size)
 }
 
 // ----------------------------------------------------------------------------
@@ -159,32 +157,32 @@ pub fn pop(cache: Cache(k, v), key: k) -> Option(v) {
 fn handle_message(
   state: Dict(k, v),
   message: CacheMessage(k, v),
-) -> actor.Next(Dict(k, v), CacheMessage(k, v)) {
+) -> Next(Dict(k, v), CacheMessage(k, v)) {
   case message {
     Get(key, reply) -> {
       let value = case dict.get(state, key) {
         Ok(v) -> Some(v)
         Error(_) -> None
       }
-      process.send(reply, value)
-      actor.continue(state)
+      send(reply, value)
+      continue(state)
     }
     Set(key, value) -> {
-      actor.continue(dict.insert(state, key, value))
+      continue(insert(state, key, value))
     }
     Delete(key) -> {
-      actor.continue(dict.delete(state, key))
+      continue(dict.delete(state, key))
     }
     Clear -> {
-      actor.continue(dict.new())
+      continue(dict.new())
     }
     Keys(reply) -> {
-      process.send(reply, dict.keys(state))
-      actor.continue(state)
+      send(reply, dict.keys(state))
+      continue(state)
     }
     Size(reply) -> {
-      process.send(reply, dict.size(state))
-      actor.continue(state)
+      send(reply, dict.size(state))
+      continue(state)
     }
   }
 }

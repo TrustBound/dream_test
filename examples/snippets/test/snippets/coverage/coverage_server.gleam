@@ -1,25 +1,25 @@
-import dream_test/coverage
-import dream_test/file
+import dream_test/coverage.{finish, lcov_file, lcov_path, merge_lcov, start}
+import dream_test/file.{delete, error_to_string}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner
+import dream_test/runner.{exit_on_failure, run}
 import dream_test/unit.{after_all, before_all, describe, it}
-import gleam/io
+import gleam/io.{println}
 import gleam/option.{Some}
-import gleam/result
+import gleam/result.{map_error}
 
 // The server: it measures itself and writes an LCOV file when it stops.
 
 pub fn server_main() {
   let config =
     coverage.new()
-    |> coverage.lcov_path("build/coverage/servers/app.info")
-  let assert Ok(session) = coverage.start(config)
+    |> lcov_path("build/coverage/servers/app.info")
+  let assert Ok(session) = start(config)
   serve_until_stop_requested()
-  let assert Ok(_) = coverage.finish(session)
+  let assert Ok(_) = finish(session)
 }
 
 fn serve_until_stop_requested() -> Nil {
-  io.println("Serving until a stop request comes")
+  println("Serving until a stop request comes")
 }
 
 // The test run: it starts the server, stops it, and merges its LCOV file.
@@ -27,8 +27,8 @@ fn serve_until_stop_requested() -> Nil {
 pub fn app_tests() {
   describe("app", [
     before_all(fn() {
-      file.delete("build/coverage/servers/app.info")
-      |> result.map_error(file.error_to_string)
+      delete("build/coverage/servers/app.info")
+      |> map_error(error_to_string)
     }),
     before_all(start_server),
     after_all(stop_server_and_wait_for_exit),
@@ -40,10 +40,10 @@ pub fn main() {
   runner.new([app_tests()])
   |> runner.coverage(
     coverage.new()
-    |> coverage.merge_lcov("build/coverage/servers/*.info"),
+    |> merge_lcov("build/coverage/servers/*.info"),
   )
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> exit_on_failure()
+  |> run()
 }
 
 fn start_server() -> Result(Nil, String) {
@@ -62,8 +62,8 @@ pub fn tests() {
   describe("Coverage from a server", [
     it("writes the server LCOV file to its own path", fn() {
       coverage.new()
-      |> coverage.lcov_path("build/coverage/servers/app.info")
-      |> coverage.lcov_file()
+      |> lcov_path("build/coverage/servers/app.info")
+      |> lcov_file()
       |> should
       |> be_equal(Some("build/coverage/servers/app.info"))
       |> or_fail_with("the server should write build/coverage/servers/app.info")

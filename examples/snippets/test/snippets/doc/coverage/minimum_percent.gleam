@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, minimum_percent, new}
 
 pub fn require_eighty_percent() -> CoverageConfig {
-  coverage.new()
-  |> coverage.minimum_percent(80.0)
+  new()
+  |> minimum_percent(80.0)
 }

@@ -59,11 +59,11 @@ These tests read a user from a file. `before_all` writes the file once, before t
 ### Write a fixture file before the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_user_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/file
+import dream_test/file.{delete, error_to_string, read, write}
 import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
 import dream_test/unit.{after_all, before_all, describe, it}
-import gleam/result
-import gleam/string
+import gleam/result.{map, map_error}
+import gleam/string.{uppercase}
 
 /// The file that the hooks make and remove.
 pub const alice_file = "build/guide_hooks/alice.txt"
@@ -73,15 +73,15 @@ pub fn tests() {
     before_all(write_alice),
     after_all(delete_alice),
     it("reads a user", fn() {
-      file.read(alice_file)
+      read(alice_file)
       |> should
       |> be_ok()
       |> be_equal("Alice")
       |> or_fail_with("the file should hold Alice")
     }),
     it("reads the name in capitals", fn() {
-      file.read(alice_file)
-      |> result.map(string.uppercase)
+      read(alice_file)
+      |> map(uppercase)
       |> should
       |> be_ok()
       |> be_equal("ALICE")
@@ -91,13 +91,13 @@ pub fn tests() {
 }
 
 fn write_alice() -> Result(Nil, String) {
-  file.write(alice_file, "Alice")
-  |> result.map_error(file.error_to_string)
+  write(alice_file, "Alice")
+  |> map_error(error_to_string)
 }
 
 fn delete_alice() -> Result(Nil, String) {
-  file.delete(alice_file)
-  |> result.map_error(file.error_to_string)
+  delete(alice_file)
+  |> map_error(error_to_string)
 }
 ```
 
@@ -123,41 +123,41 @@ When groups nest, their hooks stack. This suite prints a line from each hook:
 ```gleam
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner
+import dream_test/runner.{exit_on_failure, results_reporters, run}
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it,
 }
-import gleam/io
+import gleam/io.{println}
 
 pub fn tests() {
   describe("Outer", [
     before_all(fn() {
-      io.println("outer before_all")
+      println("outer before_all")
       Ok(Nil)
     }),
     before_each(fn() {
-      io.println("  outer before_each")
+      println("  outer before_each")
       Ok(Nil)
     }),
     after_each(fn() {
-      io.println("  outer after_each")
+      println("  outer after_each")
       Ok(Nil)
     }),
     after_all(fn() {
-      io.println("outer after_all")
+      println("outer after_all")
       Ok(Nil)
     }),
     group("Inner", [
       before_each(fn() {
-        io.println("    inner before_each")
+        println("    inner before_each")
         Ok(Nil)
       }),
       after_each(fn() {
-        io.println("    inner after_each")
+        println("    inner after_each")
         Ok(Nil)
       }),
       it("runs in the middle", fn() {
-        io.println("      the test body")
+        println("      the test body")
         Ok(succeed())
       }),
     ]),
@@ -166,9 +166,9 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -202,13 +202,16 @@ Some setup belongs to the run, not to a suite: start a database server once, mak
 ```gleam
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner
-import dream_test/types.{type SuiteInfo, type TestInfo}
+import dream_test/runner.{
+  after_all_suites, before_all_suites, before_each_suite, before_each_test,
+  exit_on_failure, max_concurrency, results_reporters, run,
+}
+import dream_test/types.{type SuiteInfo, type TestInfo, full_name}
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/io
-import gleam/list
-import gleam/string
+import gleam/int.{to_string}
+import gleam/io.{println}
+import gleam/list.{length}
+import gleam/string.{join}
 
 pub fn cart_tests() {
   describe("Cart", [
@@ -225,37 +228,33 @@ pub fn checkout_tests() {
 
 pub fn main() {
   runner.new([cart_tests(), checkout_tests()])
-  |> runner.max_concurrency(1)
-  |> runner.before_all_suites(start_database)
-  |> runner.after_all_suites(stop_database)
-  |> runner.before_each_suite(create_schema)
-  |> runner.before_each_test(log_test)
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> max_concurrency(1)
+  |> before_all_suites(start_database)
+  |> after_all_suites(stop_database)
+  |> before_each_suite(create_schema)
+  |> before_each_test(log_test)
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 fn start_database(suites: List(SuiteInfo)) -> Result(Nil, String) {
-  io.println(
-    "start the database for " <> int.to_string(list.length(suites)) <> " suites",
-  )
+  println("start the database for " <> to_string(length(suites)) <> " suites")
   Ok(Nil)
 }
 
 fn stop_database(_suites: List(SuiteInfo)) -> Result(Nil, String) {
-  io.println("stop the database")
+  println("stop the database")
   Ok(Nil)
 }
 
 fn create_schema(suite: SuiteInfo) -> Result(Nil, String) {
-  io.println("  create a schema for " <> suite.name)
+  println("  create a schema for " <> suite.name)
   Ok(Nil)
 }
 
 fn log_test(info: TestInfo) -> Result(Nil, String) {
-  io.println(
-    "    run " <> string.join(types.full_name(info.groups, info.name), " > "),
-  )
+  println("    run " <> join(full_name(info.groups, info.name), " > "))
   Ok(Nil)
 }
 ```
@@ -305,7 +304,7 @@ pub fn setup_failure_tests() {
     before_each(fn() { Error("could not connect to database") }),
     it("will not run", fn() {
       // This won't execute.
-      io.println("nope")
+      println("nope")
       Ok(succeed())
     }),
   ])
@@ -339,7 +338,7 @@ The same rule holds for every setup hook: `before_all`, `before_each`, a context
 
 A teardown hook that fails can't undo a test that already passed, so the tests keep their status. The failure goes into its own list in the run report, and the run fails:
 
-### An after_all hook that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/teardown_failure.gleam#L7-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### An after_all hook that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/teardown_failure.gleam#L9-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn cleanup_failure_tests() {
@@ -375,17 +374,17 @@ The runner waits for each hook as long as the default timeout, 5000 ms unless yo
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{default_timeout_ms, new, run, silent}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{before_all, describe, it}
-import gleam/erlang/process
+import gleam/erlang/process.{sleep}
 
 /// A suite whose `before_all` hook waits longer than the timeout.
 pub fn slow_setup_tests() {
   describe("Search index", [
     before_all(fn() {
-      process.sleep(1000)
+      sleep(1000)
       Ok(Nil)
     }),
     it("finds a document", fn() { Ok(succeed()) }),
@@ -393,10 +392,10 @@ pub fn slow_setup_tests() {
 }
 
 pub fn run_with_a_short_timeout() -> RunReport {
-  runner.new([slow_setup_tests()])
-  |> runner.default_timeout_ms(200)
-  |> runner.silent()
-  |> runner.run()
+  new([slow_setup_tests()])
+  |> default_timeout_ms(200)
+  |> silent()
+  |> run()
 }
 
 pub fn tests() {
@@ -406,7 +405,7 @@ pub fn tests() {
       let report = run_with_a_short_timeout()
 
       // Assert
-      summary.count(report).setup_failed
+      count(report).setup_failed
       |> should
       |> be_equal(1)
       |> or_fail_with("the test should be SetupFailed")
@@ -467,9 +466,9 @@ A teardown hook that doesn't clean up passes every test and leaves a mess for th
 ### Check that the cleanup hook cleans up <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_check_cleanup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/file.{NotFound}
+import dream_test/file.{NotFound, read}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe, it}
 import snippets/guides/hooks_user_files.{alice_file}
 
@@ -480,10 +479,10 @@ pub fn tests() {
       let suite = hooks_user_files.tests()
 
       // Act
-      runner.new([suite])
-      |> runner.silent()
-      |> runner.run()
-      let after_the_run = file.read(alice_file)
+      new([suite])
+      |> silent()
+      |> run()
+      let after_the_run = read(alice_file)
 
       // Assert
       after_the_run

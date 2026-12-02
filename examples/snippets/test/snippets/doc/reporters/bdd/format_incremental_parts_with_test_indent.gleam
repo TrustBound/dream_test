@@ -1,5 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{
+  FormatIncrementalPartsResult, format_incremental_parts_with_test_indent,
+}
 import dream_test/types.{
   type AssertionResult, type TestResult, Passed, TestResult, Unit,
 }
@@ -21,11 +23,11 @@ pub fn parts_hold_the_header_and_the_test_line() -> Result(
   String,
 ) {
   let result = passing_result()
-  let bdd.FormatIncrementalPartsResult(
+  let FormatIncrementalPartsResult(
     headers: headers,
     test_line: test_line,
     new_path: _new_path,
-  ) = bdd.format_incremental_parts_with_test_indent(result, [], 0)
+  ) = format_incremental_parts_with_test_indent(result, [], 0)
 
   #(headers, test_line)
   |> should

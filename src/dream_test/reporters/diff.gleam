@@ -12,10 +12,10 @@
 //// ### A diff in a failure report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/reporters/diff
+//// import dream_test/reporters/diff.{format}
 ////
 //// pub fn receipt_diff() -> String {
-////   diff.format(
+////   format(
 ////     expected: "coffee 3.50\ncroissant 2.75\nTOTAL 6.25",
 ////     actual: "coffee 3.50\ncroissant 2.95\nTOTAL 6.45",
 ////     indent: "",
@@ -57,10 +57,10 @@ import gleam/string
 /// ### Read the lines of a diff <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/diff_line.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/diff.{type DiffLine}
+/// import dream_test/reporters/diff.{type DiffLine, lines}
 ///
 /// pub fn final_newline_lines() -> List(DiffLine) {
-///   diff.lines(expected: "a\nb\n", actual: "a\nb")
+///   lines(expected: "a\nb\n", actual: "a\nb")
 ///   // -> [Same("a"), Removed("b"), Added("b"), NoNewlineAtEnd]
 /// }
 /// ```
@@ -117,10 +117,10 @@ type Comparison {
 /// ### Diff two texts <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/diff.{type DiffLine}
+/// import dream_test/reporters/diff.{type DiffLine, lines}
 ///
 /// pub fn one_changed_line() -> List(DiffLine) {
-///   diff.lines(expected: "a\nb\nc", actual: "a\nB\nc")
+///   lines(expected: "a\nb\nc", actual: "a\nB\nc")
 ///   // -> [Same("a"), Removed("b"), Added("B"), Same("c")]
 /// }
 /// ```
@@ -150,15 +150,15 @@ pub fn lines(
 /// ### Choose between a diff and two lines <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/should_diff.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/diff
+/// import dream_test/reporters/diff.{should_diff}
 ///
 /// pub fn two_lines_show_as_a_diff() -> Bool {
-///   diff.should_diff(expected: "a\nb", actual: "a\nc")
+///   should_diff(expected: "a\nb", actual: "a\nc")
 ///   // -> True
 /// }
 ///
 /// pub fn one_line_shows_as_two_lines() -> Bool {
-///   diff.should_diff(expected: "1", actual: "2")
+///   should_diff(expected: "1", actual: "2")
 ///   // -> False
 /// }
 /// ```
@@ -206,10 +206,10 @@ pub fn should_diff(expected expected: String, actual actual: String) -> Bool {
 /// ### Format a diff with a missing final newline <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/diff
+/// import dream_test/reporters/diff.{format}
 ///
 /// pub fn final_newline_diff() -> String {
-///   diff.format(expected: "a\nb\n", actual: "a\nb", indent: "", color: False)
+///   format(expected: "a\nb\n", actual: "a\nb", indent: "", color: False)
 ///   // -> "Diff (- expected, + actual):\n    a\n  - b\n  + b\n  \\ No newline at end of text\n"
 /// }
 /// ```
