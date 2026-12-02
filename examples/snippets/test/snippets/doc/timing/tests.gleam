@@ -1,17 +1,17 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/timing/format_duration_ms
-import snippets/doc/timing/format_duration_us
-import snippets/doc/timing/module
-import snippets/doc/timing/now_ms
-import snippets/doc/timing/now_us
+import snippets/doc/timing/format_duration_ms.{formats_forty_two_milliseconds}
+import snippets/doc/timing/format_duration_us.{formats_half_a_millisecond}
+import snippets/doc/timing/module.{formats_one_and_a_half_seconds}
+import snippets/doc/timing/now_ms.{now_ms_never_goes_back}
+import snippets/doc/timing/now_us.{now_us_never_goes_back}
 
 pub fn tests() {
   describe("Doc examples: timing", [
     it("formats_one_and_a_half_seconds passes", fn() {
       // Act
-      let result = module.formats_one_and_a_half_seconds()
+      let result = formats_one_and_a_half_seconds()
 
       // Assert
       result
@@ -21,7 +21,7 @@ pub fn tests() {
     }),
     it("formats_forty_two_milliseconds passes", fn() {
       // Act
-      let result = format_duration_ms.formats_forty_two_milliseconds()
+      let result = formats_forty_two_milliseconds()
 
       // Assert
       result
@@ -31,7 +31,7 @@ pub fn tests() {
     }),
     it("formats_half_a_millisecond passes", fn() {
       // Act
-      let result = format_duration_us.formats_half_a_millisecond()
+      let result = formats_half_a_millisecond()
 
       // Assert
       result
@@ -41,7 +41,7 @@ pub fn tests() {
     }),
     it("now_ms_never_goes_back passes", fn() {
       // Act
-      let result = now_ms.now_ms_never_goes_back()
+      let result = now_ms_never_goes_back()
 
       // Assert
       result
@@ -51,7 +51,7 @@ pub fn tests() {
     }),
     it("now_us_never_goes_back passes", fn() {
       // Act
-      let result = now_us.now_us_never_goes_back()
+      let result = now_us_never_goes_back()
 
       // Assert
       result

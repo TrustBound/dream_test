@@ -101,7 +101,7 @@ Do not write a closure only to change the shape of a user function. A hook or a 
 
 **Why**: A new BEAM process gets its start data only through the function it runs. A stored callback must have the one shape of its record field, and a callback that needs captured data has no other way to get it. No named function can do these two jobs. A body that is one named call keeps the logic named, searchable and visible in stack traces, and the closure only moves data.
 
-#### ❌ Don't: logic in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_dont.gleam#L12-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: logic in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_dont.gleam#L14-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn start_worker(
@@ -119,7 +119,7 @@ pub fn start_worker(
 }
 ```
 
-#### ✅ Do: one named call in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_do.gleam#L11-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: one named call in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_do.gleam#L13-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn start_worker(
@@ -319,7 +319,7 @@ import dream_test/unit.{describe, it}
 
 ```gleam
 // ❌ Bad: Redundant alias
-import dream_test/matchers as should
+import dream_test/matchers.{be_equal, or_fail_with} as should
 ```
 
 ### Importing types
@@ -330,14 +330,14 @@ Use the `type` keyword to import types (not constructors):
 
 ```gleam
 // ✅ Good: Explicit type import
-import dream_test/types.{type Status, type TestResult}
+import dream_test/types.{type Status, type TestResult, Passed, TestResult, Unit}
 ```
 
 #### ❌ Bad: a constructor import <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_types_bad.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ❌ Bad: This imports constructors, not types
-import dream_test/types.{TestResult}
+import dream_test/types.{type TestResult, Passed, TestResult, Unit}
 ```
 
 ### Mixed imports
@@ -347,7 +347,7 @@ You can import both types and values:
 #### A type and a value from one module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_mixed.gleam#L1"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/types.{type TestResult, full_name}
+import dream_test/types.{type TestResult, Passed, TestResult, Unit, full_name}
 ```
 
 This imports `TestResult` as a type and `full_name` as a function.
@@ -370,11 +370,11 @@ For example, with `import some/primary/module.{type Feature, type Scenario}` and
 ```gleam
 // Gherkin is the primary subject → unqualified
 import dream_test/gherkin/steps.{type SuiteTest, Group, Scenarios}
-import dream_test/gherkin/types.{type Feature, type Scenario}
+import dream_test/gherkin/types.{type Feature, type Scenario, Feature}
 
 // Core test types are supporting → alias the conflicting `Group`,
 // alias the module (both modules are named `types`)
-import dream_test/types.{type Node, Group as NodeGroup} as test_types
+import dream_test/types.{type Node, type TestKind, Group as NodeGroup, Unit} as _
 
 pub fn checkout_group(feature: Feature) -> SuiteTest(Nil) {
   Group(name: "Checkout", tags: [], tests: [Scenarios(feature)])
@@ -385,11 +385,11 @@ pub fn plain_group() -> Node(Nil) {
 }
 
 pub fn first_scenarios(feature: Feature) -> List(Scenario) {
-  list.take(feature.scenarios, 1)
+  take(feature.scenarios, 1)
 }
 
-pub fn kind() -> test_types.TestKind {
-  test_types.Unit
+pub fn kind() -> TestKind {
+  Unit
 }
 
 pub fn tests() {
@@ -397,7 +397,7 @@ pub fn tests() {
     it("builds a Gherkin group, a test tree group and a kind", fn() {
       // Arrange
       let feature =
-        types.Feature(
+        Feature(
           name: "Shop",
           source: None,
           description: None,
@@ -416,7 +416,7 @@ pub fn tests() {
       |> be_equal(#(
         Group(name: "Checkout", tags: [], tests: [Scenarios(feature)]),
         NodeGroup(name: "plain", tags: [], tests: []),
-        test_types.Unit,
+        Unit,
       ))
       |> or_fail_with("both groups and the kind should be made")
     }),
@@ -446,17 +446,14 @@ import dream_test/suite.{type TestSuite}
 
 ❌ **Don't** use fully qualified references when unqualified would work:
 
-#### ❌ Don't: noisy qualified references <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/qualified_references_bad.gleam#L9-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: noisy qualified references <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/qualified_references_bad.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Bad: Noisy qualified references
-pub fn nested_tree(
-  name: String,
-  nested: List(dream_types.Node(Nil)),
-) -> dream_types.Tree(Nil) {
+pub fn nested_tree(name: String, nested: List(Node(Nil))) -> Tree(Nil) {
   let tree =
-    dream_types.Tree(initial: Nil, name: name, tags: [], tests: [
-      dream_types.Group(name: "nested", tags: [], tests: nested),
+    Tree(initial: Nil, name: name, tags: [], tests: [
+      Group(name: "nested", tags: [], tests: nested),
     ])
   tree
 }
@@ -525,7 +522,7 @@ fn names_of_node(
     Test(name: name, ..) -> [full_name(groups: name_prefix, name: name)]
 
     Group(name: name, tests: tests, ..) -> {
-      let new_prefix = list.append(name_prefix, [name])
+      let new_prefix = append(name_prefix, [name])
       collect_test_names(new_prefix, tests, [])
     }
 

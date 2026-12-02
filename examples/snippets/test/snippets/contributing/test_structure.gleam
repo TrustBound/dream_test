@@ -1,6 +1,6 @@
 import dream_test/matchers.{fail_with}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{AssertionOk, MatchFailed, MatchOk}
+import dream_test/types.{type MatchResult, AssertionOk, MatchFailed, MatchOk}
 import dream_test/unit.{describe, it}
 
 pub fn tests() -> TestSuite {
@@ -18,6 +18,6 @@ pub fn tests() -> TestSuite {
 
 /// The function under test of the example. It matches, so the test
 /// passes.
-fn some_function() -> types.MatchResult(Int) {
+fn some_function() -> MatchResult(Int) {
   MatchOk(42)
 }

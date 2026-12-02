@@ -1,58 +1,73 @@
-import dream_test/coverage
-import dream_test/coverage/report.{type LineCoverage, LineCoverage}
+import dream_test/coverage.{
+  BelowMinimumPercent, FilesBelowMinimumPercent, SourceDirectoryNotFound,
+}
+import dream_test/coverage/report.{
+  type FileCoverage, type LineCoverage, LineCoverage, executable_line_count,
+  files, hit_line_count, source_path,
+}
 import dream_test/file
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/bool
-import gleam/int
-import gleam/io
-import gleam/list
+import gleam/int.{range}
+import gleam/io.{print, println}
+import gleam/list.{each, filter}
 import gleam/option.{None, Some}
 import gleam/result
-import gleam/string
-import snippets/doc/coverage/below_minimum_hit
-import snippets/doc/coverage/below_minimum_lines_needed
-import snippets/doc/coverage/below_minimum_source_path
-import snippets/doc/coverage/below_minimum_total
-import snippets/doc/coverage/check_minimum
-import snippets/doc/coverage/check_minimum_per_file
-import snippets/doc/coverage/cobertura_path
-import snippets/doc/coverage/color
-import snippets/doc/coverage/exclude
-import snippets/doc/coverage/exclude_with_reason
-import snippets/doc/coverage/file_below_minimum
-import snippets/doc/coverage/finish
-import snippets/doc/coverage/hide_complete
-import snippets/doc/coverage/hides_complete
-import snippets/doc/coverage/html_file
-import snippets/doc/coverage/html_path
-import snippets/doc/coverage/json_path
-import snippets/doc/coverage/lcov_file
-import snippets/doc/coverage/lcov_path
-import snippets/doc/coverage/markdown_path
-import snippets/doc/coverage/merge_lcov
-import snippets/doc/coverage/minimum
-import snippets/doc/coverage/minimum_per_file
-import snippets/doc/coverage/minimum_percent
-import snippets/doc/coverage/minimum_percent_per_file
-import snippets/doc/coverage/module_ignore_markers
-import snippets/doc/coverage/module_import
-import snippets/doc/coverage/module_other_formats
-import snippets/doc/coverage/module_server
-import snippets/doc/coverage/new
-import snippets/doc/coverage/no_lcov
-import snippets/doc/coverage/require_exclusion_reasons
-import snippets/doc/coverage/show_excluded
-import snippets/doc/coverage/show_missing
-import snippets/doc/coverage/shows_excluded
-import snippets/doc/coverage/shows_missing
-import snippets/doc/coverage/sort_by_coverage
-import snippets/doc/coverage/sorts_by_coverage
-import snippets/doc/coverage/source_directory
-import snippets/doc/coverage/start
-import snippets/doc/coverage/uses_color
+import gleam/string.{split, starts_with}
+import snippets/doc/coverage/below_minimum_hit.{cart_hit_lines}
+import snippets/doc/coverage/below_minimum_lines_needed.{cart_lines_needed}
+import snippets/doc/coverage/below_minimum_source_path.{cart_source_path}
+import snippets/doc/coverage/below_minimum_total.{cart_total_lines}
+import snippets/doc/coverage/check_minimum.{check_total_against_eighty_percent}
+import snippets/doc/coverage/check_minimum_per_file.{
+  check_each_file_against_fifty_percent,
+}
+import snippets/doc/coverage/cobertura_path.{write_cobertura_xml}
+import snippets/doc/coverage/color.{print_missing_lines_in_colour}
+import snippets/doc/coverage/exclude.{exclude_generated_and_ffi_files}
+import snippets/doc/coverage/exclude_with_reason.{
+  exclude_generated_code_with_reason,
+}
+import snippets/doc/coverage/file_below_minimum.{cart_below_minimum}
+import snippets/doc/coverage/finish.{measure_my_tests}
+import snippets/doc/coverage/hide_complete.{hide_fully_covered_files}
+import snippets/doc/coverage/hides_complete.{hide_complete_is_on}
+import snippets/doc/coverage/html_file.{write_one_html_page}
+import snippets/doc/coverage/html_path.{write_html_pages}
+import snippets/doc/coverage/json_path.{write_json_summary}
+import snippets/doc/coverage/lcov_file.{default_lcov_file}
+import snippets/doc/coverage/lcov_path.{write_lcov_to_unit_file}
+import snippets/doc/coverage/markdown_path.{write_markdown_table}
+import snippets/doc/coverage/merge_lcov.{merge_server_coverage}
+import snippets/doc/coverage/minimum.{minimum_is_eighty}
+import snippets/doc/coverage/minimum_per_file.{minimum_per_file_is_seventy}
+import snippets/doc/coverage/minimum_percent.{require_eighty_percent}
+import snippets/doc/coverage/minimum_percent_per_file.{
+  require_seventy_percent_in_each_file,
+}
+import snippets/doc/coverage/module_ignore_markers.{dump, log}
+import snippets/doc/coverage/module_import.{default_settings}
+import snippets/doc/coverage/module_other_formats.{write_every_format}
+import snippets/doc/coverage/module_server.{main}
+import snippets/doc/coverage/new.{run_tests_with_default_coverage}
+import snippets/doc/coverage/no_lcov.{skip_the_lcov_file}
+import snippets/doc/coverage/require_exclusion_reasons.{
+  require_a_reason_for_each_exclusion,
+}
+import snippets/doc/coverage/show_excluded.{list_excluded_files_and_lines}
+import snippets/doc/coverage/show_missing.{list_missing_lines}
+import snippets/doc/coverage/shows_excluded.{show_excluded_is_on}
+import snippets/doc/coverage/shows_missing.{show_missing_is_on}
+import snippets/doc/coverage/sort_by_coverage.{list_lowest_coverage_first}
+import snippets/doc/coverage/sorts_by_coverage.{sort_by_coverage_is_on}
+import snippets/doc/coverage/source_directory.{measure_the_app_folder}
+import snippets/doc/coverage/start.{start_in_missing_directory}
+import snippets/doc/coverage/uses_color.{color_is_on}
 import snippets_child_vm.{
-  ChildRun, it_runs_in_child_vm, it_runs_in_child_vm_with_coverage_lock,
+  ChildRun, it_runs_in_child_vm, it_runs_in_child_vm_with_coverage_lock, run,
+  run_with_coverage_lock, without_colors_in_error_output,
+  without_progress_and_durations_in,
 }
 
 pub fn tests() {
@@ -62,12 +77,12 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/module_with_runner",
             "main",
             [],
           )
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -94,7 +109,7 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/module_without_runner",
             "measure_and_print_coverage",
             [],
@@ -118,11 +133,8 @@ pub fn tests() {
     it_runs_in_child_vm("log and dump print their values", fn() {
       // Act
       let result =
-        snippets_child_vm.run(
-          "snippets/doc/coverage/tests",
-          "log_and_dump_in_child_vm",
-        )
-        |> result.map(snippets_child_vm.without_colors_in_error_output)
+        run("snippets/doc/coverage/tests", "log_and_dump_in_child_vm")
+        |> result.map(without_colors_in_error_output)
 
       // Assert
       result
@@ -138,7 +150,7 @@ pub fn tests() {
     }),
     it("log returns Nil", fn() {
       // Act
-      let result = module_ignore_markers.log("coverage markers")
+      let result = log("coverage markers")
 
       // Assert
       result
@@ -158,7 +170,7 @@ pub fn tests() {
     }),
     it("dump returns its value", fn() {
       // Act
-      let result = module_ignore_markers.dump(42)
+      let result = dump(42)
 
       // Assert
       result
@@ -177,7 +189,7 @@ pub fn tests() {
         |> coverage.html_file("build/coverage/all.html")
 
       // Act
-      let result = module_other_formats.write_every_format()
+      let result = write_every_format()
 
       // Assert
       result
@@ -192,7 +204,7 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/tests",
             "run_server_and_print_its_lcov_file",
             [],
@@ -216,7 +228,7 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/module_test_run",
             "main",
             [],
@@ -243,7 +255,7 @@ pub fn tests() {
     ),
     it("default_settings returns the default settings", fn() {
       // Act
-      let result = module_import.default_settings()
+      let result = default_settings()
 
       // Assert
       result
@@ -256,7 +268,7 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/tests",
             "run_tests_with_default_coverage_and_print_lcov_sources",
             [],
@@ -285,7 +297,7 @@ pub fn tests() {
         |> coverage.source_directory("src/app")
 
       // Act
-      let result = source_directory.measure_the_app_folder()
+      let result = measure_the_app_folder()
 
       // Assert
       result
@@ -298,7 +310,7 @@ pub fn tests() {
     it("write_lcov_to_unit_file sets the LCOV file", fn() {
       // Act
       let result =
-        lcov_path.write_lcov_to_unit_file()
+        write_lcov_to_unit_file()
         |> coverage.lcov_file()
 
       // Assert
@@ -314,7 +326,7 @@ pub fn tests() {
         |> coverage.json_path("build/coverage/coverage.json")
 
       // Act
-      let result = json_path.write_json_summary()
+      let result = write_json_summary()
 
       // Assert
       result
@@ -331,7 +343,7 @@ pub fn tests() {
         |> coverage.cobertura_path("build/coverage/cobertura.xml")
 
       // Act
-      let result = cobertura_path.write_cobertura_xml()
+      let result = write_cobertura_xml()
 
       // Assert
       result
@@ -348,7 +360,7 @@ pub fn tests() {
         |> coverage.markdown_path("build/coverage/coverage.md")
 
       // Act
-      let result = markdown_path.write_markdown_table()
+      let result = write_markdown_table()
 
       // Assert
       result
@@ -365,7 +377,7 @@ pub fn tests() {
         |> coverage.html_path("build/coverage/html")
 
       // Act
-      let result = html_path.write_html_pages()
+      let result = write_html_pages()
 
       // Assert
       result
@@ -382,7 +394,7 @@ pub fn tests() {
         |> coverage.html_file("build/coverage/all.html")
 
       // Act
-      let result = html_file.write_one_html_page()
+      let result = write_one_html_page()
 
       // Assert
       result
@@ -395,7 +407,7 @@ pub fn tests() {
     it("skip_the_lcov_file removes the LCOV file", fn() {
       // Act
       let result =
-        no_lcov.skip_the_lcov_file()
+        skip_the_lcov_file()
         |> coverage.lcov_file()
 
       // Assert
@@ -407,7 +419,7 @@ pub fn tests() {
     it("list_missing_lines turns on the Missing column", fn() {
       // Act
       let result =
-        show_missing.list_missing_lines()
+        list_missing_lines()
         |> coverage.shows_missing()
 
       // Assert
@@ -419,7 +431,7 @@ pub fn tests() {
     it("require_eighty_percent sets the minimum", fn() {
       // Act
       let result =
-        minimum_percent.require_eighty_percent()
+        require_eighty_percent()
         |> coverage.minimum()
 
       // Assert
@@ -430,8 +442,7 @@ pub fn tests() {
     }),
     it("require_seventy_percent_in_each_file sets both minimums", fn() {
       // Act
-      let config =
-        minimum_percent_per_file.require_seventy_percent_in_each_file()
+      let config = require_seventy_percent_in_each_file()
       let result = #(
         coverage.minimum(config),
         coverage.minimum_per_file(config),
@@ -450,7 +461,7 @@ pub fn tests() {
         |> coverage.merge_lcov("build/coverage/servers/*.info")
 
       // Act
-      let result = merge_lcov.merge_server_coverage()
+      let result = merge_server_coverage()
 
       // Assert
       result
@@ -470,7 +481,7 @@ pub fn tests() {
           |> coverage.exclude("src/**/*_ffi.erl")
 
         // Act
-        let result = exclude.exclude_generated_and_ffi_files()
+        let result = exclude_generated_and_ffi_files()
 
         // Assert
         result
@@ -493,7 +504,7 @@ pub fn tests() {
           )
 
         // Act
-        let result = exclude_with_reason.exclude_generated_code_with_reason()
+        let result = exclude_generated_code_with_reason()
 
         // Assert
         result
@@ -507,7 +518,7 @@ pub fn tests() {
     it("list_excluded_files_and_lines turns on the Excluded column", fn() {
       // Act
       let result =
-        show_excluded.list_excluded_files_and_lines()
+        list_excluded_files_and_lines()
         |> coverage.shows_excluded()
 
       // Assert
@@ -529,8 +540,7 @@ pub fn tests() {
           |> coverage.require_exclusion_reasons()
 
         // Act
-        let result =
-          require_exclusion_reasons.require_a_reason_for_each_exclusion()
+        let result = require_a_reason_for_each_exclusion()
 
         // Assert
         result
@@ -545,7 +555,7 @@ pub fn tests() {
       "print_missing_lines_in_colour turns on colour and the Missing column",
       fn() {
         // Act
-        let config = color.print_missing_lines_in_colour()
+        let config = print_missing_lines_in_colour()
         let result = #(
           coverage.uses_color(config),
           coverage.shows_missing(config),
@@ -561,7 +571,7 @@ pub fn tests() {
     it("list_lowest_coverage_first turns on the sort", fn() {
       // Act
       let result =
-        sort_by_coverage.list_lowest_coverage_first()
+        list_lowest_coverage_first()
         |> coverage.sorts_by_coverage()
 
       // Assert
@@ -573,7 +583,7 @@ pub fn tests() {
     it("hide_fully_covered_files turns on hide_complete", fn() {
       // Act
       let result =
-        hide_complete.hide_fully_covered_files()
+        hide_fully_covered_files()
         |> coverage.hides_complete()
 
       // Assert
@@ -584,7 +594,7 @@ pub fn tests() {
     }),
     it("show_missing_is_on returns True", fn() {
       // Act
-      let result = shows_missing.show_missing_is_on()
+      let result = show_missing_is_on()
 
       // Assert
       result
@@ -594,7 +604,7 @@ pub fn tests() {
     }),
     it("show_excluded_is_on returns True", fn() {
       // Act
-      let result = shows_excluded.show_excluded_is_on()
+      let result = show_excluded_is_on()
 
       // Assert
       result
@@ -604,7 +614,7 @@ pub fn tests() {
     }),
     it("color_is_on returns True", fn() {
       // Act
-      let result = uses_color.color_is_on()
+      let result = color_is_on()
 
       // Assert
       result
@@ -614,7 +624,7 @@ pub fn tests() {
     }),
     it("sort_by_coverage_is_on returns True", fn() {
       // Act
-      let result = sorts_by_coverage.sort_by_coverage_is_on()
+      let result = sort_by_coverage_is_on()
 
       // Assert
       result
@@ -624,7 +634,7 @@ pub fn tests() {
     }),
     it("hide_complete_is_on returns True", fn() {
       // Act
-      let result = hides_complete.hide_complete_is_on()
+      let result = hide_complete_is_on()
 
       // Assert
       result
@@ -634,7 +644,7 @@ pub fn tests() {
     }),
     it("minimum_is_eighty returns Some(80.0)", fn() {
       // Act
-      let result = minimum.minimum_is_eighty()
+      let result = minimum_is_eighty()
 
       // Assert
       result
@@ -644,7 +654,7 @@ pub fn tests() {
     }),
     it("minimum_per_file_is_seventy returns Some(70.0)", fn() {
       // Act
-      let result = minimum_per_file.minimum_per_file_is_seventy()
+      let result = minimum_per_file_is_seventy()
 
       // Assert
       result
@@ -656,7 +666,7 @@ pub fn tests() {
     }),
     it("default_lcov_file returns Some(build/coverage/lcov.info)", fn() {
       // Act
-      let result = lcov_file.default_lcov_file()
+      let result = default_lcov_file()
 
       // Assert
       result
@@ -668,12 +678,12 @@ pub fn tests() {
     }),
     it("start_in_missing_directory returns SourceDirectoryNotFound", fn() {
       // Act
-      let result = start.start_in_missing_directory()
+      let result = start_in_missing_directory()
 
       // Assert
       result
       |> should
-      |> be_equal(Error(coverage.SourceDirectoryNotFound("src/does_not_exist")))
+      |> be_equal(Error(SourceDirectoryNotFound("src/does_not_exist")))
       |> or_fail_with("expected SourceDirectoryNotFound")
     }),
     it_runs_in_child_vm_with_coverage_lock(
@@ -681,7 +691,7 @@ pub fn tests() {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/coverage/tests",
             "measure_my_tests_and_print_the_result",
             [],
@@ -712,14 +722,13 @@ pub fn tests() {
         ])
 
       // Act
-      let result =
-        check_minimum.check_total_against_eighty_percent(coverage_report)
+      let result = check_total_against_eighty_percent(coverage_report)
 
       // Assert
       result
       |> should
       |> be_equal(
-        Error(coverage.BelowMinimumPercent(
+        Error(BelowMinimumPercent(
           hit: 1567,
           total: 2230,
           minimum_percent: 80.0,
@@ -736,17 +745,14 @@ pub fn tests() {
         ])
 
       // Act
-      let result =
-        check_minimum_per_file.check_each_file_against_fifty_percent(
-          coverage_report,
-        )
+      let result = check_each_file_against_fifty_percent(coverage_report)
 
       // Assert
       result
       |> should
       |> be_equal(
         Error(
-          coverage.FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
+          FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
             coverage.file_below_minimum(
               source_path: "src/app/cart.gleam",
               hit: 3,
@@ -760,7 +766,7 @@ pub fn tests() {
     }),
     it("cart_below_minimum holds the given counts", fn() {
       // Arrange
-      let file = file_below_minimum.cart_below_minimum()
+      let file = cart_below_minimum()
       let expected = #("src/app/cart.gleam", 3, 10, 5)
 
       // Act
@@ -779,7 +785,7 @@ pub fn tests() {
     }),
     it("cart_source_path returns src/app/cart.gleam", fn() {
       // Act
-      let result = below_minimum_source_path.cart_source_path()
+      let result = cart_source_path()
 
       // Assert
       result
@@ -789,7 +795,7 @@ pub fn tests() {
     }),
     it("cart_hit_lines returns 3", fn() {
       // Act
-      let result = below_minimum_hit.cart_hit_lines()
+      let result = cart_hit_lines()
 
       // Assert
       result
@@ -799,7 +805,7 @@ pub fn tests() {
     }),
     it("cart_total_lines returns 10", fn() {
       // Act
-      let result = below_minimum_total.cart_total_lines()
+      let result = cart_total_lines()
 
       // Assert
       result
@@ -809,7 +815,7 @@ pub fn tests() {
     }),
     it("cart_lines_needed returns 5", fn() {
       // Act
-      let result = below_minimum_lines_needed.cart_lines_needed()
+      let result = cart_lines_needed()
 
       // Assert
       result
@@ -823,7 +829,7 @@ pub fn tests() {
 /// The lines of a file where the first `hit` lines ran once and the rest
 /// did not run.
 fn lines_with_hits(hit hit: Int, total total: Int) -> List(LineCoverage) {
-  int.range(from: total, to: 0, with: [], run: fn(lines, line) {
+  range(from: total, to: 0, with: [], run: fn(lines, line) {
     [LineCoverage(line: line, calls: calls_of(line, hit)), ..lines]
   })
 }
@@ -913,47 +919,47 @@ const server_lcov_file =
 
 /// For the child VM: call `log` and `dump` of the ignore markers example.
 pub fn log_and_dump_in_child_vm() -> Nil {
-  module_ignore_markers.log("coverage markers")
-  let _value = module_ignore_markers.dump(42)
+  log("coverage markers")
+  let _value = dump(42)
   Nil
 }
 
 /// For the child VM: run the server example, then print the LCOV file that
 /// it wrote.
 pub fn run_server_and_print_its_lcov_file() -> Nil {
-  module_server.main()
+  main()
   print_file("build/coverage/servers/app.info")
 }
 
 /// For the child VM: run the tests with default coverage, then print the
 /// source file lines of the LCOV file that the run wrote.
 pub fn run_tests_with_default_coverage_and_print_lcov_sources() -> Nil {
-  let _report = new.run_tests_with_default_coverage()
+  let _report = run_tests_with_default_coverage()
   let assert Ok(text) = file.read("build/coverage/lcov.info")
-  string.split(text, "\n")
-  |> list.filter(string.starts_with(_, "SF:"))
-  |> list.each(io.println)
+  split(text, "\n")
+  |> filter(starts_with(_, "SF:"))
+  |> each(println)
 }
 
 /// For the child VM: measure the tests of the `finish` example, then print
 /// whether they passed and the lines that ran in each file.
 pub fn measure_my_tests_and_print_the_result() -> Nil {
-  let #(tests_passed, coverage_report) = finish.measure_my_tests()
-  io.println("Tests passed: " <> bool.to_string(tests_passed))
-  list.each(report.files(coverage_report), print_file_lines)
+  let #(tests_passed, coverage_report) = measure_my_tests()
+  println("Tests passed: " <> bool.to_string(tests_passed))
+  each(files(coverage_report), print_file_lines)
 }
 
-fn print_file_lines(file_coverage: report.FileCoverage) -> Nil {
-  io.println(
-    report.source_path(file_coverage)
+fn print_file_lines(file_coverage: FileCoverage) -> Nil {
+  println(
+    source_path(file_coverage)
     <> ": "
-    <> int.to_string(report.hit_line_count(file_coverage))
+    <> int.to_string(hit_line_count(file_coverage))
     <> "/"
-    <> int.to_string(report.executable_line_count(file_coverage)),
+    <> int.to_string(executable_line_count(file_coverage)),
   )
 }
 
 fn print_file(path: String) -> Nil {
   let assert Ok(text) = file.read(path)
-  io.print(text)
+  print(text)
 }

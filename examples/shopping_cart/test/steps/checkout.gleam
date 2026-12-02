@@ -1,8 +1,8 @@
 //// Checkout steps.
 
-import dream_test/gherkin/steps.{type StepContext, type StepRegistry}
+import dream_test/gherkin/steps.{type StepContext, type StepRegistry, when}
 import shopping_cart/checkout
-import shopping_cart/types as cart_types
+import shopping_cart/types.{type CartError, type CheckoutResult, CartEmpty}
 import steps/cart_state.{
   type CartState, type Checkout, CartState, CheckedOut, CheckoutFailed,
 }
@@ -13,7 +13,7 @@ import steps/cart_state.{
 
 pub fn register(registry: StepRegistry(CartState)) -> StepRegistry(CartState) {
   registry
-  |> steps.when("I checkout", step_checkout)
+  |> when("I checkout", step_checkout)
 }
 
 // ============================================================================
@@ -32,12 +32,10 @@ fn step_checkout(
   )
 }
 
-fn checkout_outcome(
-  result: Result(cart_types.CheckoutResult, cart_types.CartError),
-) -> Checkout {
+fn checkout_outcome(result: Result(CheckoutResult, CartError)) -> Checkout {
   case result {
     Ok(checkout_result) -> CheckedOut(checkout_result)
-    Error(cart_types.CartEmpty) -> CheckoutFailed("cart is empty")
+    Error(CartEmpty) -> CheckoutFailed("cart is empty")
     Error(_) -> CheckoutFailed("checkout failed")
   }
 }

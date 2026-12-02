@@ -8,10 +8,10 @@
 //// ### Write a percent <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/coverage/format
+//// import dream_test/internal/coverage/format.{percent}
 ////
 //// pub fn ninety_percent() -> String {
-////   format.percent(hit: 18, total: 20)
+////   percent(hit: 18, total: 20)
 ////   // -> "90.0%"
 //// }
 //// ```
@@ -32,10 +32,10 @@
 //// ### Import the format module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/coverage/format
+//// import dream_test/internal/coverage/format.{percent}
 ////
 //// pub fn all_lines_ran() -> String {
-////   format.percent(hit: 20, total: 20)
+////   percent(hit: 20, total: 20)
 ////   // -> "100.0%"
 //// }
 //// ```
@@ -67,10 +67,10 @@ import gleam/string
 /// ### Write a percent that rounds down <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/coverage/format
+/// import dream_test/internal/coverage/format.{percent}
 ///
 /// pub fn percent_rounds_down() -> String {
-///   format.percent(hit: 58, total: 60)
+///   percent(hit: 58, total: 60)
 ///   // -> "96.6%"
 /// }
 /// ```
@@ -101,10 +101,10 @@ fn tenths_text(tenths: Int) -> String {
 /// ### Write the line counts <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/line_counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/coverage/format
+/// import dream_test/internal/coverage/format.{line_counts}
 ///
 /// pub fn eighteen_of_twenty() -> String {
-///   format.line_counts(hit: 18, total: 20)
+///   line_counts(hit: 18, total: 20)
 ///   // -> "18/20"
 /// }
 /// ```
@@ -128,10 +128,10 @@ pub fn line_counts(hit hit: Int, total total: Int) -> String {
 /// ### Write a line range <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/line_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/coverage/format
+/// import dream_test/internal/coverage/format.{line_range}
 ///
 /// pub fn lines_twelve_to_thirteen() -> String {
-///   format.line_range(first: 12, last: 13)
+///   line_range(first: 12, last: 13)
 ///   // -> "12-13"
 /// }
 /// ```
@@ -157,16 +157,16 @@ pub fn line_range(first first: Int, last last: Int) -> String {
 /// ### Write the missed lines of a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/missed_lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
-/// import dream_test/internal/coverage/format
+/// import dream_test/coverage/report.{LineCoverage, file}
+/// import dream_test/internal/coverage/format.{missed_lines}
 ///
 /// pub fn missed_lines_of_file() -> List(String) {
-///   report.file("src/a.gleam", [
+///   file("src/a.gleam", [
 ///     LineCoverage(line: 12, calls: 0),
 ///     LineCoverage(line: 13, calls: 0),
 ///     LineCoverage(line: 20, calls: 0),
 ///   ])
-///   |> format.missed_lines()
+///   |> missed_lines()
 ///   // -> ["12-13", "20"]
 /// }
 /// ```
@@ -275,13 +275,13 @@ fn reason_suffix(reason: Option(String)) -> String {
 /// ### Write the summary of a report with no exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/excluded_summary.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
-/// import dream_test/internal/coverage/format
+/// import dream_test/coverage/report.{new}
+/// import dream_test/internal/coverage/format.{excluded_summary}
 /// import gleam/option.{type Option}
 ///
 /// pub fn nothing_was_excluded() -> Option(String) {
-///   report.new([])
-///   |> format.excluded_summary()
+///   new([])
+///   |> excluded_summary()
 ///   // -> None
 /// }
 /// ```
@@ -334,10 +334,10 @@ fn lines_in_files_text(line_count: Int, files: Int) -> String {
 /// ### Write a file count <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/file_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/coverage/format
+/// import dream_test/internal/coverage/format.{file_count}
 ///
 /// pub fn two_files() -> String {
-///   format.file_count(2)
+///   file_count(2)
 ///   // -> "2 files"
 /// }
 /// ```
@@ -372,10 +372,10 @@ fn count_text(count: Int, noun: String) -> String {
 /// ### Escape markup characters <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/format/escape_markup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/coverage/format
+/// import dream_test/internal/coverage/format.{escape_markup}
 ///
 /// pub fn escaped_comparison() -> String {
-///   format.escape_markup("a < b && c")
+///   escape_markup("a < b && c")
 ///   // -> "a &lt; b &amp;&amp; c"
 /// }
 /// ```

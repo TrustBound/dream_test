@@ -1,24 +1,24 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/process/await_ready
-import snippets/doc/process/await_some
-import snippets/doc/process/counter_message
-import snippets/doc/process/default_poll_config
-import snippets/doc/process/get_count
-import snippets/doc/process/port_selection
-import snippets/doc/process/quick_poll_config
-import snippets/doc/process/set_count
-import snippets/doc/process/start_actor
-import snippets/doc/process/start_counter
-import snippets/doc/process/start_counter_with
-import snippets/doc/process/unique_port
+import snippets/doc/process/await_ready.{ready_when_check_is_true}
+import snippets/doc/process/await_some.{ready_with_the_ok_value}
+import snippets/doc/process/counter_message.{messages_set_the_count}
+import snippets/doc/process/default_poll_config.{default_waits_five_seconds}
+import snippets/doc/process/get_count.{one_increment_counts_one}
+import snippets/doc/process/port_selection.{port_holds_its_number}
+import snippets/doc/process/quick_poll_config.{quick_waits_one_second}
+import snippets/doc/process/set_count.{set_count_sets_forty_two}
+import snippets/doc/process/start_actor.{todos_keep_insertion_order}
+import snippets/doc/process/start_counter.{two_increments_count_two}
+import snippets/doc/process/start_counter_with.{decrement_from_ten_gives_nine}
+import snippets/doc/process/unique_port.{unique_port_is_in_the_safe_range}
 
 pub fn tests() {
   describe("Doc examples: process", [
     it("two_increments_count_two passes", fn() {
       // Act
-      let result = start_counter.two_increments_count_two()
+      let result = two_increments_count_two()
 
       // Assert
       result
@@ -28,7 +28,7 @@ pub fn tests() {
     }),
     it("messages_set_the_count passes", fn() {
       // Act
-      let result = counter_message.messages_set_the_count()
+      let result = messages_set_the_count()
 
       // Assert
       result
@@ -38,7 +38,7 @@ pub fn tests() {
     }),
     it("decrement_from_ten_gives_nine passes", fn() {
       // Act
-      let result = start_counter_with.decrement_from_ten_gives_nine()
+      let result = decrement_from_ten_gives_nine()
 
       // Assert
       result
@@ -48,7 +48,7 @@ pub fn tests() {
     }),
     it("one_increment_counts_one passes", fn() {
       // Act
-      let result = get_count.one_increment_counts_one()
+      let result = one_increment_counts_one()
 
       // Assert
       result
@@ -58,7 +58,7 @@ pub fn tests() {
     }),
     it("set_count_sets_forty_two passes", fn() {
       // Act
-      let result = set_count.set_count_sets_forty_two()
+      let result = set_count_sets_forty_two()
 
       // Assert
       result
@@ -68,7 +68,7 @@ pub fn tests() {
     }),
     it("port_holds_its_number passes", fn() {
       // Act
-      let result = port_selection.port_holds_its_number()
+      let result = port_holds_its_number()
 
       // Assert
       result
@@ -78,7 +78,7 @@ pub fn tests() {
     }),
     it("unique_port_is_in_the_safe_range passes", fn() {
       // Act
-      let result = unique_port.unique_port_is_in_the_safe_range()
+      let result = unique_port_is_in_the_safe_range()
 
       // Assert
       result
@@ -88,7 +88,7 @@ pub fn tests() {
     }),
     it("todos_keep_insertion_order passes", fn() {
       // Act
-      let result = start_actor.todos_keep_insertion_order()
+      let result = todos_keep_insertion_order()
 
       // Assert
       result
@@ -98,7 +98,7 @@ pub fn tests() {
     }),
     it("default_waits_five_seconds passes", fn() {
       // Act
-      let result = default_poll_config.default_waits_five_seconds()
+      let result = default_waits_five_seconds()
 
       // Assert
       result
@@ -108,7 +108,7 @@ pub fn tests() {
     }),
     it("quick_waits_one_second passes", fn() {
       // Act
-      let result = quick_poll_config.quick_waits_one_second()
+      let result = quick_waits_one_second()
 
       // Assert
       result
@@ -118,7 +118,7 @@ pub fn tests() {
     }),
     it("ready_when_check_is_true passes", fn() {
       // Act
-      let result = await_ready.ready_when_check_is_true()
+      let result = ready_when_check_is_true()
 
       // Assert
       result
@@ -128,7 +128,7 @@ pub fn tests() {
     }),
     it("ready_with_the_ok_value passes", fn() {
       // Act
-      let result = await_some.ready_with_the_ok_value()
+      let result = ready_with_the_ok_value()
 
       // Assert
       result

@@ -5,38 +5,37 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
-import snippets/guides/snapshot_changed
+import snippets/guides/snapshot_changed.{changed_receipt_tests}
 import snippets/guides/snapshot_first_run
 import snippets/guides/snapshot_receipt
-import snippets_outputs
+import snippets_outputs.{bdd_report, expected}
 
 pub fn tests() -> TestSuite {
   describe("Guide: snapshots", [
     it("the receipt snapshot tests pass", fn() {
       // Act
-      let report = snippets_outputs.bdd_report([snapshot_receipt.tests()])
+      let report = bdd_report([snapshot_receipt.tests()])
 
       // Assert
       Ok(report)
       |> should
-      |> be_equal(snippets_outputs.expected("guide_snapshot_first"))
+      |> be_equal(expected("guide_snapshot_first"))
       |> or_fail_with("expected test/outputs/guide_snapshot_first.txt")
     }),
     it("a changed receipt fails with a line diff", fn() {
       // Act
-      let report =
-        snippets_outputs.bdd_report([snapshot_changed.changed_receipt_tests()])
+      let report = bdd_report([changed_receipt_tests()])
 
       // Assert
       Ok(report)
       |> should
-      |> be_equal(snippets_outputs.expected("guide_snapshot_changed"))
+      |> be_equal(expected("guide_snapshot_changed"))
       |> or_fail_with("expected test/outputs/guide_snapshot_changed.txt")
     }),
     it("the snapshot checks pass", fn() {
       // Act
       let report =
-        snippets_outputs.bdd_report([
+        bdd_report([
           snapshot_first_run.tests(),
           snapshot_changed.tests(),
         ])
@@ -44,7 +43,7 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(snippets_outputs.expected("guide_snapshot_check"))
+      |> be_equal(expected("guide_snapshot_check"))
       |> or_fail_with("expected test/outputs/guide_snapshot_check.txt")
     }),
   ])

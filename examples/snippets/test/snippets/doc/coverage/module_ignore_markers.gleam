@@ -1,9 +1,9 @@
-import gleam/io
-import gleam/string
+import gleam/io.{println}
+import gleam/string.{replace}
 
 pub fn log(message: String) -> Nil {
   // coverage:ignore
-  io.println(message)
+  println(message)
 }
 
 // coverage:ignore-start debug helpers
@@ -17,5 +17,5 @@ pub fn dump(value: a) -> a {
 /// Converts the old record format.
 @deprecated("Use convert instead")
 pub fn convert_legacy(record: String) -> String {
-  string.replace(record, ";", ",")
+  replace(record, ";", ",")
 }

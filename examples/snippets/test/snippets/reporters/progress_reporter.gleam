@@ -1,6 +1,6 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{exit_on_failure, progress_reporter, run}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
@@ -12,7 +12,7 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> exit_on_failure()
+  |> run()
 }

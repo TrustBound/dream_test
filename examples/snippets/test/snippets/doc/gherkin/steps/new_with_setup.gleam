@@ -4,7 +4,7 @@ import dream_test/gherkin/steps.{
 }
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{type AssertionResult}
-import gleam/result
+import gleam/result.{try}
 
 pub type Server {
   Server(running: Bool, reply: String)
@@ -36,7 +36,7 @@ fn step_reply_is(
   server: Server,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- result.try(get_string(context.captures, 0))
+  use expected <- try(get_string(context.captures, 0))
   server.reply
   |> should
   |> be_equal(expected)

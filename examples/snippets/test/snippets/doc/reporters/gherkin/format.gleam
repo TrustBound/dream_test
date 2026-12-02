@@ -1,7 +1,8 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/gherkin as gherkin_reporter
+import dream_test/reporters/gherkin.{format}
 import dream_test/types.{
   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
+  run_report,
 }
 import gleam/option.{None, Some}
 
@@ -25,8 +26,8 @@ pub fn report_shows_the_feature_and_scenario() -> Result(
   AssertionResult,
   String,
 ) {
-  gherkin_reporter.format(
-    types.run_report(
+  format(
+    run_report(
       tests: [scenario_result()],
       hook_failures: [],
       reporter_crashes: [],

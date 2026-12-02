@@ -2,49 +2,54 @@
 //// the real reports of the suites in playback mode. The times differ from
 //// run to run, so the check leaves them out of both texts.
 
-import dream_test/file
+import dream_test/file.{error_to_string}
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
 import dream_test/reporters/bdd
-import dream_test/reporters/types as reporter_types
-import dream_test/runner.{type RunBuilder}
+import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
+import dream_test/runner.{
+  type RunBuilder, add_suites_with_config, new, run, silent,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type ParallelConfig, type RunReport, ParallelConfig}
 import dream_test/unit.{describe, it}
-import envoy
-import gleam/list
-import gleam/result
-import gleam/string
+import envoy.{get, set, unset}
+import gleam/list.{try_map}
+import gleam/result.{map_error, try, unwrap}
+import gleam/string.{
+  append, concat, contains, drop_start, ends_with, join, lowercase, reverse,
+  split, split_once, starts_with,
+}
 import recorded_http/alerts_tests
 import recorded_http/forecast_tests
 import recorded_http/miss_tests as http_miss_tests
 import recorded_queries/miss_tests as query_miss_tests
 import recorded_queries/tasks_tests
-import simplifile
+import simplifile.{describe_error, read_directory}
 
 pub fn tests() -> TestSuite {
   describe("The outputs in the guides", [
     it("shows the report of the HTTP suites", fn() {
-      runner.new([forecast_tests.tests(), alerts_tests.tests()])
+      new([forecast_tests.tests(), alerts_tests.tests()])
       |> matches_output("http_playback")
     }),
     it("shows the report of a request with no recording", fn() {
-      runner.new([http_miss_tests.tests()])
+      new([http_miss_tests.tests()])
       |> matches_output("http_miss")
     }),
     it("shows the report of the task suite", fn() {
-      runner.new([])
-      |> runner.add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
+      new([])
+      |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
       |> matches_output("queries_playback")
     }),
     it("shows the report of a query with no recording", fn() {
-      runner.new([query_miss_tests.tests()])
+      new([query_miss_tests.tests()])
       |> matches_output("queries_miss")
     }),
     it("keeps the token out of the HTTP recordings", fn() {
-      use text <- result.try(all_http_recordings())
+      use text <- try(all_http_recordings())
       #(
-        string.contains(string.lowercase(text), "authorization"),
-        string.contains(text, "test-token"),
+        contains(lowercase(text), "authorization"),
+        contains(text, "test-token"),
       )
       |> should
       |> be_equal(#(False, False))
@@ -52,28 +57,26 @@ pub fn tests() -> TestSuite {
     }),
     it("keeps the share tokens out of the query recording", fn() {
       file.read("test/recordings/queries/tasks.json")
-      |> result.map_error(file.error_to_string)
-      |> result.unwrap("")
+      |> map_error(error_to_string)
+      |> unwrap("")
       |> should
       |> contain_string("{\"tuple\":[\"[hidden]\"]}")
       |> or_fail_with("the recording should hold [hidden] for the token")
     }),
     it("shows the recording of the Oslo forecast", fn() {
       // The recorder writes no newline at the end of the file
-      use recording <- result.try(read_text(
+      use recording <- try(read_text(
         "test/recordings/http/GET_localhost__v1_forecast_oslo_e37e6826285e2b49.json",
       ))
-      use expected <- result.try(read_text(
-        "test/outputs/http_oslo_recording.txt",
-      ))
+      use expected <- try(read_text("test/outputs/http_oslo_recording.txt"))
       recording
-      |> string.append("\n")
+      |> append("\n")
       |> should
       |> be_equal(expected)
       |> or_fail_with("the output should be the recording file")
     }),
     it("shows the report of the Forecast suite in playback", fn() {
-      runner.new([forecast_tests.tests()])
+      new([forecast_tests.tests()])
       |> matches_output("forecast_playback")
     }),
   ])
@@ -86,12 +89,12 @@ pub fn tests() -> TestSuite {
 pub fn live_tests() -> TestSuite {
   describe("The live run in the guides", [
     it("shows the report of the Forecast suite in a live run", fn() {
-      let old_mode = envoy.get("RECORDER_MODE")
-      envoy.set("RECORDER_MODE", "passthrough")
-      let builder = runner.new([forecast_tests.tests()])
+      let old_mode = get("RECORDER_MODE")
+      set("RECORDER_MODE", "passthrough")
+      let builder = new([forecast_tests.tests()])
       let report = report_text(builder)
       restore_mode(old_mode)
-      use expected <- result.try(read_text("test/outputs/forecast_live.txt"))
+      use expected <- try(read_text("test/outputs/forecast_live.txt"))
       report
       |> should
       |> be_equal(without_times(expected))
@@ -102,13 +105,13 @@ pub fn live_tests() -> TestSuite {
 
 fn restore_mode(old_mode: Result(String, Nil)) -> Nil {
   case old_mode {
-    Ok(text) -> envoy.set("RECORDER_MODE", text)
-    Error(Nil) -> envoy.unset("RECORDER_MODE")
+    Ok(text) -> set("RECORDER_MODE", text)
+    Error(Nil) -> unset("RECORDER_MODE")
   }
 }
 
 fn read_text(path: String) -> Result(String, String) {
-  file.read(path) |> result.map_error(file.error_to_string)
+  file.read(path) |> map_error(error_to_string)
 }
 
 fn one_at_a_time() -> ParallelConfig {
@@ -118,9 +121,9 @@ fn one_at_a_time() -> ParallelConfig {
 /// Compares the report of the suites with `test/outputs/<name>.txt`.
 fn matches_output(builder: RunBuilder, name: String) {
   let report = report_text(builder)
-  use expected <- result.try(
+  use expected <- try(
     file.read("test/outputs/" <> name <> ".txt")
-    |> result.map_error(file.error_to_string),
+    |> map_error(error_to_string),
   )
   report
   |> should
@@ -133,18 +136,15 @@ fn matches_output(builder: RunBuilder, name: String) {
 /// `without_times`).
 pub fn report_text(builder: RunBuilder) -> String {
   builder
-  |> runner.silent()
-  |> runner.run()
+  |> silent()
+  |> run()
   |> render
   |> without_times
 }
 
 fn render(report: RunReport) -> String {
   bdd.render(
-    config: reporter_types.BddReporterConfig(
-      color: False,
-      mode: reporter_types.BddFull,
-    ),
+    config: BddReporterConfig(color: False, mode: BddFull),
     report: report,
   )
 }
@@ -154,13 +154,13 @@ fn render(report: RunReport) -> String {
 /// of the summary line, such as `in 31ms`, becomes `in <time>`.
 pub fn without_times(report: String) -> String {
   report
-  |> string.split("\n")
+  |> split("\n")
   |> list.map(line_without_time)
-  |> string.join("\n")
+  |> join("\n")
 }
 
 fn line_without_time(line: String) -> String {
-  case string.starts_with(line, "Summary: "), string.split_once(line, " in ") {
+  case starts_with(line, "Summary: "), split_once(line, " in ") {
     True, Ok(#(counts, _time)) -> counts <> " in <time>"
     _, _ -> without_test_time(line)
   }
@@ -169,13 +169,13 @@ fn line_without_time(line: String) -> String {
 /// A test line ends with its time in brackets, such as ` (12ms)` or
 /// ` (1.2s)`, when the test took 1ms or more.
 fn without_test_time(line: String) -> String {
-  case string.ends_with(line, ")") {
+  case ends_with(line, ")") {
     False -> line
     True ->
-      case string.split_once(string.reverse(line), "( ") {
+      case split_once(reverse(line), "( ") {
         Ok(#(reversed_time, reversed_rest)) ->
-          case is_time(string.reverse(string.drop_start(reversed_time, 1))) {
-            True -> string.reverse(reversed_rest)
+          case is_time(reverse(drop_start(reversed_time, 1))) {
+            True -> reverse(reversed_rest)
             False -> line
           }
         Error(Nil) -> line
@@ -187,27 +187,23 @@ fn without_test_time(line: String) -> String {
 /// `2m 5s` or `1h 3m`.
 fn is_time(text: String) -> Bool {
   let starts_with_digit = case string.first(text) {
-    Ok(first) -> string.contains("0123456789", first)
+    Ok(first) -> contains("0123456789", first)
     Error(Nil) -> False
   }
   starts_with_digit
-  && {
-    string.ends_with(text, "ms")
-    || string.ends_with(text, "s")
-    || string.ends_with(text, "m")
-  }
+  && { ends_with(text, "ms") || ends_with(text, "s") || ends_with(text, "m") }
 }
 
 fn all_http_recordings() -> Result(String, String) {
   let directory = "test/recordings/http"
-  use names <- result.try(
-    simplifile.read_directory(directory)
-    |> result.map_error(simplifile.describe_error),
+  use names <- try(
+    read_directory(directory)
+    |> map_error(describe_error),
   )
   names
-  |> list.try_map(fn(name) {
+  |> try_map(fn(name) {
     simplifile.read(directory <> "/" <> name)
-    |> result.map_error(simplifile.describe_error)
+    |> map_error(describe_error)
   })
-  |> result.map(string.concat)
+  |> result.map(concat)
 }

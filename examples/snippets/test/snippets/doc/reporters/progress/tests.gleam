@@ -3,18 +3,23 @@ import dream_test/suite.{type TestSuite}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import gleam/result
-import snippets/doc/reporters/progress/line
-import snippets/doc/reporters/progress/progress_event
-import snippets/doc/reporters/progress/render
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm, progress_done_line}
+import snippets/doc/reporters/progress/line.{started_line_shows_an_empty_bar}
+import snippets/doc/reporters/progress/progress_event.{
+  finished_line_ends_the_bar,
+}
+import snippets/doc/reporters/progress/render.{started_render_is_an_empty_bar}
+import snippets_child_vm.{
+  ChildRun, it_runs_in_child_vm, progress_done_line, run,
+  without_progress_and_durations_in,
+}
 
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/progress", [
     it_runs_in_child_vm("new main ends with a full bar for three tests", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/reporters/progress/new", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/reporters/progress/new", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -31,8 +36,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("progress_reporter main ends with a full bar", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/reporters/progress_reporter", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/reporters/progress_reporter", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -48,7 +53,7 @@ pub fn tests() -> TestSuite {
     }),
     it("finished_line_ends_the_bar passes", fn() {
       // Act
-      let result = progress_event.finished_line_ends_the_bar()
+      let result = finished_line_ends_the_bar()
 
       // Assert
       result
@@ -58,7 +63,7 @@ pub fn tests() -> TestSuite {
     }),
     it("started_line_shows_an_empty_bar passes", fn() {
       // Act
-      let result = line.started_line_shows_an_empty_bar()
+      let result = started_line_shows_an_empty_bar()
 
       // Assert
       result
@@ -68,7 +73,7 @@ pub fn tests() -> TestSuite {
     }),
     it("started_render_is_an_empty_bar passes", fn() {
       // Act
-      let result = render.started_render_is_an_empty_bar()
+      let result = started_render_is_an_empty_bar()
 
       // Assert
       result

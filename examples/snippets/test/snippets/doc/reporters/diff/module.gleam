@@ -1,7 +1,7 @@
-import dream_test/reporters/diff
+import dream_test/reporters/diff.{format}
 
 pub fn receipt_diff() -> String {
-  diff.format(
+  format(
     expected: "coffee 3.50\ncroissant 2.75\nTOTAL 6.25",
     actual: "coffee 3.50\ncroissant 2.95\nTOTAL 6.45",
     indent: "",

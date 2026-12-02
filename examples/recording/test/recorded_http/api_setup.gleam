@@ -1,20 +1,20 @@
 //// The setup and the teardown of the HTTP suites: a recorder, and in
 //// record mode a mock server that stands in for the real API.
 
-import dream_http_client/client.{type ClientRequest}
+import dream_http_client/client.{type ClientRequest, add_header, host, scheme}
 import dream_http_client/recorder.{type Recorder}
 import dream_http_client/recording.{
   type RecordedRequest, type RecordedResponse, BlockingResponse, RecordedRequest,
   StreamingResponse,
 }
 import dream_mock_server/server.{type ServerHandle}
-import envoy
-import gleam/http
-import gleam/list
+import envoy.{get}
+import gleam/http.{Http}
+import gleam/list.{filter}
 import gleam/option.{type Option, None, Some}
-import gleam/otp/actor
-import gleam/result
-import gleam/string
+import gleam/otp/actor.{type StartError}
+import gleam/result.{map_error, try, unwrap}
+import gleam/string.{inspect, lowercase}
 
 /// What each HTTP test gets: the base request of the API, with a recorder.
 pub type Api {
@@ -24,7 +24,7 @@ pub type Api {
 /// `RECORDER_MODE=record gleam test` records. With no `RECORDER_MODE`,
 /// the tests play back, so CI needs no network.
 pub fn recorder_mode() -> Result(recorder.Mode, String) {
-  case envoy.get("RECORDER_MODE") {
+  case get("RECORDER_MODE") {
     Ok(text) -> recorder.parse_mode(text)
     Error(Nil) -> Ok(recorder.Playback)
   }
@@ -35,16 +35,16 @@ pub fn recorder_mode() -> Result(recorder.Mode, String) {
 pub fn start_api(
   mode: recorder.Mode,
   port: Int,
-  start_server: fn(Int) -> Result(ServerHandle, actor.StartError),
+  start_server: fn(Int) -> Result(ServerHandle, StartError),
 ) -> Result(Api, String) {
-  use server <- result.try(case mode {
+  use server <- try(case mode {
     recorder.Playback -> Ok(None)
     recorder.Record | recorder.Passthrough ->
       start_server(port)
       |> result.map(Some)
-      |> result.map_error(string.inspect)
+      |> map_error(inspect)
   })
-  use recorder <- result.try(
+  use recorder <- try(
     recorder.new()
     |> recorder.directory("test/recordings/http")
     |> recorder.mode(mode)
@@ -54,10 +54,10 @@ pub fn start_api(
   )
   let base =
     client.new()
-    |> client.scheme(http.Http)
-    |> client.host("localhost")
+    |> scheme(Http)
+    |> host("localhost")
     |> client.port(port)
-    |> client.add_header("Authorization", "Bearer " <> api_token())
+    |> add_header("Authorization", "Bearer " <> api_token())
     |> client.recorder(recorder)
   Ok(Api(base:, recorder:, server:))
 }
@@ -71,7 +71,7 @@ pub fn stop_api(api: Api) -> Result(Nil, String) {
 // A record run against the real API needs a real token. Playback sends
 // nothing, so any text works.
 fn api_token() -> String {
-  envoy.get("WEATHER_API_TOKEN") |> result.unwrap("test-token")
+  get("WEATHER_API_TOKEN") |> unwrap("test-token")
 }
 
 /// Runs on each request before the recorder saves it or looks it up, so
@@ -79,8 +79,8 @@ fn api_token() -> String {
 pub fn drop_authorization(request: RecordedRequest) -> RecordedRequest {
   RecordedRequest(
     ..request,
-    headers: list.filter(request.headers, fn(header) {
-      string.lowercase(header.0) != "authorization"
+    headers: filter(request.headers, fn(header) {
+      lowercase(header.0) != "authorization"
     }),
   )
 }
@@ -101,5 +101,5 @@ pub fn drop_date(
 }
 
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
-  list.filter(headers, fn(header) { string.lowercase(header.0) != "date" })
+  filter(headers, fn(header) { lowercase(header.0) != "date" })
 }

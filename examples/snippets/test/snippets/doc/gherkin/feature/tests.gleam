@@ -1,45 +1,42 @@
 import dream_test/gherkin/feature.{InlineScenario, InlineStep}
-import dream_test/gherkin/types.{Step} as gherkin_types
+import dream_test/gherkin/types.{And, Asterisk, But, Given, Step, Then, When} as _
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed}
+import dream_test/types.{type Status, Passed, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None}
-import snippets/doc/gherkin/feature/and
-import snippets/doc/gherkin/feature/asterisk
-import snippets/doc/gherkin/feature/background
-import snippets/doc/gherkin/feature/but
+import snippets/doc/gherkin/feature/and.{add_more_items_step}
+import snippets/doc/gherkin/feature/asterisk.{pack_passport_step}
+import snippets/doc/gherkin/feature/background.{server_background}
+import snippets/doc/gherkin/feature/but.{total_step}
 import snippets/doc/gherkin/feature/feature as feature_example
 import snippets/doc/gherkin/feature/feature_with_background
-import snippets/doc/gherkin/feature/given
+import snippets/doc/gherkin/feature/given.{empty_cart_step}
 import snippets/doc/gherkin/feature/inline_step
-import snippets/doc/gherkin/feature/scenario
-import snippets/doc/gherkin/feature/then
+import snippets/doc/gherkin/feature/scenario.{adding_items_scenario}
+import snippets/doc/gherkin/feature/then.{cart_count_step}
 import snippets/doc/gherkin/feature/when
-import snippets/doc/gherkin/feature/with_tags
+import snippets/doc/gherkin/feature/with_tags.{smoke_scenario}
 
 fn statuses(suite: TestSuite) -> List(Status) {
-  runner.new([suite])
-  |> runner.run()
-  |> types.report_tests
-  |> list.map(fn(test_result) { test_result.status })
+  new([suite])
+  |> run()
+  |> report_tests
+  |> map(fn(test_result) { test_result.status })
 }
 
 pub fn tests() {
   describe("Doc examples: gherkin/feature", [
     it("given.empty_cart_step builds a Given step", fn() {
       // Act
-      let result = given.empty_cart_step()
+      let result = empty_cart_step()
 
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(
-        keyword: gherkin_types.Given,
-        text: "the cart is empty",
-      ))
+      |> be_equal(InlineStep(keyword: Given, text: "the cart is empty"))
       |> or_fail_with("expected empty_cart_step to give the documented result")
     }),
     it("when.add_items_step builds a When step", fn() {
@@ -49,58 +46,52 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: gherkin_types.When, text: "I add 3 items"))
+      |> be_equal(InlineStep(keyword: When, text: "I add 3 items"))
       |> or_fail_with("expected add_items_step to give the documented result")
     }),
     it("then.cart_count_step builds a Then step", fn() {
       // Act
-      let result = then.cart_count_step()
+      let result = cart_count_step()
 
       // Assert
       result
       |> should
       |> be_equal(InlineStep(
-        keyword: gherkin_types.Then,
+        keyword: Then,
         text: "the cart should have 3 items",
       ))
       |> or_fail_with("expected cart_count_step to give the documented result")
     }),
     it("and.add_more_items_step builds a And step", fn() {
       // Act
-      let result = and.add_more_items_step()
+      let result = add_more_items_step()
 
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: gherkin_types.And, text: "I add 3 items"))
+      |> be_equal(InlineStep(keyword: And, text: "I add 3 items"))
       |> or_fail_with(
         "expected add_more_items_step to give the documented result",
       )
     }),
     it("but.total_step builds a But step", fn() {
       // Act
-      let result = but.total_step()
+      let result = total_step()
 
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(
-        keyword: gherkin_types.But,
-        text: "I should have 5 items total",
-      ))
+      |> be_equal(InlineStep(keyword: But, text: "I should have 5 items total"))
       |> or_fail_with("expected total_step to give the documented result")
     }),
     it("asterisk.pack_passport_step builds a Asterisk step", fn() {
       // Act
-      let result = asterisk.pack_passport_step()
+      let result = pack_passport_step()
 
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(
-        keyword: gherkin_types.Asterisk,
-        text: "I pack a passport",
-      ))
+      |> be_equal(InlineStep(keyword: Asterisk, text: "I pack a passport"))
       |> or_fail_with(
         "expected pack_passport_step to give the documented result",
       )
@@ -112,19 +103,19 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: gherkin_types.When, text: "I add 3 items"))
+      |> be_equal(InlineStep(keyword: When, text: "I add 3 items"))
       |> or_fail_with("expected add_items_step to give the documented result")
     }),
     it("server_background passes", fn() {
       // Act
-      let result = background.server_background()
+      let result = server_background()
 
       // Assert
       result
       |> should
       |> be_equal([
         Step(
-          keyword: gherkin_types.Given,
+          keyword: Given,
           text: "the server is running",
           doc_string: None,
           data_table: None,
@@ -137,7 +128,7 @@ pub fn tests() {
     }),
     it("adding_items_scenario passes", fn() {
       // Act
-      let result = scenario.adding_items_scenario()
+      let result = adding_items_scenario()
 
       // Assert
       result
@@ -146,19 +137,10 @@ pub fn tests() {
         InlineScenario(
           name: "Adding items to cart",
           steps: [
-            InlineStep(
-              keyword: gherkin_types.Given,
-              text: "I have 3 items in my cart",
-            ),
-            InlineStep(keyword: gherkin_types.When, text: "I add 2 more items"),
-            InlineStep(
-              keyword: gherkin_types.Then,
-              text: "I should have 5 items total",
-            ),
-            InlineStep(
-              keyword: gherkin_types.But,
-              text: "I should have 5 items total",
-            ),
+            InlineStep(keyword: Given, text: "I have 3 items in my cart"),
+            InlineStep(keyword: When, text: "I add 2 more items"),
+            InlineStep(keyword: Then, text: "I should have 5 items total"),
+            InlineStep(keyword: But, text: "I should have 5 items total"),
           ],
           tags: [],
         ),
@@ -169,7 +151,7 @@ pub fn tests() {
     }),
     it("smoke_scenario has the smoke tag", fn() {
       // Act
-      let result = with_tags.smoke_scenario().tags
+      let result = smoke_scenario().tags
 
       // Assert
       result

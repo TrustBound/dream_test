@@ -1,12 +1,14 @@
-import app/cart
+import app/cart.{total}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
-import snippets/doc/coverage/tests as coverage_tests
-import snippets/doc/reporters/coverage/module
-import snippets/doc/reporters/coverage/render
-import snippets/doc/reporters/coverage/render_failure
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm_with_coverage_lock}
+import snippets/doc/coverage/tests.{cart_covered_table}
+import snippets/doc/reporters/coverage/module.{print_coverage_table}
+import snippets/doc/reporters/coverage/render.{table_of_one_file}
+import snippets/doc/reporters/coverage/render_failure.{no_source_files_block}
+import snippets_child_vm.{
+  ChildRun, it_runs_in_child_vm_with_coverage_lock, run_with_coverage_lock,
+}
 
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/coverage", [
@@ -15,7 +17,7 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run_with_coverage_lock(
+          run_with_coverage_lock(
             "snippets/doc/reporters/coverage/tests",
             "print_coverage_table_of_the_cart_test",
             [],
@@ -28,7 +30,7 @@ pub fn tests() -> TestSuite {
           Ok(ChildRun(
             status: 0,
             output: "\n"
-              <> coverage_tests.cart_covered_table
+              <> cart_covered_table
               <> "LCOV: build/coverage/lcov.info\n",
             error_output: "",
           )),
@@ -38,7 +40,7 @@ pub fn tests() -> TestSuite {
     ),
     it("table_of_one_file gives the table of one file", fn() {
       // Act
-      let text = render.table_of_one_file()
+      let text = table_of_one_file()
 
       // Assert
       text
@@ -50,7 +52,7 @@ pub fn tests() -> TestSuite {
     }),
     it("no_source_files_block says what failed and why", fn() {
       // Act
-      let text = render_failure.no_source_files_block()
+      let text = no_source_files_block()
 
       // Assert
       text
@@ -71,8 +73,8 @@ pub fn tests() -> TestSuite {
 /// example, which prints the coverage table.
 pub fn print_coverage_table_of_the_cart_test() -> Nil {
   let assert Ok(Nil) =
-    module.print_coverage_table(fn() {
-      let _total = cart.total([10, 20])
+    print_coverage_table(fn() {
+      let _total = total([10, 20])
       Nil
     })
   Nil

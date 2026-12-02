@@ -1,68 +1,73 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{AssertionOk}
+import dream_test/runner.{new, run, silent}
+import dream_test/types.{
+  AfterAllHook, AssertionOk, MatchOk, Passed, ReporterCrash, SetupFailed,
+  TeardownFailed, Tree,
+}
 import dream_test/unit.{describe, it}
-import gleam/list
-import snippets/doc/types/allow_no_tests
-import snippets/doc/types/assertion_result
-import snippets/doc/types/call
-import snippets/doc/types/callback
-import snippets/doc/types/failed
-import snippets/doc/types/failed_with_no_tests
-import snippets/doc/types/full_name
-import snippets/doc/types/hook_failure
-import snippets/doc/types/is_failure
-import snippets/doc/types/match_result
-import snippets/doc/types/module
-import snippets/doc/types/report_hook_failures
-import snippets/doc/types/report_reporter_crashes
-import snippets/doc/types/report_tests
-import snippets/doc/types/reporter_crash
-import snippets/doc/types/run_report
-import snippets/doc/types/setup_hook_name
-import snippets/doc/types/status
-import snippets/doc/types/status_from_failures
-import snippets/doc/types/teardown_hook_name
+import gleam/list.{length, map}
+import snippets/doc/types/allow_no_tests.{allowed_empty_run_passes}
+import snippets/doc/types/assertion_result.{two_plus_three_is_five}
+import snippets/doc/types/call.{with_input_gets_the_input}
+import snippets/doc/types/callback.{no_input_ignores_the_input}
+import snippets/doc/types/failed.{teardown_failure_fails_the_run}
+import snippets/doc/types/failed_with_no_tests.{empty_run_failed_with_no_tests}
+import snippets/doc/types/full_name.{groups_then_test_name}
+import snippets/doc/types/hook_failure.{drop_schema_failure}
+import snippets/doc/types/is_failure.{setup_failed_is_a_failure}
+import snippets/doc/types/match_result.{some_holds_forty_two}
+import snippets/doc/types/module.{be_even}
+import snippets/doc/types/report_hook_failures.{empty_run_has_no_hook_failures}
+import snippets/doc/types/report_reporter_crashes.{
+  empty_run_has_no_crashed_reporters,
+}
+import snippets/doc/types/report_tests.{empty_run_has_no_tests}
+import snippets/doc/types/reporter_crash.{second_reporter_crash}
+import snippets/doc/types/run_report.{empty_run_fails}
+import snippets/doc/types/setup_hook_name.{before_all_suites_builder_name}
+import snippets/doc/types/status.{handles_failures}
+import snippets/doc/types/status_from_failures.{no_failures_means_passed}
+import snippets/doc/types/teardown_hook_name.{after_each_suite_builder_name}
 import snippets/doc/types/test_result
-import snippets/doc/types/to_assertion_result
-import snippets/doc/types/tree
-import snippets/doc/types/tree_function
+import snippets/doc/types/to_assertion_result.{match_ok_becomes_assertion_ok}
+import snippets/doc/types/tree.{math_tree}
+import snippets/doc/types/tree_function.{empty_math_tree}
 
 pub fn tests() {
   describe("Doc examples: types", [
     it("empty_math_tree has the name, the context and no tags", fn() {
       // Act
-      let math = tree_function.empty_math_tree()
+      let math = empty_math_tree()
 
       // Assert
       math
       |> should
-      |> be_equal(types.Tree(initial: 0, name: "math", tags: [], tests: []))
+      |> be_equal(Tree(initial: 0, name: "math", tags: [], tests: []))
       |> or_fail_with("expected a tree named math with context 0")
     }),
     it("be_even keeps an even number", fn() {
       // Act
-      let result = module.be_even(types.MatchOk(4))
+      let result = be_even(MatchOk(4))
 
       // Assert
       result
       |> should
-      |> be_equal(types.MatchOk(4))
+      |> be_equal(MatchOk(4))
       |> or_fail_with("expected be_even to keep 4")
     }),
     it("handles_failures marks both tests SetupFailed", fn() {
       // Act
       let statuses =
-        runner.new([status.handles_failures()])
-        |> runner.silent()
-        |> runner.run()
+        new([handles_failures()])
+        |> silent()
+        |> run()
         |> types.report_tests
-        |> list.map(fn(test_result) { test_result.status })
+        |> map(fn(test_result) { test_result.status })
 
       // Assert
       statuses
       |> should
-      |> be_equal([types.SetupFailed, types.SetupFailed])
+      |> be_equal([SetupFailed, SetupFailed])
       |> or_fail_with("expected both tests to be SetupFailed")
     }),
     it("read_the_test_results gives one passed test", fn() {
@@ -71,24 +76,24 @@ pub fn tests() {
 
       // Assert
       results
-      |> list.map(fn(result) { #(result.name, result.status) })
+      |> map(fn(result) { #(result.name, result.status) })
       |> should
-      |> be_equal([#("passes", types.Passed)])
+      |> be_equal([#("passes", Passed)])
       |> or_fail_with("expected one passed test")
     }),
     it("math_tree holds one test in the math group", fn() {
       // Act
-      let math = tree.math_tree()
+      let math = math_tree()
 
       // Assert
-      #(math.name, list.length(math.tests))
+      #(math.name, length(math.tests))
       |> should
       |> be_equal(#("math", 1))
       |> or_fail_with("expected the math group with one test")
     }),
     it("two_plus_three_is_five passes", fn() {
       // Act
-      let result = assertion_result.two_plus_three_is_five()
+      let result = two_plus_three_is_five()
 
       // Assert
       result
@@ -98,7 +103,7 @@ pub fn tests() {
     }),
     it("some_holds_forty_two passes", fn() {
       // Act
-      let result = match_result.some_holds_forty_two()
+      let result = some_holds_forty_two()
 
       // Assert
       result
@@ -108,7 +113,7 @@ pub fn tests() {
     }),
     it("match_ok_becomes_assertion_ok passes", fn() {
       // Act
-      let result = to_assertion_result.match_ok_becomes_assertion_ok()
+      let result = match_ok_becomes_assertion_ok()
 
       // Assert
       result
@@ -118,7 +123,7 @@ pub fn tests() {
     }),
     it("no_input_ignores_the_input passes", fn() {
       // Act
-      let result = callback.no_input_ignores_the_input()
+      let result = no_input_ignores_the_input()
 
       // Assert
       result
@@ -128,7 +133,7 @@ pub fn tests() {
     }),
     it("with_input_gets_the_input passes", fn() {
       // Act
-      let result = call.with_input_gets_the_input()
+      let result = with_input_gets_the_input()
 
       // Assert
       result
@@ -138,7 +143,7 @@ pub fn tests() {
     }),
     it("groups_then_test_name passes", fn() {
       // Act
-      let result = full_name.groups_then_test_name()
+      let result = groups_then_test_name()
 
       // Assert
       result
@@ -148,7 +153,7 @@ pub fn tests() {
     }),
     it("no_failures_means_passed passes", fn() {
       // Act
-      let result = status_from_failures.no_failures_means_passed()
+      let result = no_failures_means_passed()
 
       // Assert
       result
@@ -158,7 +163,7 @@ pub fn tests() {
     }),
     it("setup_failed_is_a_failure passes", fn() {
       // Act
-      let result = is_failure.setup_failed_is_a_failure()
+      let result = setup_failed_is_a_failure()
 
       // Assert
       result
@@ -168,7 +173,7 @@ pub fn tests() {
     }),
     it("after_each_suite_builder_name passes", fn() {
       // Act
-      let result = teardown_hook_name.after_each_suite_builder_name()
+      let result = after_each_suite_builder_name()
 
       // Assert
       result
@@ -178,7 +183,7 @@ pub fn tests() {
     }),
     it("before_all_suites_builder_name passes", fn() {
       // Act
-      let result = setup_hook_name.before_all_suites_builder_name()
+      let result = before_all_suites_builder_name()
 
       // Assert
       result
@@ -188,13 +193,13 @@ pub fn tests() {
     }),
     it("drop_schema_failure gives the expected value", fn() {
       // Act
-      let result = hook_failure.drop_schema_failure()
+      let result = drop_schema_failure()
 
       // Assert
       result
       |> should
-      |> be_equal(types.TeardownFailed(
-        hook: types.AfterAllHook,
+      |> be_equal(TeardownFailed(
+        hook: AfterAllHook,
         path: ["Database"],
         message: "could not drop the test schema",
       ))
@@ -202,19 +207,19 @@ pub fn tests() {
     }),
     it("second_reporter_crash gives the expected value", fn() {
       // Act
-      let result = reporter_crash.second_reporter_crash()
+      let result = second_reporter_crash()
 
       // Assert
       result
       |> should
-      |> be_equal(types.ReporterCrash(position: 2, reason: "error:badarith"))
+      |> be_equal(ReporterCrash(position: 2, reason: "error:badarith"))
       |> or_fail_with(
         "expected second_reporter_crash to give the expected value",
       )
     }),
     it("empty_run_fails passes", fn() {
       // Act
-      let result = run_report.empty_run_fails()
+      let result = empty_run_fails()
 
       // Assert
       result
@@ -224,7 +229,7 @@ pub fn tests() {
     }),
     it("allowed_empty_run_passes passes", fn() {
       // Act
-      let result = allow_no_tests.allowed_empty_run_passes()
+      let result = allowed_empty_run_passes()
 
       // Assert
       result
@@ -234,7 +239,7 @@ pub fn tests() {
     }),
     it("empty_run_failed_with_no_tests passes", fn() {
       // Act
-      let result = failed_with_no_tests.empty_run_failed_with_no_tests()
+      let result = empty_run_failed_with_no_tests()
 
       // Assert
       result
@@ -244,7 +249,7 @@ pub fn tests() {
     }),
     it("empty_run_has_no_tests passes", fn() {
       // Act
-      let result = report_tests.empty_run_has_no_tests()
+      let result = empty_run_has_no_tests()
 
       // Assert
       result
@@ -254,7 +259,7 @@ pub fn tests() {
     }),
     it("empty_run_has_no_hook_failures passes", fn() {
       // Act
-      let result = report_hook_failures.empty_run_has_no_hook_failures()
+      let result = empty_run_has_no_hook_failures()
 
       // Assert
       result
@@ -264,7 +269,7 @@ pub fn tests() {
     }),
     it("empty_run_has_no_crashed_reporters passes", fn() {
       // Act
-      let result = report_reporter_crashes.empty_run_has_no_crashed_reporters()
+      let result = empty_run_has_no_crashed_reporters()
 
       // Assert
       result
@@ -274,7 +279,7 @@ pub fn tests() {
     }),
     it("teardown_failure_fails_the_run passes", fn() {
       // Act
-      let result = failed.teardown_failure_fails_the_run()
+      let result = teardown_failure_fails_the_run()
 
       // Assert
       result

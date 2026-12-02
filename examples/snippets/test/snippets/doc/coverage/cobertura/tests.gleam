@@ -1,23 +1,23 @@
-import dream_test/coverage
+import dream_test/coverage.{cobertura_path, new}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/string
-import snippets/doc/coverage/cobertura/module
-import snippets/doc/coverage/cobertura/module_import_style
-import snippets/doc/coverage/cobertura/render
+import gleam/string.{join}
+import snippets/doc/coverage/cobertura/module.{write_cobertura_xml}
+import snippets/doc/coverage/cobertura/module_import_style.{empty_report_xml}
+import snippets/doc/coverage/cobertura/render.{half_covered_xml}
 
 pub fn tests() {
   describe("Doc examples: coverage/cobertura", [
     it("write_cobertura_xml gives the documented result", fn() {
       // Act
-      let result = module.write_cobertura_xml()
+      let result = write_cobertura_xml()
 
       // Assert
       result
       |> should
       |> be_equal(
-        coverage.new()
-        |> coverage.cobertura_path("build/coverage/cobertura.xml"),
+        new()
+        |> cobertura_path("build/coverage/cobertura.xml"),
       )
       |> or_fail_with(
         "expected write_cobertura_xml to give the documented result",
@@ -25,13 +25,13 @@ pub fn tests() {
     }),
     it("empty_report_xml gives the documented result", fn() {
       // Act
-      let result = module_import_style.empty_report_xml()
+      let result = empty_report_xml()
 
       // Assert
       result
       |> should
       |> be_equal(
-        string.join(
+        join(
           [
             "<?xml version=\"1.0\" ?>",
             "<!DOCTYPE coverage SYSTEM \"http://cobertura.sourceforge.net/xml/coverage-04.dtd\">",
@@ -51,13 +51,13 @@ pub fn tests() {
     }),
     it("half_covered_xml gives the documented result", fn() {
       // Act
-      let result = render.half_covered_xml()
+      let result = half_covered_xml()
 
       // Assert
       result
       |> should
       |> be_equal(
-        string.join(
+        join(
           [
             "<?xml version=\"1.0\" ?>",
             "<!DOCTYPE coverage SYSTEM \"http://cobertura.sourceforge.net/xml/coverage-04.dtd\">",

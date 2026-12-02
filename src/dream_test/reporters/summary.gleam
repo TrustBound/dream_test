@@ -7,11 +7,11 @@
 //// ### Format the summary line <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/reporters/summary
+//// import dream_test/reporters/summary.{format}
 //// import dream_test/types.{type RunReport}
 ////
 //// pub fn summary_line(report: RunReport) -> String {
-////   summary.format(report)
+////   format(report)
 ////   // -> "Summary: 3 run, 1 failed, 2 passed in 12ms\n"
 //// }
 //// ```
@@ -47,15 +47,15 @@ import gleam/string
 /// ### Count the results of a report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/summary/counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/summary.{type Counts}
-/// import dream_test/types.{type TestResult}
+/// import dream_test/reporters/summary.{type Counts, count}
+/// import dream_test/types.{type TestResult, run_report}
 ///
 /// pub fn count_two_results(
 ///   passed_result: TestResult,
 ///   failed_result: TestResult,
 /// ) -> Counts {
-///   summary.count(
-///     types.run_report(
+///   count(
+///     run_report(
 ///       tests: [passed_result, failed_result],
 ///       hook_failures: [],
 ///       reporter_crashes: [],
@@ -111,11 +111,11 @@ pub type Counts {
 /// ### Read the failed count <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/summary/count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/summary
+/// import dream_test/reporters/summary.{count}
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn failed_count(report: RunReport) -> Int {
-///   let counts = summary.count(report)
+///   let counts = count(report)
 ///   counts.failed
 ///   // -> 1
 /// }
@@ -142,11 +142,11 @@ pub fn count(report report: RunReport) -> Counts {
 /// ### Format a summary line with a skipped test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/summary/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/summary
+/// import dream_test/reporters/summary.{format}
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn summary_line_with_skipped(report: RunReport) -> String {
-///   summary.format(report)
+///   format(report)
 ///   // -> "Summary: 4 run, 1 failed, 2 passed, 1 skipped in 12ms\n"
 /// }
 /// ```
@@ -177,12 +177,12 @@ pub fn format(report report: RunReport) -> String {
 /// ### Print the summary line in color <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/summary/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/summary
+/// import dream_test/reporters/summary.{format_in_color}
 /// import dream_test/types.{type RunReport}
-/// import gleam/io
+/// import gleam/io.{print}
 ///
 /// pub fn print_summary_in_color(report: RunReport) -> Nil {
-///   io.print(summary.format_in_color(report))
+///   print(format_in_color(report))
 /// }
 /// ```
 pub fn format_in_color(report report: RunReport) -> String {

@@ -1,14 +1,14 @@
 //// The state that the shopping cart steps pass from one step to the next.
 
 import gleam/option.{type Option, None}
-import shopping_cart/cart
-import shopping_cart/types as cart_types
+import shopping_cart/cart.{new}
+import shopping_cart/types.{type Cart, type CheckoutResult}
 
 /// The state of one scenario.
 pub type CartState {
   CartState(
     /// The cart that the steps change
-    cart: cart_types.Cart,
+    cart: Cart,
     /// What happened at checkout
     checkout: Checkout,
     /// The error of the last cart operation that failed, if any
@@ -19,11 +19,11 @@ pub type CartState {
 /// What happened at checkout.
 pub type Checkout {
   NotCheckedOut
-  CheckedOut(result: cart_types.CheckoutResult)
+  CheckedOut(result: CheckoutResult)
   CheckoutFailed(reason: String)
 }
 
 /// The state that each scenario starts from: an empty cart.
 pub fn initial() -> CartState {
-  CartState(cart: cart.new(), checkout: NotCheckedOut, last_error: None)
+  CartState(cart: new(), checkout: NotCheckedOut, last_error: None)
 }

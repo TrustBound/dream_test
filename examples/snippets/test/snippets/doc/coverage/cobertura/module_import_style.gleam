@@ -1,6 +1,6 @@
-import dream_test/coverage/cobertura
-import dream_test/coverage/report
+import dream_test/coverage/cobertura.{render}
+import dream_test/coverage/report.{new}
 
 pub fn empty_report_xml() -> String {
-  cobertura.render(report: report.new([]), timestamp: 0)
+  render(report: new([]), timestamp: 0)
 }

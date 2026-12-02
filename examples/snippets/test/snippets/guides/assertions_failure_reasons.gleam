@@ -1,8 +1,10 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type AssertionFailure, type RunReport, type TestResult}
+import dream_test/runner.{new, run, silent}
+import dream_test/types.{
+  type AssertionFailure, type RunReport, type TestResult, report_tests,
+}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import snippets/guides/assertions_failures.{failing_tests}
 
 pub fn tests() {
@@ -10,9 +12,9 @@ pub fn tests() {
     it("each fail at the matcher that the test name says", fn() {
       // Act
       let report =
-        runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([failing_tests()])
+        |> silent()
+        |> run()
 
       // Assert
       failed_operators(report)
@@ -33,12 +35,12 @@ pub fn tests() {
 
 /// The name of each test, with the operator of each of its failures.
 fn failed_operators(report: RunReport) -> List(#(String, List(String))) {
-  types.report_tests(report)
-  |> list.map(name_and_operators)
+  report_tests(report)
+  |> map(name_and_operators)
 }
 
 fn name_and_operators(result: TestResult) -> #(String, List(String)) {
-  #(result.name, list.map(result.failures, operator))
+  #(result.name, map(result.failures, operator))
 }
 
 fn operator(failure: AssertionFailure) -> String {

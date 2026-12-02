@@ -6,8 +6,10 @@
 import dream_test/matchers.{be_equal, be_ok, be_true, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
-import dream_test/types
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run, silent,
+}
+import dream_test/types.{failed}
 import dream_test/unit.{describe, it}
 import snippets.{add, divide}
 
@@ -38,10 +40,10 @@ pub fn failing_tests() {
 
 pub fn main() {
   runner.new([failing_tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 pub fn tests() {
@@ -50,11 +52,11 @@ pub fn tests() {
       // Act
       let report =
         runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("the rounding test should fail the run")

@@ -3,7 +3,7 @@ import dream_test/gherkin/steps.{
 }
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{type AssertionResult}
-import gleam/result
+import gleam/result.{try}
 
 fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
   get_int(context.captures, 0)
@@ -13,7 +13,7 @@ fn step_should_have(
   count: Int,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   count
   |> should
   |> be_equal(expected)

@@ -1,7 +1,7 @@
-import dream_test/suite
-import dream_test/unit
+import dream_test/suite.{name}
+import dream_test/unit.{describe}
 
 pub fn cart_name() -> String {
-  suite.name(unit.describe("Cart", []))
+  name(describe("Cart", []))
   // -> "Cart"
 }

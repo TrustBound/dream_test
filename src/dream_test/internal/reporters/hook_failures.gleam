@@ -9,11 +9,11 @@
 //// ### Format the hook failure section <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/reporters/hook_failures
-//// import dream_test/types.{type RunReport}
+//// import dream_test/internal/reporters/hook_failures.{format}
+//// import dream_test/types.{type RunReport, report_hook_failures}
 ////
 //// pub fn hook_failure_section(report: RunReport) -> String {
-////   hook_failures.format(types.report_hook_failures(report))
+////   format(report_hook_failures(report))
 ////   // -> "Setup and teardown failures:\n  after_all in Database\n    could not drop the schema\n"
 //// }
 //// ```
@@ -51,17 +51,15 @@ import gleam/string
 /// ### Format a setup that stopped <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/reporters/hook_failures
-/// import dream_test/types
+/// import dream_test/internal/reporters/hook_failures.{format}
+/// import dream_test/types.{BeforeAllHook, SetupStopped}
 ///
 /// pub fn stopped_setup_section() -> String {
-///   hook_failures.format([
-///     types.SetupStopped(
-///       setup: types.BeforeAllHook,
-///       path: ["root"],
-///       reason: "Boom",
-///       not_run: [["root", "b"], ["root", "c"]],
-///     ),
+///   format([
+///     SetupStopped(setup: BeforeAllHook, path: ["root"], reason: "Boom", not_run: [
+///       ["root", "b"],
+///       ["root", "c"],
+///     ]),
 ///   ])
 ///   // -> "Setup and teardown failures:\n  before_all in \"root\" stopped: the process that keeps its setup alive exited with Boom.\n    These tests had not started and were not run:\n      root > b\n      root > c\n"
 /// }
@@ -89,12 +87,12 @@ pub fn format(failures failures: List(HookFailure)) -> String {
 /// ### Print the hook failures in color <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/reporters/hook_failures
-/// import dream_test/types.{type RunReport}
-/// import gleam/io
+/// import dream_test/internal/reporters/hook_failures.{format_in_color}
+/// import dream_test/types.{type RunReport, report_hook_failures}
+/// import gleam/io.{print}
 ///
 /// pub fn print_hook_failures_in_color(report: RunReport) -> Nil {
-///   io.print(hook_failures.format_in_color(types.report_hook_failures(report)))
+///   print(format_in_color(report_hook_failures(report)))
 /// }
 /// ```
 pub fn format_in_color(failures failures: List(HookFailure)) -> String {

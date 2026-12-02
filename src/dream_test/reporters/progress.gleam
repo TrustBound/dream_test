@@ -25,7 +25,7 @@
 //// ```gleam
 //// import dream_test/matchers.{succeed}
 //// import dream_test/reporters/progress
-//// import dream_test/runner
+//// import dream_test/runner.{exit_on_failure, progress_reporter, run}
 //// import dream_test/unit.{describe, it}
 ////
 //// pub fn tests() {
@@ -37,9 +37,9 @@
 ////
 //// pub fn main() {
 ////   runner.new([tests()])
-////   |> runner.progress_reporter(progress.new())
-////   |> runner.exit_on_failure()
-////   |> runner.run()
+////   |> progress_reporter(progress.new())
+////   |> exit_on_failure()
+////   |> run()
 //// }
 //// ```
 
@@ -65,7 +65,7 @@ pub opaque type ProgressReporter {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/progress
-/// import dream_test/runner
+/// import dream_test/runner.{progress_reporter, run}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
@@ -77,8 +77,8 @@ pub opaque type ProgressReporter {
 ///       it("removes an item", fn() { Ok(succeed()) }),
 ///     ]),
 ///   ])
-///   |> runner.progress_reporter(progress.new())
-///   |> runner.run()
+///   |> progress_reporter(progress.new())
+///   |> run()
 /// }
 /// ```
 pub fn new() -> ProgressReporter {
@@ -103,21 +103,21 @@ pub fn new() -> ProgressReporter {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/progress
+/// import dream_test/reporters/progress.{RunFinishedProgress, line, new}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/string
+/// import gleam/string.{ends_with}
 ///
 /// pub fn finished_line_ends_the_bar() -> Result(AssertionResult, String) {
-///   progress.line(
-///     progress.new(),
-///     progress.RunFinishedProgress(
+///   line(
+///     new(),
+///     RunFinishedProgress(
 ///       completed: 4,
 ///       total: 4,
 ///       teardown_failed: 0,
 ///       setup_stopped: 0,
 ///     ),
 ///   )
-///   |> string.ends_with("\n")
+///   |> ends_with("\n")
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("expected the last line to end the bar")
@@ -155,13 +155,13 @@ pub type ProgressEvent {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/progress
+/// import dream_test/reporters/progress.{RunStartedProgress, line, new}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/string
+/// import gleam/string.{starts_with}
 ///
 /// pub fn started_line_shows_an_empty_bar() -> Result(AssertionResult, String) {
-///   progress.line(progress.new(), progress.RunStartedProgress(total: 4))
-///   |> string.starts_with("\r0/4 [")
+///   line(new(), RunStartedProgress(total: 4))
+///   |> starts_with("\r0/4 [")
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("expected an empty bar for 4 tests")
@@ -207,11 +207,11 @@ pub fn line(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/progress
+/// import dream_test/reporters/progress.{RunStartedProgress, render}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn started_render_is_an_empty_bar() -> Result(AssertionResult, String) {
-///   progress.render(30, progress.RunStartedProgress(total: 10))
+///   render(30, RunStartedProgress(total: 10))
 ///   |> should
 ///   |> be_equal("0/10 [░░░░░░░░░░░░░░░░░░░] 0% ")
 ///   |> or_fail_with("expected an empty bar for 10 tests")

@@ -46,9 +46,10 @@ import gleam/string
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/gherkin as gherkin_reporter
+/// import dream_test/reporters/gherkin.{format}
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
+///   run_report,
 /// }
 /// import gleam/option.{None, Some}
 ///
@@ -72,8 +73,8 @@ import gleam/string
 ///   AssertionResult,
 ///   String,
 /// ) {
-///   gherkin_reporter.format(
-///     types.run_report(
+///   format(
+///     run_report(
 ///       tests: [scenario_result()],
 ///       hook_failures: [],
 ///       reporter_crashes: [],
@@ -135,7 +136,7 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/gherkin as gherkin_reporter
+/// import dream_test/reporters/gherkin.{format_scenarios}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{GherkinScenario, Passed, TestResult}
 /// import dream_test/unit.{describe, it}
@@ -159,7 +160,7 @@ pub fn format(report report: RunReport) -> String {
 ///           ),
 ///         )
 ///
-///       gherkin_reporter.format_scenarios([result])
+///       format_scenarios([result])
 ///       |> should
 ///       |> be_equal("Feature: Shopping Cart\n  Scenario: Adding items ✓\n")
 ///       |> or_fail_with("expected one feature line and one scenario line")
@@ -191,11 +192,11 @@ pub fn format_scenarios(results results: List(TestResult)) -> String {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/gherkin as gherkin_reporter
-/// import dream_test/runner
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
-/// import gleam/io
+/// import gleam/io.{print}
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Shopping Cart", [
@@ -204,8 +205,8 @@ pub fn format_scenarios(results results: List(TestResult)) -> String {
 /// }
 ///
 /// pub fn main() -> RunReport {
-///   let report = runner.new([tests()]) |> runner.run()
-///   gherkin_reporter.report(report, io.print)
+///   let report = new([tests()]) |> run()
+///   gherkin_reporter.report(report, print)
 /// }
 /// ```
 ///
@@ -236,7 +237,7 @@ pub fn report(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/reporters/gherkin as gherkin_reporter
+/// import dream_test/reporters/gherkin.{is_gherkin_result}
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
 /// }
@@ -259,7 +260,7 @@ pub fn report(
 /// }
 ///
 /// pub fn scenario_is_a_gherkin_result() -> Result(AssertionResult, String) {
-///   gherkin_reporter.is_gherkin_result(scenario_result())
+///   is_gherkin_result(scenario_result())
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("expected True for gherkin results")

@@ -313,11 +313,11 @@ import dream_test/file.{
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/process.{unique_port}
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/result
+import gleam/int.{to_string}
+import gleam/result.{map_error, try}
 
 fn tmp_path() {
-  "./test/tmp/file_helpers_" <> int.to_string(unique_port()) <> ".txt"
+  "./test/tmp/file_helpers_" <> to_string(unique_port()) <> ".txt"
 }
 
 pub fn tests() {
@@ -326,9 +326,7 @@ pub fn tests() {
       let path = tmp_path()
 
       // Setup: create the file (no assertions during setup)
-      use _ <- result.try(
-        write(path, "hello") |> result.map_error(error_to_string),
-      )
+      use _ <- try(write(path, "hello") |> map_error(error_to_string))
 
       read(path)
       |> should
@@ -340,10 +338,8 @@ pub fn tests() {
       let path = tmp_path()
 
       // Setup: create the file, then delete it (no assertions during setup)
-      use _ <- result.try(
-        write(path, "hello") |> result.map_error(error_to_string),
-      )
-      use _ <- result.try(delete(path) |> result.map_error(error_to_string))
+      use _ <- try(write(path, "hello") |> map_error(error_to_string))
+      use _ <- try(delete(path) |> map_error(error_to_string))
 
       read(path)
       |> should
@@ -359,17 +355,15 @@ pub fn tests() {
     }),
 
     it("delete_files_matching deletes files with a given extension", fn() {
-      let directory = "./test/tmp/file_helpers_" <> int.to_string(unique_port())
+      let directory = "./test/tmp/file_helpers_" <> to_string(unique_port())
       let a = directory <> "/a.snap"
       let b = directory <> "/b.snap"
       let keep = directory <> "/keep.txt"
 
       // Setup: create 2 matching files and 1 non-matching file
-      use _ <- result.try(write(a, "a") |> result.map_error(error_to_string))
-      use _ <- result.try(write(b, "b") |> result.map_error(error_to_string))
-      use _ <- result.try(
-        write(keep, "keep") |> result.map_error(error_to_string),
-      )
+      use _ <- try(write(a, "a") |> map_error(error_to_string))
+      use _ <- try(write(b, "b") |> map_error(error_to_string))
+      use _ <- try(write(keep, "keep") |> map_error(error_to_string))
 
       delete_files_matching(directory, ".snap")
       |> should
@@ -427,14 +421,14 @@ pub fn tests() {
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/timing
+import dream_test/timing.{format_duration_ms, format_duration_us, now_ms, now_us}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Timing", [
     it("format_duration_ms scales milliseconds and seconds", fn() {
       // Arrange & Act
-      let ms = timing.format_duration_ms(42)
+      let ms = format_duration_ms(42)
 
       // Assert
       ms
@@ -444,22 +438,22 @@ pub fn tests() {
     }),
 
     it("format_duration_ms formats 1500ms as seconds", fn() {
-      timing.format_duration_ms(1500)
+      format_duration_ms(1500)
       |> should
       |> be_equal("1.5s")
       |> or_fail_with("expected 1.5s")
     }),
 
     it("format_duration_us formats sub-millisecond values", fn() {
-      timing.format_duration_us(500)
+      format_duration_us(500)
       |> should
       |> be_equal("0.5ms")
       |> or_fail_with("expected 0.5ms")
     }),
 
     it("now_ms is monotonic (non-decreasing)", fn() {
-      let t1 = timing.now_ms()
-      let t2 = timing.now_ms()
+      let t1 = now_ms()
+      let t2 = now_ms()
       let ok = t2 >= t1
 
       ok
@@ -469,8 +463,8 @@ pub fn tests() {
     }),
 
     it("now_us is monotonic (non-decreasing)", fn() {
-      let t1 = timing.now_us()
-      let t2 = timing.now_us()
+      let t1 = now_us()
+      let t2 = now_us()
       let ok = t2 >= t1
 
       ok

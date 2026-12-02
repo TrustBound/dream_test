@@ -1,7 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{format_summary_only}
 import dream_test/types.{
-  type AssertionResult, type TestResult, Passed, TestResult, Unit,
+  type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
 }
 
 pub fn passing_result() -> TestResult {
@@ -18,8 +18,8 @@ pub fn passing_result() -> TestResult {
 
 pub fn summary_counts_the_passing_test() -> Result(AssertionResult, String) {
   let summary =
-    bdd.format_summary_only(
-      types.run_report(
+    format_summary_only(
+      run_report(
         tests: [passing_result()],
         hook_failures: [],
         reporter_crashes: [],

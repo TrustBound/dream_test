@@ -1,24 +1,24 @@
-import dream_test/file
+import dream_test/file.{error_to_string, read, write}
 import dream_test/matchers.{match_regex, or_fail_with, should}
-import dream_test/reporters/progress
+import dream_test/reporters/progress.{RunStartedProgress, line, new}
 import dream_test/unit.{describe, it}
-import gleam/result
+import gleam/result.{map_error, try, unwrap}
 
 fn write_progress_line_to_file(text: String) {
-  file.write("test/tmp/progress_line.txt", text)
-  |> result.unwrap(Nil)
+  write("test/tmp/progress_line.txt", text)
+  |> unwrap(Nil)
 }
 
 pub fn tests() {
   describe("Progress reporter: line", [
     it("writes an in-place line (including carriage return)", fn() {
-      let reporter = progress.new()
-      progress.line(reporter, progress.RunStartedProgress(total: 10))
+      let reporter = new()
+      line(reporter, RunStartedProgress(total: 10))
       |> write_progress_line_to_file
 
-      use text <- result.try(
-        file.read("test/tmp/progress_line.txt")
-        |> result.map_error(file.error_to_string),
+      use text <- try(
+        read("test/tmp/progress_line.txt")
+        |> map_error(error_to_string),
       )
 
       text

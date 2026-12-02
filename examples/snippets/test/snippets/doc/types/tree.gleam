@@ -1,13 +1,13 @@
-import dream_test/types
+import dream_test/types.{type Tree, AssertionOk, Test, Tree, Unit, WithInput}
 import gleam/option.{None}
 
-pub fn math_tree() -> types.Tree(Nil) {
-  types.Tree(initial: Nil, name: "math", tags: [], tests: [
-    types.Test(
+pub fn math_tree() -> Tree(Nil) {
+  Tree(initial: Nil, name: "math", tags: [], tests: [
+    Test(
       name: "adds",
       tags: [],
-      kind: types.Unit,
-      run: types.WithInput(fn(_context) { Ok(types.AssertionOk) }),
+      kind: Unit,
+      run: WithInput(fn(_context) { Ok(AssertionOk) }),
       timeout_ms: None,
       source: None,
     ),

@@ -1,10 +1,10 @@
-import dream_test/coverage/html
-import dream_test/coverage/report.{LineCoverage}
+import dream_test/coverage/html.{index}
+import dream_test/coverage/report.{LineCoverage, file, new}
 
 pub fn index_page() -> String {
-  report.new([
-    report.file("src/a.gleam", [LineCoverage(line: 1, calls: 1)]),
+  new([
+    file("src/a.gleam", [LineCoverage(line: 1, calls: 1)]),
   ])
-  |> html.index()
+  |> index()
   // -> "<!DOCTYPE html>\n<html lang=\"en\">\n..."
 }

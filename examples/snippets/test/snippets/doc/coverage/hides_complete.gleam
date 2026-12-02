@@ -1,8 +1,8 @@
-import dream_test/coverage
+import dream_test/coverage.{hide_complete, hides_complete, new}
 
 pub fn hide_complete_is_on() -> Bool {
-  coverage.new()
-  |> coverage.hide_complete()
-  |> coverage.hides_complete()
+  new()
+  |> hide_complete()
+  |> hides_complete()
   // -> True
 }

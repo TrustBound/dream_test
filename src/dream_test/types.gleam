@@ -31,7 +31,7 @@
 //// import dream_test/types.{
 ////   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 //// }
-//// import gleam/int
+//// import gleam/int.{to_string}
 //// import gleam/option.{Some}
 ////
 //// pub fn be_even(result: MatchResult(Int)) -> MatchResult(Int) {
@@ -51,7 +51,7 @@
 ////         operator: "be_even",
 ////         message: "",
 ////         payload: Some(CustomMatcherFailure(
-////           actual: int.to_string(value),
+////           actual: to_string(value),
 ////           description: "expected an even number",
 ////         )),
 ////       ))
@@ -353,12 +353,14 @@ pub type MatchResult(a) {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, AssertionOk, MatchOk, to_assertion_result,
+/// }
 ///
 /// pub fn match_ok_becomes_assertion_ok() -> Result(AssertionResult, String) {
-///   types.to_assertion_result(types.MatchOk(1))
+///   to_assertion_result(MatchOk(1))
 ///   |> should
-///   |> be_equal(types.AssertionOk)
+///   |> be_equal(AssertionOk)
 ///   |> or_fail_with("expected MatchOk -> AssertionOk")
 /// }
 /// ```
@@ -394,9 +396,9 @@ pub fn to_assertion_result(result result: MatchResult(a)) -> AssertionResult {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/runner
+/// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type TestResult}
+/// import dream_test/types.{type TestResult, report_tests}
 /// import dream_test/unit.{describe, it}
 ///
 /// fn example_suite() -> TestSuite {
@@ -404,9 +406,9 @@ pub fn to_assertion_result(result result: MatchResult(a)) -> AssertionResult {
 /// }
 ///
 /// pub fn read_the_test_results() -> List(TestResult) {
-///   runner.new([example_suite()])
-///   |> runner.run()
-///   |> types.report_tests
+///   new([example_suite()])
+///   |> run()
+///   |> report_tests
 /// }
 /// ```
 ///
@@ -476,16 +478,16 @@ pub type SuiteInfo {
 /// ### Build a tree with one test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/types/tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/types
+/// import dream_test/types.{type Tree, AssertionOk, Test, Tree, Unit, WithInput}
 /// import gleam/option.{None}
 ///
-/// pub fn math_tree() -> types.Tree(Nil) {
-///   types.Tree(initial: Nil, name: "math", tags: [], tests: [
-///     types.Test(
+/// pub fn math_tree() -> Tree(Nil) {
+///   Tree(initial: Nil, name: "math", tags: [], tests: [
+///     Test(
 ///       name: "adds",
 ///       tags: [],
-///       kind: types.Unit,
-///       run: types.WithInput(fn(_context) { Ok(types.AssertionOk) }),
+///       kind: Unit,
+///       run: WithInput(fn(_context) { Ok(AssertionOk) }),
 ///       timeout_ms: None,
 ///       source: None,
 ///     ),
@@ -539,14 +541,14 @@ pub type Node(context) {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, NoInput, call}
 ///
 /// fn setup() -> Result(Nil, String) {
 ///   Ok(Nil)
 /// }
 ///
 /// pub fn no_input_ignores_the_input() -> Result(AssertionResult, String) {
-///   types.call(types.NoInput(setup), Nil)
+///   call(NoInput(setup), Nil)
 ///   |> should
 ///   |> be_equal(Ok(Nil))
 ///   |> or_fail_with("a NoInput callback should ignore the input")
@@ -577,14 +579,14 @@ pub type Callback(input, output) {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, WithInput, call}
 ///
 /// fn double(number: Int) -> Int {
 ///   number * 2
 /// }
 ///
 /// pub fn with_input_gets_the_input() -> Result(AssertionResult, String) {
-///   types.call(types.WithInput(double), 21)
+///   call(WithInput(double), 21)
 ///   |> should
 ///   |> be_equal(42)
 ///   |> or_fail_with("a WithInput callback should get the input")
@@ -644,10 +646,10 @@ pub type SuiteContext(context) {
 /// ### Build a tree with no tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/types/tree_function.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/types.{type Tree}
+/// import dream_test/types.{type Tree, tree}
 ///
 /// pub fn empty_math_tree() -> Tree(Int) {
-///   types.tree(name: "math", initial: 0, tests: [])
+///   tree(name: "math", initial: 0, tests: [])
 /// }
 /// ```
 pub fn tree(
@@ -682,10 +684,10 @@ pub fn tree(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, full_name}
 ///
 /// pub fn groups_then_test_name() -> Result(AssertionResult, String) {
-///   types.full_name(["Cart", "totals"], "adds tax")
+///   full_name(["Cart", "totals"], "adds tax")
 ///   |> should
 ///   |> be_equal(["Cart", "totals", "adds tax"])
 ///   |> or_fail_with("expected the group names, then the test name")
@@ -720,12 +722,12 @@ pub fn full_name(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, Passed, status_from_failures}
 ///
 /// pub fn no_failures_means_passed() -> Result(AssertionResult, String) {
-///   types.status_from_failures([])
+///   status_from_failures([])
 ///   |> should
-///   |> be_equal(types.Passed)
+///   |> be_equal(Passed)
 ///   |> or_fail_with("expected Passed for empty failures")
 /// }
 /// ```
@@ -763,10 +765,10 @@ pub fn status_from_failures(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, SetupFailed, is_failure}
 ///
 /// pub fn setup_failed_is_a_failure() -> Result(AssertionResult, String) {
-///   types.is_failure(types.SetupFailed)
+///   is_failure(SetupFailed)
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("SetupFailed should be a failure")
@@ -822,10 +824,12 @@ pub type TeardownHook {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, AfterEachSuiteHook, teardown_hook_name,
+/// }
 ///
 /// pub fn after_each_suite_builder_name() -> Result(AssertionResult, String) {
-///   types.teardown_hook_name(types.AfterEachSuiteHook)
+///   teardown_hook_name(AfterEachSuiteHook)
 ///   |> should
 ///   |> be_equal("after_each_suite")
 ///   |> or_fail_with("expected the builder name")
@@ -881,10 +885,12 @@ pub type SetupHook {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, BeforeAllSuitesHook, setup_hook_name,
+/// }
 ///
 /// pub fn before_all_suites_builder_name() -> Result(AssertionResult, String) {
-///   types.setup_hook_name(types.BeforeAllSuitesHook)
+///   setup_hook_name(BeforeAllSuitesHook)
 ///   |> should
 ///   |> be_equal("before_all_suites")
 ///   |> or_fail_with("expected the builder name")
@@ -940,11 +946,11 @@ pub fn setup_hook_name(hook hook: SetupHook) -> String {
 /// ### Make a teardown failure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/types/hook_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/types
+/// import dream_test/types.{type HookFailure, AfterAllHook, TeardownFailed}
 ///
-/// pub fn drop_schema_failure() -> types.HookFailure {
-///   types.TeardownFailed(
-///     hook: types.AfterAllHook,
+/// pub fn drop_schema_failure() -> HookFailure {
+///   TeardownFailed(
+///     hook: AfterAllHook,
 ///     path: ["Database"],
 ///     message: "could not drop the test schema",
 ///   )
@@ -983,10 +989,10 @@ pub type HookFailure {
 /// ### Make a reporter crash <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/types/reporter_crash.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/types
+/// import dream_test/types.{type ReporterCrash, ReporterCrash}
 ///
-/// pub fn second_reporter_crash() -> types.ReporterCrash {
-///   types.ReporterCrash(position: 2, reason: "error:badarith")
+/// pub fn second_reporter_crash() -> ReporterCrash {
+///   ReporterCrash(position: 2, reason: "error:badarith")
 /// }
 /// ```
 pub type ReporterCrash {
@@ -1034,11 +1040,11 @@ pub opaque type RunReport {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, failed, run_report}
 ///
 /// pub fn empty_run_fails() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.failed
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> failed
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("a run with no test should fail")
@@ -1078,12 +1084,14 @@ pub fn run_report(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, allow_no_tests, failed, run_report,
+/// }
 ///
 /// pub fn allowed_empty_run_passes() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.allow_no_tests
-///   |> types.failed
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> allow_no_tests
+///   |> failed
 ///   |> should
 ///   |> be_equal(False)
 ///   |> or_fail_with("an allowed empty run should not fail")
@@ -1109,11 +1117,11 @@ pub fn allow_no_tests(report report: RunReport) -> RunReport {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, report_tests, run_report}
 ///
 /// pub fn empty_run_has_no_tests() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.report_tests
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> report_tests
 ///   |> should
 ///   |> be_equal([])
 ///   |> or_fail_with("an empty run should have no tests")
@@ -1141,11 +1149,11 @@ pub fn report_tests(report report: RunReport) -> List(TestResult) {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, report_hook_failures, run_report}
 ///
 /// pub fn empty_run_has_no_hook_failures() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.report_hook_failures
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> report_hook_failures
 ///   |> should
 ///   |> be_equal([])
 ///   |> or_fail_with("an empty run should have no hook failures")
@@ -1179,11 +1187,13 @@ pub fn report_hook_failures(report report: RunReport) -> List(HookFailure) {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, report_reporter_crashes, run_report,
+/// }
 ///
 /// pub fn empty_run_has_no_crashed_reporters() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.report_reporter_crashes
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> report_reporter_crashes
 ///   |> should
 ///   |> be_equal([])
 ///   |> or_fail_with("an empty run should have no crashed reporters")
@@ -1218,21 +1228,23 @@ pub fn report_reporter_crashes(
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{
+///   type AssertionResult, AfterAllSuitesHook, TeardownFailed, failed, run_report,
+/// }
 ///
 /// pub fn teardown_failure_fails_the_run() -> Result(AssertionResult, String) {
-///   types.run_report(
+///   run_report(
 ///     tests: [],
 ///     hook_failures: [
-///       types.TeardownFailed(
-///         hook: types.AfterAllSuitesHook,
+///       TeardownFailed(
+///         hook: AfterAllSuitesHook,
 ///         path: [],
 ///         message: "could not stop the pool",
 ///       ),
 ///     ],
 ///     reporter_crashes: [],
 ///   )
-///   |> types.failed
+///   |> failed
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("a teardown failure should fail the run")
@@ -1270,11 +1282,11 @@ pub fn failed(report report: RunReport) -> Bool {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
+/// import dream_test/types.{type AssertionResult, failed_with_no_tests, run_report}
 ///
 /// pub fn empty_run_failed_with_no_tests() -> Result(AssertionResult, String) {
-///   types.run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> types.failed_with_no_tests
+///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
+///   |> failed_with_no_tests
 ///   |> should
 ///   |> be_equal(True)
 ///   |> or_fail_with("a run with no test should fail with no tests")

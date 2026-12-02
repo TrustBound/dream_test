@@ -20,7 +20,7 @@
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result
+//// import gleam/result.{try}
 ////
 //// pub type Cart {
 ////   Cart(server_running: Bool, items: Int)
@@ -38,7 +38,7 @@
 //// }
 ////
 //// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-////   use added <- result.try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0))
 ////   Ok(Cart(..cart, items: cart.items + added))
 //// }
 ////
@@ -46,7 +46,7 @@
 ////   cart: Cart,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- result.try(get_int(context.captures, 0))
+////   use expected <- try(get_int(context.captures, 0))
 ////   cart.items
 ////   |> should
 ////   |> be_equal(expected)
@@ -117,10 +117,10 @@ pub type InlineScenario {
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, InlineStep}
-/// import dream_test/gherkin/types as gherkin_types
+/// import dream_test/gherkin/types.{When}
 ///
 /// pub fn add_items_step() -> InlineStep {
-///   InlineStep(keyword: gherkin_types.When, text: "I add 3 items")
+///   InlineStep(keyword: When, text: "I add 3 items")
 /// }
 /// ```
 ///
@@ -162,14 +162,14 @@ pub type InlineStep {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
 ///   get_int(context.captures, 0)
 /// }
 ///
 /// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- result.try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0))
 ///   Ok(count + added)
 /// }
 ///
@@ -177,7 +177,7 @@ pub type InlineStep {
 ///   count: Int,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   count
 ///   |> should
 ///   |> be_equal(expected)
@@ -469,7 +469,7 @@ pub fn background(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// pub type Cart {
 ///   Cart(server_running: Bool, items: Int)
@@ -487,7 +487,7 @@ pub fn background(
 /// }
 ///
 /// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-///   use added <- result.try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0))
 ///   Ok(Cart(..cart, items: cart.items + added))
 /// }
 ///
@@ -495,7 +495,7 @@ pub fn background(
 ///   cart: Cart,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   cart.items
 ///   |> should
 ///   |> be_equal(expected)

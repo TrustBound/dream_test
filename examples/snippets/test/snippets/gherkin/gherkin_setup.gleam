@@ -1,17 +1,21 @@
 import dream_test/context
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
-import dream_test/gherkin/steps.{type StepContext, type StepRegistry}
+import dream_test/gherkin/steps.{
+  type StepContext, type StepRegistry, get_string, new_with_setup,
+}
 import dream_test/matchers.{be_equal, be_false, or_fail_with, should}
-import dream_test/reporters/bdd
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
+import dream_test/reporters/bdd.{render}
+import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
+import dream_test/runner.{exit_on_failure, results_reporters, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types
+import dream_test/types.{type RunReport, failed}
 import dream_test/unit
 import dream_test/unit_context
-import gleam/erlang/process.{type Subject}
-import gleam/result
-import snippets_outputs
+import gleam/erlang/process.{
+  type Subject, call, new_subject, receive, receive_forever, send, spawn,
+}
+import gleam/result.{map, replace_error, try}
+import snippets_outputs.{read, without_durations}
 
 // A small server: a process that answers each ping with "pong".
 
@@ -25,15 +29,15 @@ pub type ServerState {
 }
 
 fn start_server() -> Result(ServerState, String) {
-  let started = process.new_subject()
-  process.spawn(fn() { serve(started) })
-  process.receive(started, 1000)
-  |> result.replace_error("the server did not start")
-  |> result.map(new_server_state)
+  let started = new_subject()
+  spawn(fn() { serve(started) })
+  receive(started, 1000)
+  |> replace_error("the server did not start")
+  |> map(new_server_state)
 }
 
 fn stop_server(state: ServerState) -> Result(Nil, String) {
-  process.send(state.server, Stop)
+  send(state.server, Stop)
   Ok(Nil)
 }
 
@@ -42,15 +46,15 @@ fn new_server_state(server: Subject(Request)) -> ServerState {
 }
 
 fn serve(started: Subject(Subject(Request))) -> Nil {
-  let requests = process.new_subject()
-  process.send(started, requests)
+  let requests = new_subject()
+  send(started, requests)
   answer(requests)
 }
 
 fn answer(requests: Subject(Request)) -> Nil {
-  case process.receive_forever(requests) {
+  case receive_forever(requests) {
     Ping(reply_to: reply_to) -> {
-      process.send(reply_to, "pong")
+      send(reply_to, "pong")
       answer(requests)
     }
     Stop -> Nil
@@ -62,7 +66,7 @@ fn answer(requests: Subject(Request)) -> Nil {
 // the last scenario.
 
 fn server_steps() -> StepRegistry(ServerState) {
-  steps.new_with_setup(setup: start_server, teardown: stop_server)
+  new_with_setup(setup: start_server, teardown: stop_server)
   |> steps.given("the server is running", server_is_running)
   |> steps.when("I ping the server", ping)
   |> steps.then("the reply is {string}", reply_is)
@@ -76,12 +80,12 @@ fn ping(
   state: ServerState,
   _context: StepContext,
 ) -> Result(ServerState, String) {
-  let reply = process.call(state.server, 1000, Ping)
+  let reply = call(state.server, 1000, Ping)
   Ok(ServerState(..state, reply: reply))
 }
 
 fn reply_is(state: ServerState, context: StepContext) {
-  use expected <- result.try(steps.get_string(context.captures, 0))
+  use expected <- try(get_string(context.captures, 0))
   state.reply
   |> should
   |> be_equal(expected)
@@ -129,18 +133,18 @@ pub fn counter_suite() -> TestSuite {
 
 pub fn main() {
   runner.new([server_feature(), math_suite(), counter_suite()])
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 pub fn tests() {
   unit.describe("A feature with a server, mixed with other suites", [
     unit.it("runs every suite with its own context", fn() {
       runner.new([server_feature(), math_suite(), counter_suite()])
-      |> runner.silent()
-      |> runner.run()
-      |> types.failed
+      |> silent()
+      |> run()
+      |> failed
       |> should
       |> be_false()
       |> or_fail_with("every suite should pass")
@@ -149,27 +153,21 @@ pub fn tests() {
       // Act
       let report =
         runner.new([server_feature(), math_suite(), counter_suite()])
-        |> runner.silent()
-        |> runner.run()
-        |> snippets_outputs.without_durations()
+        |> silent()
+        |> run()
+        |> without_durations()
         |> render_as_bdd_new()
 
       // Assert
       Ok(report)
       |> should
-      |> be_equal(snippets_outputs.read("gherkin_setup_report"))
+      |> be_equal(read("gherkin_setup_report"))
       |> or_fail_with("expected test/outputs/gherkin_setup_report.txt")
     }),
   ])
 }
 
 /// The report as `bdd.new()` prints it: with no colour, every test.
-fn render_as_bdd_new(report: types.RunReport) -> String {
-  bdd.render(
-    config: reporter_types.BddReporterConfig(
-      color: False,
-      mode: reporter_types.BddFull,
-    ),
-    report: report,
-  )
+fn render_as_bdd_new(report: RunReport) -> String {
+  render(config: BddReporterConfig(color: False, mode: BddFull), report: report)
 }

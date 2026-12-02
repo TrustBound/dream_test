@@ -1,10 +1,10 @@
-import dream_test/reporters/bdd
-import dream_test/reporters/types as reporter_types
-import dream_test/types.{Passed, TestResult, Unit}
+import dream_test/reporters/bdd.{render}
+import dream_test/reporters/types.{BddReporterConfig, BddSummaryOnly} as _
+import dream_test/types.{Passed, TestResult, Unit, run_report}
 
 pub fn summary_of_one_passed_test() -> String {
   let report =
-    types.run_report(
+    run_report(
       tests: [
         TestResult(
           name: "starts empty",
@@ -19,11 +19,8 @@ pub fn summary_of_one_passed_test() -> String {
       hook_failures: [],
       reporter_crashes: [],
     )
-  bdd.render(
-    config: reporter_types.BddReporterConfig(
-      color: False,
-      mode: reporter_types.BddSummaryOnly,
-    ),
+  render(
+    config: BddReporterConfig(color: False, mode: BddSummaryOnly),
     report: report,
   )
 }

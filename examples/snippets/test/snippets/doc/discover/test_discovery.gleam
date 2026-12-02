@@ -1,6 +1,6 @@
-import dream_test/discover.{type LoadResult}
+import dream_test/discover.{type LoadResult, load, tests}
 
 pub fn load_unit_snippets() -> LoadResult {
-  discover.tests("snippets/unit/**.gleam")
-  |> discover.load()
+  tests("snippets/unit/**.gleam")
+  |> load()
 }

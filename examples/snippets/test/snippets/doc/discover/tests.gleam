@@ -1,14 +1,17 @@
-import dream_test/discover
+import dream_test/discover.{LoadResult}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{length}
 import gleam/result
 import snippets/doc/discover/list_modules as list_modules_example
 import snippets/doc/discover/load as load_example
-import snippets/doc/discover/load_result as load_result_example
-import snippets/doc/discover/test_discovery as test_discovery_example
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm, progress_done_line}
+import snippets/doc/discover/load_result.{loaded_suites}
+import snippets/doc/discover/test_discovery.{load_unit_snippets}
+import snippets_child_vm.{
+  ChildRun, it_runs_in_child_vm, progress_done_line, run,
+  without_progress_and_durations_in,
+}
 
 /// The test modules that the pattern "snippets@unit@**.gleam" finds.
 fn unit_snippet_modules() -> List(String) {
@@ -26,8 +29,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("new main runs the discovered unit snippets", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/discover/new", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/discover/new", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -81,8 +84,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/discover/tests_pattern", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/discover/tests_pattern", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -139,8 +142,8 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let result =
-          snippets_child_vm.run("snippets/doc/discover/to_suite", "main")
-          |> result.map(snippets_child_vm.without_progress_and_durations_in)
+          run("snippets/doc/discover/to_suite", "main")
+          |> result.map(without_progress_and_durations_in)
 
         // Assert
         result
@@ -193,18 +196,17 @@ pub fn tests() -> TestSuite {
     ),
     it("test_discovery.load_unit_snippets loads 9 suites with no error", fn() {
       // Act
-      let discover.LoadResult(suites: suites, errors: errors) =
-        test_discovery_example.load_unit_snippets()
+      let LoadResult(suites: suites, errors: errors) = load_unit_snippets()
 
       // Assert
-      #(list.length(suites), errors)
+      #(length(suites), errors)
       |> should
       |> be_equal(#(9, []))
       |> or_fail_with("expected 9 suites and no error")
     }),
     it("load_result.loaded_suites loads at least the unit snippets", fn() {
       // Act
-      let result = list.length(load_result_example.loaded_suites()) >= 9
+      let result = length(loaded_suites()) >= 9
 
       // Assert
       result
@@ -224,11 +226,10 @@ pub fn tests() -> TestSuite {
     }),
     it("load.main loads 9 suites with no error", fn() {
       // Act
-      let discover.LoadResult(suites: suites, errors: errors) =
-        load_example.main()
+      let LoadResult(suites: suites, errors: errors) = load_example.main()
 
       // Assert
-      #(list.length(suites), errors)
+      #(length(suites), errors)
       |> should
       |> be_equal(#(9, []))
       |> or_fail_with("expected 9 suites and no error")

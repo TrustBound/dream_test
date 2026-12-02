@@ -233,7 +233,7 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
@@ -241,20 +241,22 @@ import dream_test/gherkin/steps.{type StepContext, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
-import gleam/result
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
+import gleam/result.{try}
 
 fn step_have_items(_cart: Int, context: StepContext) {
   get_int(context.captures, 0)
 }
 
 fn step_add_items(cart: Int, context: StepContext) {
-  use to_add <- result.try(get_int(context.captures, 0))
+  use to_add <- try(get_int(context.captures, 0))
   Ok(cart + to_add)
 }
 
 fn step_should_have(cart: Int, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   cart
   |> should
   |> be_equal(expected)
@@ -280,10 +282,10 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -347,7 +349,7 @@ fn add_item(
   case quantity > 0 {
     True ->
       Ok(
-        dict.upsert(cart, product, fn(current) {
+        upsert(cart, product, fn(current) {
           option.unwrap(current, 0) + quantity
         }),
       )
@@ -359,8 +361,8 @@ fn step_try_add_product(
   shop: Shop,
   context: StepContext,
 ) -> Result(Shop, String) {
-  use quantity <- result.try(get_int(context.captures, 0))
-  use product <- result.try(get_word(context.captures, 1))
+  use quantity <- try(get_int(context.captures, 0))
+  use product <- try(get_word(context.captures, 1))
 
   case add_item(shop.cart, product, quantity) {
     Ok(updated) -> Ok(Shop(..shop, cart: updated, last_error: ""))
@@ -452,19 +454,15 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
     }),
 ```
 
-#### 3.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L15-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L17-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("can extract an int capture", fn() {
       let registry =
         steps.new(initial: 0) |> given("I have {int} items", step_count)
 
-      use matched <- result.try(find_step(
-        registry,
-        GivenPhase,
-        "I have 3 items",
-      ))
-      use count <- result.try(get_int(matched.captures, 0))
+      use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
+      use count <- try(get_int(matched.captures, 0))
 
       count
       |> should
@@ -473,14 +471,14 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
     }),
 ```
 
-#### 3.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L64-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L62-L72"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("validate reports a pattern defined twice in one phase", fn() {
       steps.new(initial: 0)
       |> given("I have {int} items", step_count)
       |> given("I have {int} items", step_count)
-      |> steps.validate
+      |> validate
       |> should
       |> be_equal(Error(
         "Duplicate step definition: Given \"I have {int} items\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -524,8 +522,8 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
 
 ```gleam
     it("list_files returns matching .feature file paths", fn() {
-      discover.features("test/*.feature")
-      |> discover.list_files()
+      features("test/*.feature")
+      |> list_files()
       |> should
       |> be_ok()
       |> contain("test/cart.feature")
@@ -548,11 +546,11 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
   to_test_suite(config)
 ```
 
-#### 3.0.0: a suite from `steps.feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L43-L47"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a suite from `steps.feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L45-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
   // Parse the .feature file
-  let assert Ok(feature) = parser.parse_file("test/cart.feature")
+  let assert Ok(feature) = parse_file("test/cart.feature")
 
   // Make a suite from the Feature
   feature_suite(registry: steps, feature: feature)
@@ -596,9 +594,9 @@ pub fn suite() -> TestSuite(Nil) {
 #### 3.0.0: suites with the type `TestSuite`, in one run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/suite_type.gleam#L1-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner
+import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
@@ -610,7 +608,7 @@ pub fn suite() -> TestSuite {
 }
 
 pub fn context_suite() -> TestSuite {
-  unit_context.describe("context suite", context.value(41), [
+  unit_context.describe("context suite", value(41), [
     unit_context.it("gets 41", fn(number: Int) {
       number
       |> should
@@ -621,8 +619,8 @@ pub fn context_suite() -> TestSuite {
 }
 
 pub fn main() {
-  runner.new([suite(), context_suite()])
-  |> runner.run()
+  new([suite(), context_suite()])
+  |> run()
 }
 ```
 
@@ -669,17 +667,17 @@ pub fn main() {
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types
+import dream_test/runner.{new, run}
+import dream_test/types.{failed}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("types.failed", [
     it("is True after a failed test", fn() {
-      let report = runner.new([failing_suite()]) |> runner.run()
+      let report = new([failing_suite()]) |> run()
 
       report
-      |> types.failed()
+      |> failed()
       |> should
       |> be_equal(True)
       |> or_fail_with("expected failures to be present")
@@ -738,13 +736,13 @@ fn before_each_test_hook(info: TestInfo, ctx: Nil) -> Result(Nil, String) {
 
 ```gleam
 fn before_each_test_hook(info: TestInfo) -> Result(Nil, String) {
-  io.println("test: " <> test_label(info))
+  println("test: " <> test_label(info))
   Ok(Nil)
 }
 
 fn test_label(info: TestInfo) -> String {
-  types.full_name(info.groups, info.name)
-  |> string.join(" > ")
+  full_name(info.groups, info.name)
+  |> join(" > ")
 }
 ```
 
@@ -752,11 +750,18 @@ fn test_label(info: TestInfo) -> String {
 
 This change affects only code that uses `types.Root` directly. A `Root` was one tree of tests, not a whole suite, so it has a new name. `types.Root` is now `types.Tree`, and `types.root` is now `types.tree`. A tree is one top-level group with its tests and one context. A suite holds one or more trees.
 
-#### 3.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/types.{type Tree}
-import dream_test/unit.{it}
+import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/reporters/progress.{
+  RunFinishedProgress, RunStartedProgress, line, new,
+}
+import dream_test/reporters/summary.{count}
+import dream_test/types.{
+  type AssertionResult, type RunReport, type Tree, failed, run_report,
+}
+import dream_test/unit.{describe, it}
 import gleam/option.{Some}
 
 pub fn tree() -> Tree(Nil) {
@@ -809,11 +814,11 @@ pub fn it(
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/suite.{type TestSuite}
+import dream_test/suite.{type TestSuite, from_tree}
 import dream_test/types.{
   type Node, BeforeAll, NoInput, Test, Tree, Unit, WithInput,
 }
-import gleam/int
+import gleam/int.{to_string}
 import gleam/list
 import gleam/option.{None}
 
@@ -828,7 +833,7 @@ fn check_tables() -> Result(Nil, String) {
 fn doubling_test(pair: #(Int, Int)) -> Node(Nil) {
   let #(input, expected) = pair
   Test(
-    name: "doubles " <> int.to_string(input),
+    name: "doubles " <> to_string(input),
     tags: [],
     kind: Unit,
     run: WithInput(fn(_context: Nil) {
@@ -843,7 +848,7 @@ fn doubling_test(pair: #(Int, Int)) -> Node(Nil) {
 }
 
 pub fn tests() -> TestSuite {
-  suite.from_tree(
+  from_tree(
     Tree(initial: Nil, name: "doubling", tags: [], tests: [
       BeforeAll(NoInput(check_tables)),
       ..list.map(doubling_cases(), doubling_test)
@@ -876,8 +881,8 @@ pub fn describe(
 
 ```gleam
 pub fn tests() -> TestSuite {
-  unit_context.describe(name: "a counter", context: context.value(41), tests: [
-    unit_context.it("starts from the value of the context", fn(count: Int) {
+  describe(name: "a counter", context: value(41), tests: [
+    it("starts from the value of the context", fn(count: Int) {
       count
       |> should
       |> be_equal(41)
@@ -1007,8 +1012,8 @@ fn database_suite() {
 }
 
 fn after_all_failed(report: RunReport) -> Bool {
-  types.report_hook_failures(report)
-  |> list.any(fn(failure) {
+  report_hook_failures(report)
+  |> any(fn(failure) {
     case failure {
       TeardownFailed(hook: AfterAllHook, ..) -> True
       _ -> False
@@ -1078,7 +1083,7 @@ fn broken_database_suite() {
 }
 
 fn count_broken(report: RunReport) -> Int {
-  list.count(types.report_tests(report), fn(result) {
+  count(report_tests(report), fn(result) {
     case result.status {
       Failed | SetupFailed | TimedOut -> True
       Passed | Skipped | Pending -> False
@@ -1099,14 +1104,14 @@ pub type Context {
 }
 
 pub fn suite() {
-  describe("Inbox", context.value(Context(inbox: process.new_subject())), [
+  describe("Inbox", context.value(Context(inbox: new_subject())), [
     before_each(fn(_context) {
-      let inbox = process.new_subject()
-      process.send(inbox, "welcome")
+      let inbox = new_subject()
+      send(inbox, "welcome")
       Ok(Context(inbox: inbox))
     }),
     it("gets the message that its hook sent", fn(context: Context) {
-      process.receive(context.inbox, 100)
+      receive(context.inbox, 100)
       |> should
       |> be_equal(Ok("welcome"))
       |> or_fail_with("expected the message from the before_each hook")
@@ -1165,20 +1170,20 @@ pub fn tests() {
 
 ```gleam
 import dream_test/matchers.{match_snapshot, or_fail_with, should}
-import dream_test/reporters/bdd
-import dream_test/types
+import dream_test/reporters/bdd.{format}
+import dream_test/types.{type TestResult, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
 
-fn sample_results() -> List(types.TestResult) {
+fn sample_results() -> List(TestResult) {
   [
-    types.TestResult(
+    TestResult(
       name: "passes",
       groups: ["Example Suite"],
-      status: types.Passed,
+      status: Passed,
       duration_ms: 0,
       tags: [],
       failures: [],
-      kind: types.Unit,
+      kind: Unit,
     ),
   ]
 }
@@ -1187,8 +1192,8 @@ pub fn tests() {
   describe("BDD formatting", [
     it("format returns a report string", fn() {
       let report =
-        bdd.format(
-          types.run_report(
+        format(
+          run_report(
             tests: sample_results(),
             hook_failures: [],
             reporter_crashes: [],
@@ -1235,19 +1240,19 @@ fn sample_results() -> List(types.TestResult) {
 }
 ```
 
-#### 3.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L7-L23"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn sample_results() -> List(types.TestResult) {
+fn sample_results() -> List(TestResult) {
   [
-    types.TestResult(
+    TestResult(
       name: "Scenario A",
       groups: ["Example Feature"],
-      status: types.Passed,
+      status: Passed,
       duration_ms: 0,
       tags: [],
       failures: [],
-      kind: types.GherkinScenario(
+      kind: GherkinScenario(
         scenario_id: "example",
         feature: Some("Example Feature"),
         rule: None,
@@ -1311,27 +1316,27 @@ pub fn tests() {
 #### 3.0.0: `progress.line` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/progress_line.gleam#L1-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/file
+import dream_test/file.{error_to_string, read, write}
 import dream_test/matchers.{match_regex, or_fail_with, should}
-import dream_test/reporters/progress
+import dream_test/reporters/progress.{RunStartedProgress, line, new}
 import dream_test/unit.{describe, it}
-import gleam/result
+import gleam/result.{map_error, try, unwrap}
 
 fn write_progress_line_to_file(text: String) {
-  file.write("test/tmp/progress_line.txt", text)
-  |> result.unwrap(Nil)
+  write("test/tmp/progress_line.txt", text)
+  |> unwrap(Nil)
 }
 
 pub fn tests() {
   describe("Progress reporter: line", [
     it("writes an in-place line (including carriage return)", fn() {
-      let reporter = progress.new()
-      progress.line(reporter, progress.RunStartedProgress(total: 10))
+      let reporter = new()
+      line(reporter, RunStartedProgress(total: 10))
       |> write_progress_line_to_file
 
-      use text <- result.try(
-        file.read("test/tmp/progress_line.txt")
-        |> result.map_error(file.error_to_string),
+      use text <- try(
+        read("test/tmp/progress_line.txt")
+        |> map_error(error_to_string),
       )
 
       text
@@ -1370,11 +1375,11 @@ fn render_results_reporter(
 #### 3.0.0: a `case` with a branch for `Custom` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/results_reporter_case.gleam#L7-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-pub fn reporter_name(reporter: reporter_types.ResultsReporter) -> String {
+pub fn reporter_name(reporter: ResultsReporter) -> String {
   case reporter {
-    reporter_types.Bdd(_) -> "bdd"
-    reporter_types.Json(_) -> "json"
-    reporter_types.Custom(render: _) -> "custom"
+    Bdd(_) -> "bdd"
+    Json(_) -> "json"
+    Custom(render: _) -> "custom"
   }
 }
 ```
@@ -1486,8 +1491,8 @@ fn example_suite() {
 }
 
 pub fn main() {
-  let report = runner.new([example_suite()]) |> runner.run()
-  json.format(report)
+  let report = new([example_suite()]) |> run()
+  format(report)
 }
 ```
 
@@ -1604,7 +1609,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
         )
       let scenario =
         Scenario(
-          keyword: types.KeywordScenario,
+          keyword: KeywordScenario,
           name: "Example scenario",
           description: None,
           tags: [],
@@ -1739,9 +1744,9 @@ This change affects only code that builds or reads `gherkin/types` values direct
         <> "  Scenario: One\n"
         <> "    Given a thing\n"
 
-      use feature <- result.try(
-        parser.parse_string(content)
-        |> result.map_error(parser.parse_error_to_string),
+      use feature <- try(
+        parse_string(content)
+        |> map_error(parse_error_to_string),
       )
 
       feature.name
@@ -1755,9 +1760,9 @@ This change affects only code that builds or reads `gherkin/types` values direct
 
 ```gleam
     it("a parse error names its line", fn() {
-      parser.parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
-      |> result.map(fn(feature) { feature.name })
-      |> result.map_error(parser.parse_error_to_string)
+      parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
+      |> map(fn(feature) { feature.name })
+      |> map_error(parse_error_to_string)
       |> should
       |> be_equal(Error(
         "line 3: \"And a thing\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.",
@@ -1816,7 +1821,7 @@ pub type TestKind {
 }
 ```
 
-#### 3.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/unit/tagging.gleam#L7-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/unit/tagging.gleam#L9-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
@@ -1835,20 +1840,20 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L22-L33"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L25-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn only_smoke(info: TestInfo) -> Bool {
-  list.contains(info.tags, "smoke")
+  contains(info.tags, "smoke")
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.filter_tests(only_smoke)
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> filter_tests(only_smoke)
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -1919,30 +1924,30 @@ After the upgrade, a test can change its name without failing: an Examples row o
 ### Check the test names of a feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps
+import dream_test/gherkin/parser.{parse_file}
+import dream_test/gherkin/steps.{feature_suite}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type TestResult}
+import dream_test/runner.{run}
+import dream_test/types.{type TestResult, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
-import gleam/string
+import gleam/list.{map}
+import gleam/string.{join}
 
 fn full_name(result: TestResult) -> String {
-  string.join(types.full_name(result.groups, result.name), " > ")
+  join(types.full_name(result.groups, result.name), " > ")
 }
 
 pub fn tests() {
   describe("Gherkin Rules and Examples", [
     it("names each test after its Rule and its Examples section", fn() {
-      let assert Ok(feature) = parser.parse_file("test/features/stock.feature")
+      let assert Ok(feature) = parse_file("test/features/stock.feature")
       let suite =
-        steps.feature_suite(registry: steps.new(initial: Nil), feature: feature)
+        feature_suite(registry: steps.new(initial: Nil), feature: feature)
 
       runner.new([suite])
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(full_name)
+      |> run()
+      |> report_tests
+      |> map(full_name)
       |> should
       |> be_equal([
         "Stock control > Rule: An item can be sold only when it is in stock > Sell from stock",

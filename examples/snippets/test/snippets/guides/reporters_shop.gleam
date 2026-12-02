@@ -3,8 +3,8 @@
 //// discovery runs only `tests`, which checks the statuses.
 
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe, group, it, pending, skip, with_tags}
 
 pub fn shop_tests() {
@@ -34,12 +34,12 @@ pub fn tests() {
     it("has one failing test", fn() {
       // Act
       let report =
-        runner.new([shop_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([shop_tests()])
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).failed
+      count(report).failed
       |> should
       |> be_equal(1)
       |> or_fail_with("only the tax test should fail")

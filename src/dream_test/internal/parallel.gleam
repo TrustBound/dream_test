@@ -16,9 +16,9 @@
 //// ### Run a tree and count the results <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/parallel
+//// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 //// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-//// import dream_test/types
+//// import dream_test/types.{report_tests}
 //// import dream_test/unit.{describe, it}
 ////
 //// pub fn tests() {
@@ -30,8 +30,8 @@
 ////           it("b", fn() { Ok(succeed()) }),
 ////         ])
 ////
-////       parallel.run_tree_parallel(parallel.default_config(), tree)
-////       |> types.report_tests
+////       run_tree_parallel(default_config(), tree)
+////       |> report_tests
 ////       |> should
 ////       |> have_length(2)
 ////       |> or_fail_with("expected two results")
@@ -486,9 +486,9 @@ type SetupProcesses(context) {
 /// ### Run a tree with the default config <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel
+/// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-/// import dream_test/types
+/// import dream_test/types.{report_tests}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -500,8 +500,8 @@ type SetupProcesses(context) {
 ///           it("b", fn() { Ok(succeed()) }),
 ///         ])
 ///
-///       parallel.run_tree_parallel(parallel.default_config(), tree)
-///       |> types.report_tests
+///       run_tree_parallel(default_config(), tree)
+///       |> report_tests
 ///       |> should
 ///       |> have_length(2)
 ///       |> or_fail_with("expected two results")
@@ -530,9 +530,9 @@ pub fn default_config() -> ParallelConfig {
 /// ### Run a single tree <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel
+/// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
-/// import dream_test/types
+/// import dream_test/types.{report_tests}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() {
@@ -544,8 +544,8 @@ pub fn default_config() -> ParallelConfig {
 ///           it("b", fn() { Ok(succeed()) }),
 ///         ])
 ///
-///       parallel.run_tree_parallel(parallel.default_config(), tree)
-///       |> types.report_tests
+///       run_tree_parallel(default_config(), tree)
+///       |> report_tests
 ///       |> should
 ///       |> have_length(2)
 ///       |> or_fail_with("expected two results")
@@ -607,7 +607,10 @@ pub fn run_tree_parallel(
 /// ### Run a tree and get its results <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/parallel/run_tree_parallel_with_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel
+/// import dream_test/internal/parallel.{
+///   RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
+///   default_config, run_tree_parallel_with_reporter,
+/// }
 /// import dream_test/matchers.{succeed}
 /// import dream_test/types.{type TestResult, type Tree}
 /// import dream_test/unit.{it}
@@ -627,9 +630,9 @@ pub fn run_tree_parallel(
 ///   let total = 1
 ///   let completed = 0
 ///   let parallel_result =
-///     parallel.run_tree_parallel_with_reporter(
-///       parallel.RunTreeParallelWithReporterConfig(
-///         config: parallel.default_config(),
+///     run_tree_parallel_with_reporter(
+///       RunTreeParallelWithReporterConfig(
+///         config: default_config(),
 ///         tree: tree(),
 ///         progress_reporter: None,
 ///         write: ignore,
@@ -640,7 +643,7 @@ pub fn run_tree_parallel(
 ///         outer_setups: [],
 ///       ),
 ///     )
-///   let parallel.RunTreeParallelWithReporterResult(
+///   let RunTreeParallelWithReporterResult(
 ///     results: results,
 ///     hook_failures: _hook_failures,
 ///     completed: _completed_after_suite,
@@ -719,10 +722,13 @@ pub fn run_tree_parallel_with_reporter(
 /// ### Run a tree inside a group <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/parallel/run_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel
+/// import dream_test/internal/parallel.{
+///   type RunTreeParallelWithReporterResult, RunTreeConfig, default_config,
+///   run_tree,
+/// }
 /// import dream_test/matchers.{succeed}
-/// import dream_test/types.{type AssertionResult}
-/// import dream_test/unit
+/// import dream_test/types.{type AssertionResult, FixedContext}
+/// import dream_test/unit.{it}
 /// import gleam/option.{None}
 ///
 /// fn passes() -> Result(AssertionResult, String) {
@@ -733,15 +739,15 @@ pub fn run_tree_parallel_with_reporter(
 ///   Nil
 /// }
 ///
-/// pub fn run_suite_in_group() -> parallel.RunTreeParallelWithReporterResult {
-///   parallel.run_tree(
-///     parallel.RunTreeConfig(
-///       config: parallel.default_config(),
+/// pub fn run_suite_in_group() -> RunTreeParallelWithReporterResult {
+///   run_tree(
+///     RunTreeConfig(
+///       config: default_config(),
 ///       groups: ["all"],
 ///       name: "suite",
 ///       tags: [],
-///       tests: [unit.it("passes", passes)],
-///       context: types.FixedContext(Nil),
+///       tests: [it("passes", passes)],
+///       context: FixedContext(Nil),
 ///       progress_reporter: None,
 ///       write: ignore,
 ///       total: 1,

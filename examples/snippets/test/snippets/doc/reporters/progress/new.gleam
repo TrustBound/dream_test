@@ -1,6 +1,6 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{progress_reporter, run}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
 
@@ -12,6 +12,6 @@ pub fn main() -> RunReport {
       it("removes an item", fn() { Ok(succeed()) }),
     ]),
   ])
-  |> runner.progress_reporter(progress.new())
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> run()
 }

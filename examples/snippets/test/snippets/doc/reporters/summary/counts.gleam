@@ -1,12 +1,12 @@
-import dream_test/reporters/summary.{type Counts}
-import dream_test/types.{type TestResult}
+import dream_test/reporters/summary.{type Counts, count}
+import dream_test/types.{type TestResult, run_report}
 
 pub fn count_two_results(
   passed_result: TestResult,
   failed_result: TestResult,
 ) -> Counts {
-  summary.count(
-    types.run_report(
+  count(
+    run_report(
       tests: [passed_result, failed_result],
       hook_failures: [],
       reporter_crashes: [],

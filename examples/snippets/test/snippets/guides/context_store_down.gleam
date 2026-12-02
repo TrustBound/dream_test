@@ -1,7 +1,7 @@
-import dream_test/context
+import dream_test/context.{setup}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe}
 import dream_test/unit_context.{it}
 
@@ -9,7 +9,7 @@ import dream_test/unit_context.{it}
 pub fn store_down_tests() {
   unit_context.describe(
     "User store",
-    context.setup(
+    setup(
       fn() { Error("the store did not start: port 7000 is in use") },
       teardown: fn(_store: Nil) { Ok(Nil) },
     ),
@@ -29,12 +29,12 @@ pub fn tests() {
     unit.it("gives SetupFailed", fn() {
       // Act
       let report =
-        runner.new([store_down_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([store_down_tests()])
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).setup_failed
+      count(report).setup_failed
       |> should
       |> be_equal(1)
       |> or_fail_with("the test should be SetupFailed")

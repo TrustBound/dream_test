@@ -1,8 +1,8 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type RunReport, type TestResult}
+import dream_test/runner.{filter_tests, new, run, silent}
+import dream_test/types.{type RunReport, type TestResult, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import snippets/guides/writing_tests_cart
 import snippets/guides/writing_tests_filter.{only_smoke, without_integration}
 
@@ -11,10 +11,10 @@ pub fn tests() {
     it("keep only the smoke test", fn() {
       // Act
       let report =
-        runner.new([writing_tests_cart.tests()])
-        |> runner.filter_tests(only_smoke)
-        |> runner.silent()
-        |> runner.run()
+        new([writing_tests_cart.tests()])
+        |> filter_tests(only_smoke)
+        |> silent()
+        |> run()
 
       // Assert
       test_names(report)
@@ -25,10 +25,10 @@ pub fn tests() {
     it("leave out the integration group", fn() {
       // Act
       let report =
-        runner.new([writing_tests_cart.tests()])
-        |> runner.filter_tests(without_integration)
-        |> runner.silent()
-        |> runner.run()
+        new([writing_tests_cart.tests()])
+        |> filter_tests(without_integration)
+        |> silent()
+        |> run()
 
       // Assert
       test_names(report)
@@ -43,8 +43,8 @@ pub fn tests() {
 }
 
 fn test_names(report: RunReport) -> List(String) {
-  types.report_tests(report)
-  |> list.map(test_name)
+  report_tests(report)
+  |> map(test_name)
 }
 
 fn test_name(result: TestResult) -> String {

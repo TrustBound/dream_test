@@ -1,29 +1,27 @@
-import dream_test/coverage
+import dream_test/coverage.{markdown_path, new}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import snippets/doc/coverage/markdown/module
-import snippets/doc/coverage/markdown/module_import_style
-import snippets/doc/coverage/markdown/render
+import snippets/doc/coverage/markdown/module.{write_job_summary}
+import snippets/doc/coverage/markdown/module_import_style.{empty_table}
+import snippets/doc/coverage/markdown/render.{half_covered_table}
 
 pub fn tests() {
   describe("Doc examples: coverage/markdown", [
     it("write_job_summary gives the documented result", fn() {
       // Act
-      let result = module.write_job_summary("build/coverage/summary.md")
+      let result = write_job_summary("build/coverage/summary.md")
 
       // Assert
       result
       |> should
-      |> be_equal(
-        coverage.new() |> coverage.markdown_path("build/coverage/summary.md"),
-      )
+      |> be_equal(new() |> markdown_path("build/coverage/summary.md"))
       |> or_fail_with(
         "expected write_job_summary to give the documented result",
       )
     }),
     it("empty_table gives the documented result", fn() {
       // Act
-      let result = module_import_style.empty_table()
+      let result = empty_table()
 
       // Assert
       result
@@ -35,7 +33,7 @@ pub fn tests() {
     }),
     it("half_covered_table gives the documented result", fn() {
       // Act
-      let result = render.half_covered_table()
+      let result = half_covered_table()
 
       // Assert
       result

@@ -2,14 +2,14 @@
 
 import app/forecast.{Forecast, UnknownCity, forecast}
 import dream_mock_server/config.{Exact, MockRoute, Prefix}
-import dream_mock_server/server
-import dream_test/context
+import dream_mock_server/server.{start_with_config}
+import dream_test/context.{setup}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit_context.{describe, it}
-import gleam/http
+import gleam/http.{Get}
 import gleam/option.{None, Some}
-import gleam/result
+import gleam/result.{try}
 import recorded_http/api_setup.{type Api, recorder_mode, start_api, stop_api}
 
 /// The port of the weather API in the tests. The recordings hold it, so
@@ -17,7 +17,7 @@ import recorded_http/api_setup.{type Api, recorder_mode, start_api, stop_api}
 const weather_port = 19_801
 
 pub fn tests() -> TestSuite {
-  describe("Forecast", context.setup(start_weather_api, teardown: stop_api), [
+  describe("Forecast", setup(start_weather_api, teardown: stop_api), [
     it("gives the forecast for Oslo", fn(api: Api) {
       forecast(api.base, "oslo")
       |> should
@@ -40,24 +40,24 @@ pub fn tests() -> TestSuite {
 }
 
 fn start_weather_api() -> Result(Api, String) {
-  use mode <- result.try(recorder_mode())
+  use mode <- try(recorder_mode())
   start_api(mode, weather_port, start_mock_weather_api)
 }
 
 /// The mock server that stands in for the weather API in a record run.
 fn start_mock_weather_api(port: Int) {
-  server.start_with_config(port, [
+  start_with_config(port, [
     MockRoute(
       path: "/v1/forecast/oslo",
       path_match: Exact,
-      method: Some(http.Get),
+      method: Some(Get),
       status: 200,
       body: "{\"city\":\"Oslo\",\"high\":4,\"low\":-2,\"summary\":\"Snow\"}",
     ),
     MockRoute(
       path: "/v1/forecast/lisbon",
       path_match: Exact,
-      method: Some(http.Get),
+      method: Some(Get),
       status: 200,
       body: "{\"city\":\"Lisbon\",\"high\":19,\"low\":12,\"summary\":\"Sun\"}",
     ),

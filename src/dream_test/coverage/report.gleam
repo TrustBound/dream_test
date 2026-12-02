@@ -9,22 +9,25 @@
 //// ### Print the line counts of each file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage/report
-//// import gleam/int
-//// import gleam/io
-//// import gleam/list
+//// import dream_test/coverage/report.{
+////   type CoverageReport, type FileCoverage, executable_line_count, files,
+////   hit_line_count, source_path,
+//// }
+//// import gleam/int.{to_string}
+//// import gleam/io.{println}
+//// import gleam/list.{each}
 ////
-//// pub fn print_summary(coverage_report: report.CoverageReport) -> Nil {
-////   list.each(report.files(coverage_report), print_file)
+//// pub fn print_summary(coverage_report: CoverageReport) -> Nil {
+////   each(files(coverage_report), print_file)
 //// }
 ////
-//// fn print_file(file: report.FileCoverage) -> Nil {
-////   io.println(
-////     report.source_path(file)
+//// fn print_file(file: FileCoverage) -> Nil {
+////   println(
+////     source_path(file)
 ////     <> ": "
-////     <> int.to_string(report.hit_line_count(file))
+////     <> to_string(hit_line_count(file))
 ////     <> "/"
-////     <> int.to_string(report.executable_line_count(file)),
+////     <> to_string(executable_line_count(file)),
 ////   )
 //// }
 //// ```
@@ -63,11 +66,11 @@
 //// ### Import the report types <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage/report.{type CoverageReport, LineCoverage}
+//// import dream_test/coverage/report.{type CoverageReport, LineCoverage, file, new}
 ////
 //// pub fn cart_report() -> CoverageReport {
-////   report.new([
-////     report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
+////   new([
+////     file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
 ////   ])
 //// }
 //// ```
@@ -137,15 +140,11 @@ pub opaque type ExcludedFile {
 /// ### Build an ignored range with a reason <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/ignored_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type IgnoredRange}
+/// import dream_test/coverage/report.{type IgnoredRange, ignored_range}
 /// import gleam/option.{Some}
 ///
 /// pub fn debug_only_range() -> IgnoredRange {
-///   report.ignored_range(
-///     first_line: 40,
-///     last_line: 44,
-///     reason: Some("debug only"),
-///   )
+///   ignored_range(first_line: 40, last_line: 44, reason: Some("debug only"))
 /// }
 /// ```
 pub fn ignored_range(
@@ -163,12 +162,12 @@ pub fn ignored_range(
 /// ### Read the first line of a range <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/ignored_first_line.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{ignored_first_line, ignored_range}
 /// import gleam/option.{None}
 ///
 /// pub fn range_starts_at_line_forty() -> Int {
-///   report.ignored_range(first_line: 40, last_line: 44, reason: None)
-///   |> report.ignored_first_line()
+///   ignored_range(first_line: 40, last_line: 44, reason: None)
+///   |> ignored_first_line()
 ///   // -> 40
 /// }
 /// ```
@@ -184,12 +183,12 @@ pub fn ignored_first_line(range range: IgnoredRange) -> Int {
 /// ### Read the last line of a range <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/ignored_last_line.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{ignored_last_line, ignored_range}
 /// import gleam/option.{None}
 ///
 /// pub fn range_ends_at_line_forty_four() -> Int {
-///   report.ignored_range(first_line: 40, last_line: 44, reason: None)
-///   |> report.ignored_last_line()
+///   ignored_range(first_line: 40, last_line: 44, reason: None)
+///   |> ignored_last_line()
 ///   // -> 44
 /// }
 /// ```
@@ -205,16 +204,12 @@ pub fn ignored_last_line(range range: IgnoredRange) -> Int {
 /// ### Read the reason of a range <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/ignored_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{ignored_range, ignored_reason}
 /// import gleam/option.{type Option, Some}
 ///
 /// pub fn range_reason_is_debug_only() -> Option(String) {
-///   report.ignored_range(
-///     first_line: 40,
-///     last_line: 44,
-///     reason: Some("debug only"),
-///   )
-///   |> report.ignored_reason()
+///   ignored_range(first_line: 40, last_line: 44, reason: Some("debug only"))
+///   |> ignored_reason()
 ///   // -> Some("debug only")
 /// }
 /// ```
@@ -244,11 +239,11 @@ pub fn ignored_reason(range range: IgnoredRange) -> Option(String) {
 /// ### Build an excluded file with a reason <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/excluded_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type ExcludedFile}
+/// import dream_test/coverage/report.{type ExcludedFile, excluded_file}
 /// import gleam/option.{Some}
 ///
 /// pub fn generated_database_file() -> ExcludedFile {
-///   report.excluded_file(
+///   excluded_file(
 ///     source_path: "src/app/generated/db.gleam",
 ///     pattern: "src/app/generated/**",
 ///     reason: Some("generated code"),
@@ -270,16 +265,16 @@ pub fn excluded_file(
 /// ### Read the path of an excluded file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/excluded_source_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{excluded_file, excluded_source_path}
 /// import gleam/option.{None}
 ///
 /// pub fn excluded_path_is_generated_database() -> String {
-///   report.excluded_file(
+///   excluded_file(
 ///     source_path: "src/app/generated/db.gleam",
 ///     pattern: "src/app/generated/**",
 ///     reason: None,
 ///   )
-///   |> report.excluded_source_path()
+///   |> excluded_source_path()
 ///   // -> "src/app/generated/db.gleam"
 /// }
 /// ```
@@ -294,16 +289,16 @@ pub fn excluded_source_path(file file: ExcludedFile) -> String {
 /// ### Read the pattern of an excluded file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/excluded_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{excluded_file, excluded_pattern}
 /// import gleam/option.{None}
 ///
 /// pub fn excluded_pattern_is_generated_folder() -> String {
-///   report.excluded_file(
+///   excluded_file(
 ///     source_path: "src/app/generated/db.gleam",
 ///     pattern: "src/app/generated/**",
 ///     reason: None,
 ///   )
-///   |> report.excluded_pattern()
+///   |> excluded_pattern()
 ///   // -> "src/app/generated/**"
 /// }
 /// ```
@@ -319,16 +314,16 @@ pub fn excluded_pattern(file file: ExcludedFile) -> String {
 /// ### Read the reason of an excluded file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/excluded_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{excluded_file, excluded_reason}
 /// import gleam/option.{type Option, Some}
 ///
 /// pub fn excluded_reason_is_generated_code() -> Option(String) {
-///   report.excluded_file(
+///   excluded_file(
 ///     source_path: "src/app/generated/db.gleam",
 ///     pattern: "src/app/generated/**",
 ///     reason: Some("generated code"),
 ///   )
-///   |> report.excluded_reason()
+///   |> excluded_reason()
 ///   // -> Some("generated code")
 /// }
 /// ```
@@ -353,11 +348,11 @@ pub type LineCoverage {
 /// ### Build a report with one file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type CoverageReport, LineCoverage}
+/// import dream_test/coverage/report.{type CoverageReport, LineCoverage, file, new}
 ///
 /// pub fn report_with_one_file() -> CoverageReport {
-///   report.new([
-///     report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
+///   new([
+///     file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
 ///   ])
 /// }
 /// ```
@@ -375,10 +370,10 @@ pub fn new(files files: List(FileCoverage)) -> CoverageReport {
 /// ### Build a file with unsorted lines <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type FileCoverage, LineCoverage}
+/// import dream_test/coverage/report.{type FileCoverage, LineCoverage, file}
 ///
 /// pub fn cart_file_with_sorted_lines() -> FileCoverage {
-///   report.file("src/app/cart.gleam", [
+///   file("src/app/cart.gleam", [
 ///     LineCoverage(line: 4, calls: 0),
 ///     LineCoverage(line: 3, calls: 2),
 ///   ])
@@ -420,17 +415,15 @@ fn compare_lines(left: LineCoverage, right: LineCoverage) -> Order {
 /// ### Ignore lines of a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/add_ignored_ranges.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type FileCoverage, LineCoverage}
+/// import dream_test/coverage/report.{
+///   type FileCoverage, LineCoverage, add_ignored_ranges, file, ignored_range,
+/// }
 /// import gleam/option.{Some}
 ///
 /// pub fn cart_file_with_debug_lines_ignored() -> FileCoverage {
-///   report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
-///   |> report.add_ignored_ranges([
-///     report.ignored_range(
-///       first_line: 40,
-///       last_line: 44,
-///       reason: Some("debug only"),
-///     ),
+///   file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
+///   |> add_ignored_ranges([
+///     ignored_range(first_line: 40, last_line: 44, reason: Some("debug only")),
 ///   ])
 /// }
 /// ```
@@ -462,15 +455,17 @@ fn compare_ranges(left: IgnoredRange, right: IgnoredRange) -> Order {
 /// ### Read the ignored ranges of a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/ignored_ranges.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type IgnoredRange}
+/// import dream_test/coverage/report.{
+///   type IgnoredRange, add_ignored_ranges, file, ignored_range, ignored_ranges,
+/// }
 /// import gleam/option.{None}
 ///
 /// pub fn ignored_ranges_of_cart_file() -> List(IgnoredRange) {
-///   report.file("src/app/cart.gleam", [])
-///   |> report.add_ignored_ranges([
-///     report.ignored_range(first_line: 71, last_line: 71, reason: None),
+///   file("src/app/cart.gleam", [])
+///   |> add_ignored_ranges([
+///     ignored_range(first_line: 71, last_line: 71, reason: None),
 ///   ])
-///   |> report.ignored_ranges()
+///   |> ignored_ranges()
 ///   // -> [report.ignored_range(first_line: 71, last_line: 71, reason: None)]
 /// }
 /// ```
@@ -497,15 +492,17 @@ pub fn ignored_ranges(file file: FileCoverage) -> List(IgnoredRange) {
 /// ### Exclude a generated file from a report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/add_excluded_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type CoverageReport, LineCoverage}
+/// import dream_test/coverage/report.{
+///   type CoverageReport, LineCoverage, add_excluded_files, excluded_file, file,
+///   new,
+/// }
 /// import gleam/option.{Some}
 ///
 /// pub fn report_with_generated_file_excluded() -> CoverageReport {
-///   let cart_file =
-///     report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
-///   report.new([cart_file])
-///   |> report.add_excluded_files([
-///     report.excluded_file(
+///   let cart_file = file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
+///   new([cart_file])
+///   |> add_excluded_files([
+///     excluded_file(
 ///       source_path: "src/app/generated/db.gleam",
 ///       pattern: "src/app/generated/**",
 ///       reason: Some("generated code"),
@@ -532,19 +529,21 @@ pub fn add_excluded_files(
 /// ### Read the excluded files of a report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/excluded_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type ExcludedFile}
+/// import dream_test/coverage/report.{
+///   type ExcludedFile, add_excluded_files, excluded_file, excluded_files, new,
+/// }
 /// import gleam/option.{None}
 ///
 /// pub fn excluded_files_of_report() -> List(ExcludedFile) {
 ///   let generated_file =
-///     report.excluded_file(
+///     excluded_file(
 ///       source_path: "src/app/generated/db.gleam",
 ///       pattern: "src/app/generated/**",
 ///       reason: None,
 ///     )
-///   report.new([])
-///   |> report.add_excluded_files([generated_file])
-///   |> report.excluded_files()
+///   new([])
+///   |> add_excluded_files([generated_file])
+///   |> excluded_files()
 ///   // -> [generated_file]
 /// }
 /// ```
@@ -573,13 +572,14 @@ pub fn excluded_files(report report: CoverageReport) -> List(ExcludedFile) {
 /// ### Mark a file as having inexact lines <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/add_inexact_line_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type CoverageReport, LineCoverage}
+/// import dream_test/coverage/report.{
+///   type CoverageReport, LineCoverage, add_inexact_line_files, file, new,
+/// }
 ///
 /// pub fn report_with_inexact_cart_lines() -> CoverageReport {
-///   let cart_file =
-///     report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
-///   report.new([cart_file])
-///   |> report.add_inexact_line_files(["src/app/cart.gleam"])
+///   let cart_file = file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
+///   new([cart_file])
+///   |> add_inexact_line_files(["src/app/cart.gleam"])
 /// }
 /// ```
 pub fn add_inexact_line_files(
@@ -604,12 +604,14 @@ pub fn add_inexact_line_files(
 /// ### Read the files with inexact lines <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/inexact_line_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{
+///   add_inexact_line_files, inexact_line_files, new,
+/// }
 ///
 /// pub fn inexact_line_files_of_report() -> List(String) {
-///   report.new([])
-///   |> report.add_inexact_line_files(["src/app/cart.gleam"])
-///   |> report.inexact_line_files()
+///   new([])
+///   |> add_inexact_line_files(["src/app/cart.gleam"])
+///   |> inexact_line_files()
 ///   // -> ["src/app/cart.gleam"]
 /// }
 /// ```
@@ -624,13 +626,14 @@ pub fn inexact_line_files(report report: CoverageReport) -> List(String) {
 /// ### Read the files of a report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type FileCoverage, LineCoverage}
+/// import dream_test/coverage/report.{
+///   type FileCoverage, LineCoverage, file, files, new,
+/// }
 ///
 /// pub fn files_of_report() -> List(FileCoverage) {
-///   let cart_file =
-///     report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
-///   report.new([cart_file])
-///   |> report.files()
+///   let cart_file = file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)])
+///   new([cart_file])
+///   |> files()
 ///   // -> [cart_file]
 /// }
 /// ```
@@ -645,11 +648,11 @@ pub fn files(report report: CoverageReport) -> List(FileCoverage) {
 /// ### Read the path of a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/source_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report
+/// import dream_test/coverage/report.{file, source_path}
 ///
 /// pub fn source_path_of_cart_file() -> String {
-///   report.file("src/app/cart.gleam", [])
-///   |> report.source_path()
+///   file("src/app/cart.gleam", [])
+///   |> source_path()
 ///   // -> "src/app/cart.gleam"
 /// }
 /// ```
@@ -664,11 +667,11 @@ pub fn source_path(file file: FileCoverage) -> String {
 /// ### Read the lines of a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{type LineCoverage, LineCoverage}
+/// import dream_test/coverage/report.{type LineCoverage, LineCoverage, file, lines}
 ///
 /// pub fn lines_of_file() -> List(LineCoverage) {
-///   report.file("src/a.gleam", [LineCoverage(line: 3, calls: 1)])
-///   |> report.lines()
+///   file("src/a.gleam", [LineCoverage(line: 3, calls: 1)])
+///   |> lines()
 ///   // -> [LineCoverage(line: 3, calls: 1)]
 /// }
 /// ```
@@ -694,16 +697,16 @@ pub fn lines(file file: FileCoverage) -> List(LineCoverage) {
 /// ### Find the missed line ranges <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/missed_ranges.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/report.{LineCoverage, file, missed_ranges}
 ///
 /// pub fn missed_ranges_of_file() -> List(#(Int, Int)) {
-///   report.file("src/a.gleam", [
+///   file("src/a.gleam", [
 ///     LineCoverage(line: 1, calls: 0),
 ///     LineCoverage(line: 2, calls: 0),
 ///     LineCoverage(line: 3, calls: 1),
 ///     LineCoverage(line: 5, calls: 0),
 ///   ])
-///   |> report.missed_ranges()
+///   |> missed_ranges()
 ///   // -> [#(1, 2), #(5, 5)]
 /// }
 /// ```
@@ -749,14 +752,14 @@ fn merge_ranges(
 /// ### Count the lines that ran <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/hit_line_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/report.{LineCoverage, file, hit_line_count}
 ///
 /// pub fn one_line_was_hit() -> Int {
-///   report.file("src/a.gleam", [
+///   file("src/a.gleam", [
 ///     LineCoverage(line: 1, calls: 3),
 ///     LineCoverage(line: 2, calls: 0),
 ///   ])
-///   |> report.hit_line_count()
+///   |> hit_line_count()
 ///   // -> 1
 /// }
 /// ```
@@ -778,14 +781,14 @@ fn line_was_hit(line: LineCoverage) -> Bool {
 /// ### Count the executable lines <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/executable_line_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/report.{LineCoverage, executable_line_count, file}
 ///
 /// pub fn two_lines_are_executable() -> Int {
-///   report.file("src/a.gleam", [
+///   file("src/a.gleam", [
 ///     LineCoverage(line: 1, calls: 3),
 ///     LineCoverage(line: 2, calls: 0),
 ///   ])
-///   |> report.executable_line_count()
+///   |> executable_line_count()
 ///   // -> 2
 /// }
 /// ```
@@ -800,18 +803,18 @@ pub fn executable_line_count(file file: FileCoverage) -> Int {
 /// ### Count the lines that ran in all files <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/total_hit_line_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/report.{LineCoverage, file, new, total_hit_line_count}
 ///
 /// pub fn hit_lines_in_all_files() -> Int {
 ///   let cart_file =
-///     report.file("src/app/cart.gleam", [
+///     file("src/app/cart.gleam", [
 ///       LineCoverage(line: 3, calls: 1),
 ///       LineCoverage(line: 4, calls: 0),
 ///     ])
 ///   let types_file =
-///     report.file("src/app/types.gleam", [LineCoverage(line: 1, calls: 2)])
-///   report.new([cart_file, types_file])
-///   |> report.total_hit_line_count()
+///     file("src/app/types.gleam", [LineCoverage(line: 1, calls: 2)])
+///   new([cart_file, types_file])
+///   |> total_hit_line_count()
 ///   // -> 2
 /// }
 /// ```
@@ -830,18 +833,20 @@ fn add_hit_lines(total: Int, file: FileCoverage) -> Int {
 /// ### Count the executable lines in all files <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/report/total_executable_line_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/report.{
+///   LineCoverage, file, new, total_executable_line_count,
+/// }
 ///
 /// pub fn executable_lines_in_all_files() -> Int {
 ///   let cart_file =
-///     report.file("src/app/cart.gleam", [
+///     file("src/app/cart.gleam", [
 ///       LineCoverage(line: 3, calls: 1),
 ///       LineCoverage(line: 4, calls: 0),
 ///     ])
 ///   let types_file =
-///     report.file("src/app/types.gleam", [LineCoverage(line: 1, calls: 2)])
-///   report.new([cart_file, types_file])
-///   |> report.total_executable_line_count()
+///     file("src/app/types.gleam", [LineCoverage(line: 1, calls: 2)])
+///   new([cart_file, types_file])
+///   |> total_executable_line_count()
 ///   // -> 3
 /// }
 /// ```

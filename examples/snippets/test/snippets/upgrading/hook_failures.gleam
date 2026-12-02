@@ -1,11 +1,11 @@
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner
+import dream_test/runner.{new, run, silent}
 import dream_test/types.{
   type RunReport, AfterAllHook, Failed, Passed, Pending, SetupFailed, Skipped,
-  TeardownFailed, TimedOut,
+  TeardownFailed, TimedOut, report_hook_failures, report_tests,
 }
 import dream_test/unit.{after_all, before_all, describe, it}
-import gleam/list
+import gleam/list.{any, count, length}
 
 fn stop_database() -> Result(Nil, String) {
   Error("the database did not stop")
@@ -19,8 +19,8 @@ fn database_suite() {
 }
 
 fn after_all_failed(report: RunReport) -> Bool {
-  types.report_hook_failures(report)
-  |> list.any(fn(failure) {
+  report_hook_failures(report)
+  |> any(fn(failure) {
     case failure {
       TeardownFailed(hook: AfterAllHook, ..) -> True
       _ -> False
@@ -41,7 +41,7 @@ fn broken_database_suite() {
 }
 
 fn count_broken(report: RunReport) -> Int {
-  list.count(types.report_tests(report), fn(result) {
+  count(report_tests(report), fn(result) {
     case result.status {
       Failed | SetupFailed | TimedOut -> True
       Passed | Skipped | Pending -> False
@@ -53,20 +53,20 @@ pub fn tests() {
   describe("Hook failures", [
     it("a failed after_all hook is in the teardown list", fn() {
       let report =
-        runner.new([database_suite()])
-        |> runner.silent()
-        |> runner.run()
+        new([database_suite()])
+        |> silent()
+        |> run()
 
-      #(after_all_failed(report), list.length(types.report_tests(report)))
+      #(after_all_failed(report), length(report_tests(report)))
       |> should
       |> be_equal(#(True, 1))
       |> or_fail_with("expected one test and one after_all failure")
     }),
     it("a failed before_all hook gives SetupFailed", fn() {
       let report =
-        runner.new([broken_database_suite()])
-        |> runner.silent()
-        |> runner.run()
+        new([broken_database_suite()])
+        |> silent()
+        |> run()
 
       count_broken(report)
       |> should

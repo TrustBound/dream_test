@@ -1,22 +1,22 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{succeed}
-import dream_test/runner
+import dream_test/runner.{new, run}
 import dream_test/types.{type RunReport}
 import dream_test/unit_context.{after_all, describe, it}
-import gleam/io
+import gleam/io.{println}
 
 pub fn main() -> RunReport {
-  runner.new([
-    describe("Pool", context.value("pool-1"), [
+  new([
+    describe("Pool", value("pool-1"), [
       after_all(stop_pool),
       it("lends a connection", fn(_pool: String) { Ok(succeed()) }),
       it("takes it back", fn(_pool: String) { Ok(succeed()) }),
     ]),
   ])
-  |> runner.run()
+  |> run()
 }
 
 fn stop_pool(pool: String) -> Result(Nil, String) {
-  io.println("stopping " <> pool)
+  println("stopping " <> pool)
   Ok(Nil)
 }

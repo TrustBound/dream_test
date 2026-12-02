@@ -2,19 +2,19 @@ import dream_test/matchers.{
   match_snapshot, match_snapshot_inspect, or_fail_with, should,
 }
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/list
-import gleam/string
+import gleam/int.{to_string}
+import gleam/list.{fold, map, reverse}
+import gleam/string.{join, pad_end, pad_start}
 
 /// The code under test: a receipt for a list of items and prices in cents.
 pub fn render_receipt(items: List(#(String, Int))) -> String {
-  let lines = list.map(items, receipt_line)
-  let total = list.fold(items, 0, add_price)
-  string.join(lines, "\n") <> "\nTOTAL " <> cents(total) <> "\n"
+  let lines = map(items, receipt_line)
+  let total = fold(items, 0, add_price)
+  join(lines, "\n") <> "\nTOTAL " <> cents(total) <> "\n"
 }
 
 fn receipt_line(item: #(String, Int)) -> String {
-  string.pad_end(item.0, 12, ".") <> " " <> cents(item.1)
+  pad_end(item.0, 12, ".") <> " " <> cents(item.1)
 }
 
 fn add_price(total: Int, item: #(String, Int)) -> Int {
@@ -22,9 +22,7 @@ fn add_price(total: Int, item: #(String, Int)) -> Int {
 }
 
 fn cents(amount: Int) -> String {
-  int.to_string(amount / 100)
-  <> "."
-  <> string.pad_start(int.to_string(amount % 100), 2, "0")
+  to_string(amount / 100) <> "." <> pad_start(to_string(amount % 100), 2, "0")
 }
 
 pub fn tests() {
@@ -37,7 +35,7 @@ pub fn tests() {
     }),
     it("keeps the items in order", fn() {
       [#("coffee", 350), #("croissant", 275)]
-      |> list.reverse
+      |> reverse
       |> should
       |> match_snapshot_inspect("./test/snapshots/guide_receipt_items.snap")
       |> or_fail_with("the items should match the snapshot")

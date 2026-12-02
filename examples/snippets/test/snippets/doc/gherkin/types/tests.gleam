@@ -1,28 +1,34 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/gherkin/types/data_table
-import snippets/doc/gherkin/types/doc_string
-import snippets/doc/gherkin/types/empty_background
-import snippets/doc/gherkin/types/empty_examples
-import snippets/doc/gherkin/types/examples
-import snippets/doc/gherkin/types/examples_table
-import snippets/doc/gherkin/types/feature
-import snippets/doc/gherkin/types/keyword_from_string
-import snippets/doc/gherkin/types/keyword_to_string
-import snippets/doc/gherkin/types/phase_to_string
-import snippets/doc/gherkin/types/resolve_phase
-import snippets/doc/gherkin/types/rule
-import snippets/doc/gherkin/types/scenario
-import snippets/doc/gherkin/types/scenario_keyword
-import snippets/doc/gherkin/types/scenario_keyword_to_string
-import snippets/doc/gherkin/types/step
+import snippets/doc/gherkin/types/data_table.{data_table_holds_rows}
+import snippets/doc/gherkin/types/doc_string.{doc_string_holds_json}
+import snippets/doc/gherkin/types/empty_background.{
+  empty_background_has_no_steps,
+}
+import snippets/doc/gherkin/types/empty_examples.{empty_examples_have_no_rows}
+import snippets/doc/gherkin/types/examples.{examples_hold_a_table}
+import snippets/doc/gherkin/types/examples_table.{examples_table_holds_rows}
+import snippets/doc/gherkin/types/feature.{feature_holds_its_name}
+import snippets/doc/gherkin/types/keyword_from_string.{then_text_reads_as_then}
+import snippets/doc/gherkin/types/keyword_to_string.{given_reads_as_given}
+import snippets/doc/gherkin/types/phase_to_string.{when_phase_reads_as_when}
+import snippets/doc/gherkin/types/resolve_phase.{and_after_given_is_a_given_step}
+import snippets/doc/gherkin/types/rule.{rule_holds_its_name}
+import snippets/doc/gherkin/types/scenario.{scenario_holds_its_name}
+import snippets/doc/gherkin/types/scenario_keyword.{
+  scenario_outline_reads_as_scenario_outline,
+}
+import snippets/doc/gherkin/types/scenario_keyword_to_string.{
+  example_reads_as_example,
+}
+import snippets/doc/gherkin/types/step.{step_holds_its_text}
 
 pub fn tests() {
   describe("Doc examples: gherkin/types", [
     it("given_reads_as_given passes", fn() {
       // Act
-      let result = keyword_to_string.given_reads_as_given()
+      let result = given_reads_as_given()
 
       // Assert
       result
@@ -34,7 +40,7 @@ pub fn tests() {
     }),
     it("and_after_given_is_a_given_step passes", fn() {
       // Act
-      let result = resolve_phase.and_after_given_is_a_given_step()
+      let result = and_after_given_is_a_given_step()
 
       // Assert
       result
@@ -46,7 +52,7 @@ pub fn tests() {
     }),
     it("doc_string_holds_json passes", fn() {
       // Act
-      let result = doc_string.doc_string_holds_json()
+      let result = doc_string_holds_json()
 
       // Assert
       result
@@ -58,7 +64,7 @@ pub fn tests() {
     }),
     it("data_table_holds_rows passes", fn() {
       // Act
-      let result = data_table.data_table_holds_rows()
+      let result = data_table_holds_rows()
 
       // Assert
       result
@@ -70,7 +76,7 @@ pub fn tests() {
     }),
     it("step_holds_its_text passes", fn() {
       // Act
-      let result = step.step_holds_its_text()
+      let result = step_holds_its_text()
 
       // Assert
       result
@@ -82,7 +88,7 @@ pub fn tests() {
     }),
     it("empty_background_has_no_steps passes", fn() {
       // Act
-      let result = empty_background.empty_background_has_no_steps()
+      let result = empty_background_has_no_steps()
 
       // Assert
       result
@@ -94,7 +100,7 @@ pub fn tests() {
     }),
     it("examples_table_holds_rows passes", fn() {
       // Act
-      let result = examples_table.examples_table_holds_rows()
+      let result = examples_table_holds_rows()
 
       // Assert
       result
@@ -106,7 +112,7 @@ pub fn tests() {
     }),
     it("examples_hold_a_table passes", fn() {
       // Act
-      let result = examples.examples_hold_a_table()
+      let result = examples_hold_a_table()
 
       // Assert
       result
@@ -118,7 +124,7 @@ pub fn tests() {
     }),
     it("scenario_outline_reads_as_scenario_outline passes", fn() {
       // Act
-      let result = scenario_keyword.scenario_outline_reads_as_scenario_outline()
+      let result = scenario_outline_reads_as_scenario_outline()
 
       // Assert
       result
@@ -130,7 +136,7 @@ pub fn tests() {
     }),
     it("scenario_holds_its_name passes", fn() {
       // Act
-      let result = scenario.scenario_holds_its_name()
+      let result = scenario_holds_its_name()
 
       // Assert
       result
@@ -142,7 +148,7 @@ pub fn tests() {
     }),
     it("rule_holds_its_name passes", fn() {
       // Act
-      let result = rule.rule_holds_its_name()
+      let result = rule_holds_its_name()
 
       // Assert
       result
@@ -154,7 +160,7 @@ pub fn tests() {
     }),
     it("feature_holds_its_name passes", fn() {
       // Act
-      let result = feature.feature_holds_its_name()
+      let result = feature_holds_its_name()
 
       // Assert
       result
@@ -166,7 +172,7 @@ pub fn tests() {
     }),
     it("example_reads_as_example passes", fn() {
       // Act
-      let result = scenario_keyword_to_string.example_reads_as_example()
+      let result = example_reads_as_example()
 
       // Assert
       result
@@ -178,7 +184,7 @@ pub fn tests() {
     }),
     it("then_text_reads_as_then passes", fn() {
       // Act
-      let result = keyword_from_string.then_text_reads_as_then()
+      let result = then_text_reads_as_then()
 
       // Assert
       result
@@ -190,7 +196,7 @@ pub fn tests() {
     }),
     it("when_phase_reads_as_when passes", fn() {
       // Act
-      let result = phase_to_string.when_phase_reads_as_when()
+      let result = when_phase_reads_as_when()
 
       // Assert
       result
@@ -202,7 +208,7 @@ pub fn tests() {
     }),
     it("empty_examples_have_no_rows passes", fn() {
       // Act
-      let result = empty_examples.empty_examples_have_no_rows()
+      let result = empty_examples_have_no_rows()
 
       // Assert
       result

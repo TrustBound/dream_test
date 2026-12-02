@@ -1,4 +1,4 @@
-import dream_test/types.{type TestResult, full_name}
+import dream_test/types.{type TestResult, Passed, TestResult, Unit, full_name}
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
@@ -12,14 +12,14 @@ pub fn tests() {
     it("gives the full name of a result", fn() {
       // Act
       let name =
-        name_of(types.TestResult(
+        name_of(TestResult(
           name: "adds",
           groups: ["math"],
-          status: types.Passed,
+          status: Passed,
           duration_ms: 0,
           tags: [],
           failures: [],
-          kind: types.Unit,
+          kind: Unit,
         ))
 
       // Assert

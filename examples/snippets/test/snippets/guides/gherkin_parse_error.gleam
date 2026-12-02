@@ -1,9 +1,9 @@
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_error_to_string, parse_string}
 import dream_test/gherkin/types.{type Feature}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/result
-import snippets_outputs
+import gleam/result.{map, map_error}
+import snippets_outputs.{expected}
 
 /// A feature whose first scenario step is `And`, with no step before it.
 pub const broken_feature =
@@ -15,22 +15,22 @@ pub const broken_feature =
 "
 
 pub fn parse_broken_feature() -> Result(Feature, String) {
-  parser.parse_string(broken_feature)
-  |> result.map_error(parser.parse_error_to_string)
+  parse_string(broken_feature)
+  |> map_error(parse_error_to_string)
 }
 
 pub fn tests() {
   describe("A feature that does not parse", [
     it("gives an error that names the line", fn() {
       // Act
-      let parsed = parse_broken_feature() |> result.map_error(with_newline)
+      let parsed = parse_broken_feature() |> map_error(with_newline)
 
       // Assert
       Ok(parsed)
       |> should
       |> be_equal(
-        snippets_outputs.expected("guide_gherkin_parse_error")
-        |> result.map(Error),
+        expected("guide_gherkin_parse_error")
+        |> map(Error),
       )
       |> or_fail_with("expected test/outputs/guide_gherkin_parse_error.txt")
     }),

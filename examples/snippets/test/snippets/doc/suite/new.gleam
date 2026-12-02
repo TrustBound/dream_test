@@ -1,7 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/suite.{type TestSuite}
-import dream_test/types.{type AssertionResult}
-import dream_test/unit_context
+import dream_test/suite.{type TestSuite, new}
+import dream_test/types.{type AssertionResult, ContextFromSetup}
+import dream_test/unit_context.{it}
 
 pub type Server {
   Server(port: Int)
@@ -23,10 +23,10 @@ fn answers(server: Server) -> Result(AssertionResult, String) {
 }
 
 pub fn server_suite() -> TestSuite {
-  suite.new(
+  new(
     name: "server",
     tags: [],
-    tests: [unit_context.it("answers", answers)],
-    context: types.ContextFromSetup(setup: start_server, teardown: stop_server),
+    tests: [it("answers", answers)],
+    context: ContextFromSetup(setup: start_server, teardown: stop_server),
   )
 }

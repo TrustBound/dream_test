@@ -1,4 +1,4 @@
-import dream_test/context
+import dream_test/context.{setup}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
@@ -24,7 +24,7 @@ fn answers_a_ping(server: Server) -> Result(AssertionResult, String) {
 }
 
 pub fn server_suite() -> TestSuite {
-  describe("Server", context.setup(start_server, teardown: stop_server), [
+  describe("Server", setup(start_server, teardown: stop_server), [
     it("answers a ping", answers_a_ping),
   ])
 }

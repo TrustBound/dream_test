@@ -42,14 +42,14 @@
 //// }
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result
+//// import gleam/result.{try}
 ////
 //// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
 ////   get_int(context.captures, 0)
 //// }
 ////
 //// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-////   use added <- result.try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0))
 ////   Ok(count + added)
 //// }
 ////
@@ -57,7 +57,7 @@
 ////   count: Int,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- result.try(get_int(context.captures, 0))
+////   use expected <- try(get_int(context.captures, 0))
 ////   count
 ////   |> should
 ////   |> be_equal(expected)
@@ -196,37 +196,30 @@ pub type StepContext {
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, Action, Check, find_step, get_int, then,
+///   type StepContext, Action, Check, find_step, get_int, new, then,
 /// }
 /// import dream_test/gherkin/types.{ThenPhase}
 /// import dream_test/matchers.{be_equal, fail_with, or_fail_with, should, succeed}
-/// import dream_test/types as dream_types
-/// import gleam/result
+/// import dream_test/types.{type AssertionResult} as _
+/// import gleam/result.{try}
 ///
 /// fn step_should_have(
 ///   count: Int,
 ///   context: StepContext,
-/// ) -> Result(dream_types.AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(get_int(context.captures, 0))
 ///   count
 ///   |> should
 ///   |> be_equal(expected)
 ///   |> or_fail_with("Cart count mismatch")
 /// }
 ///
-/// pub fn then_definition_is_a_check() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn then_definition_is_a_check() -> Result(AssertionResult, String) {
 ///   let registry =
-///     steps.new(initial: 0)
+///     new(initial: 0)
 ///     |> then("I should have {int} items", step_should_have)
 ///
-///   use matched <- result.try(find_step(
-///     registry,
-///     ThenPhase,
-///     "I should have 3 items",
-///   ))
+///   use matched <- try(find_step(registry, ThenPhase, "I should have 3 items"))
 ///
 ///   case matched.handler {
 ///     Action(_) -> Ok(fail_with("a Then definition is never an action"))
@@ -293,7 +286,7 @@ pub opaque type StepRegistry(state) {
 /// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
 ///   get_int(context.captures, 0)
@@ -303,7 +296,7 @@ pub opaque type StepRegistry(state) {
 ///   count: Int,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   count
 ///   |> should
 ///   |> be_equal(expected)
@@ -356,7 +349,7 @@ pub fn new(initial initial: state) -> StepRegistry(state) {
 /// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// pub type Server {
 ///   Server(running: Bool, reply: String)
@@ -388,7 +381,7 @@ pub fn new(initial initial: state) -> StepRegistry(state) {
 ///   server: Server,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_string(context.captures, 0))
+///   use expected <- try(get_string(context.captures, 0))
 ///   server.reply
 ///   |> should
 ///   |> be_equal(expected)
@@ -472,7 +465,7 @@ pub type SuiteTest(state) {
 /// import dream_test/matchers.{succeed}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import dream_test/unit_context
+/// import dream_test/unit_context.{it}
 ///
 /// fn answers(_count: Int) -> Result(AssertionResult, String) {
 ///   Ok(succeed())
@@ -488,7 +481,7 @@ pub type SuiteTest(state) {
 ///     Group(name: "Billing", tags: ["billing"], tests: [
 ///       Feature(invoice),
 ///     ]),
-///     Node(unit_context.it("the server answers", answers)),
+///     Node(it("the server answers", answers)),
 ///   ])
 /// }
 /// ```
@@ -551,19 +544,21 @@ pub fn to_suite(
 /// ### Run a parsed feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/gherkin/steps/feature_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/parser
-/// import dream_test/gherkin/steps.{type StepContext, get_int}
+/// import dream_test/gherkin/parser.{parse_file}
+/// import dream_test/gherkin/steps.{
+///   type StepContext, feature_suite, get_int, given, new, then, when,
+/// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
 ///   get_int(context.captures, 0)
 /// }
 ///
 /// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- result.try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0))
 ///   Ok(count + added)
 /// }
 ///
@@ -571,7 +566,7 @@ pub fn to_suite(
 ///   count: Int,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   count
 ///   |> should
 ///   |> be_equal(expected)
@@ -579,16 +574,15 @@ pub fn to_suite(
 /// }
 ///
 /// pub fn cart_feature_suite() -> TestSuite {
-///   let assert Ok(feature) =
-///     parser.parse_file("test/features/shopping_cart.feature")
+///   let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
 ///
 ///   let registry =
-///     steps.new(initial: 0)
-///     |> steps.given("I have {int} items in my cart", step_have_items)
-///     |> steps.when("I add {int} more items", step_add_items)
-///     |> steps.then("I should have {int} items total", step_should_have)
+///     new(initial: 0)
+///     |> given("I have {int} items in my cart", step_have_items)
+///     |> when("I add {int} more items", step_add_items)
+///     |> then("I should have {int} items total", step_should_have)
 ///
-///   steps.feature_suite(registry: registry, feature: feature)
+///   feature_suite(registry: registry, feature: feature)
 /// }
 /// ```
 ///
@@ -708,10 +702,10 @@ pub fn given(
 /// import dream_test/gherkin/steps.{
 ///   type StepContext, type StepRegistry, get_int, new, when,
 /// }
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// fn step_add(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- result.try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0))
 ///   Ok(count + added)
 /// }
 ///
@@ -755,13 +749,13 @@ pub fn when(
 /// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result
+/// import gleam/result.{try}
 ///
 /// fn step_should_have(
 ///   count: Int,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- result.try(get_int(context.captures, 0))
+///   use expected <- try(get_int(context.captures, 0))
 ///   count
 ///   |> should
 ///   |> be_equal(expected)
@@ -906,20 +900,17 @@ pub fn validate(registry registry: StepRegistry(state)) -> Result(Nil, String) {
 /// }
 /// import dream_test/gherkin/types.{GivenPhase}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
-/// import gleam/result
+/// import dream_test/types.{type AssertionResult} as _
+/// import gleam/result.{try}
 ///
 /// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
 ///   get_int(context.captures, 0)
 /// }
 ///
-/// pub fn item_count_step_has_one_capture() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn item_count_step_has_one_capture() -> Result(AssertionResult, String) {
 ///   let registry = new(initial: 0) |> given("I have {int} items", step_count)
 ///
-///   use matched <- result.try(find_step(registry, GivenPhase, "I have 3 items"))
+///   use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
 ///
 ///   capture_count(matched.captures)
 ///   |> should
@@ -1142,20 +1133,17 @@ pub fn get_word(
 /// }
 /// import dream_test/gherkin/types.{GivenPhase}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
-/// import gleam/result
+/// import dream_test/types.{type AssertionResult} as _
+/// import gleam/result.{try}
 ///
 /// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
 ///   get_int(context.captures, 0)
 /// }
 ///
-/// pub fn item_count_step_has_one_capture() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn item_count_step_has_one_capture() -> Result(AssertionResult, String) {
 ///   let registry = new(initial: 0) |> given("I have {int} items", step_count)
 ///
-///   use matched <- result.try(find_step(registry, GivenPhase, "I have 3 items"))
+///   use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
 ///
 ///   capture_count(matched.captures)
 ///   |> should
