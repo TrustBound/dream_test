@@ -27,7 +27,7 @@ This document defines the coding conventions for Dream Test. These are **project
 
 **Why**: Nested pattern matches are hard to read, test, and debug. Named helpers make control flow explicit and improve stack traces.
 
-#### ❌ Don't: a nested `case` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/nested_case_dont.gleam#L10-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: a nested `case` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/nested_case_dont.gleam#L10-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn handle(value1, value2) {
@@ -42,7 +42,7 @@ pub fn handle(value1, value2) {
 }
 ```
 
-#### ✅ Do: a named helper <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/nested_case_do.gleam#L9-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: a named helper <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/nested_case_do.gleam#L9-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn handle(value1, value2) {
@@ -68,7 +68,7 @@ fn handle_with_value(x, value2) {
 
 **Why**: Closures hide dependencies. Explicit parameters make data flow obvious and simplify testing.
 
-#### ❌ Don't: a closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/closure_dont.gleam#L7-L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: a closure <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/closure_dont.gleam#L7-L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn make_checker(limit) {
@@ -76,7 +76,7 @@ fn make_checker(limit) {
 }
 ```
 
-#### ✅ Do: an explicit parameter <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/closure_do.gleam#L6-L8"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: an explicit parameter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/closure_do.gleam#L6-L8"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn is_less_than(limit, value) {
@@ -101,7 +101,7 @@ Do not write a closure only to change the shape of a user function. A hook or a 
 
 **Why**: A new BEAM process gets its start data only through the function it runs. A stored callback must have the one shape of its record field, and a callback that needs captured data has no other way to get it. No named function can do these two jobs. A body that is one named call keeps the logic named, searchable and visible in stack traces, and the closure only moves data.
 
-#### ❌ Don't: logic in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_dont.gleam#L14-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: logic in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/process_start_dont.gleam#L14-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn start_worker(
@@ -119,7 +119,7 @@ pub fn start_worker(
 }
 ```
 
-#### ✅ Do: one named call in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/process_start_do.gleam#L13-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: one named call in the closure <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/process_start_do.gleam#L13-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn start_worker(
@@ -156,7 +156,7 @@ Erlang FFI follows the same rule: use a list comprehension or `fun name/arity`, 
 
 **Why**: Named functions appear in stack traces, are searchable, and encourage reuse. Anonymous functions encourage "inline cleverness."
 
-#### ❌ Don't: an anonymous test body <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/anonymous_test_dont.gleam#L9-L18"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: an anonymous test body <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/anonymous_test_dont.gleam#L9-L18"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn math_tests() -> TestSuite {
@@ -171,7 +171,7 @@ pub fn math_tests() -> TestSuite {
 }
 ```
 
-#### ✅ Do: a named test function <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/anonymous_test_do.gleam#L9-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: a named test function <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/anonymous_test_do.gleam#L9-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn math_tests() -> TestSuite {
@@ -207,7 +207,7 @@ fn adds_numbers_test() -> Result(AssertionResult, String) {
 | `msg`    | `message` |
 | `val`    | `value`   |
 
-#### ❌ Don't: an abbreviated name <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/abbreviation_dont.gleam#L8-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: an abbreviated name <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/abbreviation_dont.gleam#L8-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn status_from_failures(fs: List(AssertionFailure)) -> Status {
@@ -218,7 +218,7 @@ pub fn status_from_failures(fs: List(AssertionFailure)) -> Status {
 }
 ```
 
-#### ✅ Do: a full name <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/abbreviation_do.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: a full name <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/abbreviation_do.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn status_from_failures(
@@ -261,7 +261,7 @@ pub fn status_from_failures(
 
 **Why**: Pipe-first code is idiomatic Gleam. Avoiding currying keeps APIs straightforward.
 
-#### ❌ Don't: a fluent, curried matcher <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/compile_errors/fluent_builder.gleam#L8-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: a fluent, curried matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/compile_errors/fluent_builder.gleam#L8-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn check(value: Int, expected: Int) {
@@ -273,7 +273,7 @@ pub fn check(value: Int, expected: Int) {
 
 Dream Test has no `should` module, so this code does not even compile. A test of the snippets project compiles it and checks what the compiler says:
 
-#### The compiler error <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/compile_error_fluent_builder.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The compiler error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/compile_error_fluent_builder.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 error: Unknown module
@@ -286,7 +286,7 @@ No module has been found with the name `should`.
 
 ```
 
-#### ✅ Do: pipe-first <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/pipe_first_do.gleam#L7-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: pipe-first <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/pipe_first_do.gleam#L7-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn check(value: Int, expected: Int) -> Result(AssertionResult, String) {
@@ -307,7 +307,7 @@ pub fn check(value: Int, expected: Int) -> Result(AssertionResult, String) {
 
 ### Importing values
 
-#### ✅ Good: unqualified DSL imports <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_values_good.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Good: unqualified DSL imports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_values_good.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ✅ Good: Unqualified for pipe-friendly DSL
@@ -315,7 +315,7 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 ```
 
-#### ❌ Bad: a redundant alias <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_values_bad.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Bad: a redundant alias <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_values_bad.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ❌ Bad: Redundant alias
@@ -326,14 +326,14 @@ import dream_test/matchers.{be_equal, or_fail_with} as should
 
 Use the `type` keyword to import types (not constructors):
 
-#### ✅ Good: an explicit type import <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_types_good.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Good: an explicit type import <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_types_good.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ✅ Good: Explicit type import
 import dream_test/types.{type Status, type TestResult, Passed, TestResult, Unit}
 ```
 
-#### ❌ Bad: a constructor import <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_types_bad.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Bad: a constructor import <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_types_bad.gleam#L1-L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ❌ Bad: This imports constructors, not types
@@ -344,7 +344,7 @@ import dream_test/types.{type TestResult, Passed, TestResult, Unit}
 
 You can import both types and values:
 
-#### A type and a value from one module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_mixed.gleam#L1"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### A type and a value from one module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_mixed.gleam#L1"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/types.{type TestResult, Passed, TestResult, Unit, full_name}
@@ -365,7 +365,7 @@ For example, with `import some/primary/module.{type Feature, type Scenario}` and
 
 **Real example in a gherkin module**:
 
-#### Two modules named `types` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_conflict.gleam#L6-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### Two modules named `types` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_conflict.gleam#L6-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Gherkin is the primary subject → unqualified
@@ -426,7 +426,7 @@ pub fn tests() {
 
 If there are no conflicting names, you can use unqualified imports from both without aliasing:
 
-#### No conflicting names <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/import_no_conflict.gleam#L1-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### No conflicting names <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/import_no_conflict.gleam#L1-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // ✅ No conflicts: unqualified from both
@@ -446,7 +446,7 @@ import dream_test/suite.{type TestSuite}
 
 ❌ **Don't** use fully qualified references when unqualified would work:
 
-#### ❌ Don't: noisy qualified references <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/qualified_references_bad.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: noisy qualified references <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/qualified_references_bad.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Bad: Noisy qualified references
@@ -461,7 +461,7 @@ pub fn nested_tree(name: String, nested: List(Node(Nil))) -> Tree(Nil) {
 
 ✅ **Do** use unqualified imports:
 
-#### ✅ Do: unqualified references <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/qualified_references_good.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: unqualified references <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/qualified_references_good.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Good: Clean unqualified usage
@@ -482,7 +482,7 @@ pub fn nested_tree(name: String, nested: List(Node(Nil))) -> Tree(Nil) {
 
 **Why**: Named fields are self-documenting. They prevent argument reordering mistakes and make refactoring safer.
 
-#### ❌ Don't: two `Int` parameters side by side <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/config_record_dont.gleam#L25-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ❌ Don't: two `Int` parameters side by side <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/config_record_dont.gleam#L25-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn run_example(tree: Tree(Nil)) -> RunReport {
@@ -491,7 +491,7 @@ pub fn run_example(tree: Tree(Nil)) -> RunReport {
 }
 ```
 
-#### ✅ Do: a config record <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/config_record_do.gleam#L10-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### ✅ Do: a config record <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/config_record_do.gleam#L10-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn run_example(tree: Tree(Nil)) -> RunReport {
@@ -511,7 +511,7 @@ pub fn run_example(tree: Tree(Nil)) -> RunReport {
 
 In `case` expressions, multi-expression branches need curly braces:
 
-#### A branch with curly braces <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/standards/case_blocks.gleam#L26-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### A branch with curly braces <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/standards/case_blocks.gleam#L26-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn names_of_node(

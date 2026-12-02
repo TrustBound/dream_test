@@ -27,7 +27,7 @@ The code is the `examples/command_line` project in the Dream Test repository.
 
 ## Before you start
 
-You need Dream Test 3.0.0 or later, on macOS or Linux.
+You need Dream Test 3.1.0 or later, on macOS or Linux.
 
 ```sh
 gleam add --dev dream_test
@@ -39,7 +39,7 @@ gleam add --dev dream_test
 
 `greet <name>` prints a greeting. Any other command prints the usage to stderr and ends the BEAM with exit code 1.
 
-### The program to test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/src/command_line.gleam#L4-L27"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The program to test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/src/command_line.gleam#L4-L27"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import gleam/io.{println, println_error}
@@ -74,7 +74,7 @@ fn halt(code: Int) -> Nil
 
 `vm.run` calls a function in the new BEAM by its module and name. So it must be a public, named function, not an anonymous `fn`. It takes one input, which must be data: a process, a reference, a port or a function does not exist in the new BEAM.
 
-### The imports of the test module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/test/command_line_test.gleam#L1-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The imports of the test module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L1-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import command_line
@@ -91,7 +91,7 @@ import dream_test/vm.{type VmOutcome, Halted, arguments, format_error}
 import gleam/result.{map_error, try}
 ```
 
-### A main for the new BEAM, and a helper that runs it <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/test/command_line_test.gleam#L30-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A main for the new BEAM, and a helper that runs it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L30-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs in the new BEAM, which reads the arguments that `arguments` gives
@@ -114,7 +114,7 @@ fn run_with(command: List(String)) -> Result(VmOutcome, String) {
 
 Each test runs the program one time and checks one thing.
 
-### The tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/test/command_line_test.gleam#L43-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L43-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
@@ -155,7 +155,7 @@ pub fn tests() -> TestSuite {
 
 Turn on coverage as usual. Each `vm.run` takes a few hundred milliseconds, so give the tests a longer timeout than the default.
 
-### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/test/command_line_test.gleam#L14-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L14-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // `new` and `run` are in more than one of these modules, so they stay
@@ -177,7 +177,7 @@ pub fn main() {
 
 `gleam test` runs the four tests, then prints the coverage table:
 
-### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/command_line/test/outputs/coverage_table.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/outputs/coverage_table.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Coverage

@@ -39,7 +39,7 @@ gleam add --dev dream_test
 
 Every report on this page comes from one checkout suite with four tests: one passes, one fails, one is skipped and one is pending.
 
-### The checkout suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/reporters_shop.gleam#L10-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The checkout suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/reporters_shop.gleam#L10-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn shop_tests() {
@@ -91,7 +91,7 @@ You can have one progress reporter, and any number of results reporters. They pr
 
 `bdd.new()` prints every test in the shape of your suites, then repeats each failure under `Failures:`, then the summary line:
 
-### The full report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_full.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The full report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_full.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Checkout
@@ -130,7 +130,7 @@ With `bdd.color()`, the marks and the summary get ANSI colours. Leave colour off
 
 On a big suite, the full report is thousands of passing lines with a failure in the middle. Two modes cut it down. `bdd.new() |> bdd.failures_only()` prints only the failures, then the summary:
 
-### The failures-only report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_failures_only.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The failures-only report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_failures_only.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Checkout
@@ -146,7 +146,7 @@ Summary: 4 run, 1 failed, 1 passed, 1 skipped, 1 pending in 0ms
 
 `bdd.new() |> bdd.summary_only()` prints only the summary line, after the setup and teardown failures when there are any:
 
-### The summary-only report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_summary_only.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The summary-only report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_summary_only.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Summary: 4 run, 1 failed, 1 passed, 1 skipped, 1 pending in 0ms
@@ -160,7 +160,7 @@ A run that runs no test fails. In every mode, the BDD and Gherkin reports then e
 
 `json.new()` prints one JSON object for the whole run, and `json.new() |> json.pretty()` indents it. Here's the pretty report of the checkout suite:
 
-### The JSON report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The JSON report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 {
@@ -284,7 +284,7 @@ The text ends with a newline, also in compact form.
 
 A results reporter is any function from a `RunReport` to a `String`. Give it to the runner as `reporter_types.Custom(your_function)`, and the runner calls it once at the end of the run and writes what it returns. Here's a CI runner with three reporters: the failures, an annotation for each failure that GitHub Actions shows on the pull request, and a line that says where the JSON report went:
 
-### A CI runner with two reporters of its own <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/reporters_ci.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A CI runner with two reporters of its own <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/reporters_ci.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{error_to_string, write}
@@ -348,7 +348,7 @@ pub fn write_json(report: RunReport) -> String {
 
 The run prints this, and the exit status is 1, because a test failed:
 
-### The output of the CI runner <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_ci.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The output of the CI runner <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_ci.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Checkout
@@ -378,7 +378,7 @@ The runner calls each reporter in the process of the run, so a reporter must ret
 
 A reporter is code, and code has bugs. This runner has a reporter that panics:
 
-### A reporter that crashes <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/reporters_crash.gleam#L8-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A reporter that crashes <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/reporters_crash.gleam#L8-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn main() {
@@ -399,7 +399,7 @@ fn broken_report(_report: RunReport) -> String {
 
 The summary prints to the standard output as usual. The runner catches the crash, writes this to the error output, and ends with exit status 1:
 
-### The error of a crashed reporter <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_crash.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The error of a crashed reporter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_crash.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 
@@ -436,7 +436,7 @@ The formatters of the built-in reporters are plain functions, so you can use the
 
 A reporter is a pure function from a `RunReport` to a `String`, so test it like one. `types.run_report(tests:, hook_failures:, reporter_crashes:)` builds a report from results you write by hand, so the test controls every name, status and message:
 
-### Tests for the annotation reporter <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/reporters_annotation_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the annotation reporter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/reporters_annotation_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -509,7 +509,7 @@ pub fn tests() {
 
 The first test pins the exact annotation line. The second checks the case that's easy to forget: a run that passed must give no text at all. The report:
 
-### The report of the reporter tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_reporters_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the reporter tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_reporters_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 github_annotations

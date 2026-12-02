@@ -40,7 +40,7 @@ inline DSL suite.
 
 Write features in standard `.feature` files:
 
-#### The feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/shopping_cart/features/shopping_cart.feature#L1-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/features/shopping_cart.feature#L1-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gherkin
 @shopping @e2e
@@ -63,7 +63,7 @@ Feature: Shopping Cart
 
 Define features directly in Gleam:
 
-#### The inline feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/shopping_cart/test/features/shopping_cart.gleam#L25-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The inline feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/features/shopping_cart.gleam#L25-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
   feature_with_background("Shopping Cart (inline)", registry, bg, [
@@ -83,7 +83,7 @@ Steps are organized by domain concern in `test/steps/`:
 
 Each scenario starts from `cart_state.initial()` and passes one `CartState` value from step to step. A `given` or `when` step returns a new `CartState`. A `then` step reads it.
 
-### The scenario state <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/shopping_cart/test/steps/cart_state.gleam#L8-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The scenario state <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/steps/cart_state.gleam#L8-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type CartState {
@@ -105,7 +105,7 @@ pub type Checkout {
 }
 ```
 
-### Cart step registration <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/shopping_cart/test/steps/cart.gleam#L20-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Cart step registration <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/steps/cart.gleam#L20-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn register(registry: StepRegistry(CartState)) -> StepRegistry(CartState) {
@@ -130,7 +130,7 @@ pub fn register(registry: StepRegistry(CartState)) -> StepRegistry(CartState) {
 
 ## Running
 
-### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/scripts/examples.sh#L14-L15"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/examples.sh#L14-L15"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```bash
 cd examples/shopping_cart
@@ -141,7 +141,7 @@ gleam test
 
 While the tests run, a progress bar shows each test. Then the report shows:
 
-#### The report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/shopping_cart/test/outputs/readme_report.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/shopping_cart/test/outputs/readme_report.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Feature: Shopping Cart (inline)

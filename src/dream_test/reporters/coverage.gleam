@@ -9,7 +9,7 @@
 //// coverage with `coverage.start` and `coverage.finish`, for example from
 //// another test runner.
 ////
-//// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/coverage/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageError, finish, new, start}
@@ -30,7 +30,7 @@
 ////
 //// ## Example output
 ////
-//// ### A coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/coverage_table_with_empty_file.txt#L1-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### A coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_with_empty_file.txt#L1-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// Coverage
@@ -44,7 +44,7 @@
 //// With `coverage.show_missing()`, a `Missing` column lists the lines that
 //// did not run, as ranges:
 ////
-//// ### The Missing column <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/coverage_table_missing.txt#L2-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The Missing column <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_missing.txt#L2-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                Lines  Cover  Missing
@@ -56,7 +56,7 @@
 //// `Excluded` column lists the ignored lines with their reasons, and a row
 //// names each excluded file with its pattern and reason:
 ////
-//// ### The Excluded column <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/coverage_table_excluded.txt#L2-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The Excluded column <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_excluded.txt#L2-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                        Lines  Cover  Excluded
@@ -70,7 +70,7 @@
 //// `coverage.hide_complete()` leaves out the files where every line ran and
 //// says how many it left out:
 ////
-//// ### The table with the complete files hidden <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/coverage_table_hidden.txt#L2-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The table with the complete files hidden <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_hidden.txt#L2-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                Lines  Cover
@@ -88,7 +88,7 @@
 //// the table names the file, because its line numbers may be off. The
 //// warning does not fail the run:
 ////
-//// ### The warning about line numbers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/coverage_table_inexact_lines.txt#L7-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The warning about line numbers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_inexact_lines.txt#L7-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// Warning: coverage line numbers may be off in files that a Gleam version before 1.19 built:
@@ -267,7 +267,7 @@ const missing_column_width = 60
 ///
 /// ## Example
 ///
-/// ### Render the table of one file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/coverage/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render the table of one file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage.{no_lcov}
@@ -731,7 +731,7 @@ fn render_inexact_line_warning(source_paths: List(String)) -> String {
 ///
 /// ## Example
 ///
-/// ### Render a coverage failure <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/coverage/render_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a coverage failure <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/render_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage.{NoSourceFiles}

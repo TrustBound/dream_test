@@ -68,7 +68,7 @@ The [reference page](https://github.com/TrustBound/dream_test/blob/main/docs/gui
 
 `be_equal` is the matcher you'll use most. It compares with `==`, so it works on any value: numbers, strings, lists, records, tuples. Compare the whole value when you can. A test that checks one field of a record lets the other fields break in silence.
 
-### Compare values and Bools <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L15-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Compare values and Bools <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L15-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("equality and booleans", [
@@ -93,7 +93,7 @@ These tests are part of one suite, `tests()` in the snippet file, which imports 
 
 Most functions worth testing return a `Result` or an `Option`. Without help, every test would start with a `case` to get the value out. The unwrapping matchers do that for you: `be_ok()` checks that the value is `Ok`, and the next matcher gets the value inside. `be_error()`, `be_some()` and `be_none()` work the same way.
 
-### Unwrap, then check <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L29-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Unwrap, then check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L29-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("Result and Option", [
@@ -135,7 +135,7 @@ The chain reads as the sentence you mean: "this should be Ok, and the value shou
 
 Sometimes you don't know the whole value, or you don't care about all of it. A list from a database query comes back in any order. A message includes a timestamp. A duration is "under a second", not an exact number. Check the part that matters:
 
-### Check a part of a value <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L60-L86"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check a part of a value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L60-L86"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("lists, strings and numbers", [
@@ -175,7 +175,7 @@ Two range matchers look alike, so check which one you mean. `be_between(1, 10)` 
 
 Some checks don't fit a matcher: a value with several right answers, or a check that depends on an earlier branch. Write a `case`, and return `Ok(succeed())` or `Ok(fail_with(message))` from each branch. Both give the same type as an `or_fail_with` chain, so the test body stays a normal test body:
 
-### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L87-L95"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L87-L95"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("your own logic", [
@@ -195,7 +195,7 @@ A test body returns `Result(AssertionResult, String)`. The `Error` side is for c
 
 Here's a suite with seven tests, each failing in a different way. It lives in a function named `failing_tests()`, so it doesn't run as one of the project's tests. The last test returns an `Error` from its body:
 
-### A test body that returns an Error <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_failures.gleam#L59-L65"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test body that returns an Error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_failures.gleam#L59-L65"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("an Error from the test body", fn() {
@@ -209,7 +209,7 @@ Here's a suite with seven tests, each failing in a different way. It lives in a 
 
 The run prints this report. It's the report of `bdd.failures_only()`, which leaves out the passing tests and doesn't repeat the failures, so each failure shows once:
 
-### One failure of each kind <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_assertions_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### One failure of each kind <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_assertions_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Failures
@@ -269,7 +269,7 @@ What to read in each:
 
 A failing test proves something only when it fails for the right reason. A test that should fail at `be_equal`, but fails at `be_ok` because the setup broke, hides the real problem. You can check that with Dream Test: run the suite silently, and read the operator of each failure from the report.
 
-### Check why each test fails <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/assertions_failure_reasons.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check why each test fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_failure_reasons.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -324,7 +324,7 @@ fn operator(failure: AssertionFailure) -> String {
 
 Each `TestResult` holds its `failures`, a list of `AssertionFailure` values with the `operator`, the `message` and a `payload` with the details that the reporters print. The check passes:
 
-### The report of the check <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_assertions_reasons.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_assertions_reasons.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The failure examples

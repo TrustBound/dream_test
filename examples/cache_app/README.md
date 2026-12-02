@@ -6,7 +6,7 @@ A comprehensive example demonstrating all Dream Test features using AAA (Arrange
 
 Each test follows the AAA pattern:
 
-### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/cache_app/test/cache_app_test.gleam#L40-L54"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/cache_app/test/cache_app_test.gleam#L40-L54"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
         it("retrieves a stored value", fn() {
@@ -47,7 +47,7 @@ Tests interact only with the public API — no internal state inspection.
 
 ## Running the Tests
 
-### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/scripts/examples.sh#L21-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/examples.sh#L21-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```bash
 cd examples/cache_app

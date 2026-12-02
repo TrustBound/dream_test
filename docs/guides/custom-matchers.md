@@ -57,7 +57,7 @@ There's no special API for matchers. A matcher is a function that takes a `Match
 
 Here's the module of this guide: a `Response` type, the `handle` function under test, the two matchers, and the tests of `handle` itself. In your project, the matchers go in a helper module under `test/`, next to the tests that use them. Start with `have_status`:
 
-### A response type and its matchers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/custom_matchers_response.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A response type and its matchers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_response.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -159,7 +159,7 @@ An unwrapping matcher that can fail, such as one that parses JSON from the body,
 
 Import your matchers next to the built-in ones, and chain them:
 
-### Use the matchers in a test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L1-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Use the matchers in a test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L1-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{contain_string, or_fail_with, should}
@@ -186,7 +186,7 @@ The chain reads as one sentence: "handling /hello/alice should have status 200, 
 
 Here's a test of a path the handler doesn't know. It fails at your matcher:
 
-### A test that fails at the custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L18-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test that fails at the custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L18-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A test that fails at the custom matcher, for the report in the guide.
@@ -207,7 +207,7 @@ pub fn failing_tests() {
 
 The report:
 
-### The failure of a custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_custom_matchers_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The failure of a custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_custom_matchers_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 handle
@@ -238,7 +238,7 @@ Write the description so that it reads with the actual value: "expected the stat
 
 A matcher is code that every test trusts, so a bug in it hides bugs everywhere. A matcher is also a pure function, so its tests are plain: call it with a `MatchOk` or a `MatchFailed`, and compare the result with the exact value you expect. Test the three cases every matcher has: it passes, it fails, and it passes an earlier failure through.
 
-### Tests for the matchers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/custom_matchers_matcher_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the matchers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_matcher_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -322,7 +322,7 @@ pub fn tests() {
 
 The second test pins the whole failure: the operator, the empty message and the payload. If someone changes the description, the test fails and shows the new value. The report:
 
-### The report of the matcher tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_custom_matchers_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the matcher tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_custom_matchers_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Response matchers

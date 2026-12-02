@@ -7,10 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-02
+
+### Added
+
+- **Test code that ends the BEAM** (`dream_test/vm`). `vm.run(config:,
+  main:, input:)` runs a public named function in a new BEAM and returns a
+  `VmOutcome`: how it ended (`Returned`, `Halted` or `Crashed`), the exit
+  code, stdout and stderr. `vm.new`, `vm.arguments`, `vm.environment`,
+  `vm.directory` and `vm.timeout_ms` build the config, and
+  `vm.format_error` explains each `VmError`. With coverage on, the lines
+  that run in the new BEAM count, also the line that calls `erlang:halt`.
+  macOS and Linux only.
+- A guide, `docs/guides/testing-commands.md`, "Test a program that ends the
+  BEAM", with the tested example project `examples/command_line`.
+- CI fails when a built docs page shows `@internal`
+  (`scripts/check_docs.sh`).
+
 ### Changed
 
-- The README says that Dream Test runs on the Erlang target only. JavaScript
-  support is planned for a future release.
+- The modules that are how Dream Test runs tests are hidden under
+  `dream_test/internal/`: `dream_test/parallel`, `dream_test/sandbox`,
+  `dream_test/gherkin/step_trie`, `dream_test/reporters/hook_failures` and
+  `dream_test/coverage/format`. Run tests with `dream_test/runner`.
+- `ParallelConfig`, the settings of `runner.add_suites_with_config`, is
+  now `types.ParallelConfig`.
+- `CapturedValue`, its constructors (`CapturedInt`, `CapturedFloat`,
+  `CapturedString`, `CapturedWord`) and `StepMatch` are now in
+  `dream_test/gherkin/types`. Look up a step with `steps.find_step`.
+- The README says that Dream Test runs on the Erlang target only.
+  JavaScript support is planned for a future release.
 
 ## [3.0.0] - 2026-11-24
 
@@ -24,14 +50,6 @@ store. This release has breaking changes. Read
 
 #### Runner and run report
 
-- The modules that are how Dream Test runs tests are hidden:
-  `dream_test/parallel`, `dream_test/sandbox`,
-  `dream_test/gherkin/step_trie`, `dream_test/reporters/hook_failures` and
-  `dream_test/coverage/format`. Run tests with `dream_test/runner`.
-  `ParallelConfig`, the settings of `runner.add_suites_with_config`, is now
-  `types.ParallelConfig`. `CapturedValue`, its constructors and
-  `StepMatch` are now in `dream_test/gherkin/types`. Look up a step with
-  `steps.find_step`.
 - `runner.run` returns `types.RunReport`, not `List(TestResult)`. A
   `RunReport` holds the test results, the hook failures (failed teardown
   hooks and stopped setups) and the results reporters that crashed.
@@ -44,6 +62,12 @@ store. This release has breaking changes. Read
   `reporter_types.Custom` reporter that crashed, and a coverage error, for
   example a total below `coverage.minimum_percent`. In 2.x, a silent run
   dropped all output.
+- `parallel.run_tree_parallel` returns `types.RunReport`, not
+  `List(TestResult)`.
+- `parallel.RunTreeParallelWithReporterConfig` has a new field
+  `outer_setups: List(parallel.OuterSetup)`, and
+  `parallel.RunTreeParallelWithReporterResult` has the new fields
+  `hook_failures` and `outer_setups`.
 - `runner.exit_on_failure` stops the BEAM with `init:stop(1)` in place of
   `erlang:halt(1)`, so the BEAM shuts down cleanly. As in 2.x, a failed run
   writes all its output, and then ends the program with status 1 inside
@@ -63,8 +87,8 @@ store. This release has breaking changes. Read
   test that ran, so a run where every test is skipped passes. Add
   `runner.allow_no_tests()` to a runner that is empty on purpose: it
   restores the output and the exit status of 2.x. `types.failed` is also
-  `True` for a report with no test result from `types.run_report`.
-  `types.allow_no_tests` allows it, and
+  `True` for a report with no test result from `types.run_report` or
+  `parallel.run_tree_parallel`. `types.allow_no_tests` allows it, and
   `types.failed_with_no_tests` tells this failure apart.
 - `types.Root` is now `types.Tree`, and `types.root` is now `types.tree`.
   A tree is one top-level group with its tests and one context; a
@@ -111,6 +135,10 @@ store. This release has breaking changes. Read
   and `runner.after_each_test` take `fn(TestInfo) -> Result(Nil, String)`.
   The hooks get the `TestInfo` of the test, not its context, and cannot
   change the context.
+- `parallel.RunTreeParallelWithReporterConfig` takes
+  `runner_before_each_test` and `runner_after_each_test` as
+  `List(fn(TestInfo) -> Result(Nil, String))`, the same type as the runner
+  hooks, in place of functions that also got and gave the context.
 - Module discovery loads a suite with a context, for example from
   `unit_context`, and runs it with its own context. `discover.to_suite`
   puts each module suite in one group, and each suite keeps its own
@@ -125,6 +153,17 @@ store. This release has breaking changes. Read
   no error, so a wrong pattern gave a run that passed.
 - `types.AssertionResult` has the new variant `AssertionPending`, for
   `unit.pending`. A `case` on an `AssertionResult` needs a branch for it.
+- The typed `parallel` functions take a `types.Tree(context)`. Build one
+  with `types.tree`, not with `unit.describe`. The label of the tree is
+  `tree:` in place of `suite:`, in `run_tree_parallel` and in
+  `RunTreeParallelWithReporterConfig`.
+- The `parallel` names say "tree" in place of "root":
+  `run_root_parallel` is now `run_tree_parallel`,
+  `run_root_parallel_with_reporter` is now `run_tree_parallel_with_reporter`,
+  `RunRootParallelWithReporterConfig` is now
+  `RunTreeParallelWithReporterConfig`, and
+  `RunRootParallelWithReporterResult` is now
+  `RunTreeParallelWithReporterResult`.
 
 #### Hooks and processes
 
@@ -145,6 +184,9 @@ store. This release has breaking changes. Read
 
 #### Sandbox
 
+- `sandbox.run_isolated` takes the function and its input as two
+  parameters: `run_isolated(config:, run: fn(input) -> a, input:)` in place
+  of `run_isolated(config:, test_function: fn() -> a)`.
 
 #### Reporters
 
@@ -231,6 +273,9 @@ store. This release has breaking changes. Read
   phase.
 - `steps.find_step` takes `phase: StepPhase` in place of
   `keyword: StepKeyword`, and gives a `StepMatch(StepDefinition(state))`.
+- `step_trie.insert` and `step_trie.lookup` take `phase: StepPhase` in
+  place of a keyword `String`, and the trie has no `"*"` wildcard handler.
+  `insert` returns `Result(StepTrie(handler), String)`.
 - A pattern registered two times in one phase is an error. The first
   definition stays, and each scenario that uses the registry fails with
   `Duplicate step definition: ...`. The same pattern in two phases is not a
@@ -242,6 +287,14 @@ store. This release has breaking changes. Read
   must be a space in the text, so `$ {float}` does not match `$19.99`.
   `{word}` matches only text with no space. Before, the step text was also
   split where digits meet other characters, and the pattern was not.
+- `step_trie.parse_step_pattern` gives one `List(StepSegment)` for each
+  word, and `StepSegment.LiteralWord` is now `LiteralText`.
+  `step_trie.tokenize_step_text` splits only at spaces outside quotes. A
+  quoted run starts at a double quote at the start of a word, also after
+  `(` or `[`. It ends at a double quote before a space, the end of the
+  text, or one of `,` `.` `)` `]` `;` `:` `!` `?`. So
+  `"apple", "banana"` is two words, and the quote in `O"Brien` or `5"`
+  is an ordinary character.
 - `discover.with_registry` gives the opaque type `RunnableDiscovery`, and
   `discover.to_suite` takes only that type.
 - A `discover.features` pattern that matches no files is an error.
@@ -343,7 +396,7 @@ the guide labels them.
   and so does a test module that does not load.
 - A run that runs no test fails. Add `runner.allow_no_tests()` to a runner
   that is empty on purpose.
-- `runner.run` returns a `types.RunReport`.
+- `runner.run` and `parallel.run_tree_parallel` return a `types.RunReport`.
 - `runner.has_failures` is now `types.failed`.
 - `TestResult` and `TestInfo` hold `groups` in place of `full_name`.
 - `TestSuite` has no type parameter and is in `dream_test/suite`.
@@ -364,28 +417,12 @@ the guide labels them.
 - `progress.handle_event` and the reporter event types are removed.
 - The Gherkin syntax tree changed: `Scenario`, `Step`, `Background`, `Feature`.
 - Parse errors are typed, and the parser follows the official grammar.
-- `dream_test/parallel`, `dream_test/sandbox` and `dream_test/gherkin/step_trie` are hidden. `ParallelConfig` is `types.ParallelConfig`, and the captured values and `StepMatch` are in `gherkin/types`.
+- `sandbox.run_isolated` takes the function and its input.
 - `types.ModuleCoverage` and `types.CoverageSummary` are removed.
 - `types.TestKind.Integration`, `types.TestSuiteItem` and the old module
   `dream_test/context` are removed.
 
 ### Added
-
-- **Test code that ends the BEAM** (`dream_test/vm`)
-
-  - `vm.run(config, main: main, input: input)` runs a public function in a
-    new BEAM and returns its ending (`Returned`, `Halted` or `Crashed`), its
-    exit code, its stdout and its stderr. `vm.arguments`, `vm.environment`,
-    `vm.directory` and `vm.timeout_ms` change the settings of `vm.new()`
-  - When a coverage run is active, the lines that run in the new BEAM count
-    in its report. The new BEAM loads a copy of each measured module, in
-    which a direct call to `erlang:halt` first writes the line counts. So
-    the line that halts counts toward a minimum of 100%
-  - A run that ends without its line counts while coverage is on is an
-    error (`NoReport`), so no line counts without having run
-  - Needs macOS or Linux. The guide
-    [Test a program that ends the BEAM](docs/guides/testing-commands.md)
-    and the `examples/command_line` project show a whole program
 
 - **Run one test with `--only`** (`dream_test/runner`)
 
@@ -464,6 +501,10 @@ the guide labels them.
   - `suite.with_source` gives each test of a suite that has no source a
     source, for example the module name. A test that has a source, such
     as the `.feature` path of a scenario, keeps it. Module discovery uses it
+  - `parallel.run_tree` runs a typed tree inside groups, with the new
+    config type `parallel.RunTreeConfig`: the fields of
+    `RunTreeParallelWithReporterConfig`, the tree as `name`, `tags`,
+    `tests` and `context`, and the groups around it
   - Module discovery loads suites with a context, and `discover.to_suite`
     keeps the context of each module suite
 
@@ -642,11 +683,47 @@ the guide labels them.
     and `unit_context.before_all(setup)` stores
     `BeforeAll(WithInput(setup))`
 
+- **Parallel runner** (`dream_test/parallel`)
+
+  - `parallel.OuterSetup`: a setup around the suite that keeps its
+    resources alive in a process, for example the `before_all_suites` or
+    `before_each_suite` setup. It is
+    `SetupRunning(setup:, path:, check_setup_process:)` or
+    `SetupStopped(setup:, path:, reason:, not_run:)`. The executor checks
+    each one before each test and each group starts
+
+- **Sandbox** (`dream_test/sandbox`)
+
+  - `sandbox.run_in_setup_process`, `sandbox.check_setup_process` and `sandbox.stop_setup_process`
+    with the types `sandbox.SetupProcess` and `sandbox.SetupProcessResult`. A setup
+    process runs functions one after another with a timeout for each, and
+    stays alive between them, so a pool or an ETS table that one function
+    starts lives for the next function. `sandbox.SetupProcessLost(reason)` says
+    that the setup process stopped before it started the function. Any process can
+    use a setup process, and a setup process that stopped is never waited for: after
+    `check_setup_process` gives `Error`, `run_in_setup_process` gives `SetupProcessLost` and
+    `stop_setup_process` returns at once. When a function times out, the setup process is
+    killed and `run_in_setup_process` returns only after the setup process has exited
+  - `sandbox.kill_and_wait(pid)` kills a process and returns when it has
+    exited, so its ETS tables and its registered name are free. The runner
+    uses it for each process that times out, so a teardown hook never
+    starts while the process that timed out still holds a resource
+  - `sandbox.run_catching(run:, input:)` runs a function in the calling
+    process and gives `Ok(value)`, or `Error("class:reason")` when the
+    function crashes
+  - `sandbox.format_exit_reason` gives the text of a process exit reason, in
+    the same form that `run_isolated` and the parallel runner use for a
+    crash (`"normal"`, `"killed"`, `"the process had already stopped"`
+    for a monitor of a process that was gone, or the inspected reason)
+
 - **Reporters**
 
   - `dream_test/reporters/summary` gives the summary line of the BDD and
     Gherkin reporters (`summary.format` and `summary.format_in_color`) and
     the counts behind it (`summary.count`, which gives `summary.Counts`)
+  - `dream_test/reporters/hook_failures` (`format`, `format_in_color`) gives the
+    `Setup and teardown failures:` section of the BDD and Gherkin
+    reporters, from `types.report_hook_failures(report)`
   - `gherkin.format_scenarios` gives the feature and scenario lines of the
     Gherkin reporter without the summary line
   - `progress.line` and `progress.ProgressEvent` (`RunStartedProgress`,
@@ -908,8 +985,9 @@ the guide labels them.
   The error text of a `tests()` that crashes, and of a pattern that cannot
   be searched, now has the real cause, for example
   `tests() crashed: error:...` in place of `call_tests_failed`.
-- A test that times out is reported only after its process has exited, so
-  what it held is free before the next test or hook starts.
+- `sandbox.run_isolated` gives `SandboxTimedOut` only after the process
+  that timed out has exited, so what it held is free when the call
+  returns.
 - The capture helpers of `dream_test/gherkin/steps` (`get_int`,
   `get_float`, `get_string`, `get_word`) give an error that names the
   capture. Before: `Capture at index is not an integer` and
@@ -941,16 +1019,18 @@ the guide labels them.
   error or deleted files in other directories.
 - `timing.format_duration_us` gives `"0.0ms"` for a negative duration, the
   same as for `0`. Before, it gave text such as `"0.-5ms"`.
-- A test that an exit signal stops, for example when a linked process
-  crashes, fails at once with the crash. Before, it waited for the full
-  timeout and was `TimedOut`.
-- The runner waits only for the down message of the process of each test,
-  and removes that message. Before, with crash reports on, it left the
-  message in the mailbox, and a later test in the same process could fail
-  with the crash reason `normal`.
-- The runner no longer crashes when it reports the reason of a crashed
-  hook. Before, the reason was an Erlang charlist, and the runner crashed
-  when it put the reason in its error text.
+- `sandbox.run_isolated` without crash reports gives `SandboxCrashed` when
+  an exit signal stops the worker, for example when a linked process
+  crashes. Before, it waited for the full timeout and gave
+  `SandboxTimedOut`.
+- `sandbox.run_isolated` waits only for the down message of its own worker,
+  and removes that message when it returns. Before, with crash reports on,
+  it left the down message in the mailbox, and a later call in the same
+  process took it and gave `SandboxCrashed("normal")`.
+- `sandbox.run_isolated` without crash reports gives the crash reason of
+  `SandboxCrashed` as a `String`. Before, it was an Erlang charlist, so the
+  parallel runner crashed when it put the reason of a crashed hook in its
+  error text.
 - The BDD reporter without colour writes the skipped, pending, timed out
   and setup failed counts of its summary as plain text. Before, it put ANSI
   colour codes around these counts, also when colour was off.
