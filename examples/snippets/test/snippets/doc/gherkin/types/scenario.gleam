@@ -1,9 +1,9 @@
 import dream_test/gherkin/types.{Given, KeywordScenario, Scenario, Step}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types as dream_types
+import dream_test/types.{type AssertionResult} as _
 import gleam/option.{None}
 
-pub fn scenario_holds_its_name() -> Result(dream_types.AssertionResult, String) {
+pub fn scenario_holds_its_name() -> Result(AssertionResult, String) {
   let step =
     Step(
       keyword: Given,

@@ -1,11 +1,7 @@
 import dream_test/gherkin/types.{GivenPhase}
-import dream_test/internal/gherkin/step_trie.{type StepTrie}
+import dream_test/internal/gherkin/step_trie.{type StepTrie, insert, new}
 
 pub fn item_count_trie() -> Result(StepTrie(String), String) {
-  step_trie.new()
-  |> step_trie.insert(
-    phase: GivenPhase,
-    pattern: "I have {int} items",
-    handler: "count",
-  )
+  new()
+  |> insert(phase: GivenPhase, pattern: "I have {int} items", handler: "count")
 }

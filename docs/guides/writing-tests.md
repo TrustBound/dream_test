@@ -55,7 +55,7 @@ Here's the whole suite you'll build in this guide. Start with the `total` group:
 ### The cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_cart.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import app/cart
+import app/cart.{total}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, group, it, pending, skip, with_tags}
 
@@ -63,14 +63,14 @@ pub fn tests() {
   describe("Cart", [
     group("total", [
       it("is 0 for an empty cart", fn() {
-        cart.total([])
+        total([])
         |> should
         |> be_equal(0)
         |> or_fail_with("an empty cart should cost nothing")
       })
         |> with_tags(["smoke"]),
       it("adds the prices", fn() {
-        cart.total([250, 1000, 99])
+        total([250, 1000, 99])
         |> should
         |> be_equal(1349)
         |> or_fail_with("the total should be the sum of the prices")
@@ -82,7 +82,7 @@ pub fn tests() {
     ]),
     group("checkout", [
       skip("charges the card", fn() {
-        cart.total([1000])
+        total([1000])
         |> should
         |> be_equal(1000)
         |> or_fail_with("the card should be charged the total")
@@ -148,29 +148,31 @@ In the cart suite, `is 0 for an empty cart` has the tag `smoke`, and `charges th
 
 `runner.filter_tests(predicate)` runs only the tests for which `predicate` returns `True`. The predicate gets a `TestInfo` for each test: its `name`, the names of its `groups` from the outermost one, its `tags` (inherited ones included), its `kind` and its `source`. Here are two filters for the cart suite, and a runner that uses the first:
 
-### Filters for the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L1-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Filters for the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L1-L23"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/reporters/bdd
-import dream_test/runner
+import dream_test/runner.{
+  allow_no_tests, exit_on_failure, filter_tests, results_reporters, run,
+}
 import dream_test/types.{type TestInfo}
-import gleam/list
-import snippets/guides/writing_tests_cart
+import gleam/list.{contains}
+import snippets/guides/writing_tests_cart.{tests}
 
 pub fn only_smoke(info: TestInfo) -> Bool {
-  list.contains(info.tags, "smoke")
+  contains(info.tags, "smoke")
 }
 
 pub fn without_integration(info: TestInfo) -> Bool {
-  !list.contains(info.tags, "integration")
+  !contains(info.tags, "integration")
 }
 
 pub fn main() {
-  runner.new([writing_tests_cart.tests()])
-  |> runner.filter_tests(only_smoke)
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  runner.new([tests()])
+  |> filter_tests(only_smoke)
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -194,20 +196,20 @@ One `main` usually serves every run, so pick the filter from somewhere outside t
 
 A filter is a plain function, and a typo in it is a plain bug. This runner looks for the tag `smoek`:
 
-### A filter with a typo <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L23-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A filter with a typo <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L25-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A filter with a typo in its tag: it keeps no test.
 pub fn only_smoek(info: TestInfo) -> Bool {
-  list.contains(info.tags, "smoek")
+  contains(info.tags, "smoek")
 }
 
 pub fn main_with_typo() {
-  runner.new([writing_tests_cart.tests()])
-  |> runner.filter_tests(only_smoek)
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  runner.new([tests()])
+  |> filter_tests(only_smoek)
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -225,22 +227,22 @@ A skipped or a pending test counts as a test that ran, so a run where every test
 
 Sometimes a filter selects nothing on purpose, for example a CI job that runs only the migration tests of a project that has none yet. Add `runner.allow_no_tests()` to that runner:
 
-### Allow a run with no test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L36-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Allow a run with no test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L38-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A filter for the migration tests. The cart suite has none, and this
 /// runner allows a run with no test.
 pub fn only_migrations(info: TestInfo) -> Bool {
-  list.contains(info.tags, "migration")
+  contains(info.tags, "migration")
 }
 
 pub fn main_allowing_no_tests() {
-  runner.new([writing_tests_cart.tests()])
-  |> runner.filter_tests(only_migrations)
-  |> runner.results_reporters([bdd.new()])
-  |> runner.allow_no_tests()
-  |> runner.exit_on_failure()
-  |> runner.run()
+  runner.new([tests()])
+  |> filter_tests(only_migrations)
+  |> results_reporters([bdd.new()])
+  |> allow_no_tests()
+  |> exit_on_failure()
+  |> run()
 }
 ```
 
@@ -263,10 +265,10 @@ A filter decides which tests guard your main branch, so give it tests of its own
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type RunReport, type TestResult}
+import dream_test/runner.{filter_tests, new, run, silent}
+import dream_test/types.{type RunReport, type TestResult, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import snippets/guides/writing_tests_cart
 import snippets/guides/writing_tests_filter.{only_smoke, without_integration}
 
@@ -275,10 +277,10 @@ pub fn tests() {
     it("keep only the smoke test", fn() {
       // Act
       let report =
-        runner.new([writing_tests_cart.tests()])
-        |> runner.filter_tests(only_smoke)
-        |> runner.silent()
-        |> runner.run()
+        new([writing_tests_cart.tests()])
+        |> filter_tests(only_smoke)
+        |> silent()
+        |> run()
 
       // Assert
       test_names(report)
@@ -289,10 +291,10 @@ pub fn tests() {
     it("leave out the integration group", fn() {
       // Act
       let report =
-        runner.new([writing_tests_cart.tests()])
-        |> runner.filter_tests(without_integration)
-        |> runner.silent()
-        |> runner.run()
+        new([writing_tests_cart.tests()])
+        |> filter_tests(without_integration)
+        |> silent()
+        |> run()
 
       // Assert
       test_names(report)
@@ -307,8 +309,8 @@ pub fn tests() {
 }
 
 fn test_names(report: RunReport) -> List(String) {
-  types.report_tests(report)
-  |> list.map(test_name)
+  report_tests(report)
+  |> map(test_name)
 }
 
 fn test_name(result: TestResult) -> String {

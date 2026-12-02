@@ -1,6 +1,6 @@
 //// A function with the function-level docs that CONTRIBUTING.md asks for.
 
-import dream_test/matchers
+import dream_test/matchers.{or_fail_with, should}
 import dream_test/types.{type MatchResult}
 
 import dream_test/unit.{describe, it}
@@ -29,9 +29,9 @@ pub fn tests() {
   describe("CONTRIBUTING.md: a function with function docs", [
     it("runs the example of its docs", fn() {
       42
-      |> matchers.should
+      |> should
       |> be_equal(42)
-      |> matchers.or_fail_with("Should be 42")
+      |> or_fail_with("Should be 42")
     }),
   ])
 }

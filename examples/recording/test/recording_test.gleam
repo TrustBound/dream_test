@@ -1,19 +1,21 @@
 import dream_test/reporters/bdd
-import dream_test/runner
+import dream_test/runner.{
+  add_suites, add_suites_with_config, exit_on_failure, results_reporters, run,
+}
 import dream_test/types.{type ParallelConfig, ParallelConfig}
-import envoy
-import outputs_tests
+import envoy.{get}
+import outputs_tests.{live_tests}
 import recorded_http/alerts_tests
 import recorded_http/forecast_tests
 import recorded_queries/tasks_tests
 
 pub fn main() {
   runner.new([forecast_tests.tests(), alerts_tests.tests()])
-  |> runner.add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
-  |> runner.add_suites(output_checks())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
+  |> add_suites(output_checks())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 /// The task tests share one table, so they run one at a time, in order.
@@ -24,8 +26,8 @@ fn one_at_a_time() -> ParallelConfig {
 /// The output checks compare the reports of a playback run with the
 /// outputs that the guides show, so a record run leaves them out.
 fn output_checks() {
-  case envoy.get("RECORDER_MODE") {
+  case get("RECORDER_MODE") {
     Ok("record") -> []
-    _ -> [outputs_tests.tests(), outputs_tests.live_tests()]
+    _ -> [outputs_tests.tests(), live_tests()]
   }
 }

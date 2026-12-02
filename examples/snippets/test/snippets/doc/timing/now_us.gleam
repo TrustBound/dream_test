@@ -1,10 +1,10 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/timing
+import dream_test/timing.{now_us}
 import dream_test/types.{type AssertionResult}
 
 pub fn now_us_never_goes_back() -> Result(AssertionResult, String) {
-  let first = timing.now_us()
-  let second = timing.now_us()
+  let first = now_us()
+  let second = now_us()
   let is_monotonic = second >= first
 
   is_monotonic

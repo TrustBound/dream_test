@@ -7,11 +7,11 @@
 //// ### Run suites of different contexts together <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/suite/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/context
+//// import dream_test/context.{value}
 //// import dream_test/gherkin/feature.{feature, given, scenario, then}
 //// import dream_test/gherkin/steps.{type StepContext}
 //// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-//// import dream_test/runner
+//// import dream_test/runner.{run}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult, type RunReport}
 //// import dream_test/unit
@@ -22,7 +22,7 @@
 //// }
 ////
 //// fn number_suite() -> TestSuite {
-////   unit_context.describe("Numbers", context.value(41), [
+////   unit_context.describe("Numbers", value(41), [
 ////     unit_context.it("is 41", fn(number: Int) {
 ////       number
 ////       |> should
@@ -62,7 +62,7 @@
 ////
 //// pub fn run_all_suites() -> RunReport {
 ////   runner.new([plain_suite(), number_suite(), word_feature()])
-////   |> runner.run()
+////   |> run()
 //// }
 //// ```
 ////
@@ -159,9 +159,9 @@ pub type RunInput {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type AssertionResult}
-/// import dream_test/unit_context
+/// import dream_test/suite.{type TestSuite, from_tree}
+/// import dream_test/types.{type AssertionResult, tree}
+/// import dream_test/unit_context.{it}
 ///
 /// fn is_41(number: Int) -> Result(AssertionResult, String) {
 ///   number
@@ -171,7 +171,7 @@ pub type RunInput {
 /// }
 ///
 /// pub fn numbers_suite() -> TestSuite {
-///   suite.from_tree(types.tree("numbers", 41, [unit_context.it("is 41", is_41)]))
+///   from_tree(tree("numbers", 41, [it("is 41", is_41)]))
 /// }
 /// ```
 pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
@@ -207,9 +207,9 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type AssertionResult}
-/// import dream_test/unit_context
+/// import dream_test/suite.{type TestSuite, new}
+/// import dream_test/types.{type AssertionResult, ContextFromSetup}
+/// import dream_test/unit_context.{it}
 ///
 /// pub type Server {
 ///   Server(port: Int)
@@ -231,11 +231,11 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 /// }
 ///
 /// pub fn server_suite() -> TestSuite {
-///   suite.new(
+///   new(
 ///     name: "server",
 ///     tags: [],
-///     tests: [unit_context.it("answers", answers)],
-///     context: types.ContextFromSetup(setup: start_server, teardown: stop_server),
+///     tests: [it("answers", answers)],
+///     context: ContextFromSetup(setup: start_server, teardown: stop_server),
 ///   )
 /// }
 /// ```
@@ -257,11 +257,11 @@ pub fn new(
 /// ### Read the name of a suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/suite/name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/suite
-/// import dream_test/unit
+/// import dream_test/suite.{name}
+/// import dream_test/unit.{describe}
 ///
 /// pub fn cart_name() -> String {
-///   suite.name(unit.describe("Cart", []))
+///   name(describe("Cart", []))
 ///   // -> "Cart"
 /// }
 /// ```
@@ -281,18 +281,18 @@ pub fn name(suite suite: TestSuite) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/suite
+/// import dream_test/suite.{tests}
 /// import dream_test/types.{type AssertionResult}
-/// import dream_test/unit
-/// import gleam/list
+/// import dream_test/unit.{describe, it}
+/// import gleam/list.{map}
 ///
 /// fn is_empty() -> Result(AssertionResult, String) {
 ///   Ok(succeed())
 /// }
 ///
 /// pub fn cart_test_names() -> List(String) {
-///   suite.tests(unit.describe("Cart", [unit.it("is empty", is_empty)]))
-///   |> list.map(fn(info) { info.name })
+///   tests(describe("Cart", [it("is empty", is_empty)]))
+///   |> map(fn(info) { info.name })
 ///   // -> ["is empty"]
 /// }
 /// ```
@@ -313,9 +313,9 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 /// ### Put suites in one group <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/suite/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-/// import dream_test/suite.{type TestSuite}
+/// import dream_test/suite.{type TestSuite, group}
 /// import dream_test/unit
 /// import dream_test/unit_context
 ///
@@ -324,7 +324,7 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 /// }
 ///
 /// fn number_suite() -> TestSuite {
-///   unit_context.describe("Numbers", context.value(41), [
+///   unit_context.describe("Numbers", value(41), [
 ///     unit_context.it("is 41", fn(number: Int) {
 ///       number
 ///       |> should
@@ -335,7 +335,7 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 /// }
 ///
 /// pub fn all_suites() -> TestSuite {
-///   suite.group(name: "all", suites: [plain_suite(), number_suite()])
+///   group(name: "all", suites: [plain_suite(), number_suite()])
 /// }
 /// ```
 pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
@@ -357,19 +357,19 @@ pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/suite.{type TestSuite}
-/// import dream_test/unit
+/// import dream_test/suite.{type TestSuite, join}
+/// import dream_test/unit.{describe, it}
 ///
 /// fn cart_suite() -> TestSuite {
-///   unit.describe("Cart", [unit.it("starts empty", fn() { Ok(succeed()) })])
+///   describe("Cart", [it("starts empty", fn() { Ok(succeed()) })])
 /// }
 ///
 /// fn payment_suite() -> TestSuite {
-///   unit.describe("Payment", [unit.it("takes a card", fn() { Ok(succeed()) })])
+///   describe("Payment", [it("takes a card", fn() { Ok(succeed()) })])
 /// }
 ///
 /// pub fn checkout_suite() -> TestSuite {
-///   suite.join(name: "checkout", suites: [cart_suite(), payment_suite()])
+///   join(name: "checkout", suites: [cart_suite(), payment_suite()])
 /// }
 /// ```
 pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
@@ -387,15 +387,15 @@ pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/suite.{type TestSuite}
-/// import dream_test/unit
+/// import dream_test/suite.{type TestSuite, with_source}
+/// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() -> TestSuite {
-///   unit.describe("Cart", [unit.it("is empty", fn() { Ok(succeed()) })])
+///   describe("Cart", [it("is empty", fn() { Ok(succeed()) })])
 /// }
 ///
 /// pub fn cart_suite_with_source() -> TestSuite {
-///   suite.with_source(suite: tests(), source: "cart_test")
+///   with_source(suite: tests(), source: "cart_test")
 /// }
 /// ```
 pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
@@ -423,9 +423,11 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 /// ### Run one suite directly <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/suite/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel.{type RunTreeParallelWithReporterResult}
+/// import dream_test/internal/parallel.{
+///   type RunTreeParallelWithReporterResult, default_config,
+/// }
 /// import dream_test/matchers.{succeed}
-/// import dream_test/suite.{RunInput}
+/// import dream_test/suite.{RunInput, run}
 /// import dream_test/unit.{describe, it}
 /// import gleam/option.{None}
 ///
@@ -434,10 +436,10 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 ///     describe("Cart", [
 ///       it("starts empty", fn() { Ok(succeed()) }),
 ///     ])
-///   suite.run(
+///   run(
 ///     suite: cart_suite,
 ///     input: RunInput(
-///       config: parallel.default_config(),
+///       config: default_config(),
 ///       keep: None,
 ///       progress_reporter: None,
 ///       write: ignore_output,

@@ -7,11 +7,11 @@
 //// ### Write the JSON summary to a file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{type CoverageConfig}
+//// import dream_test/coverage.{type CoverageConfig, json_path, new}
 ////
 //// pub fn write_json_summary() -> CoverageConfig {
-////   coverage.new()
-////   |> coverage.json_path("build/coverage/coverage.json")
+////   new()
+////   |> json_path("build/coverage/coverage.json")
 //// }
 //// ```
 ////
@@ -50,11 +50,11 @@
 //// ### Import the JSON summary module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage/json_summary
+//// import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
 ////
-//// pub fn eighty_percent_minimum() -> json_summary.Options {
-////   json_summary.options()
-////   |> json_summary.minimum_percent(80.0)
+//// pub fn eighty_percent_minimum() -> Options {
+////   options()
+////   |> minimum_percent(80.0)
 //// }
 //// ```
 
@@ -88,11 +88,11 @@ pub opaque type Options {
 /// ### Render with no minimums <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/options.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/json_summary
+/// import dream_test/coverage/json_summary.{options, render}
 /// import dream_test/coverage/report.{type CoverageReport}
 ///
 /// pub fn render_without_minimums(coverage_report: CoverageReport) -> String {
-///   json_summary.render(report: coverage_report, options: json_summary.options())
+///   render(report: coverage_report, options: options())
 /// }
 /// ```
 pub fn options() -> Options {
@@ -115,11 +115,11 @@ pub fn options() -> Options {
 /// ### Set a minimum total percent <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/json_summary.{type Options}
+/// import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
 ///
 /// pub fn total_minimum_of_eighty() -> Options {
-///   json_summary.options()
-///   |> json_summary.minimum_percent(80.0)
+///   options()
+///   |> minimum_percent(80.0)
 /// }
 /// ```
 pub fn minimum_percent(
@@ -145,11 +145,13 @@ pub fn minimum_percent(
 /// ### Set a minimum percent for each file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/json_summary.{type Options}
+/// import dream_test/coverage/json_summary.{
+///   type Options, minimum_percent_per_file, options,
+/// }
 ///
 /// pub fn file_minimum_of_fifty() -> Options {
-///   json_summary.options()
-///   |> json_summary.minimum_percent_per_file(50.0)
+///   options()
+///   |> minimum_percent_per_file(50.0)
 /// }
 /// ```
 pub fn minimum_percent_per_file(
@@ -176,17 +178,17 @@ pub fn minimum_percent_per_file(
 /// ### Render a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage/json_summary
-/// import dream_test/coverage/report.{LineCoverage}
+/// import dream_test/coverage/json_summary.{options, render}
+/// import dream_test/coverage/report.{LineCoverage, file, new}
 ///
 /// pub fn half_covered_json() -> String {
-///   report.new([
-///     report.file("src/a.gleam", [
+///   new([
+///     file("src/a.gleam", [
 ///       LineCoverage(line: 1, calls: 1),
 ///       LineCoverage(line: 2, calls: 0),
 ///     ]),
 ///   ])
-///   |> json_summary.render(options: json_summary.options())
+///   |> render(options: options())
 ///   // -> "{\"version\":1,\"files\":[{\"path\":\"src/a.gleam\",\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0,\"missing\":[{\"first\":2,\"last\":2}],\"ignored\":[]}],\"excluded_files\":[],\"total\":{\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0},\"minimum_percent\":null,\"minimum_percent_per_file\":null}\n"
 /// }
 /// ```

@@ -3,10 +3,10 @@ import dream_test/gherkin/steps.{
   type StepContext, type StepRegistry, get_int, get_string, get_word,
 }
 import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
-import gleam/dict.{type Dict}
+import gleam/dict.{type Dict, get, upsert}
 import gleam/option
-import gleam/result
-import gleam/string
+import gleam/result.{try}
+import gleam/string.{starts_with}
 
 pub type Shop {
   Shop(cart: Dict(String, Int), last_error: String, order_id: String)
@@ -24,7 +24,7 @@ fn add_item(
   case quantity > 0 {
     True ->
       Ok(
-        dict.upsert(cart, product, fn(current) {
+        upsert(cart, product, fn(current) {
           option.unwrap(current, 0) + quantity
         }),
       )
@@ -36,8 +36,8 @@ fn step_try_add_product(
   shop: Shop,
   context: StepContext,
 ) -> Result(Shop, String) {
-  use quantity <- result.try(get_int(context.captures, 0))
-  use product <- result.try(get_word(context.captures, 1))
+  use quantity <- try(get_int(context.captures, 0))
+  use product <- try(get_word(context.captures, 1))
 
   case add_item(shop.cart, product, quantity) {
     Ok(updated) -> Ok(Shop(..shop, cart: updated, last_error: ""))
@@ -65,16 +65,16 @@ fn step_empty_cart(_shop: Shop, _context: StepContext) -> Result(Shop, String) {
 }
 
 fn step_add_product(shop: Shop, context: StepContext) -> Result(Shop, String) {
-  use quantity <- result.try(get_int(context.captures, 0))
-  use product <- result.try(get_word(context.captures, 1))
-  use updated <- result.try(add_item(shop.cart, product, quantity))
+  use quantity <- try(get_int(context.captures, 0))
+  use product <- try(get_word(context.captures, 1))
+  use updated <- try(add_item(shop.cart, product, quantity))
   Ok(Shop(..shop, cart: updated))
 }
 
 fn step_cart_has(shop: Shop, context: StepContext) {
-  use expected <- result.try(get_int(context.captures, 0))
-  use product <- result.try(get_word(context.captures, 1))
-  dict.get(shop.cart, product)
+  use expected <- try(get_int(context.captures, 0))
+  use product <- try(get_word(context.captures, 1))
+  get(shop.cart, product)
   |> result.unwrap(0)
   |> should
   |> be_equal(expected)
@@ -82,7 +82,7 @@ fn step_cart_has(shop: Shop, context: StepContext) {
 }
 
 fn step_error_is(shop: Shop, context: StepContext) {
-  use expected <- result.try(get_string(context.captures, 0))
+  use expected <- try(get_string(context.captures, 0))
   shop.last_error
   |> should
   |> be_equal(expected)
@@ -90,8 +90,8 @@ fn step_error_is(shop: Shop, context: StepContext) {
 }
 
 fn step_order_id_starts(shop: Shop, context: StepContext) {
-  use prefix <- result.try(get_string(context.captures, 0))
-  string.starts_with(shop.order_id, prefix)
+  use prefix <- try(get_string(context.captures, 0))
+  starts_with(shop.order_id, prefix)
   |> should
   |> be_true()
   |> or_fail_with("the order id should start with " <> prefix)

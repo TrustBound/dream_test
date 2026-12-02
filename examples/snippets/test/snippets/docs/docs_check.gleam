@@ -9,12 +9,12 @@
 //// `make check-snippets` runs `main` of this module, and `snippets_test`
 //// runs `tests`, so `make test` fails when a block is not proven.
 
-import dream_snippets
+import dream_snippets.{check_project}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/io
-import gleam/list
-import gleam/string
+import gleam/io.{println, println_error}
+import gleam/list.{append, each}
+import gleam/string.{join}
 
 /// The root of the repository, from the snippets project.
 const root = "../.."
@@ -23,15 +23,15 @@ pub fn tests() {
   describe("Docs check", [
     it("dream_snippets finds no problem in the docs", fn() {
       // Act
-      let output = dream_snippets.output(dream_snippets.check_project(root))
+      let output = dream_snippets.output(check_project(root))
 
       // Assert
       output.exit_status
       |> should
       |> be_equal(0)
       |> or_fail_with(
-        list.append(output.standard_output, output.standard_error)
-        |> string.join("\n"),
+        append(output.standard_output, output.standard_error)
+        |> join("\n"),
       )
     }),
   ])
@@ -40,9 +40,9 @@ pub fn tests() {
 /// Prints each problem and the summary line of the check of the
 /// repository root, and stops with exit status 1 when there is a problem.
 pub fn main() -> Nil {
-  let output = dream_snippets.output(dream_snippets.check_project(root))
-  list.each(output.standard_output, io.println)
-  list.each(output.standard_error, io.println_error)
+  let output = dream_snippets.output(check_project(root))
+  each(output.standard_output, println)
+  each(output.standard_error, println_error)
   halt(output.exit_status)
 }
 

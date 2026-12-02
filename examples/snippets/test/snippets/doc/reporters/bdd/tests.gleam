@@ -3,22 +3,32 @@ import dream_test/suite.{type TestSuite}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import gleam/result
-import snippets/doc/reporters/bdd/format
-import snippets/doc/reporters/bdd/format_incremental
-import snippets/doc/reporters/bdd/format_incremental_parts_with_test_indent
-import snippets/doc/reporters/bdd/format_incremental_with_test_indent
-import snippets/doc/reporters/bdd/format_summary_only
-import snippets/doc/reporters/bdd/render
-import snippets/doc/reporters/bdd/report
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm}
+import snippets/doc/reporters/bdd/format.{report_lists_the_passing_test}
+import snippets/doc/reporters/bdd/format_incremental.{
+  new_path_is_the_describe_path,
+}
+import snippets/doc/reporters/bdd/format_incremental_parts_with_test_indent.{
+  parts_hold_the_header_and_the_test_line,
+}
+import snippets/doc/reporters/bdd/format_incremental_with_test_indent.{
+  first_result_prints_its_group,
+}
+import snippets/doc/reporters/bdd/format_summary_only.{
+  summary_counts_the_passing_test,
+}
+import snippets/doc/reporters/bdd/render.{summary_of_one_passed_test}
+import snippets/doc/reporters/bdd/report.{report_writes_the_text}
+import snippets_child_vm.{
+  ChildRun, it_runs_in_child_vm, run, without_progress_and_durations_in,
+}
 
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/bdd", [
     it_runs_in_child_vm("new main prints the bdd report", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/reporters/bdd/new", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/reporters/bdd/new", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -38,8 +48,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("color main prints the bdd report in colour", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/reporters/bdd/color", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/reporters/bdd/color", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -59,8 +69,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("summary_only main prints only the summary line", fn() {
       // Act
       let result =
-        snippets_child_vm.run("snippets/doc/reporters/bdd/summary_only", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/reporters/bdd/summary_only", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -77,11 +87,8 @@ pub fn tests() -> TestSuite {
     it_runs_in_child_vm("failures_only main prints only the failed test", fn() {
       // Act
       let result =
-        snippets_child_vm.run(
-          "snippets/doc/reporters/bdd/failures_only",
-          "main",
-        )
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        run("snippets/doc/reporters/bdd/failures_only", "main")
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -105,7 +112,7 @@ pub fn tests() -> TestSuite {
     }),
     it("summary_of_one_passed_test gives the summary line", fn() {
       // Act
-      let text = render.summary_of_one_passed_test()
+      let text = summary_of_one_passed_test()
 
       // Assert
       text
@@ -115,7 +122,7 @@ pub fn tests() -> TestSuite {
     }),
     it("report_lists_the_passing_test passes", fn() {
       // Act
-      let result = format.report_lists_the_passing_test()
+      let result = report_lists_the_passing_test()
 
       // Assert
       result
@@ -125,7 +132,7 @@ pub fn tests() -> TestSuite {
     }),
     it("report_writes_the_text passes", fn() {
       // Act
-      let result = report.report_writes_the_text()
+      let result = report_writes_the_text()
 
       // Assert
       result
@@ -135,7 +142,7 @@ pub fn tests() -> TestSuite {
     }),
     it("new_path_is_the_describe_path passes", fn() {
       // Act
-      let result = format_incremental.new_path_is_the_describe_path()
+      let result = new_path_is_the_describe_path()
 
       // Assert
       result
@@ -145,8 +152,7 @@ pub fn tests() -> TestSuite {
     }),
     it("first_result_prints_its_group passes", fn() {
       // Act
-      let result =
-        format_incremental_with_test_indent.first_result_prints_its_group()
+      let result = first_result_prints_its_group()
 
       // Assert
       result
@@ -156,8 +162,7 @@ pub fn tests() -> TestSuite {
     }),
     it("parts_hold_the_header_and_the_test_line passes", fn() {
       // Act
-      let result =
-        format_incremental_parts_with_test_indent.parts_hold_the_header_and_the_test_line()
+      let result = parts_hold_the_header_and_the_test_line()
 
       // Assert
       result
@@ -169,7 +174,7 @@ pub fn tests() -> TestSuite {
     }),
     it("summary_counts_the_passing_test passes", fn() {
       // Act
-      let result = format_summary_only.summary_counts_the_passing_test()
+      let result = summary_counts_the_passing_test()
 
       // Assert
       result

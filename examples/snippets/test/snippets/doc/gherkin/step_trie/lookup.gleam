@@ -1,24 +1,21 @@
 import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
-import dream_test/internal/gherkin/step_trie
+import dream_test/internal/gherkin/step_trie.{insert, lookup, new}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types as dream_types
+import dream_test/types.{type AssertionResult} as _
 import gleam/option.{Some}
-import gleam/result
+import gleam/result.{try}
 
-pub fn total_usd_captures_a_float() -> Result(
-  dream_types.AssertionResult,
-  String,
-) {
-  use trie <- result.try(
-    step_trie.new()
-    |> step_trie.insert(
+pub fn total_usd_captures_a_float() -> Result(AssertionResult, String) {
+  use trie <- try(
+    new()
+    |> insert(
       phase: ThenPhase,
       pattern: "the total is ${float}USD",
       handler: "total_usd",
     ),
   )
 
-  step_trie.lookup(trie, ThenPhase, "the total is $19.99USD")
+  lookup(trie, ThenPhase, "the total is $19.99USD")
   |> should
   |> be_equal(
     Some(

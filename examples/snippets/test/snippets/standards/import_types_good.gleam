@@ -1,5 +1,5 @@
 // ✅ Good: Explicit type import
-import dream_test/types.{type Status, type TestResult}
+import dream_test/types.{type Status, type TestResult, Passed, TestResult, Unit}
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
@@ -17,20 +17,20 @@ pub fn tests() {
       // Assert
       status
       |> should
-      |> be_equal(types.Passed)
+      |> be_equal(Passed)
       |> or_fail_with("the result should have passed")
     }),
   ])
 }
 
 fn example_result() -> TestResult {
-  types.TestResult(
+  TestResult(
     name: "adds",
     groups: ["math"],
-    status: types.Passed,
+    status: Passed,
     duration_ms: 0,
     tags: [],
     failures: [],
-    kind: types.Unit,
+    kind: Unit,
   )
 }

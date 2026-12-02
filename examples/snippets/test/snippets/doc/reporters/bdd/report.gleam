@@ -1,10 +1,10 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{report}
 import dream_test/types.{
-  type AssertionResult, type TestResult, Passed, TestResult, Unit,
+  type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
 }
-import gleam/erlang/process
-import gleam/result
+import gleam/erlang/process.{new_subject, receive, send}
+import gleam/result.{replace_error, try}
 
 pub fn passing_result() -> TestResult {
   TestResult(
@@ -19,20 +19,20 @@ pub fn passing_result() -> TestResult {
 }
 
 pub fn report_writes_the_text() -> Result(AssertionResult, String) {
-  let subject = process.new_subject()
+  let subject = new_subject()
   let _report =
-    bdd.report(
-      types.run_report(
+    report(
+      run_report(
         tests: [passing_result()],
         hook_failures: [],
         reporter_crashes: [],
       ),
-      process.send(subject, _),
+      send(subject, _),
     )
 
-  use text <- result.try(
-    process.receive(subject, within: 100)
-    |> result.replace_error("expected the report to write its text"),
+  use text <- try(
+    receive(subject, within: 100)
+    |> replace_error("expected the report to write its text"),
   )
 
   text

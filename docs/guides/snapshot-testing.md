@@ -58,19 +58,19 @@ import dream_test/matchers.{
   match_snapshot, match_snapshot_inspect, or_fail_with, should,
 }
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/list
-import gleam/string
+import gleam/int.{to_string}
+import gleam/list.{fold, map, reverse}
+import gleam/string.{join, pad_end, pad_start}
 
 /// The code under test: a receipt for a list of items and prices in cents.
 pub fn render_receipt(items: List(#(String, Int))) -> String {
-  let lines = list.map(items, receipt_line)
-  let total = list.fold(items, 0, add_price)
-  string.join(lines, "\n") <> "\nTOTAL " <> cents(total) <> "\n"
+  let lines = map(items, receipt_line)
+  let total = fold(items, 0, add_price)
+  join(lines, "\n") <> "\nTOTAL " <> cents(total) <> "\n"
 }
 
 fn receipt_line(item: #(String, Int)) -> String {
-  string.pad_end(item.0, 12, ".") <> " " <> cents(item.1)
+  pad_end(item.0, 12, ".") <> " " <> cents(item.1)
 }
 
 fn add_price(total: Int, item: #(String, Int)) -> Int {
@@ -78,9 +78,7 @@ fn add_price(total: Int, item: #(String, Int)) -> Int {
 }
 
 fn cents(amount: Int) -> String {
-  int.to_string(amount / 100)
-  <> "."
-  <> string.pad_start(int.to_string(amount % 100), 2, "0")
+  to_string(amount / 100) <> "." <> pad_start(to_string(amount % 100), 2, "0")
 }
 
 pub fn tests() {
@@ -93,7 +91,7 @@ pub fn tests() {
     }),
     it("keeps the items in order", fn() {
       [#("coffee", 350), #("croissant", 275)]
-      |> list.reverse
+      |> reverse
       |> should
       |> match_snapshot_inspect("./test/snapshots/guide_receipt_items.snap")
       |> or_fail_with("the items should match the snapshot")
@@ -212,12 +210,12 @@ Two things decide whether your snapshot tests guard anything: a changed value mu
 ### Check what a missing snapshot does <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/snapshot_first_run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/file
+import dream_test/file.{delete, error_to_string, read}
 import dream_test/matchers.{be_equal, match_snapshot, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run, silent}
 import dream_test/types
 import dream_test/unit.{describe, it}
-import gleam/result
+import gleam/result.{map_error, try}
 
 const new_snapshot = "build/guide_snapshots/new.snap"
 
@@ -236,19 +234,17 @@ pub fn tests() {
   describe("A snapshot test with no snapshot file", [
     it("passes and writes the file", fn() {
       // Arrange
-      use Nil <- result.try(
-        file.delete(new_snapshot) |> result.map_error(file.error_to_string),
-      )
+      use Nil <- try(delete(new_snapshot) |> map_error(error_to_string))
 
       // Act
       let failed =
-        runner.new([suite_with_a_new_snapshot()])
-        |> runner.silent()
-        |> runner.run()
+        new([suite_with_a_new_snapshot()])
+        |> silent()
+        |> run()
         |> types.failed
 
       // Assert
-      #(failed, file.read(new_snapshot))
+      #(failed, read(new_snapshot))
       |> should
       |> be_equal(#(False, Ok("TOTAL 0.00\n")))
       |> or_fail_with("the run should pass and write the value")
@@ -267,12 +263,12 @@ pub fn tests() {
     it("fails its snapshot test", fn() {
       // Act
       let report =
-        runner.new([changed_receipt_tests()])
-        |> runner.silent()
-        |> runner.run()
+        new([changed_receipt_tests()])
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).failed
+      count(report).failed
       |> should
       |> be_equal(1)
       |> or_fail_with("the changed receipt should not match")

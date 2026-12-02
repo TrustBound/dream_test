@@ -1,5 +1,7 @@
-import dream_test/internal/sandbox.{type SandboxConfig}
+import dream_test/internal/sandbox.{
+  type SandboxConfig, default_config, with_crash_reports,
+}
 
 pub fn debugging_config() -> SandboxConfig {
-  sandbox.default_config() |> sandbox.with_crash_reports()
+  default_config() |> with_crash_reports()
 }

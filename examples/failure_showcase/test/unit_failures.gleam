@@ -10,8 +10,8 @@ import dream_test/types.{
   MatchFailed, MatchOk,
 }
 import dream_test/unit.{after_each, before_all, before_each, describe, group, it}
-import gleam/erlang/process
-import gleam/int
+import gleam/erlang/process.{sleep}
+import gleam/int.{to_string}
 import gleam/option.{None, Some}
 
 pub fn tests() {
@@ -39,7 +39,7 @@ pub fn tests() {
     }),
 
     it("timeout (default timeout is set low in the runner)", fn() {
-      process.sleep(50)
+      sleep(50)
       Ok(succeed())
     }),
 
@@ -230,7 +230,7 @@ fn check_is_even_int(actual: Int) -> MatchResult(Int) {
         operator: "be_even_int",
         message: "",
         payload: Some(CustomMatcherFailure(
-          actual: int.to_string(actual),
+          actual: to_string(actual),
           description: "expected an even number",
         )),
       ))

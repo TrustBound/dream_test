@@ -1,15 +1,15 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{take}
 import gleam/option.{None}
 
 // Gherkin is the primary subject → unqualified
 import dream_test/gherkin/steps.{type SuiteTest, Group, Scenarios}
-import dream_test/gherkin/types.{type Feature, type Scenario}
+import dream_test/gherkin/types.{type Feature, type Scenario, Feature}
 
 // Core test types are supporting → alias the conflicting `Group`,
 // alias the module (both modules are named `types`)
-import dream_test/types.{type Node, Group as NodeGroup} as test_types
+import dream_test/types.{type Node, type TestKind, Group as NodeGroup, Unit} as _
 
 pub fn checkout_group(feature: Feature) -> SuiteTest(Nil) {
   Group(name: "Checkout", tags: [], tests: [Scenarios(feature)])
@@ -20,11 +20,11 @@ pub fn plain_group() -> Node(Nil) {
 }
 
 pub fn first_scenarios(feature: Feature) -> List(Scenario) {
-  list.take(feature.scenarios, 1)
+  take(feature.scenarios, 1)
 }
 
-pub fn kind() -> test_types.TestKind {
-  test_types.Unit
+pub fn kind() -> TestKind {
+  Unit
 }
 
 pub fn tests() {
@@ -32,7 +32,7 @@ pub fn tests() {
     it("builds a Gherkin group, a test tree group and a kind", fn() {
       // Arrange
       let feature =
-        types.Feature(
+        Feature(
           name: "Shop",
           source: None,
           description: None,
@@ -51,7 +51,7 @@ pub fn tests() {
       |> be_equal(#(
         Group(name: "Checkout", tags: [], tests: [Scenarios(feature)]),
         NodeGroup(name: "plain", tags: [], tests: []),
-        test_types.Unit,
+        Unit,
       ))
       |> or_fail_with("both groups and the kind should be made")
     }),

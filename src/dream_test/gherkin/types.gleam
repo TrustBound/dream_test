@@ -13,9 +13,9 @@
 //// ```gleam
 //// import dream_test/gherkin/types.{Given, keyword_to_string}
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
-//// import dream_test/types as dream_types
+//// import dream_test/types.{type AssertionResult} as _
 ////
-//// pub fn given_reads_as_given() -> Result(dream_types.AssertionResult, String) {
+//// pub fn given_reads_as_given() -> Result(AssertionResult, String) {
 ////   keyword_to_string(Given)
 ////   |> should
 ////   |> be_equal("Given")
@@ -66,13 +66,10 @@ pub type StepKeyword {
 /// ```gleam
 /// import dream_test/gherkin/types.{And, GivenPhase, resolve_phase}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
-/// pub fn and_after_given_is_a_given_step() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn and_after_given_is_a_given_step() -> Result(AssertionResult, String) {
 ///   resolve_phase(keyword: And, previous: Some(GivenPhase))
 ///   |> should
 ///   |> be_equal(Ok(GivenPhase))
@@ -102,10 +99,10 @@ pub type StepPhase {
 /// ```gleam
 /// import dream_test/gherkin/types.{DocString}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
-/// pub fn doc_string_holds_json() -> Result(dream_types.AssertionResult, String) {
+/// pub fn doc_string_holds_json() -> Result(AssertionResult, String) {
 ///   DocString(content: "{\"name\":\"example\"}", content_type: Some("json"))
 ///   |> should
 ///   |> be_equal(DocString(
@@ -131,9 +128,9 @@ pub type DocString {
 /// ```gleam
 /// import dream_test/gherkin/types.{DataTable}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn data_table_holds_rows() -> Result(dream_types.AssertionResult, String) {
+/// pub fn data_table_holds_rows() -> Result(AssertionResult, String) {
 ///   DataTable(rows: [["name", "email"], ["Alice", "alice@test.com"]])
 ///   |> should
 ///   |> be_equal(DataTable(rows: [["name", "email"], ["Alice", "alice@test.com"]]))
@@ -165,10 +162,10 @@ pub type DataTable {
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, Step}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn step_holds_its_text() -> Result(dream_types.AssertionResult, String) {
+/// pub fn step_holds_its_text() -> Result(AssertionResult, String) {
 ///   Step(
 ///     keyword: Given,
 ///     text: "I have 1 item",
@@ -222,13 +219,10 @@ pub type Step {
 /// ```gleam
 /// import dream_test/gherkin/types.{Background, empty_background}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn empty_background_has_no_steps() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn empty_background_has_no_steps() -> Result(AssertionResult, String) {
 ///   empty_background()
 ///   |> should
 ///   |> be_equal(Background(name: "", description: None, steps: []))
@@ -263,12 +257,9 @@ pub type Background {
 /// ```gleam
 /// import dream_test/gherkin/types.{ExamplesTable}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn examples_table_holds_rows() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn examples_table_holds_rows() -> Result(AssertionResult, String) {
 ///   ExamplesTable(headers: ["quantity"], rows: [["1"], ["5"]])
 ///   |> should
 ///   |> be_equal(ExamplesTable(headers: ["quantity"], rows: [["1"], ["5"]]))
@@ -297,10 +288,10 @@ pub type ExamplesTable {
 /// ```gleam
 /// import dream_test/gherkin/types.{Examples, ExamplesTable}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None, Some}
 ///
-/// pub fn examples_hold_a_table() -> Result(dream_types.AssertionResult, String) {
+/// pub fn examples_hold_a_table() -> Result(AssertionResult, String) {
 ///   let table = ExamplesTable(headers: ["quantity"], rows: [["1"]])
 ///
 ///   Examples(name: "Small", description: None, tags: ["fast"], table: Some(table))
@@ -348,10 +339,10 @@ pub type Examples {
 ///   KeywordScenarioOutline, scenario_keyword_to_string,
 /// }
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn scenario_outline_reads_as_scenario_outline() -> Result(
-///   dream_types.AssertionResult,
+///   AssertionResult,
 ///   String,
 /// ) {
 ///   scenario_keyword_to_string(KeywordScenarioOutline)
@@ -385,10 +376,10 @@ pub type ScenarioKeyword {
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, KeywordScenario, Scenario, Step}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn scenario_holds_its_name() -> Result(dream_types.AssertionResult, String) {
+/// pub fn scenario_holds_its_name() -> Result(AssertionResult, String) {
 ///   let step =
 ///     Step(
 ///       keyword: Given,
@@ -447,10 +438,10 @@ pub type Scenario {
 /// ```gleam
 /// import dream_test/gherkin/types.{Rule}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn rule_holds_its_name() -> Result(dream_types.AssertionResult, String) {
+/// pub fn rule_holds_its_name() -> Result(AssertionResult, String) {
 ///   Rule(
 ///     name: "Stock",
 ///     description: None,
@@ -509,10 +500,10 @@ pub type Rule {
 /// ```gleam
 /// import dream_test/gherkin/types.{Feature, Given, KeywordScenario, Scenario, Step}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn feature_holds_its_name() -> Result(dream_types.AssertionResult, String) {
+/// pub fn feature_holds_its_name() -> Result(AssertionResult, String) {
 ///   let step =
 ///     Step(
 ///       keyword: Given,
@@ -582,9 +573,9 @@ pub type Feature {
 /// ```gleam
 /// import dream_test/gherkin/types.{KeywordExample, scenario_keyword_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn example_reads_as_example() -> Result(dream_types.AssertionResult, String) {
+/// pub fn example_reads_as_example() -> Result(AssertionResult, String) {
 ///   scenario_keyword_to_string(KeywordExample)
 ///   |> should
 ///   |> be_equal("Example")
@@ -610,9 +601,9 @@ pub fn scenario_keyword_to_string(keyword keyword: ScenarioKeyword) -> String {
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, keyword_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn given_reads_as_given() -> Result(dream_types.AssertionResult, String) {
+/// pub fn given_reads_as_given() -> Result(AssertionResult, String) {
 ///   keyword_to_string(Given)
 ///   |> should
 ///   |> be_equal("Given")
@@ -642,10 +633,10 @@ pub fn keyword_to_string(keyword keyword: StepKeyword) -> String {
 /// ```gleam
 /// import dream_test/gherkin/types.{Then, keyword_from_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
-/// pub fn then_text_reads_as_then() -> Result(dream_types.AssertionResult, String) {
+/// pub fn then_text_reads_as_then() -> Result(AssertionResult, String) {
 ///   keyword_from_string("Then")
 ///   |> should
 ///   |> be_equal(Some(Then))
@@ -680,13 +671,10 @@ pub fn keyword_from_string(text text: String) -> Option(StepKeyword) {
 /// ```gleam
 /// import dream_test/gherkin/types.{And, GivenPhase, resolve_phase}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
-/// pub fn and_after_given_is_a_given_step() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn and_after_given_is_a_given_step() -> Result(AssertionResult, String) {
 ///   resolve_phase(keyword: And, previous: Some(GivenPhase))
 ///   |> should
 ///   |> be_equal(Ok(GivenPhase))
@@ -717,9 +705,9 @@ pub fn resolve_phase(
 /// ```gleam
 /// import dream_test/gherkin/types.{WhenPhase, phase_to_string}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn when_phase_reads_as_when() -> Result(dream_types.AssertionResult, String) {
+/// pub fn when_phase_reads_as_when() -> Result(AssertionResult, String) {
 ///   phase_to_string(WhenPhase)
 ///   |> should
 ///   |> be_equal("When")
@@ -746,12 +734,9 @@ pub fn phase_to_string(phase phase: StepPhase) -> String {
 /// ```gleam
 /// import dream_test/gherkin/types.{ExamplesTable, empty_examples}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 ///
-/// pub fn empty_examples_have_no_rows() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn empty_examples_have_no_rows() -> Result(AssertionResult, String) {
 ///   empty_examples()
 ///   |> should
 ///   |> be_equal(ExamplesTable(headers: [], rows: []))
@@ -774,13 +759,10 @@ pub fn empty_examples() -> ExamplesTable {
 /// ```gleam
 /// import dream_test/gherkin/types.{Background, empty_background}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types as dream_types
+/// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
-/// pub fn empty_background_has_no_steps() -> Result(
-///   dream_types.AssertionResult,
-///   String,
-/// ) {
+/// pub fn empty_background_has_no_steps() -> Result(AssertionResult, String) {
 ///   empty_background()
 ///   |> should
 ///   |> be_equal(Background(name: "", description: None, steps: []))

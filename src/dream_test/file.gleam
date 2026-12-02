@@ -15,18 +15,18 @@
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/process.{unique_port}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/int
-//// import gleam/result
+//// import gleam/int.{to_string}
+//// import gleam/result.{map_error, try}
 ////
 //// fn temporary_path() -> String {
-////   "build/tmp/file_example_" <> int.to_string(unique_port()) <> ".txt"
+////   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 //// }
 ////
 //// pub fn written_content_reads_back() -> Result(AssertionResult, String) {
 ////   let path = temporary_path()
 ////
 ////   // Setup: create the file (no assertions during setup)
-////   use _ <- result.try(write(path, "hello") |> result.map_error(error_to_string))
+////   use _ <- try(write(path, "hello") |> map_error(error_to_string))
 ////
 ////   read(path)
 ////   |> should
@@ -173,18 +173,18 @@ pub fn error_to_string(error error: FileError) -> String {
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/int
-/// import gleam/result
+/// import gleam/int.{to_string}
+/// import gleam/result.{map_error, try}
 ///
 /// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> int.to_string(unique_port()) <> ".txt"
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 ///
 /// pub fn written_content_reads_back() -> Result(AssertionResult, String) {
 ///   let path = temporary_path()
 ///
 ///   // Setup: create the file (no assertions during setup)
-///   use _ <- result.try(write(path, "hello") |> result.map_error(error_to_string))
+///   use _ <- try(write(path, "hello") |> map_error(error_to_string))
 ///
 ///   read(path)
 ///   |> should
@@ -221,17 +221,17 @@ pub fn read(path path: String) -> Result(String, FileError)
 /// ```gleam
 /// import dream_test/file.{error_to_string, write}
 /// import dream_test/process.{unique_port}
-/// import gleam/int
-/// import gleam/result
+/// import gleam/int.{to_string}
+/// import gleam/result.{map_error}
 ///
 /// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> int.to_string(unique_port()) <> ".txt"
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 ///
 /// pub fn write_a_greeting() -> Result(Nil, String) {
 ///   let path = temporary_path()
 ///
-///   write(path, "hello") |> result.map_error(error_to_string)
+///   write(path, "hello") |> map_error(error_to_string)
 /// }
 /// ```
 ///
@@ -266,19 +266,19 @@ pub fn write(
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/int
-/// import gleam/result
+/// import gleam/int.{to_string}
+/// import gleam/result.{map_error, try}
 ///
 /// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> int.to_string(unique_port()) <> ".txt"
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 ///
 /// pub fn deleted_file_is_not_found() -> Result(AssertionResult, String) {
 ///   let path = temporary_path()
 ///
 ///   // Setup: create the file, then delete it (no assertions during setup)
-///   use _ <- result.try(write(path, "hello") |> result.map_error(error_to_string))
-///   use _ <- result.try(delete(path) |> result.map_error(error_to_string))
+///   use _ <- try(write(path, "hello") |> map_error(error_to_string))
+///   use _ <- try(delete(path) |> map_error(error_to_string))
 ///
 ///   read(path)
 ///   |> should
@@ -315,25 +315,19 @@ pub fn delete(path path: String) -> Result(Nil, FileError)
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/int
-/// import gleam/result
+/// import gleam/int.{to_string}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn deletes_two_snapshots() -> Result(AssertionResult, String) {
-///   let directory = "build/tmp/file_example_" <> int.to_string(unique_port())
+///   let directory = "build/tmp/file_example_" <> to_string(unique_port())
 ///   let first_snapshot = directory <> "/a.snap"
 ///   let second_snapshot = directory <> "/b.snap"
 ///   let kept_file = directory <> "/keep.txt"
 ///
 ///   // Setup: create 2 matching files and 1 non-matching file
-///   use _ <- result.try(
-///     write(first_snapshot, "a") |> result.map_error(error_to_string),
-///   )
-///   use _ <- result.try(
-///     write(second_snapshot, "b") |> result.map_error(error_to_string),
-///   )
-///   use _ <- result.try(
-///     write(kept_file, "keep") |> result.map_error(error_to_string),
-///   )
+///   use _ <- try(write(first_snapshot, "a") |> map_error(error_to_string))
+///   use _ <- try(write(second_snapshot, "b") |> map_error(error_to_string))
+///   use _ <- try(write(kept_file, "keep") |> map_error(error_to_string))
 ///
 ///   delete_files_matching(directory, ".snap")
 ///   |> should

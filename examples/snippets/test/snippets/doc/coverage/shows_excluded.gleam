@@ -1,8 +1,8 @@
-import dream_test/coverage
+import dream_test/coverage.{new, show_excluded, shows_excluded}
 
 pub fn show_excluded_is_on() -> Bool {
-  coverage.new()
-  |> coverage.show_excluded()
-  |> coverage.shows_excluded()
+  new()
+  |> show_excluded()
+  |> shows_excluded()
   // -> True
 }

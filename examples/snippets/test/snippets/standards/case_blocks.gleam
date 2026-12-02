@@ -2,7 +2,7 @@
 //// more than one expression needs curly braces.
 
 import dream_test/types.{type Node, Group, Test, full_name}
-import gleam/list
+import gleam/list.{append}
 
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 import dream_test/unit.{describe, it}
@@ -18,7 +18,7 @@ pub fn collect_test_names(
       collect_test_names(
         name_prefix,
         rest,
-        list.append(names, names_of_node(name_prefix, node)),
+        append(names, names_of_node(name_prefix, node)),
       )
   }
 }
@@ -31,7 +31,7 @@ fn names_of_node(
     Test(name: name, ..) -> [full_name(groups: name_prefix, name: name)]
 
     Group(name: name, tests: tests, ..) -> {
-      let new_prefix = list.append(name_prefix, [name])
+      let new_prefix = append(name_prefix, [name])
       collect_test_names(new_prefix, tests, [])
     }
 

@@ -25,17 +25,24 @@
 //// check, so a run from the wrong folder does not pass with nothing
 //// checked.
 
-import dream_test/file
-import dream_test/internal/parallel
+import dream_test/file.{error_to_string, read}
+import dream_test/internal/parallel.{default_config}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types.{type AssertionResult, ParallelConfig}
-import dream_test/unit.{describe, it, skip}
-import gleam/int
-import gleam/list
+import dream_test/types.{
+  type AssertionResult, NoInput, ParallelConfig, Test, Unit,
+}
+import dream_test/unit.{type UnitNode, describe, group, it, skip}
+import gleam/int.{parse, to_string}
+import gleam/list.{
+  append, drop, filter, filter_map, find, flat_map, flatten, key_find, length,
+  map, reverse, split_while, take, try_map, unique,
+}
 import gleam/option.{type Option, None, Some}
-import gleam/regexp
-import gleam/result
-import gleam/string
+import gleam/regexp.{Match, from_string, scan}
+import gleam/result.{replace_error, try, unwrap}
+import gleam/string.{
+  inspect, join, replace, split, split_once, starts_with, trim, trim_start,
+}
 
 /// The root of the repository, from the snippets project.
 const root = "../.."
@@ -159,9 +166,9 @@ pub fn tests() {
       "every tested snippet file is run by discovery, by its shown main or by another example project",
       fn() { check_snippets_run() },
     ),
-    unit.group(
+    group(
       "every shown main of a snippet ends with the expected exit status and output lines",
-      main_tests(result.try(docs(), shown_mains)),
+      main_tests(try(docs(), shown_mains)),
     ),
     old_code_test(git_show(root, old_tag <> ":gleam.toml")),
   ])
@@ -169,7 +176,7 @@ pub fn tests() {
 
 /// The check of the 2.x blocks, or a skipped test when the tag cannot be
 /// read.
-fn old_code_test(tag: Result(String, Nil)) -> unit.UnitNode {
+fn old_code_test(tag: Result(String, Nil)) -> UnitNode {
   case tag {
     Ok(_) ->
       it("every 2.x block matches tag " <> old_tag, fn() {
@@ -194,24 +201,24 @@ type Code {
 }
 
 fn check_fences() -> Result(AssertionResult, String) {
-  use docs <- result.try(docs())
+  use docs <- try(docs())
   docs
-  |> list.flat_map(untagged_fences)
+  |> flat_map(untagged_fences)
   |> should
   |> be_equal([])
   |> or_fail_with("give each opening fence a language, such as ```text")
 }
 
 fn check_blocks(code: Code) -> Result(AssertionResult, String) {
-  use docs <- result.try(docs())
-  use blocks <- result.try(
+  use docs <- try(docs())
+  use blocks <- try(
     docs
-    |> list.flat_map(linked_blocks)
-    |> list.filter(has_code(_, code))
+    |> flat_map(linked_blocks)
+    |> filter(has_code(_, code))
     |> some_or("found no linked Gleam block of this kind in the docs"),
   )
   blocks
-  |> list.filter_map(mismatch)
+  |> filter_map(mismatch)
   |> should
   |> be_equal([])
   |> or_fail_with("copy each block from its snippet range, or fix the link")
@@ -232,14 +239,14 @@ fn some_or(items: List(a), message: String) -> Result(List(a), String) {
 /// Each Gleam file that a "Tested snippet" badge links to, which no test
 /// runs, is an error.
 fn check_snippets_run() -> Result(AssertionResult, String) {
-  use docs <- result.try(docs())
-  use mains <- result.try(shown_mains(docs))
+  use docs <- try(docs())
+  use mains <- try(shown_mains(docs))
   docs
-  |> list.flat_map(linked_blocks)
-  |> list.filter(is_current_code)
-  |> list.map(block_path)
-  |> list.unique
-  |> list.filter(is_not_run(_, mains))
+  |> flat_map(linked_blocks)
+  |> filter(is_current_code)
+  |> map(block_path)
+  |> unique
+  |> filter(is_not_run(_, mains))
   |> should
   |> be_equal([])
   |> or_fail_with(
@@ -258,7 +265,7 @@ fn block_path(block: LinkedBlock) -> String {
 /// Whether no test runs the file at `path`. `mains` are the snippet files
 /// whose `main` the main check runs.
 fn is_not_run(path: String, mains: List(String)) -> Bool {
-  case string.split_once(path, discovered_folder) {
+  case split_once(path, discovered_folder) {
     Ok(#("", module_path)) ->
       !exports_tests(module_name("snippets/" <> module_path))
       && !list.contains(mains, path)
@@ -270,8 +277,8 @@ fn is_not_run(path: String, mains: List(String)) -> Bool {
 /// `snippets/unit/cart.gleam` is `snippets@unit@cart`.
 fn module_name(module_path: String) -> String {
   module_path
-  |> string.replace(".gleam", "")
-  |> string.replace("/", "@")
+  |> replace(".gleam", "")
+  |> replace("/", "@")
 }
 
 // ---------------------------------------------------------------------------
@@ -283,20 +290,20 @@ fn module_name(module_path: String) -> String {
 /// is none.
 fn shown_mains(docs: List(Doc)) -> Result(List(String), String) {
   docs
-  |> list.flat_map(linked_blocks)
-  |> list.filter(is_current_code)
-  |> list.filter(shows_main)
-  |> list.map(block_path)
-  |> list.filter(string.starts_with(_, discovered_folder))
-  |> list.unique
+  |> flat_map(linked_blocks)
+  |> filter(is_current_code)
+  |> filter(shows_main)
+  |> map(block_path)
+  |> filter(starts_with(_, discovered_folder))
+  |> unique
   |> some_or("found no shown main of a snippet in the docs")
 }
 
 /// A test for each shown main, or one failing test when the shown mains
 /// cannot be found.
-fn main_tests(mains: Result(List(String), String)) -> List(unit.UnitNode) {
+fn main_tests(mains: Result(List(String), String)) -> List(UnitNode) {
   case mains {
-    Ok(paths) -> list.map(paths, main_test)
+    Ok(paths) -> map(paths, main_test)
     Error(message) -> [
       it("the shown mains can be found", fn() { fail_with(message) }),
     ]
@@ -308,17 +315,17 @@ fn fail_with(message: String) -> Result(AssertionResult, String) {
 }
 
 fn shows_main(block: LinkedBlock) -> Bool {
-  list.contains(string.split(block.text, "\n"), "pub fn main() {")
+  list.contains(split(block.text, "\n"), "pub fn main() {")
 }
 
 /// A test that runs the `main` of the snippet file at `path` in a new BEAM,
 /// with the timeout of `main_test_timeout_ms`.
-fn main_test(path: String) -> unit.UnitNode {
-  types.Test(
+fn main_test(path: String) -> UnitNode {
+  Test(
     name: path,
     tags: [],
-    kind: types.Unit,
-    run: types.NoInput(fn() { check_main(path) }),
+    kind: Unit,
+    run: NoInput(fn() { check_main(path) }),
     timeout_ms: Some(main_test_timeout_ms(path)),
     source: None,
   )
@@ -333,8 +340,8 @@ fn main_test(path: String) -> unit.UnitNode {
 /// test has the default timeout, which is shorter.
 fn main_test_timeout_ms(path: String) -> Int {
   let ParallelConfig(max_concurrency: concurrency, default_timeout_ms: _) =
-    parallel.default_config()
-  case string.starts_with(path, coverage_folder) {
+    default_config()
+  case starts_with(path, coverage_folder) {
     True -> concurrency * main_deadline_ms + kill_margin_ms
     False -> main_deadline_ms + kill_margin_ms
   }
@@ -344,9 +351,8 @@ fn main_test_timeout_ms(path: String) -> Int {
 /// how it ended with `expected_end`. The coverage snippets run one at a
 /// time.
 fn check_main(path: String) -> Result(AssertionResult, String) {
-  let module =
-    module_name("snippets/" <> string.replace(path, discovered_folder, ""))
-  let #(status, output) = case string.starts_with(path, coverage_folder) {
+  let module = module_name("snippets/" <> replace(path, discovered_folder, ""))
+  let #(status, output) = case starts_with(path, coverage_folder) {
     True -> run_main_in_new_vm_with_coverage_lock(module, main_deadline_ms)
     False -> run_main_in_new_vm(module, main_deadline_ms)
   }
@@ -357,8 +363,8 @@ fn check_main(path: String) -> Result(AssertionResult, String) {
 }
 
 fn expected_end(path: String) -> MainEnd {
-  list.key_find(mains_with_other_end, path)
-  |> result.unwrap(EndsWithStatusZero)
+  key_find(mains_with_other_end, path)
+  |> unwrap(EndsWithStatusZero)
 }
 
 /// The differences between how a main ended and `expected`, or `[]`.
@@ -370,13 +376,10 @@ fn end_problems(
   case expected {
     EndsWithStatusZero -> status_problem(0, status)
     EndsWithStatusZeroAndLine(line: line) ->
-      list.append(
-        status_problem(0, status),
-        line_problem(line, string.split(output, "\n")),
-      )
+      append(status_problem(0, status), line_problem(line, split(output, "\n")))
     EndsWith(status: expected_status, line: line, last_line: last_line) -> {
-      let lines = string.split(output, "\n")
-      list.flatten([
+      let lines = split(output, "\n")
+      flatten([
         status_problem(expected_status, status),
         line_problem(line, lines),
         last_line_problem(last_line, last_text_line(lines)),
@@ -390,9 +393,9 @@ fn status_problem(expected: Int, status: Int) -> List(String) {
     True -> []
     False -> [
       "exit status "
-      <> int.to_string(status)
+      <> to_string(status)
       <> ", expected "
-      <> int.to_string(expected),
+      <> to_string(expected),
     ]
   }
 }
@@ -400,7 +403,7 @@ fn status_problem(expected: Int, status: Int) -> List(String) {
 fn line_problem(line: String, lines: List(String)) -> List(String) {
   case list.contains(lines, line) {
     True -> []
-    False -> ["no output line is " <> string.inspect(line)]
+    False -> ["no output line is " <> inspect(line)]
   }
 }
 
@@ -409,9 +412,9 @@ fn last_line_problem(expected: String, last_line: String) -> List(String) {
     True -> []
     False -> [
       "the last line is "
-      <> string.inspect(last_line)
+      <> inspect(last_line)
       <> ", expected "
-      <> string.inspect(expected),
+      <> inspect(expected),
     ]
   }
 }
@@ -419,13 +422,13 @@ fn last_line_problem(expected: String, last_line: String) -> List(String) {
 /// The last line that is not blank, or `""` when every line is blank.
 fn last_text_line(lines: List(String)) -> String {
   lines
-  |> list.reverse
-  |> list.find(is_not_blank)
-  |> result.unwrap("")
+  |> reverse
+  |> find(is_not_blank)
+  |> unwrap("")
 }
 
 fn is_not_blank(line: String) -> Bool {
-  string.trim(line) != ""
+  trim(line) != ""
 }
 
 // ---------------------------------------------------------------------------
@@ -440,20 +443,20 @@ type Doc {
 /// The docs, or an error when no doc is found or a doc cannot be read.
 fn docs() -> Result(List(Doc), String) {
   doc_patterns
-  |> list.flat_map(wildcard(_, root))
+  |> flat_map(wildcard(_, root))
   |> some_or(
     "found no Markdown file under "
     <> root
     <> ": run the tests from examples/snippets",
   )
-  |> result.try(list.try_map(_, read_doc))
+  |> try(try_map(_, read_doc))
 }
 
 fn read_doc(path: String) -> Result(Doc, String) {
-  case file.read(root <> "/" <> path) {
-    Ok(text) -> Ok(Doc(path: path, lines: string.split(text, "\n")))
+  case read(root <> "/" <> path) {
+    Ok(text) -> Ok(Doc(path: path, lines: split(text, "\n")))
     Error(error) ->
-      Error("could not read " <> path <> ": " <> file.error_to_string(error))
+      Error("could not read " <> path <> ": " <> error_to_string(error))
   }
 }
 
@@ -474,7 +477,7 @@ fn fence_errors(
   errors_rev: List(String),
 ) -> List(String) {
   case lines {
-    [] -> list.reverse(errors_rev)
+    [] -> reverse(errors_rev)
     [line, ..rest] ->
       fence_line(path, rest, number, in_block, errors_rev, fence_info(line))
   }
@@ -492,7 +495,7 @@ fn fence_line(
     None, _ -> fence_errors(path, rest, number + 1, in_block, errors_rev)
     Some(""), False ->
       fence_errors(path, rest, number + 1, True, [
-        path <> ":" <> int.to_string(number),
+        path <> ":" <> to_string(number),
         ..errors_rev
       ])
     Some(""), True -> fence_errors(path, rest, number + 1, False, errors_rev)
@@ -505,9 +508,9 @@ fn fence_line(
 /// The text after the backticks of a fence line, or `None` for a line
 /// that is not a fence.
 fn fence_info(line: String) -> Option(String) {
-  let trimmed = string.trim_start(line)
-  case string.starts_with(trimmed, "```") {
-    True -> Some(string.trim(drop_backticks(trimmed)))
+  let trimmed = trim_start(line)
+  case starts_with(trimmed, "```") {
+    True -> Some(trim(drop_backticks(trimmed)))
     False -> None
   }
 }
@@ -556,14 +559,14 @@ fn scan_lines(
   found_rev: List(LinkedBlock),
 ) -> List(LinkedBlock) {
   case lines {
-    [] -> list.reverse(found_rev)
+    [] -> reverse(found_rev)
     ["```gleam", ..rest] -> {
-      let #(body, after) = list.split_while(rest, is_not_closing_fence)
-      let text = string.join(body, "\n") <> "\n"
+      let #(body, after) = split_while(rest, is_not_closing_fence)
+      let text = join(body, "\n") <> "\n"
       scan_lines(
         path,
-        list.drop(after, 1),
-        index + list.length(body) + 2,
+        drop(after, 1),
+        index + length(body) + 2,
         None,
         add_linked_block(path, index, last, text, found_rev),
       )
@@ -606,7 +609,7 @@ fn heading_link(
   index: Int,
   last: Option(#(Link, Int)),
 ) -> Option(#(Link, Int)) {
-  case string.starts_with(line, "#"), parse_link(line) {
+  case starts_with(line, "#"), parse_link(line) {
     True, Some(link) -> Some(#(link, index))
     _, _ -> last
   }
@@ -614,15 +617,12 @@ fn heading_link(
 
 fn parse_link(line: String) -> Option(Link) {
   let assert Ok(pattern) =
-    regexp.from_string(
+    from_string(
       "<a href=\"https://github\\.com/TrustBound/dream_test/blob/([^/]+)/([^\"#]+)(?:#L(\\d+)-L(\\d+))?\"><img[^>]*alt=\"([^\"]+)\"",
     )
-  case regexp.scan(pattern, line) {
+  case scan(pattern, line) {
     [
-      regexp.Match(
-        submatches: [Some(version), Some(path), first, last, Some(alt)],
-        ..,
-      ),
+      Match(submatches: [Some(version), Some(path), first, last, Some(alt)], ..),
       ..
     ] ->
       Some(Link(
@@ -637,7 +637,7 @@ fn parse_link(line: String) -> Option(Link) {
 
 fn range(first: Option(String), last: Option(String)) -> Option(#(Int, Int)) {
   case first, last {
-    Some(first), Some(last) -> parsed_range(int.parse(first), int.parse(last))
+    Some(first), Some(last) -> parsed_range(parse(first), parse(last))
     _, _ -> None
   }
 }
@@ -660,7 +660,7 @@ fn mismatch(block: LinkedBlock) -> Result(String, Nil) {
       Ok(
         block.doc
         <> ":"
-        <> int.to_string(block.line)
+        <> to_string(block.line)
         <> " does not match "
         <> block.link.version
         <> ":"
@@ -680,17 +680,16 @@ fn matches(block: LinkedBlock, source: Result(String, Nil)) -> Bool {
 }
 
 fn lines_text(text: String, first: Int, last: Int) -> String {
-  string.split(text, "\n")
-  |> list.drop(first - 1)
-  |> list.take(last - first + 1)
-  |> string.join("\n")
+  split(text, "\n")
+  |> drop(first - 1)
+  |> take(last - first + 1)
+  |> join("\n")
   <> "\n"
 }
 
 fn range_text(range: Option(#(Int, Int))) -> String {
   case range {
-    Some(#(first, last)) ->
-      "#L" <> int.to_string(first) <> "-L" <> int.to_string(last)
+    Some(#(first, last)) -> "#L" <> to_string(first) <> "-L" <> to_string(last)
     None -> ""
   }
 }
@@ -698,7 +697,7 @@ fn range_text(range: Option(#(Int, Int))) -> String {
 fn source(link: Link) -> Result(String, Nil) {
   case link.version {
     "2.1.3" -> git_show(root, old_tag <> ":" <> link.path)
-    _ -> file.read(root <> "/" <> link.path) |> result.replace_error(Nil)
+    _ -> read(root <> "/" <> link.path) |> replace_error(Nil)
   }
 }
 

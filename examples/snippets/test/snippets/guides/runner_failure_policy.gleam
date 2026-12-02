@@ -1,6 +1,6 @@
 import dream_test/matchers.{be_true, or_fail_with, should, succeed}
-import dream_test/runner
-import dream_test/types
+import dream_test/runner.{filter_tests, new, run, silent}
+import dream_test/types.{failed}
 import dream_test/unit.{after_all, describe, it}
 
 /// Every test passes, but the cleanup fails.
@@ -16,12 +16,12 @@ pub fn tests() {
     it("fails a run whose cleanup failed", fn() {
       // Act
       let report =
-        runner.new([suite_with_a_failed_cleanup()])
-        |> runner.silent()
-        |> runner.run()
+        new([suite_with_a_failed_cleanup()])
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("a failed teardown should fail the run")
@@ -29,13 +29,13 @@ pub fn tests() {
     it("fails a run that ran no test", fn() {
       // Act
       let report =
-        runner.new([suite_with_a_failed_cleanup()])
-        |> runner.filter_tests(fn(_info) { False })
-        |> runner.silent()
-        |> runner.run()
+        new([suite_with_a_failed_cleanup()])
+        |> filter_tests(fn(_info) { False })
+        |> silent()
+        |> run()
 
       // Assert
-      types.failed(report)
+      failed(report)
       |> should
       |> be_true()
       |> or_fail_with("a run with no test should fail")

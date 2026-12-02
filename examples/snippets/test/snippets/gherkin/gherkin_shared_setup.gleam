@@ -1,12 +1,13 @@
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_string}
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, Feature, Group,
+  type StepContext, type StepRegistry, Feature, Group, get_int, new_with_setup,
+  then, to_suite,
 }
 import dream_test/gherkin/types
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
-import dream_test/unit
-import gleam/result
+import dream_test/unit.{describe, it}
+import gleam/result.{try}
 
 const cart_text =
   "Feature: Cart
@@ -29,7 +30,7 @@ fn close_shop(_items: Int) -> Result(Nil, String) {
 }
 
 fn has_items(items: Int, context: StepContext) {
-  use expected <- result.try(steps.get_int(context.captures, 0))
+  use expected <- try(get_int(context.captures, 0))
   items
   |> should
   |> be_equal(expected)
@@ -37,13 +38,13 @@ fn has_items(items: Int, context: StepContext) {
 }
 
 fn shop_steps() -> StepRegistry(Int) {
-  steps.new_with_setup(setup: open_shop, teardown: close_shop)
-  |> steps.then("the shop has {int} items", has_items)
+  new_with_setup(setup: open_shop, teardown: close_shop)
+  |> then("the shop has {int} items", has_items)
 }
 
 /// Two Features in one suite: the setup runs one time for both.
 fn shop_suite(cart: types.Feature, stock: types.Feature) -> TestSuite {
-  steps.to_suite(registry: shop_steps(), name: "Shop", tags: [], tests: [
+  to_suite(registry: shop_steps(), name: "Shop", tags: [], tests: [
     Feature(cart),
     Group(name: "Warehouse", tags: ["warehouse"], tests: [
       Feature(stock),
@@ -52,9 +53,9 @@ fn shop_suite(cart: types.Feature, stock: types.Feature) -> TestSuite {
 }
 
 pub fn tests() -> TestSuite {
-  case parser.parse_string(cart_text), parser.parse_string(stock_text) {
+  case parse_string(cart_text), parse_string(stock_text) {
     Ok(cart), Ok(stock) -> shop_suite(cart, stock)
-    _, _ -> unit.describe("Shop", [unit.it("parses", parse_failed)])
+    _, _ -> describe("Shop", [it("parses", parse_failed)])
   }
 }
 

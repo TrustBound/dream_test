@@ -1,4 +1,7 @@
-import dream_test/internal/parallel
+import dream_test/internal/parallel.{
+  RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
+  default_config, run_tree_parallel_with_reporter,
+}
 import dream_test/matchers.{succeed}
 import dream_test/types.{type TestResult, type Tree}
 import dream_test/unit.{it}
@@ -18,9 +21,9 @@ pub fn main() -> List(TestResult) {
   let total = 1
   let completed = 0
   let parallel_result =
-    parallel.run_tree_parallel_with_reporter(
-      parallel.RunTreeParallelWithReporterConfig(
-        config: parallel.default_config(),
+    run_tree_parallel_with_reporter(
+      RunTreeParallelWithReporterConfig(
+        config: default_config(),
         tree: tree(),
         progress_reporter: None,
         write: ignore,
@@ -31,7 +34,7 @@ pub fn main() -> List(TestResult) {
         outer_setups: [],
       ),
     )
-  let parallel.RunTreeParallelWithReporterResult(
+  let RunTreeParallelWithReporterResult(
     results: results,
     hook_failures: _hook_failures,
     completed: _completed_after_suite,

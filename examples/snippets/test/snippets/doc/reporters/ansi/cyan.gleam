@@ -1,6 +1,6 @@
-import dream_test/reporters/ansi
+import dream_test/reporters/ansi.{cyan}
 
 pub fn cyan_feature() -> String {
-  ansi.cyan("Feature")
+  cyan("Feature")
   // -> "\u{1b}[36mFeature\u{1b}[0m"
 }

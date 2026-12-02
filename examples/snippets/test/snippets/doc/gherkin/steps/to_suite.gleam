@@ -5,7 +5,7 @@ import dream_test/gherkin/types as gherkin_types
 import dream_test/matchers.{succeed}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
-import dream_test/unit_context
+import dream_test/unit_context.{it}
 
 fn answers(_count: Int) -> Result(AssertionResult, String) {
   Ok(succeed())
@@ -21,6 +21,6 @@ pub fn shop_suite(
     Group(name: "Billing", tags: ["billing"], tests: [
       Feature(invoice),
     ]),
-    Node(unit_context.it("the server answers", answers)),
+    Node(it("the server answers", answers)),
   ])
 }

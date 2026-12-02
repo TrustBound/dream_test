@@ -8,17 +8,17 @@
 //// This module is not under `test/snippets/`, so test discovery does not
 //// treat it as a suite.
 
-import dream_test/internal/parallel
+import dream_test/internal/parallel.{default_config}
 import dream_test/types.{
   type AssertionResult, NoInput, ParallelConfig, Test, Unit,
 }
 import dream_test/unit.{type UnitNode}
-import gleam/int
-import gleam/list
+import gleam/int.{to_string}
+import gleam/list.{last}
 import gleam/option.{None, Some}
-import gleam/regexp
+import gleam/regexp.{from_string}
 import gleam/result
-import gleam/string
+import gleam/string.{contains, length, repeat, split, split_once}
 
 /// What a child VM did.
 ///
@@ -84,7 +84,7 @@ pub fn it_runs_in_child_vm_with_coverage_lock(
   run: fn() -> Result(AssertionResult, String),
 ) -> UnitNode {
   let ParallelConfig(max_concurrency: concurrency, default_timeout_ms: _) =
-    parallel.default_config()
+    default_config()
   test_with_timeout(name, run, concurrency * deadline_ms + kill_margin_ms)
 }
 
@@ -119,9 +119,9 @@ pub fn without_progress_and_durations_in(run: ChildRun) -> ChildRun {
 /// the progress reporter writes it to an output that is not a terminal
 /// (80 columns): the counts, a full bar, `100%` and `done`.
 pub fn progress_done_line(total: Int) -> String {
-  let counts = int.to_string(total) <> "/" <> int.to_string(total)
-  let bar_width = 80 - string.length(counts <> " [] 100% done ")
-  counts <> " [" <> string.repeat("█", bar_width) <> "] 100% done \n"
+  let counts = to_string(total) <> "/" <> to_string(total)
+  let bar_width = 80 - length(counts <> " [] 100% done ")
+  counts <> " [" <> repeat("█", bar_width) <> "] 100% done \n"
 }
 
 /// `run` with the ANSI colour codes removed from its error output. Gleam
@@ -145,27 +145,27 @@ const run_duration_in_color_pattern =
   " in \u{001b}\\[36m[0-9]+(\\.[0-9]+)?m?s\u{001b}\\[0m"
 
 fn last_progress_state(output: String) -> String {
-  case string.split_once(output, "\n") {
+  case split_once(output, "\n") {
     Ok(#(first_line, rest)) -> last_carriage_return_part(first_line, rest)
     Error(Nil) -> output
   }
 }
 
 fn last_carriage_return_part(first_line: String, rest: String) -> String {
-  case string.contains(first_line, "\r") {
-    True -> last_part(string.split(first_line, "\r")) <> "\n" <> rest
+  case contains(first_line, "\r") {
+    True -> last_part(split(first_line, "\r")) <> "\n" <> rest
     False -> first_line <> "\n" <> rest
   }
 }
 
 fn last_part(parts: List(String)) -> String {
-  list.last(parts)
+  last(parts)
   |> result.unwrap("")
 }
 
 /// Replace each match of `pattern` in `text` with `replacement`.
 pub fn replace(text: String, pattern: String, replacement: String) -> String {
-  let assert Ok(compiled) = regexp.from_string(pattern)
+  let assert Ok(compiled) = from_string(pattern)
   regexp.replace(each: compiled, in: text, with: replacement)
 }
 

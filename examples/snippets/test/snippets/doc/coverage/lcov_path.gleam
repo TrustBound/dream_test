@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, lcov_path, new}
 
 pub fn write_lcov_to_unit_file() -> CoverageConfig {
-  coverage.new()
-  |> coverage.lcov_path("build/coverage/unit.lcov")
+  new()
+  |> lcov_path("build/coverage/unit.lcov")
 }

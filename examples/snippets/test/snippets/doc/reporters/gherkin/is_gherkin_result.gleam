@@ -1,5 +1,5 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/gherkin as gherkin_reporter
+import dream_test/reporters/gherkin.{is_gherkin_result}
 import dream_test/types.{
   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
 }
@@ -22,7 +22,7 @@ pub fn scenario_result() -> TestResult {
 }
 
 pub fn scenario_is_a_gherkin_result() -> Result(AssertionResult, String) {
-  gherkin_reporter.is_gherkin_result(scenario_result())
+  is_gherkin_result(scenario_result())
   |> should
   |> be_equal(True)
   |> or_fail_with("expected True for gherkin results")

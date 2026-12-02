@@ -13,7 +13,7 @@
 //// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/context
+//// import dream_test/context.{value}
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
@@ -27,7 +27,7 @@
 //// }
 ////
 //// pub fn cart_suite() -> TestSuite {
-////   describe("Cart", context.value([]), [it("starts empty", is_empty)])
+////   describe("Cart", value([]), [it("starts empty", is_empty)])
 //// }
 //// ```
 
@@ -59,7 +59,7 @@ pub opaque type Context(a) {
 /// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{value}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
@@ -73,7 +73,7 @@ pub opaque type Context(a) {
 /// }
 ///
 /// pub fn cart_suite() -> TestSuite {
-///   describe("Cart", context.value([]), [it("starts empty", is_empty)])
+///   describe("Cart", value([]), [it("starts empty", is_empty)])
 /// }
 /// ```
 pub fn value(value: a) -> Context(a) {
@@ -114,7 +114,7 @@ pub fn value(value: a) -> Context(a) {
 /// ### Get the context from a setup <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/context/setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/context
+/// import dream_test/context.{setup}
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
@@ -140,7 +140,7 @@ pub fn value(value: a) -> Context(a) {
 /// }
 ///
 /// pub fn server_suite() -> TestSuite {
-///   describe("Server", context.setup(start_server, teardown: stop_server), [
+///   describe("Server", setup(start_server, teardown: stop_server), [
 ///     it("answers a ping", answers_a_ping),
 ///   ])
 /// }

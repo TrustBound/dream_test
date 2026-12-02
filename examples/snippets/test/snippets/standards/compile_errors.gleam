@@ -8,10 +8,10 @@
 //// that package with `gleam compile-package` against the compiled packages
 //// of this project, with no network.
 
-import dream_test/file
+import dream_test/file.{error_to_string, write}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/result
+import gleam/result.{map, map_error, replace_error, try}
 import snippets_outputs
 
 /// The folder of the new packages, from the snippets project.
@@ -31,8 +31,8 @@ pub fn tests() {
       |> should
       |> be_equal(
         snippets_outputs.read("compile_error_fluent_builder")
-        |> result.map(with_exit_status_one)
-        |> result.map_error(file.error_to_string),
+        |> map(with_exit_status_one)
+        |> map_error(error_to_string),
       )
       |> or_fail_with(
         "expected the compiler output in test/outputs/compile_error_fluent_builder.txt",
@@ -45,20 +45,20 @@ pub fn tests() {
 /// example `compile_errors/<name>.gleam`.
 pub fn compile_example(name: String) -> Result(#(Int, String), String) {
   let package = packages_folder <> name
-  use source <- result.try(
+  use source <- try(
     file.read("compile_errors/" <> name <> ".gleam")
-    |> result.map_error(file.error_to_string),
+    |> map_error(error_to_string),
   )
-  use _ <- result.try(
-    file.write(package <> "/gleam.toml", package_toml(name))
-    |> result.map_error(file.error_to_string),
+  use _ <- try(
+    write(package <> "/gleam.toml", package_toml(name))
+    |> map_error(error_to_string),
   )
-  use _ <- result.try(
-    file.write(package <> "/src/" <> name <> ".gleam", source)
-    |> result.map_error(file.error_to_string),
+  use _ <- try(
+    write(package <> "/src/" <> name <> ".gleam", source)
+    |> map_error(error_to_string),
   )
   compile_package(package, package <> "_out", libraries_folder)
-  |> result.replace_error("gleam is not on the PATH")
+  |> replace_error("gleam is not on the PATH")
 }
 
 /// A package that depends on `dream_test`, so the compiler gives no

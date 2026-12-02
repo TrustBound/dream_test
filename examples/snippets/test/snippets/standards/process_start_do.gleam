@@ -3,7 +3,9 @@
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
-import gleam/erlang/process.{type Pid, type Subject, send, spawn_unlinked}
+import gleam/erlang/process.{
+  type Pid, type Subject, new_subject, receive, send, spawn_unlinked,
+}
 import snippets/standards/worker_messages.{
   type WorkerMessage, TestCompleted, caught_message, run_catching,
 }
@@ -39,11 +41,11 @@ pub fn tests() {
   describe("STANDARDS.md rule 2, Do: one named call in the closure", [
     it("sends the result of the worker", fn() {
       // Arrange
-      let result_subject = process.new_subject()
+      let result_subject = new_subject()
       start_worker(result_subject, double, 21, True)
 
       // Act
-      let message = process.receive(result_subject, 1000)
+      let message = receive(result_subject, 1000)
 
       // Assert
       message

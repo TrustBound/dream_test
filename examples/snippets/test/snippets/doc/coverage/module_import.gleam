@@ -1,5 +1,5 @@
-import dream_test/coverage
+import dream_test/coverage.{type CoverageConfig, new}
 
-pub fn default_settings() -> coverage.CoverageConfig {
-  coverage.new()
+pub fn default_settings() -> CoverageConfig {
+  new()
 }

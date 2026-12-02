@@ -1,8 +1,8 @@
 import dream_test/coverage.{NoSourceFiles}
-import dream_test/reporters/coverage.{RunOutcome} as coverage_reporter
+import dream_test/reporters/coverage.{RunOutcome, render_failure} as _
 
 pub fn no_source_files_block() -> String {
-  coverage_reporter.render_failure(
+  render_failure(
     error: NoSourceFiles("lib"),
     outcome: RunOutcome(
       passed: 3,

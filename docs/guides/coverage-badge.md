@@ -63,16 +63,16 @@ Set `coverage.json_path` in your test `main`. The badge step reads `total` and `
 ```gleam
 fn coverage_config() {
   coverage.new()
-  |> coverage.json_path("build/coverage/coverage.json")
-  |> coverage.minimum_percent(80.0)
+  |> json_path("build/coverage/coverage.json")
+  |> minimum_percent(80.0)
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> runner.results_reporters([bdd.new()])
+  |> results_reporters([bdd.new()])
   |> runner.coverage(coverage_config())
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> exit_on_failure()
+  |> run()
 }
 ```
 

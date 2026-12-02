@@ -189,7 +189,7 @@ Add tests in the appropriate `test/dream_test/` subdirectory matching the source
 ```gleam
 import dream_test/matchers.{fail_with}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{AssertionOk, MatchFailed, MatchOk}
+import dream_test/types.{type MatchResult, AssertionOk, MatchFailed, MatchOk}
 import dream_test/unit.{describe, it}
 
 pub fn tests() -> TestSuite {

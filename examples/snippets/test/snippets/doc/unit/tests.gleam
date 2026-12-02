@@ -1,29 +1,35 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, type TestResult, Passed, Pending, Skipped}
+import dream_test/types.{
+  type Status, type TestResult, Passed, Pending, Skipped, full_name,
+  report_tests,
+}
 import dream_test/unit.{describe, it}
 import gleam/list
 import gleam/result
 import snippets/doc/unit/before_all as before_all_example
 import snippets/doc/unit/describe as describe_example
 import snippets/doc/unit/group as group_example
-import snippets/doc/unit/pending as pending_example
+import snippets/doc/unit/pending.{cart_suite}
 import snippets/doc/unit/skip as skip_example
 import snippets/doc/unit/with_tags as with_tags_example
-import snippets_child_vm.{ChildRun, it_runs_in_child_vm, progress_done_line}
+import snippets_child_vm.{
+  ChildRun, it_runs_in_child_vm, progress_done_line,
+  without_progress_and_durations_in,
+}
 
 fn run_silently(suite: TestSuite) -> List(TestResult) {
-  runner.new([suite])
-  |> runner.silent()
+  new([suite])
+  |> silent()
   |> runner.run()
-  |> types.report_tests
+  |> report_tests
 }
 
 fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
   run_silently(suite)
   |> list.map(fn(result) {
-    #(types.full_name(result.groups, result.name), result.status)
+    #(full_name(result.groups, result.name), result.status)
   })
 }
 
@@ -33,7 +39,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/unit/describe", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -58,7 +64,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/unit/group", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -86,7 +92,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/unit/skip", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -110,7 +116,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/unit/before_all", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -135,7 +141,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         snippets_child_vm.run("snippets/doc/unit/with_tags", "main")
-        |> result.map(snippets_child_vm.without_progress_and_durations_in)
+        |> result.map(without_progress_and_durations_in)
 
       // Assert
       result
@@ -230,7 +236,7 @@ pub fn tests() -> TestSuite {
     }),
     it("pending.cart_suite has one passed and two pending tests", fn() {
       // Act
-      let result = statuses(pending_example.cart_suite())
+      let result = statuses(cart_suite())
 
       // Assert
       result

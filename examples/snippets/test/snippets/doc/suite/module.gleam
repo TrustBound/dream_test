@@ -1,8 +1,8 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/gherkin/feature.{feature, given, scenario, then}
 import dream_test/gherkin/steps.{type StepContext}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner
+import dream_test/runner.{run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult, type RunReport}
 import dream_test/unit
@@ -13,7 +13,7 @@ fn plain_suite() -> TestSuite {
 }
 
 fn number_suite() -> TestSuite {
-  unit_context.describe("Numbers", context.value(41), [
+  unit_context.describe("Numbers", value(41), [
     unit_context.it("is 41", fn(number: Int) {
       number
       |> should
@@ -53,5 +53,5 @@ fn word_feature() -> TestSuite {
 
 pub fn run_all_suites() -> RunReport {
   runner.new([plain_suite(), number_suite(), word_feature()])
-  |> runner.run()
+  |> run()
 }

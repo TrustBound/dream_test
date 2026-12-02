@@ -1,12 +1,15 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner
-import dream_test/types.{type SuiteInfo, type TestInfo}
+import dream_test/runner.{
+  after_all_suites, before_all_suites, before_each_suite, before_each_test,
+  exit_on_failure, max_concurrency, results_reporters, run,
+}
+import dream_test/types.{type SuiteInfo, type TestInfo, full_name}
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/io
-import gleam/list
-import gleam/string
+import gleam/int.{to_string}
+import gleam/io.{println}
+import gleam/list.{length}
+import gleam/string.{join}
 
 pub fn cart_tests() {
   describe("Cart", [
@@ -23,36 +26,32 @@ pub fn checkout_tests() {
 
 pub fn main() {
   runner.new([cart_tests(), checkout_tests()])
-  |> runner.max_concurrency(1)
-  |> runner.before_all_suites(start_database)
-  |> runner.after_all_suites(stop_database)
-  |> runner.before_each_suite(create_schema)
-  |> runner.before_each_test(log_test)
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> max_concurrency(1)
+  |> before_all_suites(start_database)
+  |> after_all_suites(stop_database)
+  |> before_each_suite(create_schema)
+  |> before_each_test(log_test)
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }
 
 fn start_database(suites: List(SuiteInfo)) -> Result(Nil, String) {
-  io.println(
-    "start the database for " <> int.to_string(list.length(suites)) <> " suites",
-  )
+  println("start the database for " <> to_string(length(suites)) <> " suites")
   Ok(Nil)
 }
 
 fn stop_database(_suites: List(SuiteInfo)) -> Result(Nil, String) {
-  io.println("stop the database")
+  println("stop the database")
   Ok(Nil)
 }
 
 fn create_schema(suite: SuiteInfo) -> Result(Nil, String) {
-  io.println("  create a schema for " <> suite.name)
+  println("  create a schema for " <> suite.name)
   Ok(Nil)
 }
 
 fn log_test(info: TestInfo) -> Result(Nil, String) {
-  io.println(
-    "    run " <> string.join(types.full_name(info.groups, info.name), " > "),
-  )
+  println("    run " <> join(full_name(info.groups, info.name), " > "))
   Ok(Nil)
 }

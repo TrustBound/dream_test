@@ -12,19 +12,19 @@
 //// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/coverage/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{type CoverageError}
-//// import dream_test/reporters/coverage as coverage_reporter
-//// import gleam/io
-//// import gleam/result
+//// import dream_test/coverage.{type CoverageError, finish, new, start}
+//// import dream_test/reporters/coverage.{render} as _
+//// import gleam/io.{print}
+//// import gleam/result.{map, try}
 ////
 //// pub fn print_coverage_table(
 ////   run_my_tests: fn() -> Nil,
 //// ) -> Result(Nil, CoverageError) {
-////   let config = coverage.new()
-////   use session <- result.try(coverage.start(config))
+////   let config = new()
+////   use session <- try(start(config))
 ////   run_my_tests()
-////   use coverage_report <- result.map(coverage.finish(session))
-////   io.print(coverage_reporter.render(report: coverage_report, config: config))
+////   use coverage_report <- map(finish(session))
+////   print(render(report: coverage_report, config: config))
 //// }
 //// ```
 ////
@@ -270,23 +270,20 @@ const missing_column_width = 60
 /// ### Render the table of one file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/coverage/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage
-/// import dream_test/coverage/report.{LineCoverage}
-/// import dream_test/reporters/coverage as coverage_reporter
+/// import dream_test/coverage.{no_lcov}
+/// import dream_test/coverage/report.{LineCoverage, file}
+/// import dream_test/reporters/coverage.{render} as _
 ///
 /// pub fn table_of_one_file() -> String {
 ///   let coverage_report =
 ///     report.new([
-///       report.file("src/a.gleam", [
+///       file("src/a.gleam", [
 ///         LineCoverage(line: 1, calls: 1),
 ///         LineCoverage(line: 2, calls: 0),
 ///       ]),
 ///     ])
 ///
-///   coverage_reporter.render(
-///     report: coverage_report,
-///     config: coverage.new() |> coverage.no_lcov(),
-///   )
+///   render(report: coverage_report, config: coverage.new() |> no_lcov())
 ///   // -> "\nCoverage\nFile         Lines  Cover\nsrc/a.gleam  1/2    50.0%\nTotal        1/2    50.0%\n"
 /// }
 /// ```
@@ -738,10 +735,10 @@ fn render_inexact_line_warning(source_paths: List(String)) -> String {
 ///
 /// ```gleam
 /// import dream_test/coverage.{NoSourceFiles}
-/// import dream_test/reporters/coverage.{RunOutcome} as coverage_reporter
+/// import dream_test/reporters/coverage.{RunOutcome, render_failure} as _
 ///
 /// pub fn no_source_files_block() -> String {
-///   coverage_reporter.render_failure(
+///   render_failure(
 ///     error: NoSourceFiles("lib"),
 ///     outcome: RunOutcome(
 ///       passed: 3,

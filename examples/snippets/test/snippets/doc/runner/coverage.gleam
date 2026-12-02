@@ -1,7 +1,7 @@
 import dream_test/coverage
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner
+import dream_test/runner.{exit_on_failure, results_reporters, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
@@ -14,8 +14,8 @@ pub fn tests() -> TestSuite {
 
 pub fn main() -> RunReport {
   runner.new([tests()])
-  |> runner.results_reporters([bdd.new()])
+  |> results_reporters([bdd.new()])
   |> runner.coverage(coverage.new())
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> exit_on_failure()
+  |> run()
 }

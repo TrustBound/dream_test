@@ -1,8 +1,10 @@
-import dream_test/context
+import dream_test/context.{value}
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  exit_on_failure, progress_reporter, results_reporters, run,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
 import dream_test/unit_context.{describe, group, it, with_tags}
@@ -12,7 +14,7 @@ pub type Context {
 }
 
 pub fn suite() -> TestSuite {
-  describe("Tagging context-aware tests", context.value(Context(counter: 0)), [
+  describe("Tagging context-aware tests", value(Context(counter: 0)), [
     group("group tagged slow", [
       it("inherits the group tag", fn(_context: Context) { Ok(succeed()) }),
     ])
@@ -25,8 +27,8 @@ pub fn suite() -> TestSuite {
 
 pub fn main() -> RunReport {
   runner.new([suite()])
-  |> runner.progress_reporter(progress.new())
-  |> runner.results_reporters([bdd.new()])
-  |> runner.exit_on_failure()
-  |> runner.run()
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
 }

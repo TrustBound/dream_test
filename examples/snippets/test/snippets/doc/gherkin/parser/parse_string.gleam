@@ -1,4 +1,4 @@
-import dream_test/gherkin/parser
+import dream_test/gherkin/parser.{parse_string}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{type AssertionResult}
 
@@ -10,7 +10,7 @@ pub fn minimal_feature_is_named_demo() -> Result(AssertionResult, String) {
     <> "  Scenario: One\n"
     <> "    Given a thing\n"
 
-  let assert Ok(feature) = parser.parse_string(content)
+  let assert Ok(feature) = parse_string(content)
 
   feature.name
   |> should

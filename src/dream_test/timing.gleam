@@ -19,11 +19,11 @@
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
-//// import dream_test/timing
+//// import dream_test/timing.{format_duration_ms}
 //// import dream_test/types.{type AssertionResult}
 ////
 //// pub fn formats_one_and_a_half_seconds() -> Result(AssertionResult, String) {
-////   timing.format_duration_ms(1500)
+////   format_duration_ms(1500)
 ////   |> should
 ////   |> be_equal("1.5s")
 ////   |> or_fail_with("expected 1.5s")
@@ -51,12 +51,12 @@ import gleam/int
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/timing
+/// import dream_test/timing.{format_duration_ms}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn formats_forty_two_milliseconds() -> Result(AssertionResult, String) {
 ///   // Arrange & Act
-///   let formatted = timing.format_duration_ms(42)
+///   let formatted = format_duration_ms(42)
 ///
 ///   // Assert
 ///   formatted
@@ -104,11 +104,11 @@ pub fn format_duration_ms(duration_ms duration_ms: Int) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/timing
+/// import dream_test/timing.{format_duration_us}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn formats_half_a_millisecond() -> Result(AssertionResult, String) {
-///   timing.format_duration_us(500)
+///   format_duration_us(500)
 ///   |> should
 ///   |> be_equal("0.5ms")
 ///   |> or_fail_with("expected 0.5ms")
@@ -147,12 +147,12 @@ pub fn format_duration_us(duration_us duration_us: Int) -> String {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/timing
+/// import dream_test/timing.{now_ms}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn now_ms_never_goes_back() -> Result(AssertionResult, String) {
-///   let first = timing.now_ms()
-///   let second = timing.now_ms()
+///   let first = now_ms()
+///   let second = now_ms()
 ///   let is_monotonic = second >= first
 ///
 ///   is_monotonic
@@ -179,12 +179,12 @@ pub fn now_ms() -> Int {
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/timing
+/// import dream_test/timing.{now_us}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn now_us_never_goes_back() -> Result(AssertionResult, String) {
-///   let first = timing.now_us()
-///   let second = timing.now_us()
+///   let first = now_us()
+///   let second = now_us()
 ///   let is_monotonic = second >= first
 ///
 ///   is_monotonic

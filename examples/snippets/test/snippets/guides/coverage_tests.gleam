@@ -2,13 +2,13 @@
 //// runs a real coverage run in a child VM, while no other snippet test
 //// measures coverage.
 
-import dream_test/file
+import dream_test/file.{error_to_string, read}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe}
-import gleam/result
+import gleam/result.{map, map_error, try}
 import snippets_child_vm.{it_runs_in_child_vm_with_coverage_lock}
-import snippets_outputs
+import snippets_outputs.{child_output_with_coverage}
 
 pub fn tests() -> TestSuite {
   describe("Guide: coverage", [
@@ -17,7 +17,7 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let run =
-          snippets_outputs.child_output_with_coverage(
+          child_output_with_coverage(
             "snippets/coverage/guide_coverage_first",
             "main",
           )
@@ -34,7 +34,7 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let run =
-          snippets_outputs.child_output_with_coverage(
+          child_output_with_coverage(
             "snippets/coverage/guide_coverage_gate",
             "main",
           )
@@ -57,13 +57,13 @@ pub fn tests() -> TestSuite {
       fn() {
         // Act
         let run =
-          snippets_outputs.child_output_with_coverage(
+          child_output_with_coverage(
             "snippets/coverage/guide_coverage_excluded",
             "main",
           )
         let summary =
-          file.read("build/coverage/guide_coverage.json")
-          |> result.map_error(file.error_to_string)
+          read("build/coverage/guide_coverage.json")
+          |> map_error(error_to_string)
 
         // Assert
         #(run, summary)
@@ -85,7 +85,7 @@ fn expected(
   output_name: String,
   error_output: Result(String, String),
 ) -> Result(#(Int, String, String), String) {
-  use output <- result.try(snippets_outputs.expected(output_name))
-  use error_text <- result.map(error_output)
+  use output <- try(snippets_outputs.expected(output_name))
+  use error_text <- map(error_output)
   #(status, output, error_text)
 }

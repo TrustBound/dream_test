@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{type CoverageConfig, cobertura_path, new}
 
 pub fn write_cobertura_xml() -> CoverageConfig {
-  coverage.new()
-  |> coverage.cobertura_path("build/coverage/cobertura.xml")
+  new()
+  |> cobertura_path("build/coverage/cobertura.xml")
 }

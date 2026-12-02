@@ -5,19 +5,19 @@
 import dream_test/matchers.{
   be_equal, be_ok, be_some, contain, fail_with, or_fail_with, should, start_with,
 }
-import dream_test/reporters/summary
-import dream_test/runner
+import dream_test/reporters/summary.{count}
+import dream_test/runner.{run, silent}
 import dream_test/unit.{describe, it}
-import gleam/dict
-import gleam/option
-import gleam/result
-import gleam/string
+import gleam/dict.{get}
+import gleam/option.{from_result}
+import gleam/result.{try}
+import gleam/string.{split}
 import snippets.{divide}
 
 pub fn failing_tests() {
   describe("Failures", [
     it("a different value", fn() {
-      string.split("a,b;c", ",")
+      split("a,b;c", ",")
       |> should
       |> be_equal(["a", "b", "c"])
       |> or_fail_with("the string should split at each separator")
@@ -31,8 +31,8 @@ pub fn failing_tests() {
     }),
     it("a None where a Some was expected", fn() {
       dict.new()
-      |> dict.get("alice")
-      |> option.from_result
+      |> get("alice")
+      |> from_result
       |> should
       |> be_some()
       |> be_equal(30)
@@ -57,7 +57,7 @@ pub fn failing_tests() {
       }
     }),
     it("an Error from the test body", fn() {
-      use quotient <- result.try(divide(1, 0))
+      use quotient <- try(divide(1, 0))
       quotient
       |> should
       |> be_equal(0)
@@ -72,11 +72,11 @@ pub fn tests() {
       // Act
       let report =
         runner.new([failing_tests()])
-        |> runner.silent()
-        |> runner.run()
+        |> silent()
+        |> run()
 
       // Assert
-      summary.count(report).failed
+      count(report).failed
       |> should
       |> be_equal(7)
       |> or_fail_with("each of the seven examples should fail")

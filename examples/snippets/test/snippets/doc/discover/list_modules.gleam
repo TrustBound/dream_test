@@ -1,6 +1,6 @@
-import dream_test/discover
+import dream_test/discover.{list_modules, tests}
 
 pub fn main() -> Result(List(String), String) {
-  discover.tests("snippets/unit/**.gleam")
-  |> discover.list_modules()
+  tests("snippets/unit/**.gleam")
+  |> list_modules()
 }

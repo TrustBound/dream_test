@@ -1,7 +1,7 @@
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
 import dream_test/gherkin/steps.{type StepContext, get_int}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import gleam/result
+import gleam/result.{try}
 
 pub fn tests() {
   let steps =
@@ -10,13 +10,13 @@ pub fn tests() {
       get_int(context.captures, 0)
     })
     |> steps.when("I add {int} more", fn(cart: Int, context: StepContext) {
-      use added <- result.try(get_int(context.captures, 0))
+      use added <- try(get_int(context.captures, 0))
       Ok(cart + added)
     })
     |> steps.then(
       "I should have {int} items",
       fn(cart: Int, context: StepContext) {
-        use expected <- result.try(get_int(context.captures, 0))
+        use expected <- try(get_int(context.captures, 0))
         cart
         |> should
         |> be_equal(expected)

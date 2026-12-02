@@ -1,17 +1,17 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
-import snippets/doc/file/delete
-import snippets/doc/file/delete_files_matching
-import snippets/doc/file/error_to_string
-import snippets/doc/file/read
-import snippets/doc/file/write
+import snippets/doc/file/delete.{deleted_file_is_not_found}
+import snippets/doc/file/delete_files_matching.{deletes_two_snapshots}
+import snippets/doc/file/error_to_string.{not_found_names_the_path}
+import snippets/doc/file/read.{written_content_reads_back}
+import snippets/doc/file/write.{write_a_greeting}
 
 pub fn tests() {
   describe("Doc examples: file", [
     it("not_found_names_the_path passes", fn() {
       // Act
-      let result = error_to_string.not_found_names_the_path()
+      let result = not_found_names_the_path()
 
       // Assert
       result
@@ -21,7 +21,7 @@ pub fn tests() {
     }),
     it("written_content_reads_back passes", fn() {
       // Act
-      let result = read.written_content_reads_back()
+      let result = written_content_reads_back()
 
       // Assert
       result
@@ -31,7 +31,7 @@ pub fn tests() {
     }),
     it("write_a_greeting gives the expected value", fn() {
       // Act
-      let result = write.write_a_greeting()
+      let result = write_a_greeting()
 
       // Assert
       result
@@ -41,7 +41,7 @@ pub fn tests() {
     }),
     it("deleted_file_is_not_found passes", fn() {
       // Act
-      let result = delete.deleted_file_is_not_found()
+      let result = deleted_file_is_not_found()
 
       // Assert
       result
@@ -51,7 +51,7 @@ pub fn tests() {
     }),
     it("deletes_two_snapshots passes", fn() {
       // Act
-      let result = delete_files_matching.deletes_two_snapshots()
+      let result = deletes_two_snapshots()
 
       // Assert
       result

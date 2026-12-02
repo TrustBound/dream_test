@@ -1,9 +1,11 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types.{type AssertionResult}
+import dream_test/types.{
+  type AssertionResult, AssertionOk, MatchOk, to_assertion_result,
+}
 
 pub fn match_ok_becomes_assertion_ok() -> Result(AssertionResult, String) {
-  types.to_assertion_result(types.MatchOk(1))
+  to_assertion_result(MatchOk(1))
   |> should
-  |> be_equal(types.AssertionOk)
+  |> be_equal(AssertionOk)
   |> or_fail_with("expected MatchOk -> AssertionOk")
 }

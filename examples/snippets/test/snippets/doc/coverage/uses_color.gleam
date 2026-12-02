@@ -1,8 +1,8 @@
-import dream_test/coverage
+import dream_test/coverage.{color, new, uses_color}
 
 pub fn color_is_on() -> Bool {
-  coverage.new()
-  |> coverage.color()
-  |> coverage.uses_color()
+  new()
+  |> color()
+  |> uses_color()
   // -> True
 }

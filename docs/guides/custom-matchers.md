@@ -65,7 +65,7 @@ import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
 import dream_test/unit.{describe, it}
-import gleam/int
+import gleam/int.{to_string}
 import gleam/option.{Some}
 
 /// A response of your web handler.
@@ -101,8 +101,8 @@ fn check_status(response: Response, expected: Int) -> MatchResult(Response) {
         operator: "have_status",
         message: "",
         payload: Some(CustomMatcherFailure(
-          actual: int.to_string(response.status),
-          description: "expected the status " <> int.to_string(expected),
+          actual: to_string(response.status),
+          description: "expected the status " <> to_string(expected),
         )),
       ))
   }
