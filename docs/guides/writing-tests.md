@@ -52,7 +52,7 @@ The examples test a small cart module with one function, `cart.total(prices)`, w
 
 Here's the whole suite you'll build in this guide. Start with the `total` group: two tests about what the total is.
 
-### The cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_cart.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/writing_tests_cart.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import app/cart
@@ -95,7 +95,7 @@ pub fn tests() {
 
 The suite runs to this report:
 
-### The report of the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_writing_tests_cart.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_writing_tests_cart.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Cart
@@ -148,7 +148,7 @@ In the cart suite, `is 0 for an empty cart` has the tag `smoke`, and `charges th
 
 `runner.filter_tests(predicate)` runs only the tests for which `predicate` returns `True`. The predicate gets a `TestInfo` for each test: its `name`, the names of its `groups` from the outermost one, its `tags` (inherited ones included), its `kind` and its `source`. Here are two filters for the cart suite, and a runner that uses the first:
 
-### Filters for the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L1-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Filters for the cart suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L1-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/reporters/bdd
@@ -176,7 +176,7 @@ pub fn main() {
 
 The run prints only the test that has the tag, and the exit status is 0:
 
-### The smoke run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_writing_tests_smoke.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The smoke run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_writing_tests_smoke.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Cart
@@ -194,7 +194,7 @@ One `main` usually serves every run, so pick the filter from somewhere outside t
 
 A filter is a plain function, and a typo in it is a plain bug. This runner looks for the tag `smoek`:
 
-### A filter with a typo <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L23-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A filter with a typo <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L23-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A filter with a typo in its tag: it keeps no test.
@@ -213,7 +213,7 @@ pub fn main_with_typo() {
 
 It runs no test at all. A run that tests nothing proves nothing, so the run fails, and the exit status is 1:
 
-### The run with the typo <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_writing_tests_typo.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The run with the typo <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_writing_tests_typo.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 
@@ -225,7 +225,7 @@ A skipped or a pending test counts as a test that ran, so a run where every test
 
 Sometimes a filter selects nothing on purpose, for example a CI job that runs only the migration tests of a project that has none yet. Add `runner.allow_no_tests()` to that runner:
 
-### Allow a run with no test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L36-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Allow a run with no test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/writing_tests_filter.gleam#L36-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A filter for the migration tests. The cart suite has none, and this
@@ -246,7 +246,7 @@ pub fn main_allowing_no_tests() {
 
 The run passes with exit status 0, and the report has no `No tests ran` line:
 
-### The run that allows no test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_writing_tests_no_tests_allowed.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The run that allows no test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_writing_tests_no_tests_allowed.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 
@@ -259,7 +259,7 @@ Summary: 0 run, 0 failed, 0 passed in 0ms
 
 A filter decides which tests guard your main branch, so give it tests of its own. Run the suite with the filter and `runner.silent()`, then check the names of the tests that ran:
 
-### Check which tests a filter keeps <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/writing_tests_filter_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check which tests a filter keeps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/writing_tests_filter_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -318,7 +318,7 @@ fn test_name(result: TestResult) -> String {
 
 The report of a filtered run holds only the tests that ran, so the list of names is exactly the selection. Both checks pass:
 
-### The report of the filter checks <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_writing_tests_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the filter checks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_writing_tests_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The cart filters

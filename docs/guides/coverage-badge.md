@@ -58,7 +58,7 @@ The `badges` branch shares no history with your code. It holds only `coverage.js
 
 Set `coverage.json_path` in your test `main`. The badge step reads `total` and `minimum_percent` from this file:
 
-### Coverage for the badge <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/coverage/coverage_badge.gleam#L20-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Coverage for the badge <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_badge.gleam#L20-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
@@ -84,7 +84,7 @@ If you use `runner.coverage_from_environment`, set `DREAM_TEST_COVERAGE: "1"` on
 
 These are the lines of Dream Test's own workflow, `.github/workflows/ci.yml`. The test job must have the id `test`, and declare two outputs for the publish job:
 
-### The outputs of the test job <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L15-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The outputs of the test job <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L15-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   test:
@@ -97,7 +97,7 @@ These are the lines of Dream Test's own workflow, `.github/workflows/ci.yml`. Th
 
 The step that runs the tests needs `id: tests`, because the read step checks its result. Dream Test runs its tests from a script. In your project, this step runs `gleam test`:
 
-### The test step <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L54-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L54-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Check, build and test
@@ -109,7 +109,7 @@ The step that runs the tests needs `id: tests`, because the read step checks its
 
 The last step of the test job reads the JSON summary, and writes the badge text and colour to the job outputs:
 
-### The read step <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L63-L103"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The read step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L63-L103"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Read coverage for the badge
@@ -165,7 +165,7 @@ What it does:
 
 The publish job reads the outputs of the test job and commits `coverage.json` to the `badges` branch:
 
-### The publish job <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/.github/workflows/ci.yml#L105-L170"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The publish job <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L105-L170"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   coverage-badge:

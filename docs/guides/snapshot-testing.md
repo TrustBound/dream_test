@@ -51,7 +51,7 @@ A snapshot that fails every day for expected reasons trains you to accept every 
 
 The code under test renders a receipt for a list of items with prices in cents. The suite checks the receipt with `match_snapshot`, and the list of items with `match_snapshot_inspect`:
 
-### Snapshot a receipt <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/snapshot_receipt.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Snapshot a receipt <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/snapshot_receipt.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{
@@ -106,7 +106,7 @@ pub fn tests() {
 
 The first run has no snapshot files. Each snapshot test writes its file and passes:
 
-### The first run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_snapshot_first.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The first run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_snapshot_first.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Receipt
@@ -120,7 +120,7 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
 
 The run wrote two files. `test/snapshots/guide_receipt.snap` holds the receipt exactly as `render_receipt` returned it:
 
-### The receipt snapshot <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snapshots/guide_receipt.snap"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The receipt snapshot <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snapshots/guide_receipt.snap"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 coffee...... 3.50
@@ -136,7 +136,7 @@ Read each new snapshot before you commit it. The first run accepts whatever the 
 
 Now the croissant costs 2.95. Here's the same test with the new price:
 
-### A test of a changed receipt <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/snapshot_changed.gleam#L12-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test of a changed receipt <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/snapshot_changed.gleam#L12-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn changed_receipt_tests() {
@@ -153,7 +153,7 @@ pub fn changed_receipt_tests() {
 
 The snapshot still holds 2.75, so the test fails:
 
-### The failure of a changed snapshot <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_snapshot_changed.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The failure of a changed snapshot <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_snapshot_changed.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Receipt
@@ -209,7 +209,7 @@ So commit every `.snap` file, and check in CI that the run didn't write new ones
 
 Two things decide whether your snapshot tests guard anything: a changed value must fail, and a missing file must behave as you expect. You can check both with Dream Test. The first check deletes a snapshot file, runs a suite, and looks at the run and the file:
 
-### Check what a missing snapshot does <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/snapshot_first_run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check what a missing snapshot does <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/snapshot_first_run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file
@@ -259,7 +259,7 @@ pub fn tests() {
 
 The second check is the `tests()` function of the changed receipt module: it runs the changed receipt against the snapshot and expects one failure.
 
-### Check that a change fails <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/snapshot_changed.gleam#L23-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check that a change fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/snapshot_changed.gleam#L23-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
@@ -283,7 +283,7 @@ pub fn tests() {
 
 Both pass:
 
-### The report of the snapshot checks <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_snapshot_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the snapshot checks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_snapshot_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 A snapshot test with no snapshot file

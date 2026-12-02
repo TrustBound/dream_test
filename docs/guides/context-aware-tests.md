@@ -51,13 +51,13 @@ When the setup is tiny and reads well inside the test, stay with `unit`. A conte
 
 `dream_test/unit_context` has the same names as `dream_test/unit`: `describe`, `group`, `it`, `skip`, `pending`, the four hooks and `with_tags`. Switching is mostly a change of import:
 
-### The unit import <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/unit/dsl_import.gleam#L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The unit import <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/unit/dsl_import.gleam#L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/unit.{describe, it}
 ```
 
-### The unit_context imports <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/hooks/context_dsl_import.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The unit_context imports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/context_dsl_import.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context
@@ -73,7 +73,7 @@ Why a context in `describe`? Gleam must know the type of the context when it che
 
 In a context suite, `before_each` gets the context and returns `Ok(new_context)`. Each test gets the context after all its `before_each` hooks ran. This suite counts the hooks:
 
-### A counter context <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/hooks/context_aware_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A counter context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/context_aware_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context
@@ -125,7 +125,7 @@ pub fn main() {
 
 Both tests pass:
 
-### The report of the counter suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_context_counter.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the counter suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_counter.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Context-aware suite
@@ -146,7 +146,7 @@ Note the annotation `fn(context: Context)`. Gleam lets you read a record field s
 
 A counter you can write up front. A running process you can't: something has to start it, and something has to stop it. `context.setup` takes a `setup` function that returns `Ok(context)`, and a `teardown` function that gets the context back. Give it to `describe` in place of `context.value`. Here the setup starts a user store, a small process that holds names by id:
 
-### A store that every test gets <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/context_store.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A store that every test gets <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context
@@ -218,7 +218,7 @@ fn put_alice(store: Subject(Message)) -> Result(Subject(Message), String) {
 }
 ```
 
-### The report of the store suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_context_store.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the store suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_store.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 User store
@@ -247,7 +247,7 @@ The context stays inside the suite, so a context suite has the same type as any 
 
 The store might not start: the port is taken, the database is down. Make the setup return `Error(message)` and the tests don't run:
 
-### A setup that cannot start the store <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/context_store_down.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A setup that cannot start the store <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store_down.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn store_down_tests() {
@@ -269,7 +269,7 @@ pub fn store_down_tests() {
 }
 ```
 
-### The report of a failed context setup <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_context_store_down.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a failed context setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_store_down.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 User store
@@ -300,7 +300,7 @@ The other ways a context setup or teardown can fail:
 
 The setup and the teardown are plain functions, so test them as plain functions. A setup that starts something broken makes every test of the suite fail in confusing ways, and a teardown that doesn't stop it leaks a process into every later test.
 
-### Tests for the setup and the teardown <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/context_store_setup_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the setup and the teardown <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store_setup_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
@@ -346,7 +346,7 @@ pub fn tests() {
 
 The first test starts a store, uses it, and stops it, so it checks that the store the setup gives really works. `use store <- result.try(start_store())` ends the test with the setup's error text if the store doesn't start. The second checks that the teardown returns `Ok(Nil)`. The report:
 
-### The report of the setup tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_context_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the setup tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The user store setup

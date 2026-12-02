@@ -64,7 +64,7 @@ So parallelism comes from groups with many tests, and the order of groups and su
 
 Here's a runner for CI with all the settings of this guide in one place:
 
-### A CI runner <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/runner_ci_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A CI runner <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/runner_ci_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/discover
@@ -113,7 +113,7 @@ The test timeout is the `timeout_ms` of the test when it has one, else the defau
 
 The run prints:
 
-### The summary of the CI run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_runner_ci.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The summary of the CI run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_runner_ci.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Summary: 9 run, 0 failed, 6 passed, 1 skipped, 2 pending in 0ms
@@ -123,7 +123,7 @@ Summary: 9 run, 0 failed, 6 passed, 1 skipped, 2 pending in 0ms
 
 A test that waits for a server that never answers would stall the run forever. The timeout stops that. Here's a suite with a test that sleeps for a second, run with a timeout of 200 ms:
 
-### A test slower than the timeout <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/runner_timeout.gleam#L10-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test slower than the timeout <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/runner_timeout.gleam#L10-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn search_tests() {
@@ -144,7 +144,7 @@ pub fn run_with_a_short_timeout() -> RunReport {
 }
 ```
 
-### The report of a timed-out test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_runner_timeout.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a timed-out test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_runner_timeout.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Search
@@ -185,7 +185,7 @@ The CI runner above does the second for the database suite. `runner.add_suites_w
 
 To make one suite from several, use `suite.group` or `suite.join`. Each suite keeps its own context in both:
 
-### Put suites in a group <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/runner/group_and_join.gleam#L25-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Put suites in a group <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/group_and_join.gleam#L25-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Each suite becomes a group inside "Shop".
@@ -196,7 +196,7 @@ pub fn grouped() -> TestSuite {
 
 `suite.group(name:, suites:)` puts each suite in a group named `name`. The group name becomes the first name of each test: `["Shop", "Cart", "starts empty"]`.
 
-### Join suites in one suite <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/runner/group_and_join.gleam#L30-L33"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Join suites in one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/group_and_join.gleam#L30-L33"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// One suite named "Shop" that holds both suites as they are.
@@ -236,7 +236,7 @@ A silent run, `runner.silent()`, writes nothing to the standard output: no progr
 
 Each failed test in the BDD and Gherkin reports ends with a `Run it alone:` line. The line holds the command that runs only that test. Copy the command, fix the code, and run the command until the test passes:
 
-### Run one test of the recording guide <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/recording/scripts/playback.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run one test of the recording guide <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/playback.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 gleam test -- --only "Forecast/gives the forecast for Oslo"
@@ -253,7 +253,7 @@ The runner reads `--only` from the command line itself, so your `main` does not 
 
 A path that selects no test fails the run before any test or hook runs, also without `exit_on_failure`. The error lists the three closest paths as commands, and the exit status is 1. This is the error of a typo in the recording guide:
 
-### The error of a path that selects no test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/test/fixtures/only_unknown_path.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The error of a path that selects no test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/test/fixtures/only_unknown_path.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 No test has the --only path "Forecast/gives the forecast for Olso"
@@ -270,7 +270,7 @@ The printed command is safe to paste in a POSIX shell. A path with `"`, `$`, `` 
 
 The second case surprises people: a run where every test passed can still fail. That's on purpose, because a cleanup that didn't happen leaves a mess for the next run. The fifth case is on purpose too: a run that tested nothing proves nothing. If your CI depends on that policy, pin it with a test. Run a suite with a failing teardown silently, and check `types.failed`. Then run it with a filter that keeps nothing:
 
-### Check that a failed cleanup fails the run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/runner_failure_policy.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check that a failed cleanup fails the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/runner_failure_policy.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_true, or_fail_with, should, succeed}
@@ -319,7 +319,7 @@ pub fn tests() {
 }
 ```
 
-### The report of the policy check <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_runner_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the policy check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_runner_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The run report
