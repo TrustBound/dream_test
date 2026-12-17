@@ -57,7 +57,7 @@ Start with a list. [Step 5](#step-5-find-test-files-with-discovery) shows discov
 
 `gleam new` makes a file `test/<your project name>_test.gleam`. Replace what's in it with this:
 
-### A first test module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/getting_started_first_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A first test module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_first_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
@@ -109,7 +109,7 @@ Always end an assertion with `or_fail_with`. Its message is the first thing you 
 
 Run the tests from your project folder:
 
-### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/scripts/check.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/check.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 gleam test
@@ -117,7 +117,7 @@ gleam test
 
 You see this, and the exit status is 0:
 
-### The first run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_getting_started_first_run.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The first run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_getting_started_first_run.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 2/2 [███████████████████████████████████████████████████████████████] 100% done 
@@ -134,7 +134,7 @@ The first line is the progress reporter. In a terminal it redraws one line as te
 
 A test you've never seen fail is a test you can't trust yet. So add one that's wrong on purpose. Integer division in Gleam rounds toward zero, but this test expects `7 / 2` to round up:
 
-### A test that fails <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/getting_started_failing_test.gleam#L31-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_failing_test.gleam#L31-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("rounds a division up", fn() {
@@ -148,7 +148,7 @@ A test you've never seen fail is a test you can't trust yet. So add one that's w
 
 Run `gleam test` again. This time the exit status is 1, and the report reads:
 
-### The run with a failing test <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_getting_started_failing_run.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The run with a failing test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_getting_started_failing_run.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 3/3 [███████████████████████████████████████████████████████████████] 100% done 
@@ -203,7 +203,7 @@ The run fails, and the exit status is 1, in any of these cases:
 
 Once you have more than a handful of test modules, the import list in `main` becomes a chore, and a module you forget to add never runs. Discovery finds the modules for you:
 
-### A runner that discovers test modules <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/getting_started_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A runner that discovers test modules <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/discover.{tests, to_suites}
@@ -242,7 +242,7 @@ How discovery works:
 
 Move a test folder, mistype the pattern, and discovery finds no module. A run that passes with zero tests would hide that, so Dream Test turns it into a failing test. Here's the run of the same runner with the pattern `snippets/units/**.gleam`, a folder that doesn't exist. The exit status is 1:
 
-### A pattern that matches no module <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_getting_started_wrong_pattern.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A pattern that matches no module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_getting_started_wrong_pattern.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 1/1 [███████████████████████████████████████████████████████████████] 100% done 
@@ -278,7 +278,7 @@ A run that finds its modules but runs no test fails too, for example a filter wi
 
 Your tests are code too, and the check that matters most is that a broken test really breaks the run. You can test that with Dream Test itself: build the suite, run it with `runner.silent()` so it prints nothing, and check the report that `runner.run` returns. This module checks the failing suite from Step 3:
 
-### Check that a failing test fails the run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/getting_started_runner_check.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check that a failing test fails the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_runner_check.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
@@ -338,7 +338,7 @@ fn test_name(result: TestResult) -> String {
 
 `types.failed(report)` is `True` when the run fails, and `types.report_tests(report)` gives one `TestResult` for each test, with its name, its status and its failures. The failing suite lives in its own function, `failing_tests()`, not in `tests()`, so discovery doesn't run it as one of your tests. The discovery runner from Step 5 finds this module, because its name ends in `_check`, and prints:
 
-### The run of the check <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_getting_started_discovery.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The run of the check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_getting_started_discovery.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 2/2 [███████████████████████████████████████████████████████████████] 100% done 

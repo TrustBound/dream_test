@@ -69,7 +69,7 @@ Dream Test adds two ideas:
 
 Here's the whole thing in one module: the steps, the feature and its one scenario.
 
-### The shopping cart feature in Gleam <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/readme/gherkin_inline.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The shopping cart feature in Gleam <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/readme/gherkin_inline.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
@@ -117,7 +117,7 @@ What it does:
 
 `tests()` returns a normal suite, so any runner runs it, with any reporter. The Gherkin reporter prints it in the Cucumber style. Give `gherkin.format` from `dream_test/reporters/gherkin` to the runner as `reporter_types.Custom(gherkin.format)`:
 
-### The Gherkin report of the feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_gherkin_inline.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The Gherkin report of the feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_gherkin_inline.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Feature: Shopping Cart
@@ -130,7 +130,7 @@ Summary: 1 run, 0 failed, 1 passed in 0ms
 
 Anonymous step functions get long fast. Name them, and the registry reads as a list of sentences:
 
-### The cart steps as named functions <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_cart_steps.gleam#L12-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The cart steps as named functions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_cart_steps.gleam#L12-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn cart_steps() -> StepRegistry(Int) {
@@ -185,7 +185,7 @@ Each pattern can have one definition in each phase. A second definition of the s
 
 When people outside the code write scenarios, put them in a `.feature` file. This file holds the same scenario as Step 1:
 
-### The shopping cart feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/features/shopping_cart.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The shopping cart feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/features/shopping_cart.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gherkin
 Feature: Shopping Cart
@@ -197,7 +197,7 @@ Feature: Shopping Cart
 
 Parse the file and give it to `steps.feature_suite` with the registry:
 
-### The steps for the shopping cart feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/readme/gherkin_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The steps for the shopping cart feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/readme/gherkin_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/parser.{parse_file}
@@ -240,7 +240,7 @@ pub fn tests() {
 
 Discovery loads every `.feature` file that a pattern matches, and runs them all with one registry. This module loads `test/*.feature`:
 
-### Discover feature files <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_discover.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Discover feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_discover.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/discover.{features, to_suite, with_registry}
@@ -304,7 +304,7 @@ pub fn main() {
 
 One of the files it loads:
 
-### A feature file that discovery loads <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/cart.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A feature file that discovery loads <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/cart.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gherkin
 @shopping
@@ -339,7 +339,7 @@ How it works:
 
 Real features have structure: steps every scenario shares, business rules that group scenarios, and tables of examples. This feature has all three:
 
-### A feature with Rules and two Examples sections <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/features/stock.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A feature with Rules and two Examples sections <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/features/stock.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gherkin
 @stock
@@ -386,7 +386,7 @@ A Background's steps run before each scenario of its Feature or Rule, again for 
 
 A Rule becomes a group named `Rule: <name>`, under the Feature. Each row of an `Examples` table becomes one test named `<scenario> (Example N)`, or `<scenario> (<examples name>, Example N)` when the section has a name, and the row's values replace the `<header>` placeholders in the scenario name, the steps, the DocStrings and the DataTables. N counts the rows of all `Examples` sections of the scenario, from 1. This module runs the feature and checks the names:
 
-### Test names of Rules and Examples <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Test names of Rules and Examples <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/parser.{parse_file}
@@ -439,7 +439,7 @@ The tags of a test are the Feature tags, then the Rule tags, then the scenario t
 
 Some features need a resource that lives for all their scenarios, such as a server. Make the registry with `steps.new_with_setup` in place of `steps.new`. Here's a small server, a process that answers each ping with "pong":
 
-### The server <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L20-L62"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The server <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L20-L62"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // A small server: a process that answers each ping with "pong".
@@ -489,7 +489,7 @@ fn answer(requests: Subject(Request)) -> Nil {
 
 The registry starts it in its setup and stops it in its teardown:
 
-### The steps with a setup <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L64-L93"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The steps with a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L64-L93"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // The steps. The setup starts the server once, before the first scenario.
@@ -524,7 +524,7 @@ fn reply_is(state: ServerState, context: StepContext) {
 }
 ```
 
-### The feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L95-L108"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L95-L108"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn server_feature() -> TestSuite {
@@ -556,7 +556,7 @@ With `discover.to_suite`, the setup runs once for the scenarios of all the files
 
 The feature is a `TestSuite` like any other, so it runs in one `runner.new` with a `unit` suite and a `unit_context` suite:
 
-### One run with three kinds of suites <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L110-L139"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### One run with three kinds of suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_setup.gleam#L110-L139"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // Suites whose trees have other contexts run in the same `runner.new`.
@@ -591,7 +591,7 @@ pub fn main() {
 }
 ```
 
-### The report of the three suites <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/gherkin_setup_report.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the three suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/gherkin_setup_report.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Feature: Server
@@ -609,7 +609,7 @@ The BDD reporter prints `Feature: <name>` on the group of a Feature, and plain n
 
 To share one setup between several Features that you parse yourself, give each one to `steps.to_suite` as a `steps.Feature` test. The setup runs once for the scenarios of all of them:
 
-### Two Features, one setup <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_shared_setup.gleam#L40-L53"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Two Features, one setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_shared_setup.gleam#L40-L53"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn shop_steps() -> StepRegistry(Int) {
@@ -641,7 +641,7 @@ A Feature gets its steps only from the registry of its suite. To use two registr
 
 Here are two scenarios that fail in the two ways scenarios fail most: a check that doesn't hold, and a step that no definition matches.
 
-### A feature with two failing scenarios <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_cart_steps.gleam#L39-L52"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A feature with two failing scenarios <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_cart_steps.gleam#L39-L52"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn failing_feature() -> TestSuite {
@@ -660,7 +660,7 @@ pub fn failing_feature() -> TestSuite {
 }
 ```
 
-### The Gherkin report of the failures <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_gherkin_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The Gherkin report of the failures <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_gherkin_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Feature: Shopping Cart
@@ -686,7 +686,7 @@ Each failure starts with its operator. Then the `Step:` line names the step that
 
 When the scenarios come from a `.feature` file, the `Step:` line also names the file and the line of the step. This file holds the two failing scenarios, and a third scenario with a step that crashes:
 
-#### The failing feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/features/shopping_cart_failures.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The failing feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/features/shopping_cart_failures.feature"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gherkin
 Feature: Shopping Cart
@@ -708,7 +708,7 @@ Feature: Shopping Cart
 
 The registry adds a When step that panics:
 
-#### Load the failing feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_file_failures.gleam#L15-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### Load the failing feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_file_failures.gleam#L15-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn failing_feature_file() -> TestSuite {
@@ -725,7 +725,7 @@ fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
 }
 ```
 
-#### The Gherkin report of the feature file <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_gherkin_file_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### The Gherkin report of the feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_gherkin_file_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Feature: Shopping Cart
@@ -760,7 +760,7 @@ The three failures read alike: the operator (`be_equal` for the check, `step` fo
 
 The parser follows the official Gherkin grammar, and a mistake gives an error that names the line. This feature starts its scenario with `And`:
 
-### A feature that starts with And <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_parse_error.gleam#L8-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A feature that starts with And <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_parse_error.gleam#L8-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A feature whose first scenario step is `And`, with no step before it.
@@ -780,7 +780,7 @@ pub fn parse_broken_feature() -> Result(Feature, String) {
 
 `parse_broken_feature()` returns this error:
 
-### The parse error <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_gherkin_parse_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The parse error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_gherkin_parse_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 line 3: "And I have 3 items in my cart" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.
@@ -792,7 +792,7 @@ line 3: "And I have 3 items in my cart" has no step before it. And, But and * ta
 
 Step functions are plain functions of a state and a `StepContext`, so you can test them without a feature. Build a `StepContext` by hand, with the captures the step expects, and check the result. Check the registry too: `steps.validate` finds duplicate definitions before a scenario does.
 
-### Tests for the cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/guides/gherkin_step_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/gherkin_step_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/steps.{StepContext, validate}
@@ -849,7 +849,7 @@ pub fn tests() {
 
 The third test shows why `get_int` returns a `Result`: a capture of the wrong kind becomes an `Error` with a clear message, not a wrong number. The report:
 
-### The report of the step tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_gherkin_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the step tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_gherkin_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The cart steps
