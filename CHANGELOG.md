@@ -38,6 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README says that Dream Test runs on the Erlang target only.
   JavaScript support is planned for a future release.
 
+### Fixed
+
+- A coverage run keeps the line counts that new BEAMs send in one table,
+  with one count for each line. Each new BEAM adds to these counts in
+  place. Before, each one wrote a new copy of all the counts, and a test
+  suite with many new BEAMs could fill the literal area of the BEAM.
+
 ## [3.0.0] - 2026-11-24
 
 Dream Test 3.0.0 adds built-in line coverage. It also gives the hooks of
