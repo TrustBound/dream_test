@@ -1,4 +1,4 @@
-import dream_test/internal/reporters/hook_failures.{format}
+import dream_test/reporters/hook_failures.{format}
 import dream_test/types.{BeforeAllHook, SetupStopped}
 
 pub fn stopped_setup_section() -> String {

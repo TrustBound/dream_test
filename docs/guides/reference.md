@@ -156,7 +156,7 @@ pub fn tests() {
 |---|---|---|
 | `runner.max_concurrency(n)` | 4 | The most tests of one group that run at the same time. A value below 1 counts as 1. |
 | `runner.default_timeout_ms(ms)` | 5000 | The timeout of each test body without its own, and of each hook. Must be at least 1. |
-| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `types.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
+| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `parallel.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
 | `runner.filter_tests(predicate)` | every test | Runs only the tests whose `TestInfo` the predicate accepts. |
 | `runner.progress_reporter(progress.new())` | none | Live progress during the run. |
 | `runner.results_reporters([...])` | none | Reports after the run, in list order. |

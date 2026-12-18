@@ -1,4 +1,4 @@
-import dream_test/internal/coverage/format.{file_count}
+import dream_test/coverage/format.{file_count}
 
 pub fn two_files() -> String {
   file_count(2)

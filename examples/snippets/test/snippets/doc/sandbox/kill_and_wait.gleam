@@ -1,5 +1,5 @@
-import dream_test/internal/sandbox.{kill_and_wait}
 import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/sandbox.{kill_and_wait}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{is_alive, sleep_forever, spawn_unlinked}

@@ -1,10 +1,11 @@
 import dream_test/matchers.{succeed}
+import dream_test/parallel.{ParallelConfig}
 import dream_test/runner.{
   add_suites, add_suites_with_config, default_timeout_ms, max_concurrency, new,
   run,
 }
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport, ParallelConfig}
+import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
 
 pub fn unit_suite() -> TestSuite {

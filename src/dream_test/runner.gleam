@@ -21,6 +21,7 @@
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+//// import dream_test/parallel.{ParallelConfig}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
 //// import dream_test/runner.{
@@ -28,7 +29,7 @@
 ////   results_reporters, run,
 //// }
 //// import dream_test/suite.{type TestSuite}
-//// import dream_test/types.{type RunReport, ParallelConfig}
+//// import dream_test/types.{type RunReport}
 //// import dream_test/unit.{describe, it}
 ////
 //// pub fn tests() -> TestSuite {
@@ -64,24 +65,24 @@
 import dream_test/coverage.{type CoverageConfig, type CoverageSession}
 import dream_test/coverage/report.{type CoverageReport}
 import dream_test/internal/only
-import dream_test/internal/parallel
-import dream_test/internal/sandbox.{
-  type SetupProcess, type SetupProcessResult, SetupProcessCaught,
-  SetupProcessExited, SetupProcessLost, SetupProcessReturned,
-  SetupProcessTimedOut,
-}
+import dream_test/parallel.{type ParallelConfig, ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/reporters/coverage as coverage_reporter
 import dream_test/reporters/json
 import dream_test/reporters/progress
 import dream_test/reporters/summary
 import dream_test/reporters/types as reporter_types
+import dream_test/sandbox.{
+  type SetupProcess, type SetupProcessResult, SetupProcessCaught,
+  SetupProcessExited, SetupProcessLost, SetupProcessReturned,
+  SetupProcessTimedOut,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type AssertionFailure, type HookFailure, type ParallelConfig, type RunReport,
-  type SetupHook, type TeardownHook, type TestResult, AfterAllSuitesHook,
-  AfterEachSuiteHook, BeforeAllSuitesHook, BeforeEachSuiteHook, ParallelConfig,
-  Passed, SetupFailed, SetupStopped, TeardownFailed,
+  type AssertionFailure, type HookFailure, type RunReport, type SetupHook,
+  type TeardownHook, type TestResult, AfterAllSuitesHook, AfterEachSuiteHook,
+  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed, SetupStopped,
+  TeardownFailed,
 }
 import gleam/int
 import gleam/io
@@ -308,12 +309,13 @@ pub fn add_suites(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
+/// import dream_test/parallel.{ParallelConfig}
 /// import dream_test/runner.{
 ///   add_suites, add_suites_with_config, default_timeout_ms, max_concurrency, new,
 ///   run,
 /// }
 /// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type RunReport, ParallelConfig}
+/// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn unit_suite() -> TestSuite {

@@ -16,8 +16,8 @@
 //// ### Run a tree and count the results <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 //// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+//// import dream_test/parallel.{default_config, run_tree_parallel}
 //// import dream_test/types.{report_tests}
 //// import dream_test/unit.{describe, it}
 ////
@@ -40,24 +40,23 @@
 //// }
 //// ```
 
-import dream_test/internal/sandbox.{
+import dream_test/reporters/progress
+import dream_test/sandbox.{
   type SetupProcess, type SetupProcessResult, SetupProcessCaught,
   SetupProcessExited, SetupProcessLost, SetupProcessReturned,
   SetupProcessTimedOut,
 }
-import dream_test/reporters/progress
 import dream_test/timing
 import dream_test/types.{
   type AssertionFailure, type AssertionResult, type Callback, type HookFailure,
-  type Node, type ParallelConfig, type RunReport, type SetupHook, type Status,
-  type SuiteContext, type TeardownHook, type TestInfo, type TestKind,
-  type TestResult, type Tree, AfterAll, AfterAllHook, AfterEach, AfterEachHook,
-  AfterEachTestHook, AssertionFailed, AssertionFailure, AssertionOk,
-  AssertionPending, AssertionSkipped, BeforeAll, BeforeAllHook,
-  BeforeAllSuitesHook, BeforeEach, BeforeEachSuiteHook, ContextFromSetup,
-  ContextSetupHook, ContextTeardownHook, Failed, FixedContext, Group,
-  ParallelConfig, Passed, Pending, SetupFailed, Skipped, TeardownFailed, Test,
-  TestResult, TimedOut, Tree, WithInput,
+  type Node, type RunReport, type SetupHook, type Status, type SuiteContext,
+  type TeardownHook, type TestInfo, type TestKind, type TestResult, type Tree,
+  AfterAll, AfterAllHook, AfterEach, AfterEachHook, AfterEachTestHook,
+  AssertionFailed, AssertionFailure, AssertionOk, AssertionPending,
+  AssertionSkipped, BeforeAll, BeforeAllHook, BeforeAllSuitesHook, BeforeEach,
+  BeforeEachSuiteHook, ContextFromSetup, ContextSetupHook, ContextTeardownHook,
+  Failed, FixedContext, Group, Passed, Pending, SetupFailed, Skipped,
+  TeardownFailed, Test, TestResult, TimedOut, Tree, WithInput,
 }
 import gleam/erlang/atom.{type Atom}
 import gleam/erlang/process.{
@@ -70,6 +69,62 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+
+/// How a suite runs: how many tests at once, and the timeout of a test
+/// that sets none.
+///
+/// Give one to `runner.add_suites_with_config` for suites that need other
+/// settings than the rest of the run.
+///
+/// ## Fields
+///
+/// - `max_concurrency`: the most direct tests of one group that run at the
+///   same time. The groups run one after the other: first the direct tests
+///   of a group, then each child group in the written order. A value below
+///   1 counts as 1.
+/// - `default_timeout_ms`: the timeout of a test that does not set its own.
+///
+/// ## Example
+///
+/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/matchers.{succeed}
+/// import dream_test/parallel.{ParallelConfig}
+/// import dream_test/runner.{
+///   add_suites, add_suites_with_config, default_timeout_ms, max_concurrency, new,
+///   run,
+/// }
+/// import dream_test/suite.{type TestSuite}
+/// import dream_test/types.{type RunReport}
+/// import dream_test/unit.{describe, it}
+///
+/// pub fn unit_suite() -> TestSuite {
+///   describe("Unit", [
+///     it("adds", fn() { Ok(succeed()) }),
+///   ])
+/// }
+///
+/// pub fn db_suite() -> TestSuite {
+///   describe("Database", [
+///     it("connects", fn() { Ok(succeed()) }),
+///   ])
+/// }
+///
+/// pub fn run_database_suite_alone() -> RunReport {
+///   let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+///
+///   new([])
+///   |> add_suites([unit_suite()])
+///   |> add_suites_with_config(db_config, [db_suite()])
+///   |> max_concurrency(50)
+///   |> default_timeout_ms(5000)
+///   |> run()
+/// }
+/// ```
+pub type ParallelConfig {
+  ParallelConfig(max_concurrency: Int, default_timeout_ms: Int)
+}
 
 /// Configuration for `run_tree_parallel_with_reporter`.
 ///
@@ -486,8 +541,8 @@ type SetupProcesses(context) {
 /// ### Run a tree with the default config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+/// import dream_test/parallel.{default_config, run_tree_parallel}
 /// import dream_test/types.{report_tests}
 /// import dream_test/unit.{describe, it}
 ///
@@ -530,8 +585,8 @@ pub fn default_config() -> ParallelConfig {
 /// ### Run a single tree <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel.{default_config, run_tree_parallel}
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+/// import dream_test/parallel.{default_config, run_tree_parallel}
 /// import dream_test/types.{report_tests}
 /// import dream_test/unit.{describe, it}
 ///
@@ -607,11 +662,11 @@ pub fn run_tree_parallel(
 /// ### Run a tree and get its results <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/parallel/run_tree_parallel_with_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel.{
+/// import dream_test/matchers.{succeed}
+/// import dream_test/parallel.{
 ///   RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
 ///   default_config, run_tree_parallel_with_reporter,
 /// }
-/// import dream_test/matchers.{succeed}
 /// import dream_test/types.{type TestResult, type Tree}
 /// import dream_test/unit.{it}
 /// import gleam/option.{None}
@@ -722,11 +777,11 @@ pub fn run_tree_parallel_with_reporter(
 /// ### Run a tree inside a group <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/parallel/run_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/parallel.{
+/// import dream_test/matchers.{succeed}
+/// import dream_test/parallel.{
 ///   type RunTreeParallelWithReporterResult, RunTreeConfig, default_config,
 ///   run_tree,
 /// }
-/// import dream_test/matchers.{succeed}
 /// import dream_test/types.{type AssertionResult, FixedContext}
 /// import dream_test/unit.{it}
 /// import gleam/option.{None}

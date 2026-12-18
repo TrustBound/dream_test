@@ -8,10 +8,8 @@
 //// This module is not under `test/snippets/`, so test discovery does not
 //// treat it as a suite.
 
-import dream_test/internal/parallel.{default_config}
-import dream_test/types.{
-  type AssertionResult, NoInput, ParallelConfig, Test, Unit,
-}
+import dream_test/parallel.{ParallelConfig, default_config}
+import dream_test/types.{type AssertionResult, NoInput, Test, Unit}
 import dream_test/unit.{type UnitNode}
 import gleam/int.{to_string}
 import gleam/list.{last}

@@ -1,5 +1,7 @@
-import dream_test/gherkin/types.{CapturedFloat, StepMatch, ThenPhase}
-import dream_test/internal/gherkin/step_trie.{insert, lookup, new}
+import dream_test/gherkin/step_trie.{
+  CapturedFloat, StepMatch, insert, lookup, new,
+}
+import dream_test/gherkin/types.{ThenPhase}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{type AssertionResult} as _
 import gleam/option.{Some}

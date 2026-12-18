@@ -1,6 +1,6 @@
-import dream_test/internal/sandbox.{SandboxConfig}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/runner.{new, run, silent}
+import dream_test/sandbox.{SandboxConfig}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type Status, Passed, full_name, report_tests}
 import dream_test/unit.{describe, it}

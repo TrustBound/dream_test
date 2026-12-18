@@ -1,4 +1,4 @@
-import dream_test/internal/reporters/hook_failures.{format_in_color}
+import dream_test/reporters/hook_failures.{format_in_color}
 import dream_test/types.{type RunReport, report_hook_failures}
 import gleam/io.{print}
 

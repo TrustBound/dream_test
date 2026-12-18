@@ -4,13 +4,14 @@
 
 import dream_test/child_timeout.{with_child_timeout}
 import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/parallel.{ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/reporters/gherkin
 import dream_test/reporters/json
 import dream_test/reporters/summary
 import dream_test/reporters/types as reporter_types
 import dream_test/runner
-import dream_test/types.{AssertionOk, ParallelConfig}
+import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it, pending, skip}
 import fixtures/test_results.{make_test, report_of}
 import gleam/erlang/process.{type Subject}
