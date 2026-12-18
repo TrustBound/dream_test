@@ -1,6 +1,6 @@
 # Dream Test 3.1.0 Release Notes
 
-**Release Date:** 2026-12-02
+**Release Date:** not released yet
 
 Dream Test 3.1.0 tests code that ends the BEAM. `vm.run` runs a `main` in a
 new BEAM, so a test can check the exit code, stdout and stderr of a
