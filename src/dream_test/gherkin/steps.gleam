@@ -112,12 +112,14 @@
 //// for example `Capture 0 is the word "apples", not an integer`. Do not hide
 //// the error with `result.unwrap`: the scenario then runs with a wrong value.
 
-import dream_test/gherkin/types.{
-  type CapturedValue, type StepMatch, type StepPhase, CapturedFloat, CapturedInt,
-  CapturedString, CapturedWord, GivenPhase, StepMatch, ThenPhase, WhenPhase,
+import dream_test/gherkin/step_trie.{
+  type CapturedValue, type StepMatch, type StepTrie, CapturedFloat, CapturedInt,
+  CapturedString, CapturedWord, StepMatch,
 }
-import dream_test/internal/gherkin/step_trie.{type StepTrie}
-import dream_test/internal/sandbox
+import dream_test/gherkin/types.{
+  type StepPhase, GivenPhase, ThenPhase, WhenPhase,
+}
+import dream_test/sandbox
 import dream_test/suite.{type TestSuite}
 import dream_test/types as dream_types
 import gleam/float

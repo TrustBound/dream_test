@@ -1,8 +1,8 @@
-import dream_test/internal/sandbox.{
+import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/sandbox.{
   type SetupProcessResult, SetupProcessReturned, run_in_setup_process,
   stop_setup_process,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}

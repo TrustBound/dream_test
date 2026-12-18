@@ -1,5 +1,5 @@
-import dream_test/internal/sandbox.{run_catching}
 import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/sandbox.{run_catching}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 

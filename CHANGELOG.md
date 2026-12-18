@@ -24,15 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The modules that are how Dream Test runs tests are hidden under
-  `dream_test/internal/`: `dream_test/parallel`, `dream_test/sandbox`,
-  `dream_test/gherkin/step_trie`, `dream_test/reporters/hook_failures` and
-  `dream_test/coverage/format`. Run tests with `dream_test/runner`.
-- `ParallelConfig`, the settings of `runner.add_suites_with_config`, is
-  now `types.ParallelConfig`.
-- `CapturedValue`, its constructors (`CapturedInt`, `CapturedFloat`,
-  `CapturedString`, `CapturedWord`) and `StepMatch` are now in
-  `dream_test/gherkin/types`. Look up a step with `steps.find_step`.
 - The README says that Dream Test runs on the Erlang target only.
   JavaScript support is planned for a future release.
 

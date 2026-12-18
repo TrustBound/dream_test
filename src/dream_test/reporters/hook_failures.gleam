@@ -9,7 +9,7 @@
 //// ### Format the hook failure section <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/internal/reporters/hook_failures.{format}
+//// import dream_test/reporters/hook_failures.{format}
 //// import dream_test/types.{type RunReport, report_hook_failures}
 ////
 //// pub fn hook_failure_section(report: RunReport) -> String {
@@ -51,7 +51,7 @@ import gleam/string
 /// ### Format a setup that stopped <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/reporters/hook_failures.{format}
+/// import dream_test/reporters/hook_failures.{format}
 /// import dream_test/types.{BeforeAllHook, SetupStopped}
 ///
 /// pub fn stopped_setup_section() -> String {
@@ -87,7 +87,7 @@ pub fn format(failures failures: List(HookFailure)) -> String {
 /// ### Print the hook failures in color <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/internal/reporters/hook_failures.{format_in_color}
+/// import dream_test/reporters/hook_failures.{format_in_color}
 /// import dream_test/types.{type RunReport, report_hook_failures}
 /// import gleam/io.{print}
 ///
