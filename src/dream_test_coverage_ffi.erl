@@ -31,9 +31,13 @@
 -define(MARKER, {dream_test_coverage, line_counters}).
 %% The persistent term that holds the claims, and the name of their lock.
 -define(CLAIMS, {?MODULE, claims}).
-%% The persistent term that holds the line counts that new BEAMs sent
-%% (`add_child_counts/2`), keyed by `{Measurement, Module}`.
--define(CHILD_COUNTS, {?MODULE, child_counts}).
+%% The ETS table that holds the line counts that new BEAMs sent
+%% (`add_child_counts/2`): one count for each `{Measurement, Module, Line}`.
+%% A write adds to the count of each line in place, so it never copies the
+%% counts that are there already. A persistent term would copy its whole
+%% value on each write, and the copies fill the literal area of the BEAM
+%% when many new BEAMs send counts.
+-define(CHILD_COUNTS, dream_test_coverage_child_counts).
 
 %% List the `.gleam` and `.erl` files under a source directory.
 %%
@@ -133,7 +137,7 @@ read_then_release(Step, Measurement, Modules) ->
 
 read_and_release(Step, Measurement, Modules) ->
     Step(),
-    Files = read_each(Measurement, Modules, persistent_term:get(?CHILD_COUNTS, #{}), []),
+    Files = read_each(Measurement, Modules, []),
     ok = release(Measurement),
     Files.
 
@@ -142,14 +146,14 @@ no_step() ->
 
 %% The counts of each module are its own counters plus the counts that new
 %% BEAMs sent for this measurement.
-read_each(_Measurement, [], _ChildCounts, Files) ->
+read_each(_Measurement, [], Files) ->
     {ok, lists:reverse(Files)};
-read_each(Measurement, [{covered_module, ModuleName, SourcePath} | Rest], ChildCounts, Files) ->
+read_each(Measurement, [{covered_module, ModuleName, SourcePath} | Rest], Files) ->
     Module = binary_to_atom(ModuleName, utf8),
     case is_measured(Module) of
         true ->
-            Entries = code:get_coverage(line, Module) ++ maps:get({Measurement, Module}, ChildCounts, []),
-            read_each(Measurement, Rest, ChildCounts, [{SourcePath, line_coverage(Entries)} | Files]);
+            Entries = code:get_coverage(line, Module) ++ child_entries(Measurement, Module),
+            read_each(Measurement, Rest, [{SourcePath, line_coverage(Entries)} | Files]);
         false -> {error, {module_not_analysed, ModuleName, SourcePath, not_instrumented, format_reason(code:which(Module))}}
     end.
 
@@ -325,8 +329,7 @@ is_live(none) -> false.
 release(Measurement) ->
     Claims = persistent_term:get(?CLAIMS, #{}),
     persistent_term:put(?CLAIMS, #{ModuleName => Claim || ModuleName := {Holder, _Process} = Claim <- Claims, Holder =/= Measurement}),
-    ChildCounts = persistent_term:get(?CHILD_COUNTS, #{}),
-    persistent_term:put(?CHILD_COUNTS, #{Key => Entries || {Holder, _Module} = Key := Entries <- ChildCounts, Holder =/= Measurement}).
+    delete_child_counts(Measurement).
 
 holds_every_module(Measurement, Modules) ->
     Claims = persistent_term:get(?CLAIMS, #{}),
@@ -466,9 +469,52 @@ add_child_counts(Claimed, Counts) ->
 
 add_held_counts(Claimed, Counts) ->
     Claims = persistent_term:get(?CLAIMS, #{}),
-    Held = [{{Measurement, Module}, Entries} || {Module, Entries} <- Counts, {ClaimedModule, Measurement} <- Claimed, ClaimedModule =:= Module, is_held_by(Measurement, maps:get(atom_to_binary(Module), Claims, none))],
-    persistent_term:put(?CHILD_COUNTS, lists:foldl(fun add_entries/2, persistent_term:get(?CHILD_COUNTS, #{}), Held)),
+    Held = [{Measurement, Module, Entries} || {Module, Entries} <- Counts, {ClaimedModule, Measurement} <- Claimed, ClaimedModule =:= Module, is_held_by(Measurement, maps:get(atom_to_binary(Module), Claims, none))],
+    add_entries(Held).
+
+%% The caller holds the claims lock, so only one process makes the table.
+add_entries(Held) ->
+    Table = child_counts_table(),
+    lists:foreach(fun({Measurement, Module, Entries}) -> add_module_entries(Table, Measurement, Module, Entries) end, Held).
+
+add_module_entries(Table, Measurement, Module, Entries) ->
+    lists:foreach(fun({Line, Calls}) -> add_line_count(Table, {Measurement, Module, Line}, Calls) end, Entries).
+
+add_line_count(Table, Key, Calls) ->
+    _ = ets:update_counter(Table, Key, Calls, {Key, 0}),
     ok.
 
-add_entries({Key, Entries}, ChildCounts) ->
-    ChildCounts#{Key => Entries ++ maps:get(Key, ChildCounts, [])}.
+%% The counts that new BEAMs sent for one module of a measurement.
+child_entries(Measurement, Module) ->
+    case ets:whereis(?CHILD_COUNTS) of
+        undefined -> [];
+        Table -> [{Line, Calls} || [Line, Calls] <- ets:match(Table, {{Measurement, Module, '$1'}, '$2'})]
+    end.
+
+delete_child_counts(Measurement) ->
+    case ets:whereis(?CHILD_COUNTS) of
+        undefined -> ok;
+        Table -> true = ets:match_delete(Table, {{Measurement, '_', '_'}, '_'}), ok
+    end.
+
+%% The table belongs to a process of its own, which lives as long as the
+%% BEAM, so it outlives the processes of the tests that measure.
+child_counts_table() ->
+    case ets:whereis(?CHILD_COUNTS) of
+        undefined -> make_child_counts_table();
+        Table -> Table
+    end.
+
+make_child_counts_table() ->
+    Caller = self(),
+    Owner = spawn(fun() -> own_child_counts_table(Caller) end),
+    receive
+        {Owner, Table} -> Table
+    end.
+
+own_child_counts_table(Caller) ->
+    Table = ets:new(?CHILD_COUNTS, [named_table, public, set]),
+    Caller ! {self(), Table},
+    receive
+    after infinity -> ok
+    end.

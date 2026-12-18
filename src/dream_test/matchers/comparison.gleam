@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_greater_than, or_fail_with, should}
@@ -42,7 +42,7 @@ import gleam/option.{Some}
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_greater_than, or_fail_with, should}
@@ -99,7 +99,7 @@ fn check_greater_than(actual: Int, threshold: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_less_than, or_fail_with, should}
@@ -156,7 +156,7 @@ fn check_less_than(actual: Int, threshold: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_at_least, or_fail_with, should}
@@ -213,7 +213,7 @@ fn check_at_least(actual: Int, minimum: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_at_most, or_fail_with, should}
@@ -273,7 +273,7 @@ fn check_at_most(actual: Int, maximum: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_between, or_fail_with, should}
@@ -334,7 +334,7 @@ fn check_between(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_in_range, or_fail_with, should}
@@ -392,7 +392,7 @@ fn check_in_range(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_greater_than_float, or_fail_with, should}
@@ -452,7 +452,7 @@ fn check_greater_than_float(
 ///
 /// ## Example
 ///
-/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_less_than_float, or_fail_with, should}

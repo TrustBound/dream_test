@@ -66,7 +66,7 @@ pub type ResultsReporter {
   /// `runner.exit_on_failure()`, the program ends with exit status 1 after
   /// all the output is written.
   ///
-  /// ### Add a custom report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/doc/reporters/types/custom.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+  /// ### Add a custom report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/types/custom.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
   ///
   /// ```gleam
   /// import dream_test/matchers.{succeed}
