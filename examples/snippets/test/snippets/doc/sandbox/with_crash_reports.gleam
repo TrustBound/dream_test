@@ -1,4 +1,4 @@
-import dream_test/internal/sandbox.{
+import dream_test/sandbox.{
   type SandboxConfig, default_config, with_crash_reports,
 }
 

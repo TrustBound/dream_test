@@ -1,4 +1,4 @@
-import dream_test/internal/gherkin/step_trie.{tokenize_step_text}
+import dream_test/gherkin/step_trie.{tokenize_step_text}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/types.{type AssertionResult}
 

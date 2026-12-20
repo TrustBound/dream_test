@@ -1,8 +1,8 @@
-import dream_test/gherkin/types.{
+import dream_test/gherkin/step_trie.{
   type StepMatch, CapturedFloat, CapturedInt, CapturedString, CapturedWord,
-  GivenPhase, StepMatch, ThenPhase, WhenPhase,
+  StepMatch,
 }
-import dream_test/internal/gherkin/step_trie
+import dream_test/gherkin/types.{GivenPhase, ThenPhase, WhenPhase}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/list

@@ -1,12 +1,12 @@
 import dream_test/gherkin/feature
 import dream_test/gherkin/parser.{parse_file, parse_string}
+import dream_test/gherkin/step_trie.{
+  CapturedFloat, CapturedInt, CapturedString, CapturedWord,
+}
 import dream_test/gherkin/steps.{
   type StepContext, type StepRegistry, StepContext,
 }
-import dream_test/gherkin/types.{
-  type Feature, CapturedFloat, CapturedInt, CapturedString, CapturedWord,
-  GivenPhase, ThenPhase, WhenPhase,
-} as _
+import dream_test/gherkin/types.{type Feature, GivenPhase, ThenPhase, WhenPhase} as _
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/runner.{run}
 import dream_test/suite.{type TestSuite}

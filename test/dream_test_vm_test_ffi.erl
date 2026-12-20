@@ -11,11 +11,25 @@
     suspend_watcher_and_wait/1,
     run_without_coverage/3,
     run_on_windows/3,
-    ask_closed_port_to_stop/0
+    ask_closed_port_to_stop/0,
+    send_child_counts/4
 ]).
 
 %% Helpers for test/dream_test/vm_test.gleam. The functions that end in
 %% `/1` and print or halt are `main` functions that run in the new BEAM.
+
+%% Send the counts of `Times` new BEAMs for the module named `ModuleName`,
+%% which a measurement claims, as `dream_test_vm_ffi:run/3` does when a new BEAM ends: a count
+%% of 1 for each line from `First` to `Last`. Returns how many bytes the persistent terms
+%% grew while the counts arrived.
+send_child_counts(ModuleName, Times, First, Last) ->
+    Module = binary_to_atom(ModuleName),
+    {AllClaimed, _Copies} = dream_test_coverage_ffi:child_copies(),
+    Claimed = [Claim || {ClaimedModule, _Measurement} = Claim <- AllClaimed, ClaimedModule =:= Module],
+    Counts = [{Module, [{Line, 1} || Line <- lists:seq(First, Last)]} || Claimed =/= []],
+    Before = maps:get(memory, persistent_term:info()),
+    lists:foreach(fun(_) -> ok = dream_test_coverage_ffi:add_child_counts(Claimed, Counts) end, lists:seq(1, Times)),
+    maps:get(memory, persistent_term:info()) - Before.
 
 %% The source of a fixture module named Module. Each function is on its own
 %% line, so the tests can name the line of each halt.

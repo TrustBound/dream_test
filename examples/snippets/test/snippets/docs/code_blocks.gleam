@@ -26,11 +26,9 @@
 //// checked.
 
 import dream_test/file.{error_to_string, read}
-import dream_test/internal/parallel.{default_config}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/types.{
-  type AssertionResult, NoInput, ParallelConfig, Test, Unit,
-}
+import dream_test/parallel.{ParallelConfig, default_config}
+import dream_test/types.{type AssertionResult, NoInput, Test, Unit}
 import dream_test/unit.{type UnitNode, describe, group, it, skip}
 import gleam/int.{parse, to_string}
 import gleam/list.{

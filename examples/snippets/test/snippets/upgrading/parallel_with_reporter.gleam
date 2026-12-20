@@ -1,8 +1,8 @@
-import dream_test/internal/parallel.{
+import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/parallel.{
   RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
   default_config, run_tree_parallel_with_reporter,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 import dream_test/reporters/progress.{
   RunFinishedProgress, RunStartedProgress, line, new,
 }

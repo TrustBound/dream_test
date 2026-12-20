@@ -1,5 +1,5 @@
+import dream_test/coverage/format.{missed_lines}
 import dream_test/coverage/report.{LineCoverage, file}
-import dream_test/internal/coverage/format.{missed_lines}
 
 pub fn missed_lines_of_file() -> List(String) {
   file("src/a.gleam", [

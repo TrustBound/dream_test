@@ -15,7 +15,7 @@ Dream Test 3.0.0 has breaking changes. Gherkin steps share a typed state in plac
 - [Step 6: Update the reporters](#step-6-update-the-reporters)
 - [Step 7: Update the tools that read the JSON report](#step-7-update-the-tools-that-read-the-json-report)
 - [Step 8: Update parser code and feature files](#step-8-update-parser-code-and-feature-files)
-- [Step 9: Replace sandbox calls](#step-9-replace-sandbox-calls)
+- [Step 9: Update sandbox calls](#step-9-update-sandbox-calls)
 - [Step 10: Check the polling helpers](#step-10-check-the-polling-helpers)
 - [Step 11: Replace the removed items](#step-11-replace-the-removed-items)
 - [Test your code](#test-your-code)
@@ -60,7 +60,7 @@ Most projects need only Steps 1 to 4. Do the steps in order. The first ones affe
 | Reporters | The functions that format a whole run take a `RunReport`. `GherkinScenario` has the fields `scenario_id`, `feature` and `rule`. The progress event API is removed. `ResultsReporter` has the new variant `Custom`, and `FailurePayload` the new variant `StepFailure`. | [Step 6](#step-6-update-the-reporters) |
 | The JSON report | The JSON report has schema version `2.0`. | [Step 7](#step-7-update-the-tools-that-read-the-json-report) |
 | The Gherkin parser and syntax tree, `.feature` files | The parser follows the official Gherkin grammar, and parse errors are typed. | [Step 8](#step-8-update-parser-code-and-feature-files) |
-| `sandbox`, `parallel`, `gherkin/step_trie` | These modules are hidden. Use the runner, `types.ParallelConfig` and `gherkin/types`. | [Step 9](#step-9-replace-sandbox-calls), [Step 11](#step-11-replace-the-removed-items) |
+| `sandbox` | `sandbox.run_isolated` takes the function and its input. | [Step 9](#step-9-update-sandbox-calls) |
 | `process.await_ready`, `process.await_some` | No code change. They can time out sooner. | [Step 10](#step-10-check-the-polling-helpers) |
 | Removed items | Each one has a replacement, or needs none. | [Step 11](#step-11-replace-the-removed-items) |
 
@@ -70,7 +70,7 @@ Change the Dream Test line in the `[dev-dependencies]` of your `gleam.toml`:
 
 ```toml
 [dev-dependencies]
-dream_test = ">= 3.0.0 and < 4.0.0"
+dream_test = ">= 3.1.0 and < 4.0.0"
 ```
 
 Then download it:
@@ -85,7 +85,7 @@ Run `gleam test`. The compiler stops before any test runs, and lists what no lon
 
 For a 2.x step that imports `dream_test/gherkin/world` and calls `put(context.world, "cart", 3)`, the compiler says:
 
-### The compiler error of a step that uses world <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_upgrading_world_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The compiler error of a step that uses world <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_world_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 warning: Unused function argument
@@ -135,7 +135,7 @@ The module is gone, so `put` is unknown, and `StepContext` has no `world` field.
 
 For a 2.x suite function with the return type `TestSuite(Nil)`, imported from `dream_test/types`, the compiler says:
 
-### The compiler error of the old TestSuite type <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_upgrading_suite_type_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The compiler error of the old TestSuite type <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_suite_type_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 warning: Unused imported module
@@ -233,7 +233,7 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
@@ -330,7 +330,7 @@ fn step_try_add_product(
 }
 ```
 
-#### 3.0.0: a step that changes two record fields <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L11-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a step that changes two record fields <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L11-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type Shop {
@@ -392,7 +392,7 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: read the scenario id from the context <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L48-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: read the scenario id from the context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L48-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn step_place_order(shop: Shop, context: StepContext) -> Result(Shop, String) {
@@ -417,7 +417,7 @@ pub fn register(registry: StepRegistry) -> StepRegistry {
 }
 ```
 
-#### 3.0.0: a register function with one phase for each pattern <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L52-L61"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a register function with one phase for each pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L52-L61"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn register(registry: StepRegistry(Shop)) -> StepRegistry(Shop) {
@@ -436,7 +436,7 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
 
 ### Code that looks up steps
 
-`steps.find_step` takes a `StepPhase` (`GivenPhase`, `WhenPhase` or `ThenPhase`) in place of a `StepKeyword`. A second definition for one phase and pattern is an error. `dream_test/gherkin/step_trie` is hidden in 3.0.0: look a step up with `steps.find_step`, and import the captured values (`CapturedInt`, `CapturedFloat`, `CapturedString`, `CapturedWord`) and `StepMatch` from `dream_test/gherkin/types`.
+`steps.find_step` takes a `StepPhase` (`GivenPhase`, `WhenPhase` or `ThenPhase`) in place of a `StepKeyword`. `step_trie.insert` and `step_trie.lookup` take a `StepPhase` in place of a keyword `String`. `step_trie.insert` returns a `Result`, because a second handler for one phase and pattern is an error. The trie has no `"*"` handler.
 
 #### 2.x: find a step by its keyword <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/gherkin/gherkin_steps_registry.gleam#L25-L35"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
 
@@ -454,9 +454,11 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
     }),
 ```
 
-#### 3.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L17-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L15-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
+pub fn tests() {
+  describe("Step lookup", [
     it("can extract an int capture", fn() {
       let registry =
         steps.new(initial: 0) |> given("I have {int} items", step_count)
@@ -469,13 +471,86 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
       |> be_equal(3)
       |> or_fail_with("expected captured int to be 3")
     }),
+    it("lookup finds the most specific pattern and captures typed values", fn() {
+      use trie <- try(
 ```
 
-#### 3.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L62-L72"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 2.x: a step trie with keyword strings <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/gherkin/step_trie.gleam#L46-L75"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
 
 ```gleam
+    it("lookup finds the most specific pattern and captures typed values", fn() {
+      let trie =
+        step_trie.new()
+        |> step_trie.insert(
+          keyword: "Given",
+          pattern: "I have an empty cart",
+          handler: "empty",
+        )
+        |> step_trie.insert(
+          keyword: "Given",
+          pattern: "I have {int} items",
+          handler: "count",
+        )
+        |> step_trie.insert(
+          keyword: "Then",
+          pattern: "the total is ${float}USD",
+          handler: "total_usd",
+        )
+
+      step_trie.lookup(trie, "Then", "the total is $19.99USD")
+      |> should
+      |> be_equal(
+        Some(
+          step_trie.StepMatch(handler: "total_usd", captures: [
+            step_trie.CapturedFloat(19.99),
+          ]),
+        ),
+      )
+      |> or_fail_with("expected float capture for $19.99USD")
+    }),
+```
+
+#### 3.0.0: a step trie with phases <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L31-L63"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+        step_trie.new()
+        |> insert(
+          phase: GivenPhase,
+          pattern: "I have an empty cart",
+          handler: "empty",
+        ),
+      )
+      use trie <- try(insert(
+        trie,
+        phase: GivenPhase,
+        pattern: "I have {int} items",
+        handler: "count",
+      ))
+      use trie <- try(insert(
+        trie,
+        phase: ThenPhase,
+        pattern: "the total is ${float}USD",
+        handler: "total_usd",
+      ))
+
+      lookup(trie, ThenPhase, "the total is $19.99USD")
+      |> should
+      |> be_equal(
+        Some(
+          StepMatch(handler: "total_usd", captures: [
+            CapturedFloat(19.99),
+          ]),
+        ),
+      )
+      |> or_fail_with("expected float capture for $19.99USD")
+    }),
     it("validate reports a pattern defined twice in one phase", fn() {
       steps.new(initial: 0)
+```
+
+#### 3.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L64-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
       |> given("I have {int} items", step_count)
       |> given("I have {int} items", step_count)
       |> validate
@@ -485,6 +560,8 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
       ))
       |> or_fail_with("expected a duplicate step definition error")
     }),
+  ])
+}
 ```
 
 ### Other Gherkin step changes
@@ -518,7 +595,7 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
     }),
 ```
 
-#### 3.0.0: `list_files` returns a `Result` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/discover_loading.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: `list_files` returns a `Result` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/discover_loading.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("list_files returns matching .feature file paths", fn() {
@@ -546,7 +623,7 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
   to_test_suite(config)
 ```
 
-#### 3.0.0: a suite from `steps.feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L45-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a suite from `steps.feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L45-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
   // Parse the .feature file
@@ -591,7 +668,7 @@ pub fn suite() -> TestSuite(Nil) {
 }
 ```
 
-#### 3.0.0: suites with the type `TestSuite`, in one run <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/suite_type.gleam#L1-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: suites with the type `TestSuite`, in one run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/suite_type.gleam#L1-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context.{value}
@@ -663,7 +740,7 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: check a run with `types.failed` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/run_report.gleam#L1-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: check a run with `types.failed` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/run_report.gleam#L1-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -732,7 +809,7 @@ fn before_each_test_hook(info: TestInfo, ctx: Nil) -> Result(Nil, String) {
 }
 ```
 
-#### 3.0.0: a runner hook that reads `info.groups` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/test_names.gleam#L33-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a runner hook that reads `info.groups` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/test_names.gleam#L33-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn before_each_test_hook(info: TestInfo) -> Result(Nil, String) {
@@ -748,12 +825,222 @@ fn test_label(info: TestInfo) -> String {
 
 ### `types.Root` is now `types.Tree`
 
-This change affects only code that uses `types.Root` directly. A `Root` was one tree of tests, not a whole suite, so it has a new name. `types.Root` is now `types.Tree`, and `types.root` is now `types.tree`. A tree is one top-level group with its tests and one context. A suite holds one or more trees.
+This change affects only code that uses `types.Root` or `dream_test/parallel` directly. A `Root` was one tree of tests, not a whole suite, so it has a new name. `types.Root` is now `types.Tree`, and `types.root` is now `types.tree`. A tree is one top-level group with its tests and one context. A suite holds one or more trees. The `parallel` functions take the tree with the label `tree:`. In 2.x the label was `suite:`.
 
-#### 3.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 2.x: the tree with the label `suite:` <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/utils/parallel_with_reporter.gleam#L32-L44"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
+
+```gleam
+  let parallel_result =
+    parallel.run_root_parallel_with_reporter(
+      parallel.RunRootParallelWithReporterConfig(
+        config: parallel.default_config(),
+        suite: suite(),
+        progress_reporter: Some(reporter),
+        write: write,
+        total: total,
+        completed: completed,
+        runner_before_each_test: [],
+        runner_after_each_test: [],
+      ),
+    )
+```
+
+#### 3.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+}
+import dream_test/reporters/progress.{
+  RunFinishedProgress, RunStartedProgress, line, new,
+}
+import dream_test/reporters/summary.{count}
+import dream_test/types.{
+  type AssertionResult, type RunReport, type Tree, failed, run_report,
+}
+import dream_test/unit.{describe, it}
+```
+
+#### 3.0.0: the tree with the label `tree:` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L25-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+
+  let reporter = new()
+  let write = fn(_s: String) { Nil }
+
+  line(reporter, RunStartedProgress(total: total))
+  |> write
+
+  let parallel_result =
+    run_tree_parallel_with_reporter(
+      RunTreeParallelWithReporterConfig(
+        config: default_config(),
+        tree: tree(),
+        progress_reporter: Some(reporter),
+        write: write,
+```
+
+### The `parallel` names say "tree"
+
+This change affects only code that uses `dream_test/parallel` directly. The names that said "root" now say "tree":
+
+- `run_root_parallel` is now `run_tree_parallel`.
+- `run_root_parallel_with_reporter` is now `run_tree_parallel_with_reporter`.
+- `RunRootParallelWithReporterConfig` is now `RunTreeParallelWithReporterConfig`.
+- `RunRootParallelWithReporterResult` is now `RunTreeParallelWithReporterResult`.
+
+#### 2.x: a call to `run_root_parallel` <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/utils/parallel_direct.gleam#L14-L17"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
+
+```gleam
+      parallel.run_root_parallel(parallel.default_config(), suite)
+      |> should
+      |> have_length(2)
+      |> or_fail_with("expected two results")
+```
+
+#### 3.0.0: a call to `run_tree_parallel` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L15-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+      run_tree_parallel(default_config(), tree)
+      |> report_tests
+      |> should
+      |> have_length(2)
+      |> or_fail_with("expected two results")
+```
+
+### Running a suite with `parallel`
+
+`parallel.run_tree_parallel` returns a `RunReport`. The typed `parallel` functions take a `types.Tree(context)`. `unit.describe` gives a `TestSuite` now, so build the tree with `types.tree`.
+
+#### 2.x: `run_root_parallel` returns a list <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/utils/parallel_direct.gleam#L1-L20"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+import dream_test/parallel
+import dream_test/unit.{describe, it}
+
+pub fn tests() {
+  describe("Parallel executor", [
+    it("can run a suite and return a list of results", fn() {
+      let suite =
+        describe("Suite", [
+          it("a", fn() { Ok(succeed()) }),
+          it("b", fn() { Ok(succeed()) }),
+        ])
+
+      parallel.run_root_parallel(parallel.default_config(), suite)
+      |> should
+      |> have_length(2)
+      |> or_fail_with("expected two results")
+    }),
+  ])
+}
+```
+
+#### 3.0.0: `run_tree_parallel` returns a report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L1-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+import dream_test/parallel.{default_config, run_tree_parallel}
+import dream_test/types.{report_tests}
+import dream_test/unit.{describe, it}
+
+pub fn tests() {
+  describe("Parallel executor", [
+    it("can run a tree and return a report of the results", fn() {
+      let tree =
+        types.tree("Suite", Nil, [
+          it("a", fn() { Ok(succeed()) }),
+          it("b", fn() { Ok(succeed()) }),
+        ])
+
+      run_tree_parallel(default_config(), tree)
+      |> report_tests
+      |> should
+      |> have_length(2)
+      |> or_fail_with("expected two results")
+    }),
+  ])
+}
+```
+
+### `RunTreeParallelWithReporterConfig` has `outer_setups`
+
+This change affects only code that calls `parallel.run_tree_parallel_with_reporter` (in 2.x `run_root_parallel_with_reporter`) directly. `RunTreeParallelWithReporterConfig` has a new field, `outer_setups`. Give it `[]`. Its fields `runner_before_each_test` and `runner_after_each_test` are `List(fn(TestInfo) -> Result(Nil, String))`. In 2.x the hooks also got the context. `RunTreeParallelWithReporterResult` has two new fields, `hook_failures` and `outer_setups`. This example also uses the new progress API. See [Progress events](#progress-events).
+
+#### 2.x: a run with a progress reporter <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/utils/parallel_with_reporter.gleam#L1-L62"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/matchers.{succeed}
+import dream_test/parallel
+import dream_test/reporters/progress
+import dream_test/reporters/types as reporter_types
+import dream_test/types.{type TestSuite}
+import dream_test/unit.{describe, it}
+import gleam/option.{type Option, None, Some}
+
+pub fn suite() -> TestSuite(Nil) {
+  describe("suite", [
+    it("passes", fn() { Ok(succeed()) }),
+  ])
+}
+
+fn write_if_some(text: Option(String), write: fn(String) -> Nil) {
+  case text {
+    Some(s) -> write(s)
+    None -> Nil
+  }
+}
+
+pub fn main() {
+  let total = 1
+  let completed = 0
+
+  let reporter = progress.new()
+  let write = fn(_s: String) { Nil }
+
+  progress.handle_event(reporter, reporter_types.RunStarted(total: total))
+  |> write_if_some(write)
+
+  let parallel_result =
+    parallel.run_root_parallel_with_reporter(
+      parallel.RunRootParallelWithReporterConfig(
+        config: parallel.default_config(),
+        suite: suite(),
+        progress_reporter: Some(reporter),
+        write: write,
+        total: total,
+        completed: completed,
+        runner_before_each_test: [],
+        runner_after_each_test: [],
+      ),
+    )
+  let parallel.RunRootParallelWithReporterResult(
+    results: results,
+    completed: completed_after_suite,
+    progress_reporter: _progress_reporter,
+  ) = parallel_result
+
+  progress.handle_event(
+    reporter,
+    reporter_types.RunFinished(
+      completed: completed_after_suite,
+      total: total,
+      results: results,
+    ),
+  )
+  |> write_if_some(write)
+
+  results
+}
+```
+
+#### 3.0.0: a run with a progress reporter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L1-L69"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/parallel.{
+  RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
+  default_config, run_tree_parallel_with_reporter,
+}
 import dream_test/reporters/progress.{
   RunFinishedProgress, RunStartedProgress, line, new,
 }
@@ -769,11 +1056,56 @@ pub fn tree() -> Tree(Nil) {
     it("passes", fn() { Ok(succeed()) }),
   ])
 }
+
+pub fn main() {
+  let total = 1
+  let completed = 0
+
+  let reporter = new()
+  let write = fn(_s: String) { Nil }
+
+  line(reporter, RunStartedProgress(total: total))
+  |> write
+
+  let parallel_result =
+    run_tree_parallel_with_reporter(
+      RunTreeParallelWithReporterConfig(
+        config: default_config(),
+        tree: tree(),
+        progress_reporter: Some(reporter),
+        write: write,
+        total: total,
+        completed: completed,
+        runner_before_each_test: [],
+        runner_after_each_test: [],
+        outer_setups: [],
+      ),
+    )
+  let RunTreeParallelWithReporterResult(
+    results: results,
+    hook_failures: hook_failures,
+    completed: completed_after_suite,
+    progress_reporter: _progress_reporter,
+    outer_setups: _outer_setups,
+  ) = parallel_result
+
+  let report =
+    run_report(
+      tests: results,
+      hook_failures: hook_failures,
+      reporter_crashes: [],
+    )
+
+  // Count failed teardown hooks and stopped setups apart.
+  let counts = count(report)
+
+  line(
+    reporter,
+    RunFinishedProgress(
+      completed: completed_after_suite,
+      total: total,
+      teardown_failed: counts.teardown_failed,
 ```
-
-### `dream_test/parallel` is hidden
-
-`dream_test/parallel` is how the runner runs each tree, and it is hidden in 3.0.0. Run trees and suites with `dream_test/runner`. `ParallelConfig`, the settings that `runner.add_suites_with_config` takes, is now `types.ParallelConfig`. [Step 11](#step-11-replace-the-removed-items) lists each replacement.
 
 ### Suites built by hand
 
@@ -810,7 +1142,7 @@ pub fn it(
 }
 ```
 
-#### 3.0.0: a table of tests built by hand <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/hand_built_suite.gleam#L1-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a table of tests built by hand <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hand_built_suite.gleam#L1-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -877,7 +1209,7 @@ pub fn describe(
 }
 ```
 
-#### 3.0.0: `unit_context.describe` with a context <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/describe_context.gleam#L6-L15"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: `unit_context.describe` with a context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/describe_context.gleam#L6-L15"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
@@ -921,7 +1253,7 @@ fn assertion_to_status_and_failures(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `AssertionPending` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/assertion_pending.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `case` with a branch for `AssertionPending` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/assertion_pending.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn status_of(result: AssertionResult) -> Status {
@@ -997,7 +1329,7 @@ No file at the 2.1.3 tag looks for the fake test. The 2.1.3 runner code below ma
   }
 ```
 
-#### 3.0.0: read the hook failures of the report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L10-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: read the hook failures of the report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L10-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn stop_database() -> Result(Nil, String) {
@@ -1067,7 +1399,7 @@ fn fail_test_nodes(
 }
 ```
 
-#### 3.0.0: count the broken tests by every failed status <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L31-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: count the broken tests by every failed status <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L31-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn start_database() -> Result(Nil, String) {
@@ -1096,7 +1428,7 @@ fn count_broken(report: RunReport) -> Int {
 
 In 2.x, each hook and each test body ran in its own process. A process, a subject or an ETS table that a hook made stopped before the test body ran. In 3.0.0, a test runs its hooks and its body in one process. The `before_all` and `after_all` hooks of a group run in one setup process of that group. You do not have to change code for this. But a hook can now make a subject, and the test body can receive from it. The same code compiled in 2.x, but the test failed.
 
-#### 3.0.0: a test receives a message that its hook sent <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/hook_process.gleam#L10-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a test receives a message that its hook sent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_process.gleam#L10-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type Context {
@@ -1166,7 +1498,7 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: format a run report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/bdd_formatting.gleam#L1-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: format a run report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/bdd_formatting.gleam#L1-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{match_snapshot, or_fail_with, should}
@@ -1240,7 +1572,7 @@ fn sample_results() -> List(types.TestResult) {
 }
 ```
 
-#### 3.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn sample_results() -> List(TestResult) {
@@ -1313,7 +1645,7 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: `progress.line` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/progress_line.gleam#L1-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: `progress.line` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/progress_line.gleam#L1-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{error_to_string, read, write}
@@ -1372,7 +1704,7 @@ fn render_results_reporter(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `Custom` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/results_reporter_case.gleam#L7-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `case` with a branch for `Custom` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/results_reporter_case.gleam#L7-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn reporter_name(reporter: ResultsReporter) -> String {
@@ -1441,7 +1773,7 @@ fn build_payload_fields(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `StepFailure` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/failure_payload_case.gleam#L8-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `case` with a branch for `StepFailure` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/failure_payload_case.gleam#L8-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn expected_value(payload: Option(FailurePayload)) -> Option(String) {
@@ -1481,7 +1813,7 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: JSON from a run report <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/json_format.gleam#L7-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: JSON from a run report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/json_format.gleam#L7-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn example_suite() {
@@ -1520,7 +1852,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: `resolve_phase` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L13-L18"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: `resolve_phase` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L13-L18"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("resolve_phase turns And into the phase of the step before it", fn() {
@@ -1542,7 +1874,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Step` with `doc_string`, `data_table` and `line` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L19-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `Step` with `doc_string`, `data_table` and `line` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L19-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("Step can be constructed", fn() {
@@ -1595,7 +1927,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Feature` with `rules` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L37-L78"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `Feature` with `rules` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L37-L78"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("Feature can be constructed", fn() {
@@ -1666,7 +1998,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Scenario` with `Examples` <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L79-L116"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: a `Scenario` with `Examples` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L79-L116"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("a Scenario Outline is a Scenario with Examples", fn() {
@@ -1733,7 +2065,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: turn a `ParseError` into text <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L117-L134"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: turn a `ParseError` into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L117-L134"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("parse_string parses a minimal feature", fn() {
@@ -1756,7 +2088,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: the text of a parse error <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L135-L144"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: the text of a parse error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L135-L144"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("a parse error names its line", fn() {
@@ -1787,9 +2119,129 @@ The parser follows the official Gherkin grammar. A `.feature` file that 2.x read
 | A description lost its leading whitespace and empty lines. | A description keeps them. | Update tests that compare descriptions. |
 | A DocString line kept an escaped separator, such as `\"\"\"`, as written. | Each escaped separator of the active separator becomes the separator: `\"\"\"` becomes `"""` and `` \`\`\` `` becomes ```` ``` ````. | Update steps that expect the backslashes. |
 
-## Step 9: Replace sandbox calls
+## Step 9: Update sandbox calls
 
-`dream_test/sandbox` is how the runner keeps a crash or a hang in one test from stopping the run, and it is hidden in 3.0.0. Each `it` already runs in its own process with a timeout: set the timeout with `runner.default_timeout_ms`, or with `runner.add_suites_with_config` for one suite. A crash or a timeout fails that test, and the run goes on.
+`sandbox.run_isolated` takes the function and its input as two arguments: `run_isolated(config, run, input)`. A function with no data takes `Nil`.
+
+#### 2.x: `run_isolated` with a closure <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/utils/sandboxing.gleam#L1-L51"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/sandbox.{
+  SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut,
+}
+import dream_test/unit.{describe, it}
+
+fn loop_forever() {
+  loop_forever()
+}
+
+pub fn tests() {
+  describe("Sandboxing", [
+    it("run_isolated returns SandboxCompleted(value) on success", fn() {
+      let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
+      let result = sandbox.run_isolated(config, fn() { 123 })
+
+      result
+      |> should
+      |> be_equal(SandboxCompleted(123))
+      |> or_fail_with("expected SandboxCompleted(123)")
+    }),
+
+    it(
+      "run_isolated returns SandboxTimedOut when the function is too slow",
+      fn() {
+        let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
+        let result = sandbox.run_isolated(config, loop_forever)
+
+        result
+        |> should
+        |> be_equal(SandboxTimedOut)
+        |> or_fail_with("expected SandboxTimedOut")
+      },
+    ),
+
+    it("run_isolated returns SandboxCrashed when the function panics", fn() {
+      let config = SandboxConfig(timeout_ms: 100, show_crash_reports: False)
+      let result = sandbox.run_isolated(config, fn() { panic as "boom" })
+
+      let did_crash = case result {
+        SandboxCrashed(_) -> True
+        _ -> False
+      }
+
+      did_crash
+      |> should
+      |> be_equal(True)
+      |> or_fail_with("expected SandboxCrashed(...)")
+    }),
+  ])
+}
+```
+
+#### 3.0.0: `run_isolated` with a function and its input <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/sandbox.gleam#L1-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/sandbox.{
+  SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut, run_isolated,
+}
+import dream_test/unit.{describe, it}
+
+fn double(number: Int) -> Int {
+  number * 2
+}
+
+fn loop_forever(_input: Nil) -> Nil {
+  loop_forever(Nil)
+}
+
+fn crash(message: String) -> Int {
+  panic as message
+}
+
+pub fn tests() {
+  describe("Sandboxing", [
+    it("run_isolated returns SandboxCompleted(value) on success", fn() {
+      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
+      let result = run_isolated(config, double, 61)
+
+      result
+      |> should
+      |> be_equal(SandboxCompleted(122))
+      |> or_fail_with("expected SandboxCompleted(122)")
+    }),
+
+    it(
+      "run_isolated returns SandboxTimedOut when the function is too slow",
+      fn() {
+        let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
+        let result = run_isolated(config, loop_forever, Nil)
+
+        result
+        |> should
+        |> be_equal(SandboxTimedOut)
+        |> or_fail_with("expected SandboxTimedOut")
+      },
+    ),
+
+    it("run_isolated returns SandboxCrashed when the function panics", fn() {
+      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
+      let result = run_isolated(config, crash, "boom")
+
+      let did_crash = case result {
+        SandboxCrashed(_) -> True
+        _ -> False
+      }
+
+      did_crash
+      |> should
+      |> be_equal(True)
+      |> or_fail_with("expected SandboxCrashed(...)")
+    }),
+  ])
+}
+```
 
 ## Step 10: Check the polling helpers
 
@@ -1821,7 +2273,7 @@ pub type TestKind {
 }
 ```
 
-#### 3.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/unit/tagging.gleam#L9-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/unit/tagging.gleam#L9-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
@@ -1840,7 +2292,7 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L25-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 3.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L25-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn only_smoke(info: TestInfo) -> Bool {
@@ -1913,15 +2365,12 @@ pub fn tests() {
 | `types.TestSuiteItem` | `types.Node` |
 | `dream_test/context` (`TestContext`, `new`, `failures`, `add_failure`) | Nothing. The runner never used it. |
 | `types.ModuleCoverage`, `types.CoverageSummary` | `dream_test/coverage`. Nothing in 2.x filled these types. See the Coverage section of the [main README](https://github.com/TrustBound/dream_test/blob/main/README.md#coverage). |
-| `dream_test/parallel` (`run_root_parallel`, `run_root_parallel_with_reporter`, `default_config`) | `dream_test/runner`. `ParallelConfig` is `types.ParallelConfig`. |
-| `dream_test/sandbox` | Nothing. Each `it` runs in its own process with a timeout. See [Step 9](#step-9-replace-sandbox-calls). |
-| `dream_test/gherkin/step_trie` | `steps.find_step`. `CapturedValue`, its constructors and `StepMatch` are in `dream_test/gherkin/types`. |
 
 ## Test your code
 
 After the upgrade, a test can change its name without failing: an Examples row of a Gherkin scenario is now its own test, named `Adding items (Example 1)` or `Adding items (Bulk, Example 1)`. A filter, a CI dashboard or a tool that matched the old names silently stops matching. Pin the names that matter with a test. This one parses a feature with Rules and two Examples sections, runs it, and checks the full name of each test:
 
-### Check the test names of a feature <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check the test names of a feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/parser.{parse_file}
@@ -1962,7 +2411,7 @@ pub fn tests() {
 }
 ```
 
-### The report of the name check <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/outputs/guide_upgrading_names.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the name check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_names.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Gherkin Rules and Examples

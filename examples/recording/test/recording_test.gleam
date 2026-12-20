@@ -1,8 +1,8 @@
+import dream_test/parallel.{type ParallelConfig, ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/runner.{
   add_suites, add_suites_with_config, exit_on_failure, results_reporters, run,
 }
-import dream_test/types.{type ParallelConfig, ParallelConfig}
 import envoy.{get}
 import outputs_tests.{live_tests}
 import recorded_http/alerts_tests

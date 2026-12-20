@@ -1,7 +1,7 @@
-import dream_test/internal/parallel.{
+import dream_test/matchers.{succeed}
+import dream_test/parallel.{
   type RunTreeParallelWithReporterResult, default_config,
 }
-import dream_test/matchers.{succeed}
 import dream_test/suite.{RunInput, run}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}

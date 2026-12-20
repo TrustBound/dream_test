@@ -1,13 +1,12 @@
-import dream_test/internal/parallel.{
-  type OuterSetup, type RunTreeParallelWithReporterResult, SetupRunning,
-  SetupStopped,
-}
-import dream_test/internal/sandbox
 import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/parallel.{
+  type OuterSetup, type ParallelConfig, type RunTreeParallelWithReporterResult,
+  ParallelConfig, SetupRunning, SetupStopped,
+}
+import dream_test/sandbox
 import dream_test/types.{
-  type AssertionResult, type ParallelConfig, type Status, type TestResult,
-  AssertionOk, BeforeAllSuitesHook, BeforeEachSuiteHook, ParallelConfig, Passed,
-  SetupFailed,
+  type AssertionResult, type Status, type TestResult, AssertionOk,
+  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed,
 }
 import dream_test/unit.{describe, it}
 import gleam/erlang/process

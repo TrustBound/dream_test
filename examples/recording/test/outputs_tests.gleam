@@ -4,13 +4,14 @@
 
 import dream_test/file.{error_to_string}
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
+import dream_test/parallel.{type ParallelConfig, ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
 import dream_test/runner.{
   type RunBuilder, add_suites_with_config, new, run, silent,
 }
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type ParallelConfig, type RunReport, ParallelConfig}
+import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
 import envoy.{get, set, unset}
 import gleam/list.{try_map}

@@ -100,6 +100,14 @@ fn run_on_windows(
   input: input,
 ) -> Result(VmOutcome, VmError)
 
+@external(erlang, "dream_test_vm_test_ffi", "send_child_counts")
+fn send_child_counts(
+  module: String,
+  times: Int,
+  first_line: Int,
+  last_line: Int,
+) -> Int
+
 @external(erlang, "dream_test_vm_test_ffi", "ask_closed_port_to_stop")
 fn ask_closed_port_to_stop() -> Nil
 
@@ -300,6 +308,29 @@ pub fn tests() {
       |> be_equal(Ok(cli_lines([#(3, 2)])))
       |> or_fail_with("expected line 3 to run twice")
     }),
+    it("adds the counts that many new BEAMs send for one line", fn() {
+      measure_cli("vm_cli_many", fn() {
+        send_child_counts("vm_cli_many", 500, 3, 3)
+      })
+      |> result.map(fn(measured) { measured.1 })
+      |> should
+      |> be_equal(Ok(cli_lines([#(3, 500)])))
+      |> or_fail_with("expected line 3 to run 500 times")
+    }),
+    it(
+      "keeps the counts of many new BEAMs in a size that does not grow with each one",
+      fn() {
+        measure_cli("vm_cli_growth", fn() {
+          send_child_counts("vm_cli_growth", 500, 1, 200)
+        })
+        |> result.map(fn(measured) { measured.0 < 100_000 })
+        |> should
+        |> be_equal(Ok(True))
+        |> or_fail_with(
+          "expected the persistent terms to grow by less than 100,000 bytes",
+        )
+      },
+    ),
     it("counts a halt with no exit code", fn() {
       measure_cli("vm_cli_default", fn() {
         run_cli("vm_cli_default", "halt_default", [])

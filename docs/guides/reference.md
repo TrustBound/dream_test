@@ -56,7 +56,7 @@ Every built-in matcher is in `dream_test/matchers`, and goes in the pipeline `va
 
 `clear_snapshot(path)` and `clear_snapshots_in_directory(directory)` delete snapshot files, for an update. Every matcher of this table is in one tested suite:
 
-### Every built-in matcher <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/matchers/builtin_matchers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Every built-in matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/matchers/builtin_matchers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{
@@ -156,7 +156,7 @@ pub fn tests() {
 |---|---|---|
 | `runner.max_concurrency(n)` | 4 | The most tests of one group that run at the same time. A value below 1 counts as 1. |
 | `runner.default_timeout_ms(ms)` | 5000 | The timeout of each test body without its own, and of each hook. Must be at least 1. |
-| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `types.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
+| `runner.add_suites_with_config(config, suites)` | the run's settings | Suites with their own `parallel.ParallelConfig(max_concurrency:, default_timeout_ms:)`. |
 | `runner.filter_tests(predicate)` | every test | Runs only the tests whose `TestInfo` the predicate accepts. |
 | `runner.progress_reporter(progress.new())` | none | Live progress during the run. |
 | `runner.results_reporters([...])` | none | Reports after the run, in list order. |
@@ -304,7 +304,7 @@ If the most specific word leads to no match for the rest of the step, lookup tri
 
 `dream_test/file` reads and writes files with typed errors, for fixtures, temp files and snapshots. `read` and `write` (which makes the parent folders), `delete` (which gives `Ok` for a file that doesn't exist), `delete_files_matching(directory, extension)`, and `error_to_string` for a `FileError`: `NotFound`, `PermissionDenied`, `IsDirectory`, `NoSpace` or `FileSystemError`.
 
-### File helpers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/file_helpers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### File helpers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/file_helpers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{
@@ -383,7 +383,7 @@ pub fn tests() {
 - `start_actor` and `call_actor`: start an actor linked to the test, and call it.
 - `await_ready` and `await_some`: poll a check until it gives a value or a timeout, with `default_poll_config` or `quick_poll_config`. They measure `timeout_ms` on the monotonic clock, so the time the check takes counts, and `interval_ms: 0` still times out.
 
-### Counter and port helpers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/process_counter_and_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Counter and port helpers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/process_counter_and_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_between, be_equal, or_fail_with, should}
@@ -417,7 +417,7 @@ pub fn tests() {
 
 `dream_test/timing` gives monotonic time, `now_ms()` and `now_us()`, and readable durations, `format_duration_ms` and `format_duration_us`.
 
-### Timing helpers <a href="https://github.com/TrustBound/dream_test/blob/3.0.0/examples/snippets/test/snippets/utils/timing_helpers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Timing helpers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/timing_helpers.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{be_equal, or_fail_with, should}

@@ -1,11 +1,11 @@
 import dream_test/discover.{to_suites}
 import dream_test/matchers.{succeed}
+import dream_test/parallel.{type ParallelConfig, ParallelConfig}
 import dream_test/reporters/bdd.{summary_only}
 import dream_test/runner.{
   add_suites, add_suites_with_config, default_timeout_ms, exit_on_failure,
   max_concurrency, results_reporters, run,
 }
-import dream_test/types.{type ParallelConfig, ParallelConfig}
 import dream_test/unit.{describe, it}
 import snippets/guides/writing_tests_cart
 

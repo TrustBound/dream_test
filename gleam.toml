@@ -1,5 +1,5 @@
 name = "dream_test"
-version = "3.0.0"
+version = "3.1.0"
 description = "Testing for Gleam, with coverage and recorded tests built in."
 licences = ["MIT"]
 repository = { type = "github", user = "TrustBound", repo = "dream_test" }

@@ -1,7 +1,8 @@
 import dream_test/concurrency_probe.{type Probe}
 import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/parallel.{ParallelConfig}
 import dream_test/runner
-import dream_test/types.{AssertionOk, ParallelConfig, Passed, TimedOut}
+import dream_test/types.{AssertionOk, Passed, TimedOut}
 import dream_test/unit.{describe, it, with_tags}
 import gleam/erlang/process
 import gleam/list
