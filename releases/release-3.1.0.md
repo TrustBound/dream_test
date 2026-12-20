@@ -1,6 +1,6 @@
 # Dream Test 3.1.0 Release Notes
 
-**Release Date:** not released yet
+**Release Date:** 2026-12-20
 
 Dream Test 3.1.0 tests code that ends the BEAM. `vm.run` runs a `main` in a
 new BEAM, so a test can check the exit code, stdout and stderr of a
@@ -52,7 +52,7 @@ hidden type in a public signature.
 
 ## Testing
 
-- 1312 tests run, 0 failed, with 100.0% line coverage of `src` (4223 of 4223 lines). Apple M1 Max, OTP 29, Gleam 1.19.2
+- 1318 tests run, 0 failed, with 100.0% line coverage of `src` (4241 of 4241 lines). Apple M1 Max, OTP 29, Gleam 1.19.2
 
 ## Upgrading
 
