@@ -1,17 +1,16 @@
 # Dream Test 3.1.0 Release Notes
 
-**Release Date:** not released yet
+**Release Date:** 2026-12-20
 
 Dream Test 3.1.0 tests code that ends the BEAM. `vm.run` runs a `main` in a
 new BEAM, so a test can check the exit code, stdout and stderr of a
 command-line program, and the lines that run there count toward line
-coverage. This release also hides the modules that are how Dream Test runs
-tests.
+coverage.
 
 ## Key Highlights
 
 - **Test code that ends the BEAM**: `vm.run` runs a public function in a new BEAM and returns its exit code, stdout and stderr, and the lines it runs count toward coverage, also the line that calls `erlang:halt`
-- **A smaller public API**: the modules that are how Dream Test runs tests are hidden, and CI fails when a docs page shows a hidden type
+- **Nothing breaks**: every public module of 3.0.0 is public in 3.1.0, and CI fails when a docs page shows a hidden type
 
 ## What's New
 
@@ -36,23 +35,18 @@ halts. `dream_test/vm` runs that function in a new BEAM:
 shows a whole test of a command-line program, from the tested example
 project `examples/command_line`.
 
-### A Smaller Public API
-
-These modules are how Dream Test runs tests, and they are now hidden under
-`dream_test/internal/`:
-
-- `dream_test/parallel`
-- `dream_test/sandbox`
-- `dream_test/gherkin/step_trie`
-- `dream_test/reporters/hook_failures`
-- `dream_test/coverage/format`
+### A Check on the Docs
 
 CI builds the docs and fails when a page shows `@internal`, the mark of a
 hidden type in a public signature.
 
+## Bug Fixes
+
+- A coverage run keeps the line counts that new BEAMs send in one table, with one count for each line. Before, each new BEAM wrote a new copy of all the counts, and a test suite with many new BEAMs could fill the literal area of the BEAM
+
 ## Testing
 
-- 1312 tests run, 0 failed, with 100.0% line coverage of `src` (4223 of 4223 lines). Apple M1 Max, OTP 29, Gleam 1.19.2
+- 1318 tests run, 0 failed, with 100.0% line coverage of `src` (4241 of 4241 lines). Apple M1 Max, OTP 29, Gleam 1.19.2
 
 ## Upgrading
 
@@ -73,19 +67,8 @@ gleam deps update dream_test
 
 #### From 3.0.0
 
-Code that uses only `runner`, `unit`, `suite`, the matchers, the reporters
-and Gherkin features needs no change. Code that imported a hidden module
-changes like this:
-
-| 3.0.0 | 3.1.0 |
-|---|---|
-| `parallel.ParallelConfig` | `types.ParallelConfig` |
-| `step_trie.CapturedInt`, `CapturedFloat`, `CapturedString`, `CapturedWord`, `CapturedValue` | the same names in `dream_test/gherkin/types` |
-| `step_trie.StepMatch` | `gherkin/types.StepMatch` |
-| `step_trie.lookup` | `steps.find_step` |
-| `parallel.run_tree_parallel` and the other `parallel` functions | `dream_test/runner` |
-| `sandbox.run_isolated` and the other `sandbox` functions | Nothing. Each `it` runs in its own process with a timeout, set with `runner.default_timeout_ms`. |
-| `reporters/hook_failures`, `coverage/format` | Nothing. They are parts of the built-in reporters. |
+Nothing changes. Every public module, type and function of 3.0.0 is at the
+same place in 3.1.0, and a test imports each of them from its 3.0.0 place.
 
 #### From 2.x
 
