@@ -17,7 +17,7 @@
 //// measured to its last line, the same as a main that returns.
 
 import dream_test/coverage.{
-  type CoverageSession, lcov_path, new, source_directory, start,
+  type CoverageSession, new, set_lcov_path, set_source_directory, start,
 }
 import gleam/int.{to_string}
 
@@ -36,8 +36,8 @@ pub const parts_pattern = "build/coverage/parts/*.info"
 pub fn run_measured(module: String, function: String) -> Nil {
   let assert Ok(session) =
     new()
-    |> source_directory("src")
-    |> lcov_path(part_path())
+    |> set_source_directory("src")
+    |> set_lcov_path(part_path())
     |> start()
   hold_until_stop(session)
   call_main(module, function)

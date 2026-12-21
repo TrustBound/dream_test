@@ -8,13 +8,15 @@
 //// and compares it with `test/outputs/readme_report.txt`.
 
 import dream_test/file.{read}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd.{render}
 import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
-import dream_test/runner.{exit_on_failure, results_reporters, run, silent}
+import dream_test/runner.{
+  run, set_exit_on_failure, set_results_reporters, silent,
+}
 import dream_test/types.{
-  type RunReport, type TestResult, TestResult, report_hook_failures,
-  report_reporter_crashes, report_tests, run_report,
+  type RunReport, type TestResult, TestResult, get_hook_failures,
+  get_reporter_crashes, get_tests, run_report,
 }
 import dream_test/unit.{describe, it}
 import features/shopping_cart as shopping_cart_feature
@@ -41,16 +43,16 @@ pub fn tests() {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(read(readme_report_path))
-      |> or_fail_with("expected the report in " <> readme_report_path)
+      |> match_equal(read(readme_report_path))
+      |> require_match("expected the report in " <> readme_report_path)
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -62,9 +64,9 @@ fn render_as_bdd_new(report: RunReport) -> String {
 /// The report with the duration of every test set to 0.
 fn without_durations(report: RunReport) -> RunReport {
   run_report(
-    tests: map(report_tests(report), without_duration),
-    hook_failures: report_hook_failures(report),
-    reporter_crashes: report_reporter_crashes(report),
+    tests: map(get_tests(report), without_duration),
+    hook_failures: get_hook_failures(report),
+    reporter_crashes: get_reporter_crashes(report),
   )
 }
 

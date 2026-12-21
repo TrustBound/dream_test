@@ -1,7 +1,7 @@
 import dream_test/matchers.{
-  be_between, be_empty, be_equal, be_error, be_false, be_none, be_ok, be_some,
-  contain, contain_string, fail_with, have_length, or_fail_with, should,
-  start_with, succeed,
+  build_failure, contain, match_between, match_empty, match_equal, match_error,
+  match_false, match_length, match_none, match_ok, match_some, match_substring,
+  require_match, should, start_with, succeed,
 }
 import dream_test/unit.{describe, group, it}
 import gleam/dict.{from_list, get, new}
@@ -14,83 +14,124 @@ pub fn tests() {
   describe("Matchers", [
     group("equality and booleans", [
       it("compares whole values", fn() {
-        split("a,b,c", ",")
+        // Act
+        let actual_value = split("a,b,c", ",")
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(["a", "b", "c"])
-        |> or_fail_with("the string should split at each comma")
+        |> match_equal(["a", "b", "c"])
+        |> require_match("the string should split at each comma")
       }),
       it("checks a Bool", fn() {
-        is_empty([1])
+        // Act
+        let actual_value = is_empty([1])
+
+        // Assert
+        actual_value
         |> should
-        |> be_false()
-        |> or_fail_with("a list with one item is not empty")
+        |> match_false()
+        |> require_match("a list with one item is not empty")
       }),
     ]),
     group("Result and Option", [
       it("unwraps an Ok, then checks the value", fn() {
-        divide(10, 2)
+        // Act
+        let actual_value = divide(10, 2)
+
+        // Assert
+        actual_value
         |> should
-        |> be_ok()
-        |> be_equal(5)
-        |> or_fail_with("10 / 2 should be Ok(5)")
+        |> match_ok()
+        |> match_equal(5)
+        |> require_match("10 / 2 should be Ok(5)")
       }),
       it("unwraps an Error, then checks the error", fn() {
-        divide(1, 0)
+        // Act
+        let actual_value = divide(1, 0)
+
+        // Assert
+        actual_value
         |> should
-        |> be_error()
-        |> contain_string("zero")
-        |> or_fail_with("the error should name the zero")
+        |> match_error()
+        |> match_substring("zero")
+        |> require_match("the error should name the zero")
       }),
       it("unwraps a Some", fn() {
-        from_list([#("alice", 30)])
-        |> get("alice")
-        |> from_result
+        // Act
+        let actual_value =
+          from_list([#("alice", 30)])
+          |> get("alice")
+          |> from_result
+
+        // Assert
+        actual_value
         |> should
-        |> be_some()
-        |> be_equal(30)
-        |> or_fail_with("alice should be 30")
+        |> match_some()
+        |> match_equal(30)
+        |> require_match("alice should be 30")
       }),
       it("checks a None", fn() {
-        from_result(get(new(), "bob"))
+        // Act
+        let actual_value = from_result(get(new(), "bob"))
+
+        // Assert
+        actual_value
         |> should
-        |> be_none()
-        |> or_fail_with("an empty dict has no bob")
+        |> match_none()
+        |> require_match("an empty dict has no bob")
       }),
     ]),
     group("lists, strings and numbers", [
       it("finds an item and counts the items", fn() {
-        [1, 2, 3]
+        // Act
+        let actual_value = [1, 2, 3]
+
+        // Assert
+        actual_value
         |> should
         |> contain(2)
-        |> have_length(3)
-        |> or_fail_with("the list should hold 2, and three items")
+        |> match_length(3)
+        |> require_match("the list should hold 2, and three items")
       }),
       it("checks an empty list", fn() {
-        filter([1, 3, 5], int_is_even)
+        // Act
+        let actual_value = filter([1, 3, 5], int_is_even)
+
+        // Assert
+        actual_value
         |> should
-        |> be_empty()
-        |> or_fail_with("no odd number is even")
+        |> match_empty()
+        |> require_match("no odd number is even")
       }),
       it("checks the start of a string", fn() {
-        uppercase("hello world")
+        // Act
+        let actual_value = uppercase("hello world")
+
+        // Assert
+        actual_value
         |> should
         |> start_with("HELLO")
-        |> or_fail_with("the text should start with HELLO")
+        |> require_match("the text should start with HELLO")
       }),
       it("checks a range", fn() {
-        length("hello")
+        // Act
+        let actual_value = length("hello")
+
+        // Assert
+        actual_value
         |> should
-        |> be_between(1, 10)
-        |> or_fail_with("the length should be between 1 and 10")
+        |> match_between(1, 10)
+        |> require_match("the length should be between 1 and 10")
       }),
     ]),
     group("your own logic", [
       it("passes or fails with a case", fn() {
-        case divide(9, 3) {
-          Ok(3) -> Ok(succeed())
-          Ok(other) -> Ok(fail_with("expected 3, got " <> inspect(other)))
-          Error(message) -> Ok(fail_with(message))
-        }
+        // Act
+        let actual_value = divide(9, 3)
+
+        // Assert
+        assert_quotient(actual_value)
       }),
     ]),
   ])
@@ -98,4 +139,12 @@ pub fn tests() {
 
 fn int_is_even(value: Int) -> Bool {
   value % 2 == 0
+}
+
+fn assert_quotient(actual_value) {
+  case actual_value {
+    Ok(3) -> Ok(succeed())
+    Ok(other) -> Ok(build_failure("expected 3, got " <> inspect(other)))
+    Error(message) -> Ok(build_failure(message))
+  }
 }

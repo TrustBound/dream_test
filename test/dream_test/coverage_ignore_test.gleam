@@ -7,16 +7,19 @@ import coverage_ignore_fixtures/ignored
 import dream_test/coverage.{
   type CoverageConfig, type CoverageError, IgnoreEndWithoutStart,
   IgnoreFunctionWithoutFunction, IgnoreLineWithoutCode, IgnoreStartWithoutEnd,
-  NestedIgnoreStart, SourceReadFailed, check_minimum, merge_lcov,
-  minimum_percent, new, no_lcov, source_directory, start,
+  NestedIgnoreStart, SourceReadFailed, add_lcov_source, new, omit_lcov,
+  set_lcov_path, set_minimum_percent, set_source_directory, start,
+  validate_minimum,
 }
-import dream_test/coverage/report.{type CoverageReport, type LineCoverage, files}
 import dream_test/coverage_project_support.{
   type MarkedProject, add_marked_module, add_project_file, from_project,
   make_unreadable, measure, new_marked_project, to_project, with_fixture_lock,
 }
+import dream_test/coverage_reports/report.{
+  type CoverageReport, type LineCoverage, files, get_source_path,
+}
 import dream_test/file.{type FileError, PermissionDenied, read}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, group, it}
 import gleam/int.{to_string}
 import gleam/list.{each, find, length}
@@ -27,568 +30,685 @@ pub fn tests() {
   describe("coverage:ignore markers", [
     group("ignoring", [
       it("measures every executable line when there is no marker", fn() {
-        marked_module(plain_body())
-        |> marked_line_numbers()
+        // Act
+        let actual_value =
+          marked_module(plain_body())
+          |> marked_line_numbers()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([5, 6, 7, 8]))
-        |> or_fail_with("expected lines 5 to 8")
+        |> match_equal(Ok([5, 6, 7, 8]))
+        |> require_match("expected lines 5 to 8")
       }),
       it("leaves out the next code line after a %% coverage:ignore", fn() {
-        marked_module(line_marker_body())
-        |> marked_line_numbers()
+        // Act
+        let actual_value =
+          marked_module(line_marker_body())
+          |> marked_line_numbers()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([5, 8, 9]))
-        |> or_fail_with("expected line 7 to be ignored")
+        |> match_equal(Ok([5, 8, 9]))
+        |> require_match("expected line 7 to be ignored")
       }),
       it(
         "skips blank and comment lines after a % coverage:ignore with text",
         fn() {
-          marked_module([
-            "    First = Number + 1,",
-            "    % coverage:ignore\tonly for old callers",
-            "",
-            "    % a comment that is not a marker",
-            "    Second = First + 1,",
-            "    Third = Second + 1,",
-            "    Third.",
-          ])
-          |> marked_line_numbers()
+          // Act
+          let actual_value =
+            marked_module([
+              "    First = Number + 1,",
+              "    % coverage:ignore\tonly for old callers",
+              "",
+              "    % a comment that is not a marker",
+              "    Second = First + 1,",
+              "    Third = Second + 1,",
+              "    Third.",
+            ])
+            |> marked_line_numbers()
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok([5, 10, 11]))
-          |> or_fail_with("expected line 9 to be ignored")
+          |> match_equal(Ok([5, 10, 11]))
+          |> require_match("expected line 9 to be ignored")
         },
       ),
       it("leaves out every line from ignore-start to ignore-end", fn() {
-        marked_module([
-          "    First = Number + 1,",
-          "    %% coverage:ignore-start debug only",
-          "    Second = First + 1,",
-          "    %% coverage:ignore",
-          "    Third = Second + 1,",
-          "    %% coverage:ignore-end",
-          "    Third.",
-        ])
-        |> marked_line_numbers()
+        // Act
+        let actual_value =
+          marked_module([
+            "    First = Number + 1,",
+            "    %% coverage:ignore-start debug only",
+            "    Second = First + 1,",
+            "    %% coverage:ignore",
+            "    Third = Second + 1,",
+            "    %% coverage:ignore-end",
+            "    Third.",
+          ])
+          |> marked_line_numbers()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([5, 11]))
-        |> or_fail_with("expected lines 7 and 9 to be ignored")
+        |> match_equal(Ok([5, 11]))
+        |> require_match("expected lines 7 and 9 to be ignored")
       }),
       it("reads // markers in a measured Gleam file", fn() {
-        case
-          with_fixture_lock(fn() {
-            measure(ignore_fixture_config(), fn() { ignored.describe(0) })
-          })
-        {
-          Ok(coverage_report) ->
-            Ok(list.map(
-              lines_of(
-                coverage_report,
-                "test/coverage_ignore_fixtures/ignored.gleam",
-              ),
-              line_number,
-            ))
-          Error(error) -> Error(string_of(error))
-        }
+        // Act
+        let actual_value = get_measured_fixture_lines()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([6, 7, 10]))
-        |> or_fail_with("expected lines 9 and 16 to be ignored")
+        |> match_equal(Ok([6, 7, 10]))
+        |> require_match("expected lines 9 and 16 to be ignored")
       }),
     ]),
     group("ignoring functions", [
       it("ignores every clause of an Erlang function and its -spec", fn() {
-        [
-          "-module(marked).",
-          "-export([run/1, skipped/1, after_skipped/1]).",
-          "",
-          "run(Number) ->",
-          "    Number + 1.",
-          "",
-          "%% coverage:ignore-function only old callers use it",
-          "-spec skipped(integer()) -> integer().",
-          "skipped(0) ->",
-          "    0;",
-          "skipped(Number) ->",
-          "    Number - 1.",
-          "",
-          "after_skipped(Number) ->",
-          "    Number * 2.",
-          "",
-        ]
-        |> join("\n")
-        |> marked_line_numbers()
+        // Act
+        let actual_value =
+          [
+            "-module(marked).",
+            "-export([run/1, skipped/1, after_skipped/1]).",
+            "",
+            "run(Number) ->",
+            "    Number + 1.",
+            "",
+            "%% coverage:ignore-function only old callers use it",
+            "-spec skipped(integer()) -> integer().",
+            "skipped(0) ->",
+            "    0;",
+            "skipped(Number) ->",
+            "    Number - 1.",
+            "",
+            "after_skipped(Number) ->",
+            "    Number * 2.",
+            "",
+          ]
+          |> join("\n")
+          |> marked_line_numbers()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([5, 15]))
-        |> or_fail_with("expected lines 7 to 12 to be ignored")
+        |> match_equal(Ok([5, 15]))
+        |> require_match("expected lines 7 to 12 to be ignored")
       }),
       it("ignores a Gleam function with a doc comment and an attribute", fn() {
-        case
-          with_fixture_lock(fn() {
-            measure(ignore_fixture_config(), fn() { Nil })
-          })
-        {
-          Ok(coverage_report) ->
-            Ok(list.map(
-              lines_of(
-                coverage_report,
-                "test/coverage_ignore_fixtures/ignored_function.gleam",
-              ),
-              line_number,
-            ))
-          Error(error) -> Error(string_of(error))
-        }
+        // Act
+        let actual_value = get_function_line_numbers()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([16]))
-        |> or_fail_with("expected lines 5 to 13 to be ignored")
+        |> match_equal(Ok([16]))
+        |> require_match("expected lines 5 to 13 to be ignored")
       }),
       it("skips braces in Gleam strings and comments and nested braces", fn() {
-        outside_lines_left(outside_path(), [
-          "// coverage:ignore-function braces in strings and comments",
-          "/// Doc comment.",
-          "@internal",
-          "pub fn tricky(value: String) -> fn(Int) -> #(Int, option.Option(String)) {",
-          "  // a } in a comment",
-          "  let text = \"a } \\\" {",
-          "b\"",
-          "\tfn(number) { #(number, option.Some(text <> value)) }",
-          "}",
-          "",
-          "pub fn after_tricky() {",
-          "  1",
-          "}",
-        ])
+        // Act
+        let observed_value =
+          outside_lines_left(outside_path(), [
+            "// coverage:ignore-function braces in strings and comments",
+            "/// Doc comment.",
+            "@internal",
+            "pub fn tricky(value: String) -> fn(Int) -> #(Int, option.Option(String)) {",
+            "  // a } in a comment",
+            "  let text = \"a } \\\" {",
+            "b\"",
+            "\tfn(number) { #(number, option.Some(text <> value)) }",
+            "}",
+            "",
+            "pub fn after_tricky() {",
+            "  1",
+            "}",
+          ])
+        // Assert
+        observed_value
         |> should
-        |> be_equal(Ok([10, 11, 12, 13]))
-        |> or_fail_with("expected lines 1 to 9 to be ignored")
+        |> match_equal(Ok([10, 11, 12, 13]))
+        |> require_match("expected lines 1 to 9 to be ignored")
       }),
       it("ends an external Gleam function before the next declaration", fn() {
-        outside_lines_left(outside_path(), [
-          "// coverage:ignore-function",
-          "@external(erlang, \"outside_ffi\", \"now\")",
-          "fn now() -> Int",
-          "",
-          "pub fn run_now() {",
-          "  now()",
-          "}",
-        ])
+        // Act
+        let actual_value =
+          outside_lines_left(outside_path(), [
+            "// coverage:ignore-function",
+            "@external(erlang, \"outside_ffi\", \"now\")",
+            "fn now() -> Int",
+            "",
+            "pub fn run_now() {",
+            "  now()",
+            "}",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([4, 5, 6, 7]))
-        |> or_fail_with("expected lines 1 to 3 to be ignored")
+        |> match_equal(Ok([4, 5, 6, 7]))
+        |> require_match("expected lines 1 to 3 to be ignored")
       }),
       it("ends an external Gleam function before the next attribute", fn() {
-        outside_lines_left(outside_path(), [
-          "// coverage:ignore-function",
-          "@external(erlang, \"outside_ffi\", \"now\")",
-          "pub fn now() -> Int",
-          "",
-          "@external(erlang, \"outside_ffi\", \"later\")",
-          "pub fn later() -> Int",
-        ])
+        // Act
+        let actual_value =
+          outside_lines_left(outside_path(), [
+            "// coverage:ignore-function",
+            "@external(erlang, \"outside_ffi\", \"now\")",
+            "pub fn now() -> Int",
+            "",
+            "@external(erlang, \"outside_ffi\", \"later\")",
+            "pub fn later() -> Int",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([4, 5, 6]))
-        |> or_fail_with("expected lines 1 to 3 to be ignored")
+        |> match_equal(Ok([4, 5, 6]))
+        |> require_match("expected lines 1 to 3 to be ignored")
       }),
       it("skips Erlang strings, atoms, characters and inner dots", fn() {
-        outside_lines_left(outside_erlang_path(), [
-          "-module(outside).",
-          "%% coverage:ignore-function",
-          "-spec 'odd name'(term()) -> term().",
-          "'odd name'($.) ->",
-          "    {\"a. b\", 'x. y'};",
-          "'odd name'($\\.) ->",
-          "    next@fun(1.5) + R#r.f;",
-          "'odd name'(_) -> $",
-          ". % the dot on this line ends the function",
-          "next@fun(Number) -> Number.",
-        ])
+        // Act
+        let actual_value =
+          outside_lines_left(outside_erlang_path(), [
+            "-module(outside).",
+            "%% coverage:ignore-function",
+            "-spec 'odd name'(term()) -> term().",
+            "'odd name'($.) ->",
+            "    {\"a. b\", 'x. y'};",
+            "'odd name'($\\.) ->",
+            "    next@fun(1.5) + R#r.f;",
+            "'odd name'(_) -> $",
+            ". % the dot on this line ends the function",
+            "next@fun(Number) -> Number.",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([1, 10]))
-        |> or_fail_with("expected lines 2 to 9 to be ignored")
+        |> match_equal(Ok([1, 10]))
+        |> require_match("expected lines 2 to 9 to be ignored")
       }),
       it(
         "skips quotes, dots and percents in Erlang triple-quoted strings",
         fn() {
-          outside_lines_left(outside_erlang_path(), [
-            "-module(outside).",
-            "%% coverage:ignore-function",
-            "quoted() ->",
-            "    \"\"\"",
-            "    He said \"stop. now\" % not a comment {",
-            "    \"\"\".",
-            "after_quoted() -> ok.",
-          ])
+          // Act
+          let observed_value =
+            outside_lines_left(outside_erlang_path(), [
+              "-module(outside).",
+              "%% coverage:ignore-function",
+              "quoted() ->",
+              "    \"\"\"",
+              "    He said \"stop. now\" % not a comment {",
+              "    \"\"\".",
+              "after_quoted() -> ok.",
+            ])
+          // Assert
+          observed_value
           |> should
-          |> be_equal(Ok([1, 7]))
-          |> or_fail_with("expected lines 2 to 6 to be ignored")
+          |> match_equal(Ok([1, 7]))
+          |> require_match("expected lines 2 to 6 to be ignored")
         },
       ),
       it("skips dots and quotes in Erlang sigils", fn() {
-        outside_lines_left(outside_erlang_path(), [
-          "-module(outside).",
-          "%% coverage:ignore-function",
-          "sigils() ->",
-          "    {~\"a. \\\" b\", ~s(c. d), ~B\"\"\"",
-          "     x \"\". y",
-          "     \"\"\"}.",
-          "after_sigils() -> ok.",
-        ])
+        // Act
+        let actual_value =
+          outside_lines_left(outside_erlang_path(), [
+            "-module(outside).",
+            "%% coverage:ignore-function",
+            "sigils() ->",
+            "    {~\"a. \\\" b\", ~s(c. d), ~B\"\"\"",
+            "     x \"\". y",
+            "     \"\"\"}.",
+            "after_sigils() -> ok.",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok([1, 7]))
-        |> or_fail_with("expected lines 2 to 6 to be ignored")
+        |> match_equal(Ok([1, 7]))
+        |> require_match("expected lines 2 to 6 to be ignored")
       }),
       it(
         "ignores an Erlang function that ends the file without a newline",
         fn() {
-          outside_lines_left(outside_erlang_path(), [
-            "-module(outside).",
-            "first() -> ok.",
-            "%% coverage:ignore-function",
-            "last() -> ok.",
-          ])
+          // Act
+          let actual_value =
+            outside_lines_left(outside_erlang_path(), [
+              "-module(outside).",
+              "first() -> ok.",
+              "%% coverage:ignore-function",
+              "last() -> ok.",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok([1, 2]))
-          |> or_fail_with("expected lines 3 and 4 to be ignored")
+          |> match_equal(Ok([1, 2]))
+          |> require_match("expected lines 3 and 4 to be ignored")
         },
       ),
       it("skips braces and backslashes in Gleam strings", fn() {
-        outside_lines_left(outside_path(), [
-          "// coverage:ignore-function",
-          "pub fn slash() -> String {",
-          "  \"\\\\\" <> \"{\"",
-          "}",
-          "",
-          "pub fn after_slash() {",
-          "  1",
-          "}",
-        ])
+        // Act
+        let observed_value =
+          outside_lines_left(outside_path(), [
+            "// coverage:ignore-function",
+            "pub fn slash() -> String {",
+            "  \"\\\\\" <> \"{\"",
+            "}",
+            "",
+            "pub fn after_slash() {",
+            "  1",
+            "}",
+          ])
+        // Assert
+        observed_value
         |> should
-        |> be_equal(Ok([5, 6, 7, 8]))
-        |> or_fail_with("expected lines 1 to 4 to be ignored")
+        |> match_equal(Ok([5, 6, 7, 8]))
+        |> require_match("expected lines 1 to 4 to be ignored")
       }),
     ]),
     group("merged LCOV and output", [
       it("drops merged counts on an ignored line", fn() {
-        file_lines(
-          merge_config,
-          marked_module(line_marker_body()),
-          [
-            #(
-              "merge.info",
-              "SF:src/marked.erl\nDA:5,2\nDA:7,4\nend_of_record\n",
-            ),
-          ],
-          marked_path(),
-        )
+        // Act
+        let actual_value =
+          file_lines(
+            merge_config,
+            marked_module(line_marker_body()),
+            [
+              #(
+                "merge.info",
+                "SF:src/marked.erl\nDA:5,2\nDA:7,4\nend_of_record\n",
+              ),
+            ],
+            marked_path(),
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             report.LineCoverage(line: 5, calls: 2),
             report.LineCoverage(line: 8, calls: 0),
             report.LineCoverage(line: 9, calls: 0),
           ]),
         )
-        |> or_fail_with("expected the count on line 7 to be dropped")
+        |> require_match("expected the count on line 7 to be dropped")
       }),
       it("reads markers in a file that only merged LCOV covers", fn() {
-        file_lines(
-          merge_config,
-          marked_module(plain_body()),
-          [
-            #(outside_path(), outside_source("// coverage:ignore")),
-            #(
-              "merge.info",
-              "SF:lib/outside.gleam\nDA:1,1\nDA:3,0\nend_of_record\n",
-            ),
-          ],
-          outside_path(),
-        )
-        |> should
-        |> be_equal(Ok([report.LineCoverage(line: 1, calls: 1)]))
-        |> or_fail_with("expected line 3 of lib/outside.gleam to be ignored")
-      }),
-      it("leaves ignored lines out of the LCOV file", fn() {
-        let project = new_marked_project("ignore")
-        let lcov_path = project.root <> "/ignored.info"
-        case
-          measure_marked(
-            project,
-            fn(project) {
-              project_config(project) |> coverage.lcov_path(lcov_path)
-            },
-            marked_module(line_marker_body()),
-            [],
-          )
-        {
-          Ok(_) ->
-            read(lcov_path)
-            |> result.map(from_project(project, _))
-            |> map_error(string_of)
-          Error(error) -> Error(string_of(error))
-        }
-        |> should
-        |> be_equal(Ok(
-          "TN:\nSF:src/marked.erl\nDA:5,0\nDA:8,0\nDA:9,0\nLF:3\nLH:0\nend_of_record\n",
-        ))
-        |> or_fail_with("expected no DA line for line 7")
-      }),
-      it("leaves ignored lines out of the minimum", fn() {
-        let project = new_marked_project("ignore")
-        let config = merge_config(project) |> minimum_percent(100.0)
-        case
-          measure_marked(
-            project,
-            fn(_) { config },
-            marked_module(line_marker_body()),
+        // Act
+        let actual_value =
+          file_lines(
+            merge_config,
+            marked_module(plain_body()),
             [
+              #(outside_path(), outside_source("// coverage:ignore")),
               #(
                 "merge.info",
-                "SF:src/marked.erl\nDA:5,1\nDA:7,0\nDA:8,1\nDA:9,1\nend_of_record\n",
+                "SF:lib/outside.gleam\nDA:1,1\nDA:3,0\nend_of_record\n",
               ),
             ],
+            outside_path(),
           )
-        {
-          Ok(coverage_report) -> Ok(check_minimum(config, coverage_report))
-          Error(error) -> Error(string_of(error))
-        }
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(Ok(Nil)))
-        |> or_fail_with("expected 100% with line 7 ignored")
+        |> match_equal(Ok([report.LineCoverage(line: 1, calls: 1)]))
+        |> require_match("expected line 3 of lib/outside.gleam to be ignored")
+      }),
+      it("leaves ignored lines out of the LCOV file", fn() {
+        // Arrange
+        let project = new_marked_project("ignore")
+        let lcov_path = project.root <> "/ignored.info"
+
+        // Act
+        let actual_value = read_marked_lcov(project, lcov_path)
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(Ok(
+          "TN:\nSF:src/marked.erl\nDA:5,0\nDA:8,0\nDA:9,0\nLF:3\nLH:0\nend_of_record\n",
+        ))
+        |> require_match("expected no DA line for line 7")
+      }),
+      it("leaves ignored lines out of the minimum", fn() {
+        // Arrange
+        let project = new_marked_project("ignore")
+        let config = merge_config(project) |> set_minimum_percent(100.0)
+
+        // Act
+        let actual_value = validate_marked_minimum(project, config)
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(Ok(Ok(Nil)))
+        |> require_match("expected 100% with line 7 ignored")
       }),
     ]),
     group("errors", [
       it("returns IgnoreStartWithoutEnd for a block with no end", fn() {
-        marked_module([
-          "    First = Number + 1,",
-          "    %% coverage:ignore-start",
-          "    First.",
-        ])
-        |> measure_error(project_config, _, [])
+        // Act
+        let actual_value =
+          marked_module([
+            "    First = Number + 1,",
+            "    %% coverage:ignore-start",
+            "    First.",
+          ])
+          |> measure_error(project_config, _, [])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(IgnoreStartWithoutEnd("src/marked.erl", 6)))
-        |> or_fail_with("expected IgnoreStartWithoutEnd at line 6")
+        |> match_equal(Ok(IgnoreStartWithoutEnd("src/marked.erl", 6)))
+        |> require_match("expected IgnoreStartWithoutEnd at line 6")
       }),
       it("returns IgnoreEndWithoutStart for an end with no block", fn() {
-        marked_module([
-          "    First = Number + 1,",
-          "    %% coverage:ignore-end",
-          "    First.",
-        ])
-        |> measure_error(project_config, _, [])
+        // Act
+        let actual_value =
+          marked_module([
+            "    First = Number + 1,",
+            "    %% coverage:ignore-end",
+            "    First.",
+          ])
+          |> measure_error(project_config, _, [])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(IgnoreEndWithoutStart("src/marked.erl", 6)))
-        |> or_fail_with("expected IgnoreEndWithoutStart at line 6")
+        |> match_equal(Ok(IgnoreEndWithoutStart("src/marked.erl", 6)))
+        |> require_match("expected IgnoreEndWithoutStart at line 6")
       }),
       it("returns NestedIgnoreStart for a start inside a block", fn() {
-        marked_module([
-          "    First = Number + 1,",
-          "    %% coverage:ignore-start",
-          "    Second = First + 1,",
-          "    %% coverage:ignore-start",
-          "    Second.",
-          "    %% coverage:ignore-end",
-        ])
-        |> measure_error(project_config, _, [])
+        // Act
+        let actual_value =
+          marked_module([
+            "    First = Number + 1,",
+            "    %% coverage:ignore-start",
+            "    Second = First + 1,",
+            "    %% coverage:ignore-start",
+            "    Second.",
+            "    %% coverage:ignore-end",
+          ])
+          |> measure_error(project_config, _, [])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(NestedIgnoreStart("src/marked.erl", 8, 6)))
-        |> or_fail_with("expected NestedIgnoreStart at line 8")
+        |> match_equal(Ok(NestedIgnoreStart("src/marked.erl", 8, 6)))
+        |> require_match("expected NestedIgnoreStart at line 8")
       }),
       it(
         "returns a marker error from a file that only merged LCOV covers",
         fn() {
-          measure_error(merge_config, marked_module(plain_body()), [
-            #(outside_path(), outside_source("// coverage:ignore-end")),
-            #("merge.info", "SF:lib/outside.gleam\nDA:1,1\nend_of_record\n"),
-          ])
+          // Act
+          let actual_value =
+            measure_error(merge_config, marked_module(plain_body()), [
+              #(outside_path(), outside_source("// coverage:ignore-end")),
+              #("merge.info", "SF:lib/outside.gleam\nDA:1,1\nend_of_record\n"),
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok(IgnoreEndWithoutStart("lib/outside.gleam", 2)))
-          |> or_fail_with("expected IgnoreEndWithoutStart in lib/outside.gleam")
+          |> match_equal(Ok(IgnoreEndWithoutStart("lib/outside.gleam", 2)))
+          |> require_match(
+            "expected IgnoreEndWithoutStart in lib/outside.gleam",
+          )
         },
       ),
       it("returns IgnoreLineWithoutCode when the file ends first", fn() {
-        outside_error(outside_path(), [
-          "pub fn run() {",
-          "  1",
-          "}",
-          "// coverage:ignore",
-          "",
-        ])
+        // Act
+        let actual_value =
+          outside_error(outside_path(), [
+            "pub fn run() {",
+            "  1",
+            "}",
+            "// coverage:ignore",
+            "",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(IgnoreLineWithoutCode(outside_path(), 4)))
-        |> or_fail_with("expected IgnoreLineWithoutCode at line 4")
+        |> match_equal(Ok(IgnoreLineWithoutCode(outside_path(), 4)))
+        |> require_match("expected IgnoreLineWithoutCode at line 4")
       }),
       it(
         "returns IgnoreLineWithoutCode when another ignore marker follows",
         fn() {
-          outside_error(outside_path(), [
-            "pub fn run() {",
-            "  // coverage:ignore",
-            "  // coverage:ignore second",
-            "  1",
-            "}",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_path(), [
+              "pub fn run() {",
+              "  // coverage:ignore",
+              "  // coverage:ignore second",
+              "  1",
+              "}",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok(IgnoreLineWithoutCode(outside_path(), 2)))
-          |> or_fail_with("expected IgnoreLineWithoutCode at line 2")
+          |> match_equal(Ok(IgnoreLineWithoutCode(outside_path(), 2)))
+          |> require_match("expected IgnoreLineWithoutCode at line 2")
         },
       ),
       it(
         "returns IgnoreLineWithoutCode when an ignore-start marker follows",
         fn() {
-          outside_error(outside_path(), [
-            "pub fn run() {",
-            "  // coverage:ignore",
-            "  // coverage:ignore-start",
-            "  1",
-            "  // coverage:ignore-end",
-            "}",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_path(), [
+              "pub fn run() {",
+              "  // coverage:ignore",
+              "  // coverage:ignore-start",
+              "  1",
+              "  // coverage:ignore-end",
+              "}",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok(IgnoreLineWithoutCode(outside_path(), 2)))
-          |> or_fail_with("expected IgnoreLineWithoutCode at line 2")
+          |> match_equal(Ok(IgnoreLineWithoutCode(outside_path(), 2)))
+          |> require_match("expected IgnoreLineWithoutCode at line 2")
         },
       ),
       it(
         "returns IgnoreLineWithoutCode when an ignore-function marker follows",
         fn() {
-          outside_error(outside_path(), [
-            "// coverage:ignore",
-            "// coverage:ignore-function",
-            "pub fn run() {",
-            "  1",
-            "}",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_path(), [
+              "// coverage:ignore",
+              "// coverage:ignore-function",
+              "pub fn run() {",
+              "  1",
+              "}",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok(IgnoreLineWithoutCode(outside_path(), 1)))
-          |> or_fail_with("expected IgnoreLineWithoutCode at line 1")
+          |> match_equal(Ok(IgnoreLineWithoutCode(outside_path(), 1)))
+          |> require_match("expected IgnoreLineWithoutCode at line 1")
         },
       ),
       it("returns IgnoreLineWithoutCode in an .erl file", fn() {
-        marked_module([
-          "    First = Number + 1,",
-          "    First.",
-          "%% coverage:ignore",
-        ])
-        |> measure_error(project_config, _, [])
+        // Act
+        let actual_value =
+          marked_module([
+            "    First = Number + 1,",
+            "    First.",
+            "%% coverage:ignore",
+          ])
+          |> measure_error(project_config, _, [])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(IgnoreLineWithoutCode("src/marked.erl", 7)))
-        |> or_fail_with("expected IgnoreLineWithoutCode at line 7")
+        |> match_equal(Ok(IgnoreLineWithoutCode("src/marked.erl", 7)))
+        |> require_match("expected IgnoreLineWithoutCode at line 7")
       }),
       it("returns IgnoreFunctionWithoutFunction above a Gleam constant", fn() {
-        outside_error(outside_path(), [
-          "pub fn run() {",
-          "  1",
-          "}",
-          "// coverage:ignore-function",
-          "pub const limit = 10",
-        ])
+        // Act
+        let actual_value =
+          outside_error(outside_path(), [
+            "pub fn run() {",
+            "  1",
+            "}",
+            "// coverage:ignore-function",
+            "pub const limit = 10",
+          ])
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 4)))
-        |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 4")
+        |> match_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 4)))
+        |> require_match("expected IgnoreFunctionWithoutFunction at line 4")
       }),
       it(
         "returns IgnoreFunctionWithoutFunction when only a comment follows",
         fn() {
-          outside_error(outside_path(), [
-            "pub fn run() {",
-            "  1",
-            "}",
-            "// coverage:ignore-function",
-            "// nothing follows",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_path(), [
+              "pub fn run() {",
+              "  1",
+              "}",
+              "// coverage:ignore-function",
+              "// nothing follows",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 4)))
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 4")
+          |> match_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 4)))
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 4")
         },
       ),
       it(
         "returns IgnoreFunctionWithoutFunction when the parameters never close",
         fn() {
-          outside_error(outside_path(), [
-            "// coverage:ignore-function",
-            "pub fn broken(",
-          ])
+          // Act
+          let observed_value =
+            outside_error(outside_path(), [
+              "// coverage:ignore-function",
+              "pub fn broken(",
+            ])
+          // Assert
+          observed_value
           |> should
-          |> be_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 1)))
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 1")
+          |> match_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 1)))
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 1")
         },
       ),
       it(
         "returns IgnoreFunctionWithoutFunction when a string never closes",
         fn() {
-          outside_error(outside_path(), [
-            "// coverage:ignore-function",
-            "pub fn broken() {",
-            "  \"never closed",
-          ])
+          // Act
+          let observed_value =
+            outside_error(outside_path(), [
+              "// coverage:ignore-function",
+              "pub fn broken() {",
+              "  \"never closed",
+            ])
+          // Assert
+          observed_value
           |> should
-          |> be_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 1)))
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 1")
+          |> match_equal(Ok(IgnoreFunctionWithoutFunction(outside_path(), 1)))
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 1")
         },
       ),
       it(
         "returns IgnoreFunctionWithoutFunction above an Erlang attribute only",
         fn() {
-          outside_error(outside_erlang_path(), [
-            "-module(outside).",
-            "%% coverage:ignore-function",
-            "-define(LIMIT, 10).",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_erlang_path(), [
+              "-module(outside).",
+              "%% coverage:ignore-function",
+              "-define(LIMIT, 10).",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(
+          |> match_equal(
             Ok(IgnoreFunctionWithoutFunction(outside_erlang_path(), 2)),
           )
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 2")
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 2")
         },
       ),
       it(
         "returns IgnoreFunctionWithoutFunction when an Erlang function never ends",
         fn() {
-          outside_error(outside_erlang_path(), [
-            "-module(outside).",
-            "%% coverage:ignore-function",
-            "broken() ->",
-            "    ok",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_erlang_path(), [
+              "-module(outside).",
+              "%% coverage:ignore-function",
+              "broken() ->",
+              "    ok",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(
+          |> match_equal(
             Ok(IgnoreFunctionWithoutFunction(outside_erlang_path(), 2)),
           )
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 2")
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 2")
         },
       ),
       it(
         "returns IgnoreFunctionWithoutFunction when an Erlang triple-quoted string never closes",
         fn() {
-          outside_error(outside_erlang_path(), [
-            "-module(outside).",
-            "%% coverage:ignore-function",
-            "broken() ->",
-            "    \"\"\"",
-            "    text.",
-            "    \"\".",
-          ])
+          // Act
+          let actual_value =
+            outside_error(outside_erlang_path(), [
+              "-module(outside).",
+              "%% coverage:ignore-function",
+              "broken() ->",
+              "    \"\"\"",
+              "    text.",
+              "    \"\".",
+            ])
+
+          // Assert
+          actual_value
           |> should
-          |> be_equal(
+          |> match_equal(
             Ok(IgnoreFunctionWithoutFunction(outside_erlang_path(), 2)),
           )
-          |> or_fail_with("expected IgnoreFunctionWithoutFunction at line 2")
+          |> require_match("expected IgnoreFunctionWithoutFunction at line 2")
         },
       ),
       it("returns SourceReadFailed when a source file cannot be read", fn() {
+        // Arrange
         let project = new_marked_project("ignore")
         add_marked_module(project, marked_module(plain_body()))
         make_unreadable(project.source_directory, project.module <> ".erl")
-        case start(project_config(project)) {
-          Error(error) -> Ok(error_from_project(project, error))
-          Ok(_) -> Error("expected start to fail")
-        }
+
+        // Act
+        let actual_value = get_invalid_marker_error(project)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(SourceReadFailed(
             "src/marked.erl",
             PermissionDenied("src/marked.erl"),
           )),
         )
-        |> or_fail_with("expected SourceReadFailed")
+        |> require_match("expected SourceReadFailed")
       }),
     ]),
   ])
@@ -632,20 +752,20 @@ fn file_error_from_project(
 /// The settings for a project: its source directory, no LCOV file.
 fn project_config(project: MarkedProject) -> CoverageConfig {
   new()
-  |> source_directory(project.source_directory)
-  |> no_lcov()
+  |> set_source_directory(project.source_directory)
+  |> omit_lcov()
 }
 
 /// The project settings, merging the project's merge.info.
 fn merge_config(project: MarkedProject) -> CoverageConfig {
   project_config(project)
-  |> merge_lcov(project.root <> "/merge.info")
+  |> add_lcov_source(project.root <> "/merge.info")
 }
 
 fn ignore_fixture_config() -> CoverageConfig {
   new()
-  |> source_directory("test/coverage_ignore_fixtures")
-  |> no_lcov()
+  |> set_source_directory("test/coverage_ignore_fixtures")
+  |> omit_lcov()
 }
 
 fn marked_path() -> String {
@@ -731,7 +851,7 @@ fn lines_of(
 ) -> List(LineCoverage) {
   case
     find(files(coverage_report), fn(file) {
-      report.source_path(file) == source_path
+      get_source_path(file) == source_path
     })
   {
     Ok(file) -> report.lines(file)
@@ -814,3 +934,77 @@ fn outside_error(
 
 @external(erlang, "dream_test_coverage_test_ffi", "format")
 fn string_of(value: a) -> String
+
+fn get_measured_fixture_lines() {
+  case
+    with_fixture_lock(fn() {
+      measure(ignore_fixture_config(), fn() { ignored.describe(0) })
+    })
+  {
+    Ok(coverage_report) ->
+      Ok(list.map(
+        lines_of(coverage_report, "test/coverage_ignore_fixtures/ignored.gleam"),
+        line_number,
+      ))
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+fn get_function_line_numbers() {
+  case
+    with_fixture_lock(fn() { measure(ignore_fixture_config(), fn() { Nil }) })
+  {
+    Ok(coverage_report) ->
+      Ok(list.map(
+        lines_of(
+          coverage_report,
+          "test/coverage_ignore_fixtures/ignored_function.gleam",
+        ),
+        line_number,
+      ))
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+fn read_marked_lcov(project: MarkedProject, lcov_path: String) {
+  case
+    measure_marked(
+      project,
+      fn(project) { project_config(project) |> set_lcov_path(lcov_path) },
+      marked_module(line_marker_body()),
+      [],
+    )
+  {
+    Ok(_) ->
+      read(lcov_path)
+      |> result.map(from_project(project, _))
+      |> map_error(string_of)
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+fn validate_marked_minimum(project: MarkedProject, config: CoverageConfig) {
+  case
+    measure_marked(
+      project,
+      fn(_) { config },
+      marked_module(line_marker_body()),
+      [
+        #(
+          "merge.info",
+          "SF:src/marked.erl\nDA:5,1\nDA:7,0\nDA:8,1\nDA:9,1\nend_of_record\n",
+        ),
+      ],
+    )
+  {
+    Ok(coverage_report) -> Ok(validate_minimum(config, coverage_report))
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+fn get_invalid_marker_error(project: MarkedProject) {
+  case start(project_config(project)) {
+    Error(error) -> Ok(error_from_project(project, error))
+    Ok(_) -> Error("expected start to fail")
+  }
+}

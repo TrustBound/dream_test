@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/gherkin.{format}
 import dream_test/types.{
   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
@@ -34,8 +34,8 @@ pub fn report_shows_the_feature_and_scenario() -> Result(
     ),
   )
   |> should
-  |> be_equal(
+  |> match_equal(
     "Feature: Shopping Cart\n  Scenario: Adding items ✓\n\nSummary: 1 run, 0 failed, 1 passed in 0ms\n",
   )
-  |> or_fail_with("expected the formatted report")
+  |> require_match("expected the formatted report")
 }

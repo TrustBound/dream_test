@@ -1,5 +1,5 @@
 import dream_test/file.{NotFound, delete, error_to_string, read, write}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/process.{unique_port}
 import dream_test/types.{type AssertionResult}
 import gleam/int.{to_string}
@@ -14,8 +14,8 @@ pub fn deleted_file_is_not_found() -> Result(AssertionResult, String) {
 
   read(path)
   |> should
-  |> be_equal(Error(NotFound(path)))
-  |> or_fail_with("expected deleted file to be NotFound")
+  |> match_equal(Error(NotFound(path)))
+  |> require_match("expected deleted file to be NotFound")
 }
 
 fn temporary_path() -> String {

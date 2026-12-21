@@ -1,5 +1,5 @@
 import dream_test/gherkin/feature.{
-  type InlineScenario, given, scenario, then, when, with_tags,
+  type InlineScenario, given, scenario, set_tags, then, when,
 }
 
 pub fn smoke_scenario() -> InlineScenario {
@@ -8,5 +8,5 @@ pub fn smoke_scenario() -> InlineScenario {
     when("I add 3 items"),
     then("the cart should have 3 items"),
   ])
-  |> with_tags(["smoke"])
+  |> set_tags(["smoke"])
 }

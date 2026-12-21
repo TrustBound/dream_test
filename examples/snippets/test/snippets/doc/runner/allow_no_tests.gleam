@@ -1,8 +1,8 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
 import dream_test/runner.{
-  type TestInfo, allow_no_tests, exit_on_failure, filter_tests,
-  results_reporters, run,
+  type TestInfo, run, set_allow_no_tests, set_exit_on_failure,
+  set_results_reporters, set_test_filter,
 }
 import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
@@ -15,12 +15,18 @@ pub fn only_migrations(info: TestInfo) -> Bool {
 pub fn main() -> RunReport {
   runner.new([
     describe("Cart", [
-      it("starts empty", fn() { Ok(succeed()) }),
+      it("starts empty", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ]),
   ])
-  |> filter_tests(only_migrations)
-  |> results_reporters([bdd.new()])
-  |> allow_no_tests()
-  |> exit_on_failure()
+  |> set_test_filter(only_migrations)
+  |> set_results_reporters([bdd.new()])
+  |> set_allow_no_tests()
+  |> set_exit_on_failure()
   |> run()
 }

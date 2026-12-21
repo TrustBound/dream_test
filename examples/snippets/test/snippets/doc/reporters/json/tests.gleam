@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
@@ -23,10 +23,10 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(status: 0, output: cart_suite_json, error_output: "")),
       )
-      |> or_fail_with("expected the JSON of the cart suite")
+      |> require_match("expected the JSON of the cart suite")
     }),
     it_runs_in_child_vm(
       "pretty main prints the pretty JSON of the cart suite",
@@ -39,14 +39,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: cart_suite_pretty_json,
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the pretty JSON of the cart suite")
+        |> require_match("expected the pretty JSON of the cart suite")
       },
     ),
     it("render_compact_json gives the JSON of the report", fn() {
@@ -56,8 +56,8 @@ pub fn tests() -> TestSuite {
       // Assert
       without_run_values(text)
       |> should
-      |> be_equal(cart_suite_json)
-      |> or_fail_with("expected the compact JSON of the cart report")
+      |> match_equal(cart_suite_json)
+      |> require_match("expected the compact JSON of the cart report")
     }),
     it_runs_in_child_vm("the module example main prints the JSON report", fn() {
       // Act
@@ -69,14 +69,14 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2) <> module_example_json,
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the progress line and the JSON of both tests")
+      |> require_match("expected the progress line and the JSON of both tests")
     }),
     it("format main gives the JSON of the example suite", fn() {
       // Act
@@ -85,8 +85,8 @@ pub fn tests() -> TestSuite {
       // Assert
       without_run_values(text)
       |> should
-      |> be_equal(example_suite_json)
-      |> or_fail_with("expected the JSON of the example suite")
+      |> match_equal(example_suite_json)
+      |> require_match("expected the JSON of the example suite")
     }),
     it("format_pretty main gives the pretty JSON of the example suite", fn() {
       // Act
@@ -95,8 +95,8 @@ pub fn tests() -> TestSuite {
       // Assert
       without_run_values(text)
       |> should
-      |> be_equal(example_suite_pretty_json)
-      |> or_fail_with("expected the pretty JSON of the example suite")
+      |> match_equal(example_suite_pretty_json)
+      |> require_match("expected the pretty JSON of the example suite")
     }),
     it_runs_in_child_vm(
       "report main prints the JSON of the example suite",
@@ -109,10 +109,10 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(status: 0, output: example_suite_json, error_output: "")),
         )
-        |> or_fail_with("expected the JSON of the example suite")
+        |> require_match("expected the JSON of the example suite")
       },
     ),
     it_runs_in_child_vm(
@@ -129,14 +129,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: example_suite_pretty_json,
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the pretty JSON of the example suite")
+        |> require_match("expected the pretty JSON of the example suite")
       },
     ),
   ])

@@ -1,13 +1,13 @@
 import dream_test/coverage.{
-  type CoverageConfig, cobertura_path, html_file, html_path, json_path,
-  markdown_path, new,
+  type CoverageConfig, new, set_cobertura_path, set_html_file, set_html_path,
+  set_json_path, set_markdown_path,
 }
 
 pub fn write_every_format() -> CoverageConfig {
   new()
-  |> json_path("build/coverage/coverage.json")
-  |> cobertura_path("build/coverage/cobertura.xml")
-  |> markdown_path("build/coverage/coverage.md")
-  |> html_path("build/coverage/html")
-  |> html_file("build/coverage/all.html")
+  |> set_json_path("build/coverage/coverage.json")
+  |> set_cobertura_path("build/coverage/cobertura.xml")
+  |> set_markdown_path("build/coverage/coverage.md")
+  |> set_html_path("build/coverage/html")
+  |> set_html_file("build/coverage/all.html")
 }

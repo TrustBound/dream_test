@@ -1,6 +1,6 @@
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/reporters/summary.{count}
-import dream_test/runner.{default_timeout_ms, new, run, silent}
+import dream_test/runner.{new, run, set_default_timeout_ms, silent}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{sleep}
@@ -9,9 +9,18 @@ import gleam/erlang/process.{sleep}
 /// answers does.
 pub fn search_tests() {
   describe("Search", [
-    it("answers fast", fn() { Ok(succeed()) }),
+    it("answers fast", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
     it("waits for an index that never comes", fn() {
+      // Act
       sleep(1000)
+
+      // Assert
       Ok(succeed())
     }),
   ])
@@ -19,7 +28,7 @@ pub fn search_tests() {
 
 pub fn run_with_a_short_timeout() -> RunReport {
   new([search_tests()])
-  |> default_timeout_ms(200)
+  |> set_default_timeout_ms(200)
   |> silent()
   |> run()
 }
@@ -33,8 +42,8 @@ pub fn tests() {
       // Assert
       count(report).timed_out
       |> should
-      |> be_equal(1)
-      |> or_fail_with("the hanging test should time out")
+      |> match_equal(1)
+      |> require_match("the hanging test should time out")
     }),
   ])
 }

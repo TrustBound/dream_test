@@ -1,4 +1,4 @@
-import dream_test/coverage.{below_minimum_lines_needed, file_below_minimum}
+import dream_test/coverage.{file_below_minimum, get_lines_needed}
 
 pub fn cart_lines_needed() -> Int {
   file_below_minimum(
@@ -7,6 +7,6 @@ pub fn cart_lines_needed() -> Int {
     total: 10,
     lines_needed: 5,
   )
-  |> below_minimum_lines_needed()
+  |> get_lines_needed()
   // -> 5
 }

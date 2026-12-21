@@ -2,9 +2,9 @@
 //// fields.
 
 import dream_test/parallel.{ParallelConfig, run_tree_parallel}
-import dream_test/types.{type RunReport, type Tree, report_tests}
+import dream_test/types.{type RunReport, type Tree, get_tests}
 
-import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+import dream_test/matchers.{match_length, require_match, should, succeed}
 import dream_test/unit.{describe, it}
 
 pub fn run_example(tree: Tree(Nil)) -> RunReport {
@@ -19,14 +19,22 @@ pub fn tests() {
       // Act
       let report =
         run_example(
-          types.tree("math", Nil, [it("adds", fn() { Ok(succeed()) })]),
+          types.tree("math", Nil, [
+            it("adds", fn() {
+              // Act
+              let outcome = succeed()
+
+              // Assert
+              Ok(outcome)
+            }),
+          ]),
         )
 
       // Assert
-      report_tests(report)
+      get_tests(report)
       |> should
-      |> have_length(1)
-      |> or_fail_with("the config record call should run the test")
+      |> match_length(1)
+      |> require_match("the config record call should run the test")
     }),
   ])
 }

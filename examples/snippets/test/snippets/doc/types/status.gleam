@@ -11,8 +11,20 @@ pub fn handles_failures() -> TestSuite {
       }
     }),
     // If before_all fails, these tests are marked SetupFailed (not run)
-    it("test1", fn() { Ok(succeed()) }),
-    it("test2", fn() { Ok(succeed()) }),
+    it("test1", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+    it("test2", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 

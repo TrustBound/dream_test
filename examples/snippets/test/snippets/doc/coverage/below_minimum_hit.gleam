@@ -1,4 +1,4 @@
-import dream_test/coverage.{below_minimum_hit, file_below_minimum}
+import dream_test/coverage.{file_below_minimum, get_below_minimum_hit}
 
 pub fn cart_hit_lines() -> Int {
   file_below_minimum(
@@ -7,6 +7,6 @@ pub fn cart_hit_lines() -> Int {
     total: 10,
     lines_needed: 5,
   )
-  |> below_minimum_hit()
+  |> get_below_minimum_hit()
   // -> 3
 }

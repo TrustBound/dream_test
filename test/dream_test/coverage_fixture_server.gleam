@@ -17,11 +17,11 @@
 import coverage_fixtures/nested/deep.{answer}
 import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
-  type CoverageSession, finish, new, source_directory, start,
+  type CoverageSession, finish, new, set_lcov_path, set_source_directory, start,
 }
+import dream_test/reporters/coverage.{format_coverage_error} as _
 import gleam/int.{to_string}
 import gleam/io.{println}
-import gleam/string.{inspect}
 
 /// The LCOV file the server writes when it stops.
 pub fn lcov_path() -> String {
@@ -32,11 +32,12 @@ pub fn lcov_path() -> String {
 pub fn main() -> Nil {
   let config =
     new()
-    |> source_directory("test/coverage_fixtures")
-    |> coverage.lcov_path(lcov_path())
+    |> set_source_directory("test/coverage_fixtures")
+    |> set_lcov_path(lcov_path())
   case start(config) {
     Ok(session) -> serve(session)
-    Error(error) -> println("coverage did not start: " <> inspect(error))
+    Error(error) ->
+      println("coverage did not start: " <> format_coverage_error(error))
   }
 }
 
@@ -62,6 +63,6 @@ fn reply_then_serve(session: CoverageSession, reply: String) -> Nil {
 fn stop(session: CoverageSession) -> Nil {
   case finish(session) {
     Ok(_report) -> println("stopped")
-    Error(error) -> println("coverage failed: " <> inspect(error))
+    Error(error) -> println("coverage failed: " <> format_coverage_error(error))
   }
 }

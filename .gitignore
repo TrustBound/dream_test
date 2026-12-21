@@ -22,3 +22,14 @@ PLAN.md
 # Analysis reports (generated files)
 COMPATIBILITY_REPORT.md
 CONSTRAINT_ANALYSIS.md
+
+# Keep credentials and machine-local settings out of Git.
+**/.env
+**/.env.*
+**/*.key
+**/*.p12
+**/*.pem
+!**/.env.example
+!test/**/*.key
+!test/**/*.p12
+!test/**/*.pem

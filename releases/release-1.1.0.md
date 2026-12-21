@@ -4,6 +4,10 @@
 
 Dream Test 1.1.0 introduces full Gherkin/Cucumber-style BDD testing support, test tagging and filtering, and per-test timing—bringing behavior-driven development to Gleam with typed step definitions and seamless integration with the existing test runner.
 
+## Key Highlights
+
+Gherkin steps, tag filters and per-test timing expand the suite runner.
+
 ## What's New
 
 ### 🥒 Gherkin/Cucumber BDD Support
@@ -275,3 +279,11 @@ See the new [examples/shopping_cart](https://github.com/TrustBound/dream_test/tr
 ---
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
+
+## Testing
+
+Run a tagged scenario with and without its filter and check the timing output.
+
+## Community
+
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

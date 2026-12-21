@@ -3,7 +3,7 @@
 //// measures coverage.
 
 import dream_test/file.{error_to_string, read}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe}
 import gleam/result.{map, map_error, try}
@@ -25,8 +25,8 @@ pub fn tests() -> TestSuite {
         // Assert
         run
         |> should
-        |> be_equal(expected(0, "guide_coverage_first", Ok("")))
-        |> or_fail_with("expected test/outputs/guide_coverage_first.txt")
+        |> match_equal(expected(0, "guide_coverage_first", Ok("")))
+        |> require_match("expected test/outputs/guide_coverage_first.txt")
       },
     ),
     it_runs_in_child_vm_with_coverage_lock(
@@ -42,12 +42,12 @@ pub fn tests() -> TestSuite {
         // Assert
         run
         |> should
-        |> be_equal(expected(
+        |> match_equal(expected(
           1,
           "guide_coverage_gate",
           snippets_outputs.expected("guide_coverage_gate_error"),
         ))
-        |> or_fail_with(
+        |> require_match(
           "expected test/outputs/guide_coverage_gate.txt and guide_coverage_gate_error.txt",
         )
       },
@@ -68,11 +68,11 @@ pub fn tests() -> TestSuite {
         // Assert
         #(run, summary)
         |> should
-        |> be_equal(#(
+        |> match_equal(#(
           expected(0, "guide_coverage_excluded", Ok("")),
           snippets_outputs.expected("guide_coverage_json"),
         ))
-        |> or_fail_with(
+        |> require_match(
           "expected test/outputs/guide_coverage_excluded.txt and guide_coverage_json.txt",
         )
       },

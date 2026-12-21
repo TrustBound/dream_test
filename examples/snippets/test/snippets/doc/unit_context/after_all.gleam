@@ -9,8 +9,20 @@ pub fn main() -> RunReport {
   new([
     describe("Pool", value("pool-1"), [
       after_all(stop_pool),
-      it("lends a connection", fn(_pool: String) { Ok(succeed()) }),
-      it("takes it back", fn(_pool: String) { Ok(succeed()) }),
+      it("lends a connection", fn(_pool: String) {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
+      it("takes it back", fn(_pool: String) {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ]),
   ])
   |> run()

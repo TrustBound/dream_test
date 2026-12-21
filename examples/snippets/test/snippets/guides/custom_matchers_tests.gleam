@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on custom matchers shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import snippets/guides/custom_matchers_matcher_tests
@@ -16,8 +16,10 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_custom_matchers_failure"))
-      |> or_fail_with("expected test/outputs/guide_custom_matchers_failure.txt")
+      |> match_equal(expected("guide_custom_matchers_failure"))
+      |> require_match(
+        "expected test/outputs/guide_custom_matchers_failure.txt",
+      )
     }),
     it("the matcher tests pass", fn() {
       // Act
@@ -26,8 +28,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_custom_matchers_checks"))
-      |> or_fail_with("expected test/outputs/guide_custom_matchers_checks.txt")
+      |> match_equal(expected("guide_custom_matchers_checks"))
+      |> require_match("expected test/outputs/guide_custom_matchers_checks.txt")
     }),
   ])
 }

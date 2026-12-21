@@ -1,7 +1,7 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed, full_name, report_tests}
+import dream_test/types.{type Status, Passed, get_full_name, get_tests}
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
 import snippets/doc/context/setup.{server_suite}
@@ -16,8 +16,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([#(["Cart", "starts empty"], Passed)])
-      |> or_fail_with("expected the cart test to pass")
+      |> match_equal([#(["Cart", "starts empty"], Passed)])
+      |> require_match("expected the cart test to pass")
     }),
     it("setup.server_suite passes with the setup context", fn() {
       // Act
@@ -26,8 +26,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([#(["Server", "answers a ping"], Passed)])
-      |> or_fail_with("expected the server test to pass")
+      |> match_equal([#(["Server", "answers a ping"], Passed)])
+      |> require_match("expected the server test to pass")
     }),
   ])
 }
@@ -36,6 +36,8 @@ fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
   new([suite])
   |> silent()
   |> run()
-  |> report_tests
-  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
+  |> get_tests
+  |> map(fn(result) {
+    #(get_full_name(result.groups, result.name), result.status)
+  })
 }

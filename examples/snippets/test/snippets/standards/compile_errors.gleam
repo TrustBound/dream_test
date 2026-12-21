@@ -9,7 +9,7 @@
 //// of this project, with no network.
 
 import dream_test/file.{error_to_string, write}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/result.{map, map_error, replace_error, try}
 import snippets_outputs
@@ -29,12 +29,12 @@ pub fn tests() {
       // Assert
       output
       |> should
-      |> be_equal(
+      |> match_equal(
         snippets_outputs.read("compile_error_fluent_builder")
         |> map(with_exit_status_one)
         |> map_error(error_to_string),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected the compiler output in test/outputs/compile_error_fluent_builder.txt",
       )
     }),
@@ -66,7 +66,7 @@ pub fn compile_example(name: String) -> Result(#(Int, String), String) {
 fn package_toml(name: String) -> String {
   "name = \""
   <> name
-  <> "\"\nversion = \"1.0.0\"\n\n[dependencies]\ndream_test = \">= 3.0.0 and < 4.0.0\"\n"
+  <> "\"\nversion = \"1.0.0\"\n\n[dependencies]\ndream_test = \">= 4.0.0 and < 5.0.0\"\n"
 }
 
 fn with_exit_status_one(output: String) -> #(Int, String) {

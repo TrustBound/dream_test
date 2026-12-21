@@ -1,5 +1,5 @@
 import dream_test/gherkin/types.{Feature, Given, KeywordScenario, Scenario, Step}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult} as _
 import gleam/option.{None}
 
@@ -35,6 +35,6 @@ pub fn feature_holds_its_name() -> Result(AssertionResult, String) {
 
   feature.name
   |> should
-  |> be_equal("Example feature")
-  |> or_fail_with("expected Feature to be constructible")
+  |> match_equal("Example feature")
+  |> require_match("expected Feature to be constructible")
 }

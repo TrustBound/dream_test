@@ -1,26 +1,30 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Example", [
     it("works", fn() {
-      1 + 1
+      // Act
+      let actual_value = 1 + 1
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(2)
-      |> or_fail_with("math should work")
+      |> match_equal(2)
+      |> require_match("math should work")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

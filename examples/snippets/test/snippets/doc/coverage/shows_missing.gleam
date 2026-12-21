@@ -1,8 +1,8 @@
-import dream_test/coverage.{new, show_missing, shows_missing}
+import dream_test/coverage.{is_showing_missing, new, set_show_missing}
 
 pub fn show_missing_is_on() -> Bool {
   new()
-  |> show_missing()
-  |> shows_missing()
+  |> set_show_missing()
+  |> is_showing_missing()
   // -> True
 }

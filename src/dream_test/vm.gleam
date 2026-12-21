@@ -19,7 +19,7 @@
 //// ### Check what main prints <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/vm/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/unit.{describe, it}
 //// import dream_test/vm.{format_error, new, run}
@@ -35,15 +35,18 @@
 //// pub fn tests() -> TestSuite {
 ////   describe("greet", [
 ////     it("prints a greeting in a new BEAM", fn() {
+////       // Act
 ////       use outcome <- try(
 ////         new()
 ////         |> run(main: greet, input: "Ada")
 ////         |> map_error(format_error),
 ////       )
+////
+////       // Assert
 ////       outcome.stdout
 ////       |> should
-////       |> be_equal("Hello, Ada!\n")
-////       |> or_fail_with("expected the greeting on stdout")
+////       |> match_equal("Hello, Ada!\n")
+////       |> require_match("expected the greeting on stdout")
 ////     }),
 ////   ])
 //// }
@@ -58,7 +61,7 @@ import gleam/option.{type Option, None, Some}
 /// The settings of a run in a new BEAM.
 ///
 /// Create one with `vm.new`, then change it with `vm.arguments`,
-/// `vm.environment`, `vm.directory` and `vm.timeout_ms`.
+/// `vm.environment`, `vm.directory` and `vm.set_timeout_ms`.
 pub opaque type VmConfig {
   VmConfig(
     arguments: List(String),
@@ -70,6 +73,7 @@ pub opaque type VmConfig {
 
 /// How a run in a new BEAM ended.
 pub type VmOutcome {
+  /// Keep the exit code and both output streams from the child runtime.
   VmOutcome(ending: Ending, exit_code: Int, stdout: String, stderr: String)
 }
 
@@ -240,14 +244,14 @@ pub fn directory(config config: VmConfig, path path: String) -> VmConfig {
 /// ### Allow one minute <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/vm/timeout_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/vm.{type VmConfig, new, timeout_ms}
+/// import dream_test/vm.{type VmConfig, new, set_timeout_ms}
 ///
 /// pub fn with_one_minute() -> VmConfig {
 ///   new()
-///   |> timeout_ms(60_000)
+///   |> set_timeout_ms(60_000)
 /// }
 /// ```
-pub fn timeout_ms(
+pub fn set_timeout_ms(
   config config: VmConfig,
   timeout_ms timeout_ms: Int,
 ) -> VmConfig {
@@ -277,7 +281,7 @@ pub fn timeout_ms(
 /// ### Check what main prints <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/vm/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{describe, it}
 /// import dream_test/vm.{format_error, new, run}
@@ -293,15 +297,18 @@ pub fn timeout_ms(
 /// pub fn tests() -> TestSuite {
 ///   describe("greet", [
 ///     it("prints a greeting in a new BEAM", fn() {
+///       // Act
 ///       use outcome <- try(
 ///         new()
 ///         |> run(main: greet, input: "Ada")
 ///         |> map_error(format_error),
 ///       )
+///
+///       // Assert
 ///       outcome.stdout
 ///       |> should
-///       |> be_equal("Hello, Ada!\n")
-///       |> or_fail_with("expected the greeting on stdout")
+///       |> match_equal("Hello, Ada!\n")
+///       |> require_match("expected the greeting on stdout")
 ///     }),
 ///   ])
 /// }

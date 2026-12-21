@@ -28,7 +28,11 @@ pub fn run_suite_in_group() -> RunTreeParallelWithReporterResult {
 }
 
 fn passes() -> Result(AssertionResult, String) {
-  Ok(succeed())
+  // Act
+  let outcome = succeed()
+
+  // Assert
+  Ok(outcome)
 }
 
 fn ignore(_text: String) -> Nil {

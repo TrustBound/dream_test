@@ -14,8 +14,8 @@ import dream_test/reporters/types.{
 import dream_test/runner.{new, silent}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type RunReport, type TestResult, TestResult, report_hook_failures,
-  report_reporter_crashes, report_tests, run_report,
+  type RunReport, type TestResult, TestResult, get_hook_failures,
+  get_reporter_crashes, get_tests, run_report,
 }
 import gleam/list.{map}
 import gleam/result
@@ -43,9 +43,9 @@ pub fn read_after_blank_line(name: String) -> Result(String, FileError) {
 /// reporter gives the same text in every run.
 pub fn without_durations(report: RunReport) -> RunReport {
   run_report(
-    tests: map(report_tests(report), without_duration),
-    hook_failures: report_hook_failures(report),
-    reporter_crashes: report_reporter_crashes(report),
+    tests: map(get_tests(report), without_duration),
+    hook_failures: get_hook_failures(report),
+    reporter_crashes: get_reporter_crashes(report),
   )
 }
 

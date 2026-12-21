@@ -18,18 +18,21 @@ pub fn have_failure_operator(
         payload: None,
       ))
 
-    MatchFailed(failure) ->
-      case failure.operator == expected_operator {
-        True -> MatchOk(failure)
-        False ->
-          MatchFailed(AssertionFailure(
-            operator: "have_failure_operator",
-            message: "expected operator "
-              <> expected_operator
-              <> " but got "
-              <> failure.operator,
-            payload: None,
-          ))
-      }
+    MatchFailed(failure) -> match_operator(failure, expected_operator)
+  }
+}
+
+fn match_operator(failure: AssertionFailure, expected_operator: String) {
+  case failure.operator == expected_operator {
+    True -> MatchOk(failure)
+    False ->
+      MatchFailed(AssertionFailure(
+        operator: "have_failure_operator",
+        message: "expected operator "
+          <> expected_operator
+          <> " but got "
+          <> failure.operator,
+        payload: None,
+      ))
   }
 }

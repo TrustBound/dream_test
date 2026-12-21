@@ -4,6 +4,10 @@
 
 Dream Test 1.2.0 introduces snapshot testing—compare output against stored "golden" files with automatic creation on first run and simple regeneration by deleting the snapshot file.
 
+## Key Highlights
+
+Snapshots compare output with a stored reference file.
+
 ## What's New
 
 ### 📸 Snapshot Testing
@@ -124,7 +128,10 @@ See the new [examples/snippets/test/snapshot_testing.gleam](https://github.com/T
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
 
+## Testing
 
+Create a snapshot, replay the same value, then change it to check the reported difference.
 
+## Community
 
-
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

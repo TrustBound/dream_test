@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{excluded_file, excluded_pattern}
+import dream_test/coverage_reports/report.{excluded_file, get_excluded_pattern}
 import gleam/option.{None}
 
 pub fn excluded_pattern_is_generated_folder() -> String {
@@ -7,6 +7,6 @@ pub fn excluded_pattern_is_generated_folder() -> String {
     pattern: "src/app/generated/**",
     reason: None,
   )
-  |> excluded_pattern()
+  |> get_excluded_pattern()
   // -> "src/app/generated/**"
 }

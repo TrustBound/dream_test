@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on large suites shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/types.{BddFull}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -20,8 +20,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_runner_ci"))
-      |> or_fail_with("expected test/outputs/guide_runner_ci.txt")
+      |> match_equal(expected_run(0, "guide_runner_ci"))
+      |> require_match("expected test/outputs/guide_runner_ci.txt")
     }),
     it("a test slower than the timeout is TimedOut", fn() {
       // Act
@@ -32,8 +32,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_runner_timeout"))
-      |> or_fail_with("expected test/outputs/guide_runner_timeout.txt")
+      |> match_equal(expected("guide_runner_timeout"))
+      |> require_match("expected test/outputs/guide_runner_timeout.txt")
     }),
     it("the run report check passes", fn() {
       // Act
@@ -42,8 +42,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_runner_check"))
-      |> or_fail_with("expected test/outputs/guide_runner_check.txt")
+      |> match_equal(expected("guide_runner_check"))
+      |> require_match("expected test/outputs/guide_runner_check.txt")
     }),
   ])
 }

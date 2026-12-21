@@ -2,7 +2,7 @@
 //// context 41, for discovery. Its test passes only when it gets 41.
 
 import dream_test/context
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit_context.{describe, it}
 
 pub fn tests() {
@@ -12,8 +12,12 @@ pub fn tests() {
 }
 
 fn check_context(context: Int) {
-  context
+  // Act
+  let actual_value = context
+
+  // Assert
+  actual_value
   |> should
-  |> be_equal(41)
-  |> or_fail_with("the test should get the context 41")
+  |> match_equal(41)
+  |> require_match("the test should get the context 41")
 }

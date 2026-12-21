@@ -1,6 +1,6 @@
 //// The "Do" example of rule 4 of STANDARDS.md: the full name `failures`.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionFailure, type Status, Failed, Passed}
 import dream_test/unit.{describe, it}
 
@@ -22,8 +22,8 @@ pub fn tests() {
       // Assert
       status
       |> should
-      |> be_equal(Passed)
-      |> or_fail_with("no failures should give Passed")
+      |> match_equal(Passed)
+      |> require_match("no failures should give Passed")
     }),
   ])
 }

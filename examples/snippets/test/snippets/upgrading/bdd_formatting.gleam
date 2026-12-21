@@ -1,4 +1,4 @@
-import dream_test/matchers.{match_snapshot, or_fail_with, should}
+import dream_test/matchers.{match_snapshot, require_match, should}
 import dream_test/reporters/bdd.{format}
 import dream_test/types.{type TestResult, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
@@ -6,6 +6,7 @@ import dream_test/unit.{describe, it}
 pub fn tests() {
   describe("BDD formatting", [
     it("format returns a report string", fn() {
+      // Act
       let report =
         format(
           run_report(
@@ -15,10 +16,11 @@ pub fn tests() {
           ),
         )
 
+      // Assert
       report
       |> should
       |> match_snapshot("./test/snapshots/bdd_format_report.snap")
-      |> or_fail_with("expected formatted report snapshot match")
+      |> require_match("expected formatted report snapshot match")
     }),
   ])
 }

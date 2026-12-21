@@ -7,19 +7,20 @@
 import coverage_fixtures/nested/deep.{answer}
 import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
-  color, exclude, exclude_with_reason, hide_complete, merge_lcov,
-  minimum_percent, minimum_percent_per_file, no_lcov, require_exclusion_reasons,
-  show_missing, sort_by_coverage, source_directory,
+  add_lcov_source, color, exclude, omit_complete_files, omit_lcov,
+  omit_with_reason, require_exclusion_reasons, set_minimum_percent,
+  set_minimum_percent_per_file, set_show_missing, set_source_directory,
+  sort_by_coverage,
 }
 import dream_test/coverage_fixture_server.{lcov_path}
 import dream_test/file.{delete, error_to_string}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/summary.{count}
 import dream_test/reporters/types.{Custom} as _
 import dream_test/runner.{
-  after_all_suites, coverage_from_environment, exit_on_failure,
-  results_reporters, run, silent,
+  add_after_all_suites, load_coverage_settings, run, set_exit_on_failure,
+  set_results_reporters, silent,
 }
 import dream_test/types.{type RunReport, type SuiteInfo}
 import dream_test/unit.{before_all, describe, it}
@@ -34,8 +35,8 @@ type ServerPort
 pub fn passing_run_with_missing_lines() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> runner.coverage(fixture_coverage() |> show_missing())
-    |> exit_on_failure()
+    |> runner.coverage(fixture_coverage() |> set_show_missing())
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -43,8 +44,8 @@ pub fn passing_run_with_missing_lines() -> Nil {
 pub fn below_minimum_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> runner.coverage(fixture_coverage() |> minimum_percent(50.0))
-    |> exit_on_failure()
+    |> runner.coverage(fixture_coverage() |> set_minimum_percent(50.0))
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -52,7 +53,7 @@ pub fn below_minimum_with_exit_on_failure() -> Nil {
 pub fn below_minimum_without_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> runner.coverage(fixture_coverage() |> minimum_percent(50.0))
+    |> runner.coverage(fixture_coverage() |> set_minimum_percent(50.0))
     |> run()
   Nil
 }
@@ -60,8 +61,8 @@ pub fn below_minimum_without_exit_on_failure() -> Nil {
 pub fn below_minimum_per_file_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> runner.coverage(fixture_coverage() |> minimum_percent_per_file(50.0))
-    |> exit_on_failure()
+    |> runner.coverage(fixture_coverage() |> set_minimum_percent_per_file(50.0))
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -71,10 +72,10 @@ pub fn below_both_minimums_with_exit_on_failure() -> Nil {
     runner.new([fixture_tests()])
     |> runner.coverage(
       fixture_coverage()
-      |> minimum_percent(50.0)
-      |> minimum_percent_per_file(50.0),
+      |> set_minimum_percent(50.0)
+      |> set_minimum_percent_per_file(50.0),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -84,9 +85,9 @@ pub fn missing_source_directory_with_exit_on_failure() -> Nil {
     runner.new([fixture_tests()])
     |> runner.coverage(
       coverage.new()
-      |> source_directory("test/no_such_coverage_directory"),
+      |> set_source_directory("test/no_such_coverage_directory"),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -96,14 +97,14 @@ pub fn excluded_summary_without_show_excluded() -> Nil {
     runner.new([fixture_tests()])
     |> runner.coverage(
       coverage.new()
-      |> source_directory("test/coverage_ignore_fixtures")
-      |> exclude_with_reason(
+      |> set_source_directory("test/coverage_ignore_fixtures")
+      |> omit_with_reason(
         pattern: "test/coverage_ignore_fixtures/ignored_function.gleam",
         reason: "only old callers use it",
       )
-      |> no_lcov(),
+      |> omit_lcov(),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -116,7 +117,7 @@ pub fn exclusion_without_reason_with_exit_on_failure() -> Nil {
       |> exclude("test/coverage_fixtures/nested/**")
       |> require_exclusion_reasons(),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -126,13 +127,13 @@ pub fn table_options() -> Nil {
     runner.new([fixture_tests_with_deep()])
     |> runner.coverage(
       fixture_coverage()
-      |> show_missing()
-      |> minimum_percent(30.0)
+      |> set_show_missing()
+      |> set_minimum_percent(30.0)
       |> color()
       |> sort_by_coverage()
-      |> hide_complete(),
+      |> omit_complete_files(),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -140,8 +141,8 @@ pub fn table_options() -> Nil {
 pub fn coverage_from_environment_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> coverage_from_environment(fixture_coverage())
-    |> exit_on_failure()
+    |> load_coverage_settings(fixture_coverage())
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -149,7 +150,7 @@ pub fn coverage_from_environment_with_exit_on_failure() -> Nil {
 pub fn coverage_from_environment_without_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> coverage_from_environment(fixture_coverage())
+    |> load_coverage_settings(fixture_coverage())
     |> run()
   Nil
 }
@@ -161,10 +162,10 @@ pub fn server_coverage_merged() -> Nil {
     runner.new([server_tests()])
     |> runner.coverage(
       fixture_coverage()
-      |> show_missing()
-      |> merge_lcov(lcov_path()),
+      |> set_show_missing()
+      |> add_lcov_source(lcov_path()),
     )
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -174,8 +175,8 @@ pub fn server_coverage_merged() -> Nil {
 pub fn teardown_failure_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> after_all_suites(fail_teardown)
-    |> exit_on_failure()
+    |> add_after_all_suites(fail_teardown)
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -186,7 +187,7 @@ pub fn teardown_failure_with_exit_on_failure() -> Nil {
 pub fn failed_run_then_marker() -> Nil {
   let _ =
     runner.new([failing_tests()])
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   println(after_run_marker)
 }
@@ -196,11 +197,11 @@ pub fn failed_run_then_marker() -> Nil {
 pub fn failed_run_then_second_run() -> Nil {
   let _ =
     runner.new([failing_tests()])
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   let _ =
     runner.new([second_run_tests()])
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -209,8 +210,8 @@ pub fn failed_run_then_second_run() -> Nil {
 pub fn custom_reporter_failed_run_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([failing_tests()])
-    |> results_reporters([Custom(custom_report)])
-    |> exit_on_failure()
+    |> set_results_reporters([Custom(custom_report)])
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -220,9 +221,9 @@ pub fn custom_reporter_failed_run_with_exit_on_failure() -> Nil {
 pub fn custom_reporter_below_minimum_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> results_reporters([Custom(custom_report)])
-    |> runner.coverage(fixture_coverage() |> minimum_percent(50.0))
-    |> exit_on_failure()
+    |> set_results_reporters([Custom(custom_report)])
+    |> runner.coverage(fixture_coverage() |> set_minimum_percent(50.0))
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -233,12 +234,12 @@ pub fn custom_reporter_below_minimum_with_exit_on_failure() -> Nil {
 pub fn crashing_custom_reporter_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> results_reporters([
+    |> set_results_reporters([
       Custom(crash_render),
       Custom(custom_report),
     ])
     |> runner.coverage(fixture_coverage())
-    |> exit_on_failure()
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -248,12 +249,12 @@ pub fn crashing_custom_reporter_with_exit_on_failure() -> Nil {
 pub fn crashing_custom_reporter_below_minimum_with_exit_on_failure() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> results_reporters([
+    |> set_results_reporters([
       Custom(crash_render),
       Custom(custom_report),
     ])
-    |> runner.coverage(fixture_coverage() |> minimum_percent(50.0))
-    |> exit_on_failure()
+    |> runner.coverage(fixture_coverage() |> set_minimum_percent(50.0))
+    |> set_exit_on_failure()
     |> run()
   Nil
 }
@@ -264,7 +265,7 @@ pub fn crashing_custom_reporter_below_minimum_with_exit_on_failure() -> Nil {
 pub fn silent_run_with_crashing_custom_reporter() -> Nil {
   let _ =
     runner.new([fixture_tests()])
-    |> results_reporters([
+    |> set_results_reporters([
       bdd.new(),
       Custom(custom_report),
       Custom(crash_render),
@@ -292,33 +293,45 @@ pub fn custom_report(report: RunReport) -> String {
 fn fixture_tests() {
   describe("fixture", [
     it("classifies a positive number", fn() {
-      classify(1)
+      // Act
+      let actual_value = classify(1)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("positive")
-      |> or_fail_with("expected positive")
+      |> match_equal("positive")
+      |> require_match("expected positive")
     }),
   ])
 }
 
 fn fixture_coverage() {
   coverage.new()
-  |> source_directory("test/coverage_fixtures")
-  |> no_lcov()
+  |> set_source_directory("test/coverage_fixtures")
+  |> omit_lcov()
 }
 
 fn fixture_tests_with_deep() {
   describe("fixture", [
     it("classifies a positive number", fn() {
-      classify(1)
+      // Act
+      let actual_value = classify(1)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("positive")
-      |> or_fail_with("expected positive")
+      |> match_equal("positive")
+      |> require_match("expected positive")
     }),
     it("gives the answer", fn() {
-      answer()
+      // Act
+      let actual_value = answer()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(42)
-      |> or_fail_with("expected 42")
+      |> match_equal(42)
+      |> require_match("expected 42")
     }),
   ])
 }
@@ -383,10 +396,14 @@ fn server_tests() {
       |> map_error(error_to_string)
     }),
     it("serves requests and writes its coverage when it stops", fn() {
-      exercise_fixture_server()
+      // Act
+      let actual_value = exercise_fixture_server()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(#(["positive", "42", "stopped"], 0)))
-      |> or_fail_with("expected the replies and exit status 0")
+      |> match_equal(Ok(#(["positive", "42", "stopped"], 0)))
+      |> require_match("expected the replies and exit status 0")
     }),
   ])
 }
@@ -401,10 +418,14 @@ pub const after_run_marker = "the program went on after the failed run"
 fn failing_tests() {
   describe("failing", [
     it("fails", fn() {
-      classify(1)
+      // Act
+      let actual_value = classify(1)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("negative")
-      |> or_fail_with("expected negative")
+      |> match_equal("negative")
+      |> require_match("expected negative")
     }),
   ])
 }
@@ -413,10 +434,14 @@ fn second_run_tests() {
   describe("second run", [
     before_all(write_after_run_marker),
     it("passes", fn() {
-      classify(1)
+      // Act
+      let actual_value = classify(1)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("positive")
-      |> or_fail_with("expected positive")
+      |> match_equal("positive")
+      |> require_match("expected positive")
     }),
   ])
 }

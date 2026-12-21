@@ -9,7 +9,13 @@ import gleam/option.{None}
 
 pub fn tree() -> Tree(Nil) {
   types.tree("suite", Nil, [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 

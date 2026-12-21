@@ -1,5 +1,5 @@
 import dream_test/context.{value}
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -7,17 +7,27 @@ import dream_test/unit_context
 
 pub fn suite() -> TestSuite {
   describe("suite", [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn context_suite() -> TestSuite {
   unit_context.describe("context suite", value(41), [
     unit_context.it("gets 41", fn(number: Int) {
-      number
+      // Act
+      let actual_value = number
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(41)
-      |> or_fail_with("expected 41")
+      |> match_equal(41)
+      |> require_match("expected 41")
     }),
   ])
 }

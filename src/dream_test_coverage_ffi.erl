@@ -1,4 +1,6 @@
 -module(dream_test_coverage_ffi).
+%% Entry points for processes started by this module.
+-export([own_child_counts_table/1]).
 -export([
     start_if_supported/6,
     list_source_files/1,
@@ -120,9 +122,9 @@ give_back(Measurement, Error) ->
 %% counted, but nothing reads those counts. The next measurement of a
 %% module sets them to zero.
 stop_measuring(Measurement, Modules) ->
-    stop_measuring_after(fun no_step/0, Measurement, Modules).
+    stop_measuring_after({fun no_step/0, []}, Measurement, Modules).
 
-%% `stop_measuring/2` that calls `Step()` just before it reads the counters.
+%% `stop_measuring/2` that invokes a function with its arguments just before it reads the counters.
 %% The tests use `Step` to start another measurement at that moment.
 stop_measuring_after(Step, Measurement, Modules) ->
     with_claims_lock(fun read_then_release/3, [Step, Measurement, Modules]).
@@ -135,8 +137,8 @@ read_then_release(Step, Measurement, Modules) ->
         false -> {error, session_already_finished}
     end.
 
-read_and_release(Step, Measurement, Modules) ->
-    Step(),
+read_and_release({Step, Arguments}, Measurement, Modules) ->
+    apply(Step, Arguments),
     Files = read_each(Measurement, Modules, []),
     ok = release(Measurement),
     Files.
@@ -475,10 +477,17 @@ add_held_counts(Claimed, Counts) ->
 %% The caller holds the claims lock, so only one process makes the table.
 add_entries(Held) ->
     Table = child_counts_table(),
-    lists:foreach(fun({Measurement, Module, Entries}) -> add_module_entries(Table, Measurement, Module, Entries) end, Held).
+    add_module_entries(Table, Held).
 
-add_module_entries(Table, Measurement, Module, Entries) ->
-    lists:foreach(fun({Line, Calls}) -> add_line_count(Table, {Measurement, Module, Line}, Calls) end, Entries).
+add_module_entries(_Table, []) -> ok;
+add_module_entries(Table, [{Measurement, Module, Entries} | Rest]) ->
+    add_line_counts(Table, Measurement, Module, Entries),
+    add_module_entries(Table, Rest).
+
+add_line_counts(_Table, _Measurement, _Module, []) -> ok;
+add_line_counts(Table, Measurement, Module, [{Line, Calls} | Rest]) ->
+    add_line_count(Table, {Measurement, Module, Line}, Calls),
+    add_line_counts(Table, Measurement, Module, Rest).
 
 add_line_count(Table, Key, Calls) ->
     _ = ets:update_counter(Table, Key, Calls, {Key, 0}),
@@ -507,7 +516,7 @@ child_counts_table() ->
 
 make_child_counts_table() ->
     Caller = self(),
-    Owner = spawn(fun() -> own_child_counts_table(Caller) end),
+    Owner = spawn(?MODULE, own_child_counts_table, [Caller]),
     receive
         {Owner, Table} -> Table
     end.

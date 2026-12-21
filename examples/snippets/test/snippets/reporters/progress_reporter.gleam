@@ -1,18 +1,30 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/progress
-import dream_test/runner.{exit_on_failure, progress_reporter, run}
+import dream_test/runner.{run, set_exit_on_failure, set_progress_reporter}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Progress reporter", [
-    it("passes", fn() { Ok(succeed()) }),
-    it("also passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+    it("also passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_exit_on_failure()
   |> run()
 }

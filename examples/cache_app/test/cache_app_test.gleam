@@ -10,14 +10,15 @@
 import cache_app.{clear, delete, get, get_or, has, keys, pop, set, start, update}
 import dream_test/coverage
 import dream_test/matchers.{
-  be_empty, be_equal, be_error, be_false, be_greater_than, be_none, be_ok,
-  be_some, be_true, contain, have_length, or_fail_with, should,
+  contain, match_empty, match_equal, match_error, match_false,
+  match_greater_than, match_length, match_none, match_ok, match_some, match_true,
+  require_match, should,
 }
 import dream_test/reporters/bdd.{color}
 import dream_test/reporters/progress
 import dream_test/runner.{
-  coverage_from_environment, exit_on_failure, progress_reporter,
-  results_reporters, run,
+  load_coverage_settings, run, set_exit_on_failure, set_progress_reporter,
+  set_results_reporters,
 }
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it,
@@ -48,9 +49,9 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_some()
-          |> be_equal("Alice")
-          |> or_fail_with("get() should return the stored value")
+          |> match_some()
+          |> match_equal("Alice")
+          |> require_match("get() should return the stored value")
         }),
 
         it("returns None for keys that were never set", fn() {
@@ -63,8 +64,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_none()
-          |> or_fail_with("get() should return None for missing keys")
+          |> match_none()
+          |> require_match("get() should return None for missing keys")
         }),
 
         it("overwrites previous values for the same key", fn() {
@@ -79,9 +80,9 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_some()
-          |> be_equal("2.0")
-          |> or_fail_with("set() should overwrite existing values")
+          |> match_some()
+          |> match_equal("2.0")
+          |> require_match("set() should overwrite existing values")
         }),
       ]),
 
@@ -98,8 +99,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_none()
-          |> or_fail_with("delete() should remove the key")
+          |> match_none()
+          |> require_match("delete() should remove the key")
         }),
 
         it("does nothing when deleting a nonexistent key", fn() {
@@ -116,14 +117,14 @@ pub fn suites() {
           use _ <- result.try(
             kept
             |> should
-            |> be_some()
-            |> or_fail_with("Other keys should be unaffected"),
+            |> match_some()
+            |> require_match("Other keys should be unaffected"),
           )
 
           size
           |> should
-          |> be_equal(1)
-          |> or_fail_with("Size should remain unchanged")
+          |> match_equal(1)
+          |> require_match("Size should remain unchanged")
         }),
       ]),
 
@@ -142,8 +143,8 @@ pub fn suites() {
           let size = cache_app.size(cache)
           size
           |> should
-          |> be_equal(0)
-          |> or_fail_with("clear() should remove all entries")
+          |> match_equal(0)
+          |> require_match("clear() should remove all entries")
         }),
 
         it("leaves cache usable after clearing", fn() {
@@ -159,9 +160,9 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_some()
-          |> be_equal("data")
-          |> or_fail_with("Cache should work normally after clear()")
+          |> match_some()
+          |> match_equal("data")
+          |> require_match("Cache should work normally after clear()")
         }),
       ]),
 
@@ -179,8 +180,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_empty()
-          |> or_fail_with("New cache should have no keys")
+          |> match_empty()
+          |> require_match("New cache should have no keys")
         }),
 
         it("returns all stored keys", fn() {
@@ -197,14 +198,14 @@ pub fn suites() {
           use _ <- result.try(
             result
             |> should
-            |> have_length(3)
-            |> or_fail_with("Should return all 3 keys"),
+            |> match_length(3)
+            |> require_match("Should return all 3 keys"),
           )
 
           result
           |> should
           |> contain("second")
-          |> or_fail_with("Keys should include 'second'")
+          |> require_match("Keys should include 'second'")
         }),
       ]),
 
@@ -219,8 +220,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_equal(0)
-          |> or_fail_with("Empty cache should have size 0")
+          |> match_equal(0)
+          |> require_match("Empty cache should have size 0")
         }),
 
         it("increases as items are added", fn() {
@@ -237,14 +238,14 @@ pub fn suites() {
           use _ <- result.try(
             after_one
             |> should
-            |> be_equal(1)
-            |> or_fail_with("Size should be 1 after first insert"),
+            |> match_equal(1)
+            |> require_match("Size should be 1 after first insert"),
           )
 
           after_two
           |> should
-          |> be_equal(2)
-          |> or_fail_with("Size should be 2 after second insert")
+          |> match_equal(2)
+          |> require_match("Size should be 2 after second insert")
         }),
 
         it("does not increase when overwriting", fn() {
@@ -259,8 +260,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_equal(1)
-          |> or_fail_with("Overwriting should not increase size")
+          |> match_equal(1)
+          |> require_match("Overwriting should not increase size")
         }),
       ]),
 
@@ -279,8 +280,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_equal("actual")
-          |> or_fail_with("Should return actual value, not default")
+          |> match_equal("actual")
+          |> require_match("Should return actual value, not default")
         }),
 
         it("returns default when key is missing", fn() {
@@ -293,8 +294,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_equal("fallback")
-          |> or_fail_with("Should return default for missing key")
+          |> match_equal("fallback")
+          |> require_match("Should return default for missing key")
         }),
       ]),
 
@@ -310,8 +311,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_true()
-          |> or_fail_with("has() should return True for existing key")
+          |> match_true()
+          |> require_match("has() should return True for existing key")
         }),
 
         it("returns false when key is missing", fn() {
@@ -324,8 +325,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_false()
-          |> or_fail_with("has() should return False for missing key")
+          |> match_false()
+          |> require_match("has() should return False for missing key")
         }),
       ]),
 
@@ -341,9 +342,9 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_ok()
-          |> be_equal(20)
-          |> or_fail_with("update() should return Ok with new value")
+          |> match_ok()
+          |> match_equal(20)
+          |> require_match("update() should return Ok with new value")
         }),
 
         it("persists the transformed value", fn() {
@@ -358,9 +359,9 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_some()
-          |> be_equal(8)
-          |> or_fail_with("Updated value should be persisted")
+          |> match_some()
+          |> match_equal(8)
+          |> require_match("Updated value should be persisted")
         }),
 
         it("returns Error for missing key", fn() {
@@ -373,8 +374,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_error()
-          |> or_fail_with("update() should return Error for missing key")
+          |> match_error()
+          |> require_match("update() should return Error for missing key")
         }),
       ]),
 
@@ -392,15 +393,15 @@ pub fn suites() {
           use _ <- result.try(
             popped
             |> should
-            |> be_some()
-            |> be_equal("data")
-            |> or_fail_with("pop() should return the value"),
+            |> match_some()
+            |> match_equal("data")
+            |> require_match("pop() should return the value"),
           )
 
           after
           |> should
-          |> be_none()
-          |> or_fail_with("Key should be removed after pop()")
+          |> match_none()
+          |> require_match("Key should be removed after pop()")
         }),
 
         it("returns None for missing key", fn() {
@@ -413,8 +414,8 @@ pub fn suites() {
           // Assert
           result
           |> should
-          |> be_none()
-          |> or_fail_with("pop() should return None for missing key")
+          |> match_none()
+          |> require_match("pop() should return None for missing key")
         }),
       ]),
 
@@ -424,15 +425,15 @@ pub fn suites() {
       group("nested organization", [
         group("outer group", [
           it("test at outer level", fn() {
-            // Arrange
+            // Act
             let value = Some("outer")
 
-            // Act & Assert
+            // Assert
             value
             |> should
-            |> be_some()
-            |> be_equal("outer")
-            |> or_fail_with("Should be Some(\"outer\")")
+            |> match_some()
+            |> match_equal("outer")
+            |> require_match("Should be Some(\"outer\")")
           }),
 
           group("inner group", [
@@ -440,18 +441,19 @@ pub fn suites() {
               // Arrange
               let list = [1, 2, 3]
 
-              // Act & Assert
+              // Act
               use _ <- result.try(
                 list
                 |> should
-                |> have_length(3)
-                |> or_fail_with("List should have 3 elements"),
+                |> match_length(3)
+                |> require_match("List should have 3 elements"),
               )
 
+              // Assert
               list
               |> should
               |> contain(2)
-              |> or_fail_with("List should contain 2")
+              |> require_match("List should contain 2")
             }),
           ]),
         ]),
@@ -469,19 +471,25 @@ pub fn suites() {
       }),
 
       it("first test runs after hooks", fn() {
-        // Act & Assert
-        True
+        // Act
+        let actual_value = True
+
+        // Assert
+        actual_value
         |> should
-        |> be_true()
-        |> or_fail_with("Test should pass")
+        |> match_true()
+        |> require_match("Test should pass")
       }),
 
       it("second test also gets fresh setup", fn() {
-        // Act & Assert
-        42
+        // Act
+        let actual_value = 42
+
+        // Assert
+        actual_value
         |> should
-        |> be_greater_than(0)
-        |> or_fail_with("42 should be positive")
+        |> match_greater_than(0)
+        |> require_match("42 should be positive")
       }),
 
       after_each(fn() {
@@ -508,9 +516,9 @@ pub fn main() {
   println("")
 
   runner.new(suites())
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new() |> color()])
-  |> coverage_from_environment(coverage.new())
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new() |> color()])
+  |> load_coverage_settings(coverage.new())
+  |> set_exit_on_failure()
   |> run()
 }

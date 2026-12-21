@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{
+import dream_test/coverage_reports/report.{
   type FileCoverage, LineCoverage, add_ignored_ranges, file, ignored_range,
 }
 import gleam/option.{Some}

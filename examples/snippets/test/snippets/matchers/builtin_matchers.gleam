@@ -1,6 +1,6 @@
 import dream_test/matchers.{
-  be_between, be_equal, be_false, be_ok, be_some, be_true, contain,
-  contain_string, have_length, match_regex, or_fail_with, should,
+  contain, match_between, match_equal, match_false, match_length, match_ok,
+  match_regex, match_some, match_substring, match_true, require_match, should,
 }
 import dream_test/unit.{describe, it}
 import gleam/option.{Some}
@@ -8,60 +8,96 @@ import gleam/option.{Some}
 pub fn tests() {
   describe("Built-in matchers", [
     it("boolean: be_true", fn() {
-      True
+      // Act
+      let actual_value = True
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("expected True")
+      |> match_true()
+      |> require_match("expected True")
     }),
     it("boolean: be_false", fn() {
-      False
+      // Act
+      let actual_value = False
+
+      // Assert
+      actual_value
       |> should
-      |> be_false()
-      |> or_fail_with("expected False")
+      |> match_false()
+      |> require_match("expected False")
     }),
     it("option: be_some + equal", fn() {
-      Some(42)
+      // Act
+      let actual_value = Some(42)
+
+      // Assert
+      actual_value
       |> should
-      |> be_some()
-      |> be_equal(42)
-      |> or_fail_with("expected Some(42)")
+      |> match_some()
+      |> match_equal(42)
+      |> require_match("expected Some(42)")
     }),
     it("result: be_ok + equal", fn() {
-      Ok("hello")
+      // Act
+      let actual_value = Ok("hello")
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal("hello")
-      |> or_fail_with("expected Ok(\"hello\")")
+      |> match_ok()
+      |> match_equal("hello")
+      |> require_match("expected Ok(\"hello\")")
     }),
     it("collection: have_length", fn() {
-      [1, 2, 3]
+      // Act
+      let actual_value = [1, 2, 3]
+
+      // Assert
+      actual_value
       |> should
-      |> have_length(3)
-      |> or_fail_with("expected list length 3")
+      |> match_length(3)
+      |> require_match("expected list length 3")
     }),
     it("collection: contain", fn() {
-      [1, 2, 3]
+      // Act
+      let actual_value = [1, 2, 3]
+
+      // Assert
+      actual_value
       |> should
       |> contain(2)
-      |> or_fail_with("expected list to contain 2")
+      |> require_match("expected list to contain 2")
     }),
     it("comparison: be_between", fn() {
-      5
+      // Act
+      let actual_value = 5
+
+      // Assert
+      actual_value
       |> should
-      |> be_between(1, 10)
-      |> or_fail_with("expected 5 to be between 1 and 10")
+      |> match_between(1, 10)
+      |> require_match("expected 5 to be between 1 and 10")
     }),
     it("string: contain_string", fn() {
-      "hello world"
+      // Act
+      let actual_value = "hello world"
+
+      // Assert
+      actual_value
       |> should
-      |> contain_string("world")
-      |> or_fail_with("expected substring match")
+      |> match_substring("world")
+      |> require_match("expected substring match")
     }),
     it("string: match_regex", fn() {
-      "user-123"
+      // Act
+      let actual_value = "user-123"
+
+      // Assert
+      actual_value
       |> should
       |> match_regex("^user-\\d+$")
-      |> or_fail_with("expected an id like user-123")
+      |> require_match("expected an id like user-123")
     }),
   ])
 }

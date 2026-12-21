@@ -2,19 +2,19 @@
 //// with `context.setup`.
 
 import dream_test/context
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/reporters/hook_failures
 import dream_test/reporters/json
 import dream_test/runner.{
-  before_each_suite, default_timeout_ms, filter_tests, max_concurrency, new, run,
-  silent,
+  add_before_each_suite, new, run, set_default_timeout_ms, set_max_concurrency,
+  set_test_filter, silent,
 }
 import dream_test/suite.{join}
 import dream_test/types.{
   type AssertionFailure, type HookFailure, type RunReport, type Status,
   type TestInfo, type TestResult, AssertionFailure, BeforeEachSuiteHook,
   ContextSetupHook, ContextTeardownHook, Passed, SetupFailed, SetupStopped,
-  TeardownFailed, full_name, report_hook_failures, report_tests, run_report,
+  TeardownFailed, get_full_name, get_hook_failures, get_tests, run_report,
 }
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
@@ -32,38 +32,55 @@ import gleam/string.{contains, slice}
 pub fn tests() {
   describe("unit_context.describe with context.setup", [
     it("gives the value of the setup to each test, once", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([counted_suite(events)])
-        |> max_concurrency(1)
+        |> set_max_concurrency(1)
         |> silent()
         |> run()
-      #(statuses(report), report_hook_failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        statuses(report),
+        get_hook_failures(report),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [#(["server", "first"], Passed), #(["server", "second"], Passed)],
           [],
           ["setup", "first got 7", "second got 7", "teardown got 7"],
         ),
       )
-      |> or_fail_with("the setup should run once and the teardown last")
+      |> require_match("the setup should run once and the teardown last")
     }),
 
     it("does not run the setup when no test of the tree runs", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([plain_suite(), counted_suite(events)])
-        |> filter_tests(is_named(_, "passes"))
+        |> set_test_filter(is_named(_, "passes"))
         |> silent()
         |> run()
-      #(statuses(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(statuses(report), receive_all(events, []))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#([#(["plain", "passes"], Passed)], []))
-      |> or_fail_with("the setup should not run")
+      |> match_equal(#([#(["plain", "passes"], Passed)], []))
+      |> require_match("the setup should not run")
     }),
 
     it("does not run the setup of a tree with no test", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([
@@ -78,13 +95,19 @@ pub fn tests() {
         ])
         |> silent()
         |> run()
-      #(statuses(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(statuses(report), receive_all(events, []))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#([], []))
-      |> or_fail_with("the setup should not run")
+      |> match_equal(#([], []))
+      |> require_match("the setup should not run")
     }),
 
     it("a setup error gives SetupFailed and no teardown", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([
@@ -92,9 +115,18 @@ pub fn tests() {
         ])
         |> silent()
         |> run()
-      #(failures(report), report_hook_failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        failures(report),
+        get_hook_failures(report),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             #(["broken", "first"], SetupFailed, [
@@ -108,18 +140,27 @@ pub fn tests() {
           [],
         ),
       )
-      |> or_fail_with("each test should be SetupFailed")
+      |> require_match("each test should be SetupFailed")
     }),
 
     it("a setup that crashes gives SetupFailed and no teardown", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([broken_suite(events, crash)])
         |> silent()
         |> run()
-      #(map(failures(report), first_message_start), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        map(failures(report), first_message_start),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             "the context setup crashed in broken: error:#{",
@@ -128,19 +169,25 @@ pub fn tests() {
           [],
         ),
       )
-      |> or_fail_with("each test should name the crash")
+      |> require_match("each test should name the crash")
     }),
 
     it("a setup that times out gives SetupFailed and no teardown", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([broken_suite(events, wait_forever)])
-        |> default_timeout_ms(20)
+        |> set_default_timeout_ms(20)
         |> silent()
         |> run()
-      #(failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(failures(report), receive_all(events, []))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             #(["broken", "first"], SetupFailed, [
@@ -153,18 +200,28 @@ pub fn tests() {
           [],
         ),
       )
-      |> or_fail_with("each test should name the timeout")
+      |> require_match("each test should name the timeout")
     }),
 
     it("a setup whose process stops records each test as not run", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([broken_suite(events, kill_self)])
         |> silent()
         |> run()
-      #(failures(report), report_hook_failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        failures(report),
+        get_hook_failures(report),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             #(["broken", "first"], SetupFailed, [stopped_failure()]),
@@ -181,10 +238,11 @@ pub fn tests() {
           [],
         ),
       )
-      |> or_fail_with("the stopped setup should list the tests")
+      |> require_match("the stopped setup should list the tests")
     }),
 
     it("a teardown error is a teardown failure", fn() {
+      // Arrange
       let report =
         new([
           unit_context.describe(
@@ -193,14 +251,27 @@ pub fn tests() {
               setup: fn() { Ok(7) },
               teardown: fn(_value: Int) { Error("port still open") },
             ),
-            tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
+            tests: [
+              unit_context.it("passes", fn(_value) {
+                // Act
+                let outcome = succeed()
+
+                // Assert
+                Ok(outcome)
+              }),
+            ],
           ),
         ])
         |> silent()
         |> run()
-      #(statuses(report), report_hook_failures(report))
+
+      // Act
+      let actual_value = #(statuses(report), get_hook_failures(report))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #([#(["server", "passes"], Passed)], [
           TeardownFailed(
             hook: ContextTeardownHook,
@@ -209,28 +280,44 @@ pub fn tests() {
           ),
         ]),
       )
-      |> or_fail_with("the teardown failure should name the suite")
+      |> require_match("the teardown failure should name the suite")
     }),
 
     it("a teardown that crashes is a teardown failure", fn() {
+      // Arrange
       let report =
         new([
           unit_context.describe(
             "server",
             context: context.setup(setup: fn() { Ok(7) }, teardown: crash_with),
-            tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
+            tests: [
+              unit_context.it("passes", fn(_value) {
+                // Act
+                let outcome = succeed()
+
+                // Assert
+                Ok(outcome)
+              }),
+            ],
           ),
         ])
         |> silent()
         |> run()
-      report_hook_failures(report)
-      |> map(teardown_message_start)
+
+      // Act
+      let actual_value =
+        get_hook_failures(report)
+        |> map(teardown_message_start)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(["the context teardown crashed in server: error:#{"])
-      |> or_fail_with("the teardown failure should name the crash")
+      |> match_equal(["the context teardown crashed in server: error:#{"])
+      |> require_match("the teardown failure should name the crash")
     }),
 
     it("the reports name a failed context teardown in plain words", fn() {
+      // Arrange
       let failures =
         new([
           unit_context.describe(
@@ -239,13 +326,23 @@ pub fn tests() {
               setup: fn() { Ok(7) },
               teardown: fn(_value: Int) { Error("port still open") },
             ),
-            tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
+            tests: [
+              unit_context.it("passes", fn(_value) {
+                // Act
+                let outcome = succeed()
+
+                // Assert
+                Ok(outcome)
+              }),
+            ],
           ),
         ])
         |> silent()
         |> run()
-        |> report_hook_failures
-      #(
+        |> get_hook_failures
+
+      // Act
+      let actual_value = #(
         hook_failures.format(failures),
         json.format(
           run_report(tests: [], hook_failures: failures, reporter_crashes: []),
@@ -254,15 +351,19 @@ pub fn tests() {
             "{\"kind\":\"teardown_failed\",\"hook\":\"context teardown\",\"path\":[\"Server\"],\"message\":\"port still open\"}",
           ),
       )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(
+      |> match_equal(#(
         "Setup and teardown failures:\n  context teardown in Server\n    port still open\n",
         True,
       ))
-      |> or_fail_with("the reports should say context teardown")
+      |> require_match("the reports should say context teardown")
     }),
 
     it("the reports name a stopped context setup in plain words", fn() {
+      // Arrange
       let failures = [
         SetupStopped(
           setup: ContextSetupHook,
@@ -271,7 +372,9 @@ pub fn tests() {
           not_run: [["Server", "a"]],
         ),
       ]
-      #(
+
+      // Act
+      let actual_value = #(
         hook_failures.format(failures),
         json.format(
           run_report(tests: [], hook_failures: failures, reporter_crashes: []),
@@ -280,15 +383,19 @@ pub fn tests() {
             "{\"kind\":\"setup_stopped\",\"hook\":\"context setup\",\"path\":[\"Server\"],\"message\":\"killed\",\"not_run\":[[\"Server\",\"a\"]]}",
           ),
       )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(
+      |> match_equal(#(
         "Setup and teardown failures:\n  context setup in \"Server\" stopped: the process that keeps its setup alive exited with killed.\n    These tests had not started and were not run:\n      Server > a\n",
         True,
       ))
-      |> or_fail_with("the reports should say context setup")
+      |> require_match("the reports should say context setup")
     }),
 
     it("a setup process that stops during the tests runs the teardown", fn() {
+      // Arrange
       let events = new_subject()
       let report =
         new([
@@ -300,16 +407,31 @@ pub fn tests() {
             ),
             tests: [
               unit_context.it("stops the setup", kill_and_wait),
-              unit_context.it("never runs", fn(_setup_process) { Ok(succeed()) }),
+              unit_context.it("never runs", fn(_setup_process) {
+                // Act
+                let outcome = succeed()
+
+                // Assert
+                Ok(outcome)
+              }),
             ],
           ),
         ])
-        |> max_concurrency(1)
+        |> set_max_concurrency(1)
         |> silent()
         |> run()
-      #(statuses(report), report_hook_failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        statuses(report),
+        get_hook_failures(report),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             #(["server", "stops the setup"], Passed),
@@ -326,10 +448,11 @@ pub fn tests() {
           ["teardown"],
         ),
       )
-      |> or_fail_with("the teardown should run after the setup stopped")
+      |> require_match("the teardown should run after the setup stopped")
     }),
 
     it("an outer setup that stopped skips the setup", fn() {
+      // Arrange
       let events = new_subject()
       let setup_processes = new_name("before_each_suite_process")
       let report =
@@ -344,12 +467,21 @@ pub fn tests() {
             counted_suite(events),
           ]),
         ])
-        |> before_each_suite(fn(_info) { register_self(setup_processes) })
+        |> add_before_each_suite(fn(_info) { register_self(setup_processes) })
         |> silent()
         |> run()
-      #(statuses(report), report_hook_failures(report), receive_all(events, []))
+
+      // Act
+      let actual_value = #(
+        statuses(report),
+        get_hook_failures(report),
+        receive_all(events, []),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         #(
           [
             #(["first", "stops the before_each_suite setup"], Passed),
@@ -367,7 +499,7 @@ pub fn tests() {
           [],
         ),
       )
-      |> or_fail_with("the setup should not run after the outer one stopped")
+      |> require_match("the setup should not run after the outer one stopped")
     }),
   ])
 }
@@ -384,10 +516,18 @@ fn counted_suite(events: Subject(String)) {
     ),
     tests: [
       unit_context.it("first", fn(value) {
-        report_value(events, "first", value)
+        // Act
+        let outcome = report_value(events, "first", value)
+
+        // Assert
+        outcome
       }),
       unit_context.it("second", fn(value) {
-        report_value(events, "second", value)
+        // Act
+        let outcome = report_value(events, "second", value)
+
+        // Assert
+        outcome
       }),
     ],
   )
@@ -401,14 +541,34 @@ fn broken_suite(events: Subject(String), setup: fn() -> Result(Int, String)) {
       send_ok(events, "teardown")
     }),
     tests: [
-      unit_context.it("first", fn(_value) { Ok(succeed()) }),
-      unit_context.it("second", fn(_value) { Ok(succeed()) }),
+      unit_context.it("first", fn(_value) {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
+      unit_context.it("second", fn(_value) {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ],
   )
 }
 
 fn plain_suite() {
-  describe("plain", [it("passes", fn() { Ok(succeed()) })])
+  describe("plain", [
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }
 
 fn report_value(events: Subject(String), name: String, value: Int) {
@@ -456,14 +616,19 @@ fn kill_self() -> Result(Int, String) {
 
 /// Kill the process of the setup and wait until it is gone.
 fn kill_and_wait(setup_process: Pid) {
+  // Act
   kill_and_wait_for(setup_process)
+  // Assert
   Ok(succeed())
 }
 
 /// Kill the process of the `before_each_suite` hook and wait until it is
 /// gone.
 fn kill_before_each_suite_process(name: Name(Nil)) {
-  case named(name) {
+  // Act
+  let process = named(name)
+  // Assert
+  case process {
     Ok(setup_process) -> {
       kill_and_wait_for(setup_process)
       Ok(succeed())
@@ -498,23 +663,23 @@ fn failure(operator: String, message: String) -> AssertionFailure {
 }
 
 fn statuses(report: RunReport) -> List(#(List(String), Status)) {
-  map(report_tests(report), full_name_and_status)
+  map(get_tests(report), full_name_and_status)
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(full_name(result.groups, result.name), result.status)
+  #(get_full_name(result.groups, result.name), result.status)
 }
 
 fn failures(
   report: RunReport,
 ) -> List(#(List(String), Status, List(AssertionFailure))) {
-  map(report_tests(report), full_name_status_and_failures)
+  map(get_tests(report), full_name_status_and_failures)
 }
 
 fn full_name_status_and_failures(
   result: TestResult,
 ) -> #(List(String), Status, List(AssertionFailure)) {
-  #(full_name(result.groups, result.name), result.status, result.failures)
+  #(get_full_name(result.groups, result.name), result.status, result.failures)
 }
 
 /// The first 45 characters of the first failure message of a result.

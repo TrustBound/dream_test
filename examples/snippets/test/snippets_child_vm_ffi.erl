@@ -1,4 +1,6 @@
 -module(snippets_child_vm_ffi).
+%% Entry points for processes started by this module.
+-export([run_for/6]).
 -export([run/4, run_with_coverage_lock/4]).
 
 %% Run `Module:Function()` in a new `erl` process (the child), with the code
@@ -41,9 +43,7 @@ run(Module, Function, Environment, DeadlineMs) ->
 %% under `build/coverage`. The deadline starts when this process has the
 %% lock.
 run_with_coverage_lock(Module, Function, Environment, DeadlineMs) ->
-    snippets_coverage_lock_ffi:with_lock(
-        fun() -> run(Module, Function, Environment, DeadlineMs) end
-    ).
+    snippets_coverage_lock_ffi:with_lock(fun run/4, [Module, Function, Environment, DeadlineMs]).
 
 valid_name(<<>>) ->
     false;
@@ -59,9 +59,7 @@ valid_character(_Character) -> false.
 run_valid(Module, Function, Environment, DeadlineMs) ->
     Caller = self(),
     Ref = make_ref(),
-    {Worker, Monitor} = spawn_monitor(
-        fun() -> run_for(Caller, Ref, Module, Function, Environment, DeadlineMs) end
-    ),
+    {Worker, Monitor} = spawn_monitor(?MODULE, run_for, [Caller, Ref, Module, Function, Environment, DeadlineMs]),
     receive
         {Ref, Result} ->
             erlang:demonitor(Monitor, [flush]),

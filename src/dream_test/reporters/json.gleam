@@ -64,7 +64,7 @@
 //// import dream_test/reporters/json
 //// import dream_test/reporters/progress
 //// import dream_test/runner.{
-////   exit_on_failure, progress_reporter, results_reporters, run,
+////   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 //// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
@@ -74,37 +74,45 @@
 ////   describe("JSON Reporter", [
 ////     it("outputs JSON format", fn() {
 ////       // The json reporter prints machine-readable JSON at the end of the run.
-////       Ok(succeed())
+////       // Act
+////       let outcome = succeed()
+////
+////       // Assert
+////       Ok(outcome)
 ////     }),
 ////     it("includes test metadata", fn() {
 ////       // JSON output includes name, full_name, status, duration, tags
-////       Ok(succeed())
+////       // Act
+////       let outcome = succeed()
+////
+////       // Assert
+////       Ok(outcome)
 ////     }),
 ////   ])
 //// }
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> progress_reporter(progress.new())
-////   |> results_reporters([json.new()])
-////   |> exit_on_failure()
+////   |> set_progress_reporter(progress.new())
+////   |> set_results_reporters([json.new()])
+////   |> set_exit_on_failure()
 ////   |> run()
 //// }
 //// ```
 
-import dream_test/internal/only.{command}
 import dream_test/reporters/summary.{type Counts}
 import dream_test/reporters/types.{
   type JsonReporterConfig, type ResultsReporter, JsonReporterConfig,
 } as reporter_types
+import dream_test/selection.{format_command, format_path}
 import dream_test/types.{
   type AssertionFailure, type FailurePayload, type HookFailure, type RunReport,
   type Status, type TestKind, type TestResult, BooleanFailure, CollectionFailure,
   ComparisonFailure, CustomMatcherFailure, EqualityFailure, Failed,
   GherkinScenario, OptionFailure, Passed, Pending, ResultFailure, SetupFailed,
   SetupStopped, Skipped, SnapshotFailure, StepFailure, StringMatchFailure,
-  TeardownFailed, TimedOut, Unit, report_hook_failures, report_tests,
-  setup_hook_name, teardown_hook_name,
+  TeardownFailed, TimedOut, Unit, get_full_name, get_hook_failures,
+  get_setup_hook_name, get_teardown_hook_name, get_tests,
 }
 import gleam/json.{type Json, array, bool, int, nullable, object, to_string}
 import gleam/list.{append, flatten, map}
@@ -124,17 +132,23 @@ import gleam/string.{from_utf_codepoints, repeat, to_utf_codepoints}
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/json
-/// import dream_test/runner.{results_reporters, run}
+/// import dream_test/runner.{run, set_results_reporters}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([
 ///     describe("Cart", [
-///       it("starts empty", fn() { Ok(succeed()) }),
+///       it("starts empty", fn() {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ]),
 ///   ])
-///   |> results_reporters([json.new()])
+///   |> set_results_reporters([json.new()])
 ///   |> run()
 /// }
 /// ```
@@ -151,17 +165,23 @@ pub fn new() -> ResultsReporter {
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/json.{pretty}
-/// import dream_test/runner.{results_reporters, run}
+/// import dream_test/runner.{run, set_results_reporters}
 /// import dream_test/types.{type RunReport}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([
 ///     describe("Cart", [
-///       it("starts empty", fn() { Ok(succeed()) }),
+///       it("starts empty", fn() {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ]),
 ///   ])
-///   |> results_reporters([json.new() |> pretty()])
+///   |> set_results_reporters([json.new() |> pretty()])
 ///   |> run()
 /// }
 /// ```
@@ -224,7 +244,13 @@ pub fn render(
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
-///     it("passes", fn() { Ok(succeed()) }),
+///     it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
@@ -266,7 +292,13 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
-///     it("passes", fn() { Ok(succeed()) }),
+///     it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
@@ -279,7 +311,7 @@ pub fn format(report report: RunReport) -> String {
 pub fn format_pretty(report report: RunReport) -> String {
   build_report_json(report)
   |> to_string
-  |> prettify_json
+  |> format_json
   <> "\n"
 }
 
@@ -312,7 +344,13 @@ pub fn format_pretty(report report: RunReport) -> String {
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
-///     it("passes", fn() { Ok(succeed()) }),
+///     it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
@@ -348,7 +386,7 @@ pub fn report(
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/reporters/json.{report_pretty}
+/// import dream_test/reporters/json.{print_pretty}
 /// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -357,17 +395,23 @@ pub fn report(
 ///
 /// pub fn example_suite() -> TestSuite {
 ///   describe("Example Suite", [
-///     it("passes", fn() { Ok(succeed()) }),
+///     it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   let report = new([example_suite()]) |> run()
-///   report |> report_pretty(print)
+///   report |> print_pretty(print)
 /// }
 /// ```
 ///
-pub fn report_pretty(
+pub fn print_pretty(
   report report: RunReport,
   write write: fn(String) -> Nil,
 ) -> RunReport {
@@ -388,10 +432,10 @@ fn build_report_json(report: RunReport) -> Json {
     #("duration_ms", int(counts.duration_ms)),
     #("system", build_system_json()),
     #("summary", build_summary_json(counts)),
-    #("tests", array(report_tests(report), build_test_json)),
+    #("tests", array(get_tests(report), build_test_json)),
     #(
       "hook_failures",
-      array(report_hook_failures(report), build_hook_failure_json),
+      array(get_hook_failures(report), build_hook_failure_json),
     ),
   ])
 }
@@ -421,18 +465,18 @@ fn build_summary_json(counts: Counts) -> Json {
 fn build_hook_failure_json(failure: HookFailure) -> Json {
   case failure {
     TeardownFailed(hook: hook, path: path, message: message) ->
-      object(hook_failure_fields(
+      object(get_hook_failure_fields(
         "teardown_failed",
-        teardown_hook_name(hook),
+        get_teardown_hook_name(hook),
         path,
         message,
       ))
     SetupStopped(setup: setup, path: path, reason: reason, not_run: not_run) ->
       object(
         append(
-          hook_failure_fields(
+          get_hook_failure_fields(
             "setup_stopped",
-            setup_hook_name(setup),
+            get_setup_hook_name(setup),
             path,
             reason,
           ),
@@ -446,7 +490,7 @@ fn full_name_json(full_name: List(String)) -> Json {
   array(full_name, json.string)
 }
 
-fn hook_failure_fields(
+fn get_hook_failure_fields(
   kind: String,
   hook: String,
   path: List(String),
@@ -461,20 +505,20 @@ fn hook_failure_fields(
 }
 
 fn build_test_json(result: TestResult) -> Json {
-  let names = types.full_name(result.groups, result.name)
+  let names = get_full_name(result.groups, result.name)
   object(
     flatten([
       [
         #("name", json.string(result.name)),
         #("full_name", array(names, json.string)),
-        #("only_path", json.string(only.path(names))),
-        #("run_alone", json.string(command(names))),
+        #("only_path", json.string(format_path(names))),
+        #("run_alone", json.string(format_command(names))),
         #("status", json.string(status_to_string(result.status))),
         #("duration_ms", int(result.duration_ms)),
         #("tags", array(result.tags, json.string)),
         #("kind", json.string(kind_to_string(result.kind))),
       ],
-      gherkin_fields(result.kind),
+      get_gherkin_fields(result.kind),
       [#("failures", array(result.failures, build_failure_json))],
     ]),
   )
@@ -483,7 +527,7 @@ fn build_test_json(result: TestResult) -> Json {
 /// Only a Gherkin scenario has `feature` and `rule`: the name of its
 /// Feature, or `null` for a scenario in no Feature group, and the name of
 /// its Rule group, or `null` for a scenario outside a Rule.
-fn gherkin_fields(kind: TestKind) -> List(#(String, Json)) {
+fn get_gherkin_fields(kind: TestKind) -> List(#(String, Json)) {
   case kind {
     GherkinScenario(feature: feature, rule: rule, ..) -> [
       #("feature", nullable(feature, json.string)),
@@ -590,75 +634,43 @@ fn kind_to_string(kind: TestKind) -> String {
 // JSON Pretty Printing
 // ============================================================================
 
-fn prettify_json(input: String) -> String {
-  prettify_chars(codepoint_strings(input), 0, False, "")
+fn format_json(input: String) -> String {
+  format_chars(get_codepoint_strings(input), 0, False, "")
 }
 
 /// The code points of `input`, each one as a string. Graphemes would join
 /// a quote with a combining mark after it, so the quote would not open or
 /// close the JSON string.
-fn codepoint_strings(input: String) -> List(String) {
-  map(to_utf_codepoints(input), codepoint_string)
+fn get_codepoint_strings(input: String) -> List(String) {
+  map(to_utf_codepoints(input), get_codepoint_string)
 }
 
-fn codepoint_string(codepoint: UtfCodepoint) -> String {
+fn get_codepoint_string(codepoint: UtfCodepoint) -> String {
   from_utf_codepoints([codepoint])
 }
 
-fn prettify_chars(
+fn format_chars(
   chars: List(String),
   indent: Int,
   in_string: Bool,
-  acc: String,
+  collected: String,
 ) -> String {
   case chars {
-    [] -> acc
+    [] -> collected
     ["\\", escaped, ..rest] if in_string ->
-      prettify_chars(rest, indent, True, acc <> "\\" <> escaped)
-    ["\"", ..rest] -> prettify_chars(rest, indent, !in_string, acc <> "\"")
+      format_chars(rest, indent, True, collected <> "\\" <> escaped)
+    ["\"", ..rest] -> format_chars(rest, indent, !in_string, collected <> "\"")
     [char, ..rest] if in_string ->
-      prettify_chars(rest, indent, True, acc <> char)
-    ["{", ..rest] -> {
-      let new_indent = indent + 2
-      prettify_chars(
-        rest,
-        new_indent,
-        False,
-        acc <> "{\n" <> spaces(new_indent),
-      )
-    }
-    ["}", ..rest] -> {
-      let new_indent = indent - 2
-      prettify_chars(
-        rest,
-        new_indent,
-        False,
-        acc <> "\n" <> spaces(new_indent) <> "}",
-      )
-    }
-    ["[", "]", ..rest] -> prettify_chars(rest, indent, False, acc <> "[]")
-    ["[", ..rest] -> {
-      let new_indent = indent + 2
-      prettify_chars(
-        rest,
-        new_indent,
-        False,
-        acc <> "[\n" <> spaces(new_indent),
-      )
-    }
-    ["]", ..rest] -> {
-      let new_indent = indent - 2
-      prettify_chars(
-        rest,
-        new_indent,
-        False,
-        acc <> "\n" <> spaces(new_indent) <> "]",
-      )
-    }
+      format_chars(rest, indent, True, collected <> char)
+    ["{", ..rest] -> format_opening(rest, indent, collected, "{")
+    ["}", ..rest] -> format_closing(rest, indent, collected, "}")
+    ["[", "]", ..rest] -> format_chars(rest, indent, False, collected <> "[]")
+    ["[", ..rest] -> format_opening(rest, indent, collected, "[")
+    ["]", ..rest] -> format_closing(rest, indent, collected, "]")
     [",", ..rest] ->
-      prettify_chars(rest, indent, False, acc <> ",\n" <> spaces(indent))
-    [":", ..rest] -> prettify_chars(rest, indent, False, acc <> ": ")
-    [char, ..rest] -> prettify_chars(rest, indent, False, acc <> char)
+      format_chars(rest, indent, False, collected <> ",\n" <> spaces(indent))
+    [":", ..rest] -> format_chars(rest, indent, False, collected <> ": ")
+    [char, ..rest] -> format_chars(rest, indent, False, collected <> char)
   }
 }
 
@@ -681,3 +693,23 @@ fn get_gleam_stdlib_version() -> String
 
 @external(erlang, "dream_test_reporter_json_ffi", "get_timestamp_ms")
 fn get_timestamp_ms() -> Int
+
+fn format_opening(
+  rest: List(String),
+  indent: Int,
+  collected: String,
+  opening: String,
+) -> String {
+  let next = indent + 2
+  format_chars(rest, next, False, collected <> opening <> "\n" <> spaces(next))
+}
+
+fn format_closing(
+  rest: List(String),
+  indent: Int,
+  collected: String,
+  closing: String,
+) -> String {
+  let next = indent - 2
+  format_chars(rest, next, False, collected <> "\n" <> spaces(next) <> closing)
+}

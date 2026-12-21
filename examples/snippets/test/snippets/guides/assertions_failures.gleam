@@ -3,7 +3,8 @@
 //// discovery runs only `tests`, which checks that every example fails.
 
 import dream_test/matchers.{
-  be_equal, be_ok, be_some, contain, fail_with, or_fail_with, should, start_with,
+  build_failure, contain, match_equal, match_ok, match_some, require_match,
+  should, start_with,
 }
 import dream_test/reporters/summary.{count}
 import dream_test/runner.{run, silent}
@@ -17,51 +18,79 @@ import snippets.{divide}
 pub fn failing_tests() {
   describe("Failures", [
     it("a different value", fn() {
-      split("a,b;c", ",")
+      // Act
+      let actual_value = split("a,b;c", ",")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(["a", "b", "c"])
-      |> or_fail_with("the string should split at each separator")
+      |> match_equal(["a", "b", "c"])
+      |> require_match("the string should split at each separator")
     }),
     it("an Error where an Ok was expected", fn() {
-      divide(1, 0)
+      // Act
+      let actual_value = divide(1, 0)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal(0)
-      |> or_fail_with("1 / 0 should be Ok(0)")
+      |> match_ok()
+      |> match_equal(0)
+      |> require_match("1 / 0 should be Ok(0)")
     }),
     it("a None where a Some was expected", fn() {
-      dict.new()
-      |> get("alice")
-      |> from_result
+      // Act
+      let actual_value =
+        dict.new()
+        |> get("alice")
+        |> from_result
+
+      // Assert
+      actual_value
       |> should
-      |> be_some()
-      |> be_equal(30)
-      |> or_fail_with("alice should be 30")
+      |> match_some()
+      |> match_equal(30)
+      |> require_match("alice should be 30")
     }),
     it("a missing item", fn() {
-      [1, 2, 3]
+      // Act
+      let actual_value = [1, 2, 3]
+
+      // Assert
+      actual_value
       |> should
       |> contain(4)
-      |> or_fail_with("the list should hold 4")
+      |> require_match("the list should hold 4")
     }),
     it("a string with another start", fn() {
-      "hello world"
+      // Act
+      let actual_value = "hello world"
+
+      // Assert
+      actual_value
       |> should
       |> start_with("HELLO")
-      |> or_fail_with("the text should start with HELLO")
+      |> require_match("the text should start with HELLO")
     }),
     it("a failure from your own logic", fn() {
-      case divide(9, 2) {
-        Ok(4) -> Ok(fail_with("9 / 2 should not round down"))
-        _ -> Ok(fail_with("9 / 2 should be Ok"))
+      // Act
+      let actual_value = divide(9, 2)
+
+      // Assert
+      case actual_value {
+        Ok(4) -> Ok(build_failure("9 / 2 should not round down"))
+        _ -> Ok(build_failure("9 / 2 should be Ok"))
       }
     }),
     it("an Error from the test body", fn() {
+      // Act
       use quotient <- try(divide(1, 0))
+
+      // Assert
       quotient
       |> should
-      |> be_equal(0)
-      |> or_fail_with("1 / 0 should be 0")
+      |> match_equal(0)
+      |> require_match("1 / 0 should be 0")
     }),
   ])
 }
@@ -78,8 +107,8 @@ pub fn tests() {
       // Assert
       count(report).failed
       |> should
-      |> be_equal(7)
-      |> or_fail_with("each of the seven examples should fail")
+      |> match_equal(7)
+      |> require_match("each of the seven examples should fail")
     }),
   ])
 }

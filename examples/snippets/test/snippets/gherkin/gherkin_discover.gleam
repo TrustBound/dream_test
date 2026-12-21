@@ -1,12 +1,12 @@
-import dream_test/gherkin/discover.{features, to_suite, with_registry}
-import dream_test/gherkin/steps.{type StepContext, get_int}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
+import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
-import gleam/result.{try}
+import gleam/result.{map_error, try}
 
 pub type Cart {
   Cart(server_running: Bool, items: Int)
@@ -23,15 +23,15 @@ pub fn tests() {
 
   // Discover and load all .feature files
   features("test/*.feature")
-  |> with_registry(steps)
-  |> to_suite("cart_features")
+  |> set_registry(steps)
+  |> load_feature_suite("cart_features")
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -44,14 +44,18 @@ fn step_empty_cart(cart: Cart, _context: StepContext) {
 }
 
 fn step_add_items(cart: Cart, context: StepContext) {
-  use to_add <- try(get_int(context.captures, 0))
+  use to_add <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
   Ok(Cart(..cart, items: cart.items + to_add))
 }
 
 fn step_verify_count(cart: Cart, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
   cart.items
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart count mismatch")
+  |> match_equal(expected)
+  |> require_match("Cart count mismatch")
 }

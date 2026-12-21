@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd.{
   FormatIncrementalPartsResult, format_incremental_parts_with_test_indent,
 }
@@ -31,6 +31,6 @@ pub fn parts_hold_the_header_and_the_test_line() -> Result(
 
   #(headers, test_line)
   |> should
-  |> be_equal(#("Example Suite\n", "  ✓ passes\n"))
-  |> or_fail_with("expected the incremental parts")
+  |> match_equal(#("Example Suite\n", "  ✓ passes\n"))
+  |> require_match("expected the incremental parts")
 }

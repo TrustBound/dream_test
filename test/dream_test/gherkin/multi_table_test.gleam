@@ -4,7 +4,7 @@ import dream_test/gherkin/parser.{parse_error_to_string, parse_string}
 import dream_test/gherkin/types.{
   type Feature, type Scenario, type Step, DataTable,
 } as _
-import dream_test/matchers.{fail_with}
+import dream_test/matchers.{build_failure}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
@@ -13,6 +13,7 @@ import gleam/result.{map_error, try}
 pub fn tests() {
   describe("Multiple tables in steps", [
     it("parser correctly parses multiple tables", fn() {
+      // Arrange
       let content =
         "Feature: Multi Table\n"
         <> "\n"
@@ -24,6 +25,7 @@ pub fn tests() {
         <> "      | X | Y |\n"
         <> "      | 3 | 4 |\n"
 
+      // Act
       let validation_result = {
         use feature <- try(parse_content(content))
         use scenario <- try(get_single_scenario(feature))
@@ -35,9 +37,10 @@ pub fn tests() {
         Ok(Nil)
       }
 
+      // Assert
       case validation_result {
         Ok(_) -> Ok(AssertionOk)
-        Error(message) -> Ok(fail_with(message))
+        Error(message) -> Ok(build_failure(message))
       }
     }),
   ])

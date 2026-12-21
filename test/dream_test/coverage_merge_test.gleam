@@ -3,20 +3,21 @@
 import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
   type CoverageError, LcovReadFailed, LcovSourceNotFound, MalformedLcov,
-  NoLcovFilesMatched, merge_lcov, no_lcov, source_directory,
-}
-import dream_test/coverage/report.{
-  type CoverageReport, LineCoverage, total_hit_line_count,
+  NoLcovFilesMatched, add_lcov_source, omit_lcov, set_source_directory,
 }
 import dream_test/coverage_project_support.{measure, with_fixture_lock}
+import dream_test/coverage_reports/report.{
+  type CoverageReport, LineCoverage, count_total_hit_lines,
+}
 import dream_test/file.{IsDirectory, write}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, group, it}
 
 pub fn tests() {
   describe("coverage.merge_lcov", [
     group("merging", [
       it("adds counts per file and line from every matching file", fn() {
+        // Arrange
         let directory = merge_directory()
         let _ =
           write(
@@ -30,9 +31,14 @@ pub fn tests() {
               <> "SF:test/coverage_fixtures/nested/deep.gleam\nDA:4,5\nend_of_record\n"
               <> "SF:src/dream_test/timing.gleam\nDA:1,7\nend_of_record\n",
           )
-        measure_with_merge(directory)
+
+        // Act
+        let actual_value = measure_with_merge(directory)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(
             report.new([
               report.file("src/dream_test/timing.gleam", [
@@ -53,9 +59,10 @@ pub fn tests() {
             ]),
           ),
         )
-        |> or_fail_with("expected the summed counts")
+        |> require_match("expected the summed counts")
       }),
       it("accepts every LCOV line kind it does not use", fn() {
+        // Arrange
         let directory = merge_directory()
         let _ =
           write(
@@ -65,178 +72,218 @@ pub fn tests() {
               <> "DA:4,2,abc123\nBRDA:4,0,0,1\nBRF:1\nBRH:1\nLF:1\nLH:1\n"
               <> "end_of_record\n",
           )
-        case measure_with_merge(directory) {
-          Ok(coverage_report) -> Ok(total_hit_line_count(coverage_report))
-          other -> Error(string_of(other))
-        }
+
+        // Act
+        let actual_value = count_merged_hits(directory)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(3))
-        |> or_fail_with("expected deep.gleam line 4 to count as hit")
+        |> match_equal(Ok(3))
+        |> require_match("expected deep.gleam line 4 to count as hit")
       }),
     ]),
 
     group("errors", [
       it("returns NoLcovFilesMatched when nothing matches", fn() {
+        // Arrange
         let directory = merge_directory()
-        case measure_with_merge(directory) {
-          Error(error) -> Ok(error)
-          other -> Error(string_of(other))
-        }
+
+        // Act
+        let actual_value = get_merge_failure(directory)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(NoLcovFilesMatched(directory <> "/*.info")))
-        |> or_fail_with("expected NoLcovFilesMatched")
+        |> match_equal(Ok(NoLcovFilesMatched(directory <> "/*.info")))
+        |> require_match("expected NoLcovFilesMatched")
       }),
       it("returns LcovReadFailed when a match is a directory", fn() {
+        // Arrange
         let directory = merge_directory()
         let _ = write(directory <> "/folder.info/inside.txt", "")
-        case measure_with_merge(directory) {
-          Error(error) -> Ok(error)
-          other -> Error(string_of(other))
-        }
+
+        // Act
+        let actual_value = get_merge_failure(directory)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(LcovReadFailed(
             directory <> "/folder.info",
             IsDirectory(directory <> "/folder.info"),
           )),
         )
-        |> or_fail_with("expected LcovReadFailed")
+        |> require_match("expected LcovReadFailed")
       }),
       it(
         "returns LcovSourceNotFound for a source file that does not exist",
         fn() {
+          // Act
           let #(directory, result) =
             merge_error("SF:src/does_not_exist.gleam\nDA:1,1\nend_of_record\n")
+
+          // Assert
           result
           |> should
-          |> be_equal(
+          |> match_equal(
             Ok(LcovSourceNotFound(
               directory <> "/part.info",
               "src/does_not_exist.gleam",
             )),
           )
-          |> or_fail_with("expected LcovSourceNotFound")
+          |> require_match("expected LcovSourceNotFound")
         },
       ),
       it("returns MalformedLcov for a line that is not LCOV", fn() {
+        // Act
         let #(directory, result) = merge_error("TN:\nhello\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           2,
           "hello",
           "this is not an LCOV line; LCOV lines start with TN:, SF:, DA:, LF:, LH:, FN:, FNDA:, FNF:, FNH:, BRDA:, BRF:, BRH: or VER:, or are end_of_record.",
         ))
-        |> or_fail_with("expected MalformedLcov for hello")
+        |> require_match("expected MalformedLcov for hello")
       }),
       it("returns MalformedLcov for DA outside a record", fn() {
+        // Act
         let #(directory, result) = merge_error("DA:1,1\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           1,
           "DA:1,1",
           "DA appears outside a record (no SF line before it).",
         ))
-        |> or_fail_with("expected MalformedLcov for DA outside a record")
+        |> require_match("expected MalformedLcov for DA outside a record")
       }),
       it("returns MalformedLcov for end_of_record without SF", fn() {
+        // Act
         let #(directory, result) = merge_error("end_of_record\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           1,
           "end_of_record",
           "end_of_record appears without an SF line before it.",
         ))
-        |> or_fail_with("expected MalformedLcov for a lone end_of_record")
+        |> require_match("expected MalformedLcov for a lone end_of_record")
       }),
       it("returns MalformedLcov for SF inside an open record", fn() {
+        // Act
         let #(directory, result) =
           merge_error(
             "SF:test/coverage_fixtures/sample.gleam\nSF:test/coverage_fixtures/sample.gleam\n",
           )
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           2,
           "SF:test/coverage_fixtures/sample.gleam",
           "a new SF record starts before the previous one ends with end_of_record.",
         ))
-        |> or_fail_with("expected MalformedLcov for a nested SF")
+        |> require_match("expected MalformedLcov for a nested SF")
       }),
       it("returns MalformedLcov for an absolute SF path", fn() {
+        // Arrange
         let line =
           "SF:" <> working_directory() <> "/test/coverage_fixtures/sample.gleam"
+
+        // Act
         let #(directory, result) =
           merge_error(line <> "\nDA:9,1\nend_of_record\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           1,
           line,
           "the SF path is absolute. Write it relative to the project folder, as coverage writes it, so that it matches the measured and excluded files.",
         ))
-        |> or_fail_with("expected MalformedLcov for an absolute SF path")
+        |> require_match("expected MalformedLcov for an absolute SF path")
       }),
       it("returns MalformedLcov for SF without a path", fn() {
+        // Act
         let #(directory, result) = merge_error("SF:\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           1,
           "SF:",
           "SF must be followed by a source file path.",
         ))
-        |> or_fail_with("expected MalformedLcov for SF without a path")
+        |> require_match("expected MalformedLcov for SF without a path")
       }),
       it("returns MalformedLcov for a DA line that is not two numbers", fn() {
+        // Act
         let #(directory, result) =
           merge_error("SF:test/coverage_fixtures/sample.gleam\nDA:x,1\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           2,
           "DA:x,1",
           "DA must be DA:line,count (with an optional checksum), where line is 1 or more and count is 0 or more.",
         ))
-        |> or_fail_with("expected MalformedLcov for DA:x,1")
+        |> require_match("expected MalformedLcov for DA:x,1")
       }),
       it(
         "returns MalformedLcov for a DA line with the wrong number of fields",
         fn() {
+          // Act
           let #(directory, result) =
             merge_error("SF:test/coverage_fixtures/sample.gleam\nDA:1\n")
+
+          // Assert
           result
           |> should
-          |> be_equal(malformed(
+          |> match_equal(malformed(
             directory,
             2,
             "DA:1",
             "DA must be DA:line,count (with an optional checksum), where line is 1 or more and count is 0 or more.",
           ))
-          |> or_fail_with("expected MalformedLcov for DA:1")
+          |> require_match("expected MalformedLcov for DA:1")
         },
       ),
       it("returns MalformedLcov when the file ends inside a record", fn() {
+        // Act
         let #(directory, result) =
           merge_error("SF:test/coverage_fixtures/sample.gleam\nDA:7,1\n")
+
+        // Assert
         result
         |> should
-        |> be_equal(malformed(
+        |> match_equal(malformed(
           directory,
           1,
           "SF:test/coverage_fixtures/sample.gleam",
           "this record never ends; every SF record must end with end_of_record.",
         ))
-        |> or_fail_with("expected MalformedLcov for a missing end_of_record")
+        |> require_match("expected MalformedLcov for a missing end_of_record")
       }),
     ]),
   ])
@@ -260,9 +307,9 @@ fn measure_with_merge(
   with_fixture_lock(fn() {
     measure(
       coverage.new()
-        |> source_directory("test/coverage_fixtures")
-        |> no_lcov()
-        |> merge_lcov(directory <> "/*.info"),
+        |> set_source_directory("test/coverage_fixtures")
+        |> omit_lcov()
+        |> add_lcov_source(directory <> "/*.info"),
       fn() { classify(1) },
     )
   })
@@ -288,4 +335,18 @@ fn malformed(
   problem: String,
 ) -> Result(CoverageError, String) {
   Ok(MalformedLcov(directory <> "/part.info", line_number, line, problem))
+}
+
+fn count_merged_hits(directory: String) {
+  case measure_with_merge(directory) {
+    Ok(coverage_report) -> Ok(count_total_hit_lines(coverage_report))
+    other -> Error(string_of(other))
+  }
+}
+
+fn get_merge_failure(directory: String) {
+  case measure_with_merge(directory) {
+    Error(error) -> Ok(error)
+    other -> Error(string_of(other))
+  }
 }

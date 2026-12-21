@@ -1,5 +1,5 @@
-import dream_test/coverage/html.{index}
-import dream_test/coverage/report.{LineCoverage, file, new}
+import dream_test/coverage_reports/html.{index}
+import dream_test/coverage_reports/report.{LineCoverage, file, new}
 
 pub fn index_page() -> String {
   new([

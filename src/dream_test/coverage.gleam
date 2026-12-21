@@ -17,22 +17,22 @@
 //// ### Turn on coverage in the test main <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/module_with_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{minimum_percent, show_missing}
+//// import dream_test/coverage.{set_minimum_percent, set_show_missing}
 //// import dream_test/reporters/bdd
-//// import dream_test/runner.{exit_on_failure, results_reporters, run}
+//// import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
 //// import dream_test/unit.{describe}
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> results_reporters([bdd.new()])
+////   |> set_results_reporters([bdd.new()])
 ////   |> runner.coverage(
 ////     coverage.new()
-////     |> show_missing()
-////     |> minimum_percent(80.0),
+////     |> set_show_missing()
+////     |> set_minimum_percent(80.0),
 ////   )
-////   |> exit_on_failure()
+////   |> set_exit_on_failure()
 ////   |> run()
 //// }
 ////
@@ -42,7 +42,7 @@
 //// ```
 ////
 //// To measure coverage only in some runs (for example in CI), use
-//// `runner.coverage_from_environment` in place of `runner.coverage`. It turns
+//// `runner.load_coverage_settings` in place of `runner.coverage`. It turns
 //// coverage on only when the `DREAM_TEST_COVERAGE` environment variable is
 //// `1` or `true`:
 ////
@@ -54,10 +54,10 @@
 ////
 //// ## Without the dream_test runner
 ////
-//// `start`, `finish` and `check_minimum` run coverage around any code, for
+//// `start`, `finish` and `validate_minimum` run coverage around any code, for
 //// example another test runner. Render the result with
 //// `dream_test/reporters/coverage`, or read it with
-//// `dream_test/coverage/report`.
+//// `dream_test/coverage_reports/report`.
 ////
 //// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/module_without_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
@@ -161,11 +161,11 @@
 ////   clause up to the dot that ends the function is ignored.
 //// - In `.erl` files, write the markers after `%` or `%%`, for example
 ////   `%% coverage:ignore`.
-//// - Text after a marker is its reason. `coverage.show_excluded` prints it,
+//// - Text after a marker is its reason. `coverage.set_show_excluded` prints it,
 ////   and `coverage.require_exclusion_reasons` makes it required.
 ////
 //// An ignored line is not in the table, the Missing column, the LCOV file or
-//// the minimum. Line counts on it from `coverage.merge_lcov` are dropped too.
+//// the minimum. Line counts on it from `coverage.add_lcov_source` are dropped too.
 //// Markers are read from each measured file, and from each file that a
 //// merged LCOV file covers.
 ////
@@ -189,7 +189,7 @@
 //// Excluded: 1 file, 6 lines in 1 file
 //// ```
 ////
-//// `coverage.show_excluded` adds an `Excluded` column with the ignored lines
+//// `coverage.set_show_excluded` adds an `Excluded` column with the ignored lines
 //// and their reasons, and a row for each excluded file:
 ////
 //// ### The Excluded column <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_excluded.txt#L2-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
@@ -202,7 +202,7 @@
 //// Excluded: 1 file, 6 lines in 1 file
 //// ```
 ////
-//// Give a pattern a reason with `coverage.exclude_with_reason`. Give a
+//// Give a pattern a reason with `coverage.omit_with_reason`. Give a
 //// marker a reason with text after it. `coverage.require_exclusion_reasons`
 //// fails the run when a pattern or a marker has no reason.
 ////
@@ -212,10 +212,10 @@
 ////   green at `100.0%`, red below the minimum and yellow in between (with no
 ////   valid minimum: yellow from `50.0%`, red below it), and the
 ////   `Missing` column is red. With a valid
-////   `coverage.minimum_percent_per_file`, the file rows use that minimum,
-////   and the total row keeps `coverage.minimum_percent`.
+////   `coverage.set_minimum_percent_per_file`, the file rows use that minimum,
+////   and the total row keeps `coverage.set_minimum_percent`.
 //// - `coverage.sort_by_coverage()` lists the lowest coverage first.
-//// - `coverage.hide_complete()` leaves out files where every line ran. The
+//// - `coverage.omit_complete_files()` leaves out files where every line ran. The
 ////   total still counts them, and a line says how many were left out:
 ////
 //// ### The table with the complete files hidden <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_hidden.txt#L2-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
@@ -229,37 +229,37 @@
 ////
 //// ## Other file formats
 ////
-//// Coverage always writes LCOV unless `coverage.no_lcov()` is set. It can
+//// Coverage always writes LCOV unless `coverage.omit_lcov()` is set. It can
 //// also write the same report in other formats when it finishes:
 ////
 //// ### Write the report in every format <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/module_other_formats.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{
-////   type CoverageConfig, cobertura_path, html_file, html_path, json_path,
-////   markdown_path, new,
+////   type CoverageConfig, new, set_cobertura_path, set_html_file, set_html_path,
+////   set_json_path, set_markdown_path,
 //// }
 ////
 //// pub fn write_every_format() -> CoverageConfig {
 ////   new()
-////   |> json_path("build/coverage/coverage.json")
-////   |> cobertura_path("build/coverage/cobertura.xml")
-////   |> markdown_path("build/coverage/coverage.md")
-////   |> html_path("build/coverage/html")
-////   |> html_file("build/coverage/all.html")
+////   |> set_json_path("build/coverage/coverage.json")
+////   |> set_cobertura_path("build/coverage/cobertura.xml")
+////   |> set_markdown_path("build/coverage/coverage.md")
+////   |> set_html_path("build/coverage/html")
+////   |> set_html_file("build/coverage/all.html")
 //// }
 //// ```
 ////
 //// - JSON: a summary per file, with missing lines, ignored lines and
-////   excluded files (`dream_test/coverage/json_summary`).
+////   excluded files (`dream_test/coverage_reports/json_summary`).
 //// - Cobertura XML: for GitLab, Jenkins and Azure DevOps
-////   (`dream_test/coverage/cobertura`).
+////   (`dream_test/coverage_reports/cobertura`).
 //// - Markdown: a table for `$GITHUB_STEP_SUMMARY` or a pull request comment
-////   (`dream_test/coverage/markdown`).
+////   (`dream_test/coverage_reports/markdown`).
 //// - HTML: an index page and a page per source file that shows each line
-////   with its hit count (`dream_test/coverage/html`).
+////   with its hit count (`dream_test/coverage_reports/html`).
 //// - Combined HTML: the same table and annotated source on one page
-////   (`dream_test/coverage/html`).
+////   (`dream_test/coverage_reports/html`).
 ////
 //// A file that cannot be written fails coverage with a `Coverage failed`
 //// message that names the format and the path.
@@ -270,7 +270,7 @@
 //// run, for example an application server that integration tests start as
 //// a separate OS process. That server can measure itself with `start` and
 //// `finish`, write an LCOV file when it stops, and the test run adds the
-//// file to its own report with `merge_lcov`.
+//// file to its own report with `add_lcov_source`.
 ////
 //// In the server, start coverage before it serves requests, and call
 //// `finish` in its stop path, before the BEAM halts. `finish` writes the
@@ -280,7 +280,7 @@
 ////
 //// ```gleam
 //// import app/cart.{total}
-//// import dream_test/coverage.{finish, lcov_path, new, start}
+//// import dream_test/coverage.{finish, new, set_lcov_path, start}
 //// import gleam/int.{to_string}
 //// import gleam/io.{println}
 //// import gleam/list.{each}
@@ -288,7 +288,7 @@
 //// pub fn main() -> Nil {
 ////   let config =
 ////     new()
-////     |> lcov_path("build/coverage/servers/app.info")
+////     |> set_lcov_path("build/coverage/servers/app.info")
 ////   let assert Ok(session) = start(config)
 ////   serve_requests([[10, 20], [5]])
 ////   let assert Ok(_) = finish(session)
@@ -308,7 +308,7 @@
 //// ### Merge the server LCOV file into the test run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/module_test_run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/coverage.{merge_lcov}
+//// import dream_test/coverage.{add_lcov_source}
 //// import dream_test/file.{delete, error_to_string}
 //// import dream_test/matchers.{succeed}
 //// import dream_test/runner.{run}
@@ -333,7 +333,7 @@
 ////   runner.new([app_tests()])
 ////   |> runner.coverage(
 ////     coverage.new()
-////     |> merge_lcov("build/coverage/servers/*.info"),
+////     |> add_lcov_source("build/coverage/servers/*.info"),
 ////   )
 ////   |> run()
 //// }
@@ -350,7 +350,11 @@
 ////
 //// fn get_home_page() -> Result(AssertionResult, String) {
 ////   // Request the home page and check the response here.
-////   Ok(succeed())
+////   // Act
+////   let outcome = succeed()
+////
+////   // Assert
+////   Ok(outcome)
 //// }
 //// ```
 ////
@@ -364,7 +368,7 @@
 ////   not write its file fails the test run with `NoLcovFilesMatched`, and
 ////   the counts of an earlier run are never merged.
 //// - Give each server its own file name, and stop each server before the
-////   test run finishes, because `merge_lcov` reads the files then.
+////   test run finishes, because `add_lcov_source` reads the files then.
 ////
 //// ## Line accuracy
 ////
@@ -374,7 +378,7 @@
 ////
 //// Coverage finds the files that an older Gleam version built: their
 //// `.beam` file was compiled from generated Erlang source, and a 1.19 build
-//// is not. `report.inexact_line_files` lists them, and the coverage table
+//// is not. `report.get_inexact_line_files` lists them, and the coverage table
 //// prints a warning that names them.
 ////
 //// ## Limits
@@ -406,19 +410,19 @@
 ////
 //// | Category     | Functions                                                 |
 //// |--------------|-----------------------------------------------------------|
-//// | **Settings** | `new`, `source_directory`, `lcov_path`, `no_lcov`,        |
-//// |              | `json_path`, `cobertura_path`, `markdown_path`,           |
-//// |              | `html_path`, `html_file`,                                 |
+//// | **Settings** | `new`, `source_directory`, `lcov_path`, `omit_lcov`,        |
+//// |              | `json_path`, `set_cobertura_path`, `set_markdown_path`,           |
+//// |              | `html_path`, `set_html_file`,                                 |
 //// |              | `show_missing`, `minimum_percent`,                        |
-//// |              | `minimum_percent_per_file`, `merge_lcov`,                 |
-//// |              | `exclude`, `exclude_with_reason`, `show_excluded`,        |
+//// |              | `minimum_percent_per_file`, `add_lcov_source`,                 |
+//// |              | `exclude`, `omit_with_reason`, `show_excluded`,        |
 //// |              | `require_exclusion_reasons`                               |
-//// | **Table**    | `color`, `sort_by_coverage`, `hide_complete`              |
-//// | **Read**     | `shows_missing`, `shows_excluded`, `uses_color`,          |
-//// |              | `sorts_by_coverage`, `hides_complete`, `lcov_file`,       |
-//// |              | `minimum`, `minimum_per_file`                             |
-//// | **Run**      | `start`, `finish`, `check_minimum`,                       |
-//// |              | `check_minimum_per_file`                                  |
+//// | **Table**    | `color`, `sort_by_coverage`, `omit_complete_files`              |
+//// | **Read**     | `is_showing_missing`, `is_showing_excluded`, `is_color_enabled`,          |
+//// |              | `sorts_by_coverage`, `is_hiding_complete`, `get_lcov_file`,       |
+//// |              | `minimum`, `get_minimum_per_file`                             |
+//// | **Run**      | `start`, `finish`, `validate_minimum`,                       |
+//// |              | `validate_minimum_per_file`                                  |
 ////
 //// ## Import Style
 ////
@@ -432,15 +436,18 @@
 //// }
 //// ```
 
-import dream_test/coverage/cobertura
-import dream_test/coverage/html.{combined, index, page_path, source_page}
-import dream_test/coverage/json_summary.{type Options}
-import dream_test/coverage/markdown
-import dream_test/coverage/report.{
+import dream_test/coverage_reports/cobertura
+import dream_test/coverage_reports/html.{
+  combined, format_source_page, get_page_path, index,
+}
+import dream_test/coverage_reports/json_summary.{type Options}
+import dream_test/coverage_reports/markdown
+import dream_test/coverage_reports/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
   type LineCoverage, LineCoverage, add_excluded_files, add_ignored_ranges,
-  add_inexact_line_files, excluded_source_path, executable_line_count,
-  hit_line_count, total_executable_line_count, total_hit_line_count,
+  add_inexact_line_files, count_executable_lines, count_hit_lines,
+  count_total_executable_lines, count_total_hit_lines, get_excluded_source_path,
+  get_source_path,
 }
 import dream_test/file.{type FileError}
 import gleam/dict.{type Dict, get, has_key, insert, keys, map_values, to_list}
@@ -485,7 +492,7 @@ pub opaque type CoverageConfig {
   )
 }
 
-/// A pattern given to `coverage.exclude` or `coverage.exclude_with_reason`.
+/// A pattern given to `coverage.exclude` or `coverage.omit_with_reason`.
 type ExcludePattern {
   ExcludePattern(pattern: String, reason: Option(String))
 }
@@ -529,7 +536,7 @@ type Measurement
 
 /// Everything that can go wrong during a coverage run.
 ///
-/// `dream_test/reporters/coverage.render_failure` turns each one into a
+/// `dream_test/reporters/coverage.format_failure` turns each one into a
 /// message that says what failed, why, and what to do. Variants that come
 /// from the BEAM keep the raw Erlang term in `raw`.
 ///
@@ -697,12 +704,12 @@ pub type CoverageError {
   )
 }
 
-/// A file below the minimum from `coverage.minimum_percent_per_file`, in
+/// A file below the minimum from `coverage.set_minimum_percent_per_file`, in
 /// `FilesBelowMinimumPercent`.
 ///
 /// Build one with `coverage.file_below_minimum`. Read it with
-/// `below_minimum_source_path`, `below_minimum_hit`, `below_minimum_total`
-/// and `below_minimum_lines_needed`.
+/// `get_below_minimum_source_path`, `get_below_minimum_hit`, `get_below_minimum_total`
+/// and `get_lines_needed`.
 pub opaque type FileBelowMinimum {
   FileBelowMinimum(source_path: String, hit: Int, total: Int, lines_needed: Int)
 }
@@ -746,6 +753,175 @@ pub type AnalysisCause {
   /// The module lost its line counters during the run, because it was
   /// loaded again or deleted.
   NotInstrumented
+}
+
+/// Excluded source paths, each with the first pattern that matches it.
+type Excluded =
+  Dict(String, ExcludePattern)
+
+/// The combined page file and the report that it shows.
+type CombinedRun {
+  CombinedRun(path: String, report: CoverageReport)
+}
+
+/// The HTML directory and the report that its pages show.
+type HtmlRun {
+  HtmlRun(directory: String, report: CoverageReport)
+}
+
+/// A file that `coverage.finish` can write.
+type Output {
+  LcovOutput
+  JsonOutput
+  CoberturaOutput
+  MarkdownOutput
+}
+
+// =============================================================================
+// Ignore markers
+// =============================================================================
+
+/// What the source reader finds in each source file, per source path.
+type SourceMarks =
+  Dict(String, FileMarks)
+
+/// What the source reader finds in one source file.
+///
+/// - `ignored_lines`: the lines that ignore markers leave out of coverage.
+///   Each line maps to the text written after its marker (empty when there
+///   is none).
+/// - `erlang_externals`: the name and line of each function that a Gleam
+///   file declares with an `@external(erlang, ...)` attribute. Always empty
+///   for an `.erl` file.
+type FileMarks {
+  FileMarks(
+    ignored_lines: Dict(Int, String),
+    erlang_externals: List(#(String, Int)),
+  )
+}
+
+/// How comments start in a source file.
+type CommentSyntax {
+  GleamComments
+  ErlangComments
+}
+
+/// What one line of a source file is, for the ignore markers.
+type SourceLine {
+  Marker(kind: MarkerKind, name: String, text: String)
+  CodeLine
+  OtherLine
+}
+
+type MarkerKind {
+  IgnoreLine
+  IgnoreStart
+  IgnoreEnd
+  IgnoreFunction
+}
+
+/// An ignore-start marker that has no ignore-end marker yet.
+type OpenBlock {
+  OpenBlock(line_number: Int, text: String)
+}
+
+/// A `coverage:ignore` marker that no line of code has followed yet.
+type PendingLine {
+  PendingLine(line_number: Int, text: String)
+}
+
+/// Where the marker reader is in one source file, and what it found.
+type MarkerScan {
+  MarkerScan(
+    source_path: String,
+    syntax: CommentSyntax,
+    line_number: Int,
+    ignored: Dict(Int, String),
+    open_block: Option(OpenBlock),
+    pending_line: Option(PendingLine),
+    require_reasons: Bool,
+  )
+}
+
+/// One source file whose markers are read.
+type MarkerRead {
+  MarkerRead(source_path: String, require_reasons: Bool)
+}
+
+// =============================================================================
+// Function markers
+// =============================================================================
+
+/// Where the function reader is: the source text that is left, and the line
+/// that this text starts on. Line 1 is the line after the marker.
+type Cursor {
+  Cursor(text: String, line: Int)
+}
+
+/// One token of Gleam source code. The reader skips white space, comments
+/// and strings, so a brace or a bracket in them is never a token.
+type Token {
+  Token(kind: TokenKind, line: Int)
+}
+
+type TokenKind {
+  Word(String)
+  Symbol(String)
+  EndOfText
+}
+
+// =============================================================================
+// Erlang externals
+// =============================================================================
+
+/// Where the reader of `@external(erlang, ...)` functions is in a Gleam
+/// file. `erlang_external` is True after an `@external(erlang, ...)`
+/// attribute, until the first token that is not part of an attribute.
+type ExternalScan {
+  ExternalScan(
+    cursor: Cursor,
+    erlang_external: Bool,
+    found_reversed: List(#(String, Int)),
+  )
+}
+
+// =============================================================================
+// Merging LCOV
+// =============================================================================
+
+/// Call counts per source path, then per line.
+type Counts =
+  Dict(String, Dict(Int, Int))
+
+/// One `SF` record, with where it starts (for errors about a record that
+/// never ends).
+type LcovRecord {
+  LcovRecord(
+    source_path: String,
+    lines: List(#(Int, Int)),
+    start: LcovPosition,
+    start_line: String,
+  )
+}
+
+/// Where the LCOV reader is: the file and the 1-based line number.
+type LcovPosition {
+  LcovPosition(path: String, line_number: Int)
+}
+
+/// LCOV lines that are valid but carry nothing line coverage needs: `LF` and
+/// `LH` are recomputed from the `DA` lines, and function and branch records
+/// are not measured.
+const ignored_lcov_prefixes = [
+  "TN:", "LF:", "LH:", "FN:", "FNDA:", "FNF:", "FNH:", "BRDA:", "BRF:", "BRH:",
+  "VER:",
+]
+
+/// How the BEAM reads a path: `filename:pathtype/1`.
+type PathType {
+  Absolute
+  Relative
+  Volumerelative
 }
 
 // =============================================================================
@@ -825,14 +1001,14 @@ pub fn new() -> CoverageConfig {
 /// ### Measure a folder inside src <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/source_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, new, source_directory}
+/// import dream_test/coverage.{type CoverageConfig, new, set_source_directory}
 ///
 /// pub fn measure_the_app_folder() -> CoverageConfig {
 ///   new()
-///   |> source_directory("src/app")
+///   |> set_source_directory("src/app")
 /// }
 /// ```
-pub fn source_directory(
+pub fn set_source_directory(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -857,14 +1033,14 @@ pub fn source_directory(
 /// ### Write the LCOV file to another path <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/lcov_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, lcov_path, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_lcov_path}
 ///
 /// pub fn write_lcov_to_unit_file() -> CoverageConfig {
 ///   new()
-///   |> lcov_path("build/coverage/unit.lcov")
+///   |> set_lcov_path("build/coverage/unit.lcov")
 /// }
 /// ```
-pub fn lcov_path(
+pub fn set_lcov_path(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -873,7 +1049,7 @@ pub fn lcov_path(
 
 /// Write a JSON summary to this path when coverage finishes.
 ///
-/// See `dream_test/coverage/json_summary` for the schema. The file holds the same files and lines as the LCOV
+/// See `dream_test/coverage_reports/json_summary` for the schema. The file holds the same files and lines as the LCOV
 /// file: excluded files and ignored lines are left out of the counts.
 /// Parent directories are created when needed. Off by default.
 ///
@@ -891,14 +1067,14 @@ pub fn lcov_path(
 /// ### Write a JSON summary <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, json_path, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_json_path}
 ///
 /// pub fn write_json_summary() -> CoverageConfig {
 ///   new()
-///   |> json_path("build/coverage/coverage.json")
+///   |> set_json_path("build/coverage/coverage.json")
 /// }
 /// ```
-pub fn json_path(
+pub fn set_json_path(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -908,7 +1084,7 @@ pub fn json_path(
 /// Write Cobertura XML to this path when coverage finishes.
 ///
 /// GitLab, Jenkins and Azure DevOps read this format. See
-/// `dream_test/coverage/cobertura` for the shape. The file holds the same files and lines as the LCOV
+/// `dream_test/coverage_reports/cobertura` for the shape. The file holds the same files and lines as the LCOV
 /// file: excluded files and ignored lines are left out of the counts.
 /// Parent directories are created when needed. Off by default.
 ///
@@ -926,14 +1102,14 @@ pub fn json_path(
 /// ### Write Cobertura XML <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/cobertura_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, cobertura_path, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_cobertura_path}
 ///
 /// pub fn write_cobertura_xml() -> CoverageConfig {
 ///   new()
-///   |> cobertura_path("build/coverage/cobertura.xml")
+///   |> set_cobertura_path("build/coverage/cobertura.xml")
 /// }
 /// ```
-pub fn cobertura_path(
+pub fn set_cobertura_path(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -943,7 +1119,7 @@ pub fn cobertura_path(
 /// Write a Markdown table to this path when coverage finishes.
 ///
 /// On GitHub Actions, give the path in `$GITHUB_STEP_SUMMARY` to show
-/// the table on the run page. See `dream_test/coverage/markdown`. The file holds the same files and lines as the LCOV
+/// the table on the run page. See `dream_test/coverage_reports/markdown`. The file holds the same files and lines as the LCOV
 /// file: excluded files and ignored lines are left out of the counts.
 /// Parent directories are created when needed. Off by default.
 ///
@@ -961,14 +1137,14 @@ pub fn cobertura_path(
 /// ### Write a Markdown table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/markdown_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, markdown_path, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_markdown_path}
 ///
 /// pub fn write_markdown_table() -> CoverageConfig {
 ///   new()
-///   |> markdown_path("build/coverage/coverage.md")
+///   |> set_markdown_path("build/coverage/coverage.md")
 /// }
 /// ```
-pub fn markdown_path(
+pub fn set_markdown_path(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -979,7 +1155,7 @@ pub fn markdown_path(
 ///
 /// The directory gets an `index.html` with a row per file, and a page per
 /// source file that shows each line with its hit count. Open `index.html`
-/// in a browser. See `dream_test/coverage/html` for the pages and their
+/// in a browser. See `dream_test/coverage_reports/html` for the pages and their
 /// paths. The pages hold the same files and lines as the LCOV file:
 /// excluded files and ignored lines are left out of the counts. Folders are
 /// created when needed. Off by default.
@@ -1005,14 +1181,14 @@ pub fn markdown_path(
 /// ### Write HTML pages to a directory <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, html_path, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_html_path}
 ///
 /// pub fn write_html_pages() -> CoverageConfig {
 ///   new()
-///   |> html_path("build/coverage/html")
+///   |> set_html_path("build/coverage/html")
 /// }
 /// ```
-pub fn html_path(
+pub fn set_html_path(
   config config: CoverageConfig,
   directory directory: String,
 ) -> CoverageConfig {
@@ -1022,15 +1198,15 @@ pub fn html_path(
 /// Write the HTML report as one combined page to this file when coverage
 /// finishes.
 ///
-/// The page has the table of `coverage.html_path`'s `index.html`, then the
+/// The page has the table of `coverage.set_html_path`'s `index.html`, then the
 /// annotated source of every file, in the order of the table. Each file
 /// name in the table links to the source of that file on the same page.
 /// The page is self-contained, so you can attach it to a CI run or send it
-/// as one file. See `dream_test/coverage/html` for the page. Folders are
+/// as one file. See `dream_test/coverage_reports/html` for the page. Folders are
 /// created when needed, and a file from an earlier run is written over. Off
 /// by default.
 ///
-/// `coverage.html_path` and `coverage.html_file` can both be on. Coverage
+/// `coverage.set_html_path` and `coverage.set_html_file` can both be on. Coverage
 /// writes the HTML directory first, then this file.
 ///
 /// ## Parameters
@@ -1047,14 +1223,14 @@ pub fn html_path(
 /// ### Write one combined HTML page <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, html_file, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_html_file}
 ///
 /// pub fn write_one_html_page() -> CoverageConfig {
 ///   new()
-///   |> html_file("build/coverage/all.html")
+///   |> set_html_file("build/coverage/all.html")
 /// }
 /// ```
-pub fn html_file(
+pub fn set_html_file(
   config config: CoverageConfig,
   path path: String,
 ) -> CoverageConfig {
@@ -1076,14 +1252,14 @@ pub fn html_file(
 /// ### Turn off the LCOV file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/no_lcov.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, new, no_lcov}
+/// import dream_test/coverage.{type CoverageConfig, new, omit_lcov}
 ///
 /// pub fn skip_the_lcov_file() -> CoverageConfig {
 ///   new()
-///   |> no_lcov()
+///   |> omit_lcov()
 /// }
 /// ```
-pub fn no_lcov(config config: CoverageConfig) -> CoverageConfig {
+pub fn omit_lcov(config config: CoverageConfig) -> CoverageConfig {
   CoverageConfig(..config, lcov_path: None)
 }
 
@@ -1108,14 +1284,14 @@ pub fn no_lcov(config config: CoverageConfig) -> CoverageConfig {
 /// ### List the lines that did not run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/show_missing.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, new, show_missing}
+/// import dream_test/coverage.{type CoverageConfig, new, set_show_missing}
 ///
 /// pub fn list_missing_lines() -> CoverageConfig {
 ///   new()
-///   |> show_missing()
+///   |> set_show_missing()
 /// }
 /// ```
-pub fn show_missing(config config: CoverageConfig) -> CoverageConfig {
+pub fn set_show_missing(config config: CoverageConfig) -> CoverageConfig {
   CoverageConfig(..config, show_missing: True)
 }
 
@@ -1126,7 +1302,7 @@ pub fn show_missing(config config: CoverageConfig) -> CoverageConfig {
 /// check is exact: 1999 of 2500 lines (79.96%) fails a minimum of `80.0`.
 ///
 /// With the runner, a failure prints a `Coverage failed` block after the
-/// table, and `runner.exit_on_failure` then exits with status 1.
+/// table, and `runner.set_exit_on_failure` then exits with status 1.
 ///
 /// ## Parameters
 ///
@@ -1136,21 +1312,21 @@ pub fn show_missing(config config: CoverageConfig) -> CoverageConfig {
 /// ## Returns
 ///
 /// The updated settings. An out-of-range value is reported by
-/// `coverage.start` and `coverage.check_minimum` as `InvalidMinimumPercent`.
+/// `coverage.start` and `coverage.validate_minimum` as `InvalidMinimumPercent`.
 ///
 /// ## Example
 ///
 /// ### Require 80 percent total coverage <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/minimum_percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, minimum_percent, new}
+/// import dream_test/coverage.{type CoverageConfig, new, set_minimum_percent}
 ///
 /// pub fn require_eighty_percent() -> CoverageConfig {
 ///   new()
-///   |> minimum_percent(80.0)
+///   |> set_minimum_percent(80.0)
 /// }
 /// ```
-pub fn minimum_percent(
+pub fn set_minimum_percent(
   config config: CoverageConfig,
   percent percent: Float,
 ) -> CoverageConfig {
@@ -1165,14 +1341,14 @@ pub fn minimum_percent(
 /// ignore do not count.
 ///
 /// The value must be from `0.0` to `100.0` and is rounded to one decimal
-/// place. The check is exact and the same as `coverage.minimum_percent`: a
+/// place. The check is exact and the same as `coverage.set_minimum_percent`: a
 /// file passes when it is equal to the minimum or above it. It works with
-/// `coverage.minimum_percent` or without it.
+/// `coverage.set_minimum_percent` or without it.
 ///
 /// With the runner, a failure prints a `Coverage failed` block after the
 /// table that lists every file below the minimum, and
-/// `runner.exit_on_failure` then exits with status 1. When the total is
-/// below `coverage.minimum_percent` too, a separate block reports the total
+/// `runner.set_exit_on_failure` then exits with status 1. When the total is
+/// below `coverage.set_minimum_percent` too, a separate block reports the total
 /// first.
 ///
 /// ## Parameters
@@ -1183,7 +1359,7 @@ pub fn minimum_percent(
 /// ## Returns
 ///
 /// The updated settings. An out-of-range value is reported by
-/// `coverage.start` and `coverage.check_minimum_per_file` as
+/// `coverage.start` and `coverage.validate_minimum_per_file` as
 /// `InvalidMinimumPercentPerFile`.
 ///
 /// ## Example
@@ -1192,16 +1368,16 @@ pub fn minimum_percent(
 ///
 /// ```gleam
 /// import dream_test/coverage.{
-///   type CoverageConfig, minimum_percent, minimum_percent_per_file, new,
+///   type CoverageConfig, new, set_minimum_percent, set_minimum_percent_per_file,
 /// }
 ///
 /// pub fn require_seventy_percent_in_each_file() -> CoverageConfig {
 ///   new()
-///   |> minimum_percent(90.0)
-///   |> minimum_percent_per_file(70.0)
+///   |> set_minimum_percent(90.0)
+///   |> set_minimum_percent_per_file(70.0)
 /// }
 /// ```
-pub fn minimum_percent_per_file(
+pub fn set_minimum_percent_per_file(
   config config: CoverageConfig,
   percent percent: Float,
 ) -> CoverageConfig {
@@ -1215,7 +1391,7 @@ pub fn minimum_percent_per_file(
 /// file (with `coverage.finish`, or any tool that writes LCOV). When this run
 /// finishes, every file that matches `pattern` is read and its line counts
 /// are added, per file and line, to this run's counts. The table, the LCOV
-/// output and `coverage.minimum_percent` then use the combined totals. The
+/// output and `coverage.set_minimum_percent` then use the combined totals. The
 /// module docs show how a server writes its file, in "Coverage from other
 /// BEAM instances".
 ///
@@ -1243,14 +1419,14 @@ pub fn minimum_percent_per_file(
 /// ### Merge the LCOV files of servers <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/merge_lcov.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, merge_lcov, new}
+/// import dream_test/coverage.{type CoverageConfig, add_lcov_source, new}
 ///
 /// pub fn merge_server_coverage() -> CoverageConfig {
 ///   new()
-///   |> merge_lcov("build/coverage/servers/*.info")
+///   |> add_lcov_source("build/coverage/servers/*.info")
 /// }
 /// ```
-pub fn merge_lcov(
+pub fn add_lcov_source(
   config config: CoverageConfig,
   pattern pattern: String,
 ) -> CoverageConfig {
@@ -1264,16 +1440,16 @@ pub fn merge_lcov(
 ///
 /// Use it for code that tests do not need to cover, for example generated
 /// code. An excluded module gets no line counters, and it is not in the table,
-/// the LCOV file or `coverage.minimum_percent`. Line counts for it from
-/// `coverage.merge_lcov` are dropped too.
+/// the LCOV file or `coverage.set_minimum_percent`. Line counts for it from
+/// `coverage.add_lcov_source` are dropped too.
 ///
 /// Patterns are wildcards relative to the directory the tests run in, the
-/// same as `coverage.merge_lcov`. They are matched against the paths of the
+/// same as `coverage.add_lcov_source`. They are matched against the paths of the
 /// `.gleam` and `.erl` files in the source directory, for example
 /// `src/app/cart.gleam`. `*` matches inside one folder, and `**` matches any
 /// number of folders.
 ///
-/// To say why the files are left out, use `coverage.exclude_with_reason`.
+/// To say why the files are left out, use `coverage.omit_with_reason`.
 ///
 /// Call it more than once to exclude more than one pattern. Each pattern must
 /// match at least one source file, and at least one source file must be left
@@ -1313,9 +1489,9 @@ pub fn exclude(
 
 /// Leave the source files that match a pattern out of coverage, and say why.
 ///
-/// The same as `coverage.exclude`, with a reason. `coverage.show_excluded`
+/// The same as `coverage.exclude`, with a reason. `coverage.set_show_excluded`
 /// prints the reason next to each excluded file, and
-/// `dream_test/coverage/report.excluded_files` gives it to your own reporter.
+/// `dream_test/coverage_reports/report.get_excluded_files` gives it to your own reporter.
 /// With `coverage.require_exclusion_reasons`, every pattern must come from
 /// this function.
 ///
@@ -1337,43 +1513,25 @@ pub fn exclude(
 /// ### Exclude generated code with a reason <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/exclude_with_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, exclude_with_reason, new}
+/// import dream_test/coverage.{type CoverageConfig, new, omit_with_reason}
 ///
 /// pub fn exclude_generated_code_with_reason() -> CoverageConfig {
 ///   new()
-///   |> exclude_with_reason(
+///   |> omit_with_reason(
 ///     pattern: "src/app/generated/**",
 ///     reason: "generated from the database schema",
 ///   )
 /// }
 /// ```
-pub fn exclude_with_reason(
+pub fn omit_with_reason(
   config config: CoverageConfig,
   pattern pattern: String,
   reason reason: String,
 ) -> CoverageConfig {
   add_exclude_pattern(
     config,
-    ExcludePattern(pattern: pattern, reason: non_empty_text(reason)),
+    ExcludePattern(pattern: pattern, reason: get_nonempty_text(reason)),
   )
-}
-
-fn add_exclude_pattern(
-  config: CoverageConfig,
-  exclude_pattern: ExcludePattern,
-) -> CoverageConfig {
-  CoverageConfig(
-    ..config,
-    exclude_patterns: append(config.exclude_patterns, [exclude_pattern]),
-  )
-}
-
-/// The trimmed text, or `None` when nothing is left.
-fn non_empty_text(text: String) -> Option(String) {
-  case trim(text) {
-    "" -> None
-    trimmed -> Some(trimmed)
-  }
 }
 
 /// List what coverage left out, and why, in the table.
@@ -1401,14 +1559,14 @@ fn non_empty_text(text: String) -> Option(String) {
 /// ### List what coverage left out <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/show_excluded.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, new, show_excluded}
+/// import dream_test/coverage.{type CoverageConfig, new, set_show_excluded}
 ///
 /// pub fn list_excluded_files_and_lines() -> CoverageConfig {
 ///   new()
-///   |> show_excluded()
+///   |> set_show_excluded()
 /// }
 /// ```
-pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
+pub fn set_show_excluded(config config: CoverageConfig) -> CoverageConfig {
   CoverageConfig(..config, show_excluded: True)
 }
 
@@ -1416,7 +1574,7 @@ pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
 ///
 /// When this is on:
 ///
-/// - every pattern must come from `coverage.exclude_with_reason`. A pattern
+/// - every pattern must come from `coverage.omit_with_reason`. A pattern
 ///   from `coverage.exclude` makes `coverage.start` return
 ///   `ExcludeWithoutReason`.
 /// - every `coverage:ignore`, `coverage:ignore-start` and
@@ -1427,7 +1585,7 @@ pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
 ///   holds the reason.
 ///
 /// Markers of measured files are checked by `coverage.start`. Markers of
-/// files that only `coverage.merge_lcov` covers are checked by
+/// files that only `coverage.add_lcov_source` covers are checked by
 /// `coverage.finish`. Off by default.
 ///
 /// ## Parameters
@@ -1444,15 +1602,12 @@ pub fn show_excluded(config config: CoverageConfig) -> CoverageConfig {
 ///
 /// ```gleam
 /// import dream_test/coverage.{
-///   type CoverageConfig, exclude_with_reason, new, require_exclusion_reasons,
+///   type CoverageConfig, new, omit_with_reason, require_exclusion_reasons,
 /// }
 ///
 /// pub fn require_a_reason_for_each_exclusion() -> CoverageConfig {
 ///   new()
-///   |> exclude_with_reason(
-///     pattern: "src/app/generated/**",
-///     reason: "generated code",
-///   )
+///   |> omit_with_reason(pattern: "src/app/generated/**", reason: "generated code")
 ///   |> require_exclusion_reasons()
 /// }
 /// ```
@@ -1465,7 +1620,7 @@ pub fn require_exclusion_reasons(
 /// Print the coverage table in colour.
 ///
 /// The `Cover` cell of each row is green at `100.0%`, red below
-/// `coverage.minimum_percent`, and yellow in between. With no minimum, or an
+/// `coverage.set_minimum_percent`, and yellow in between. With no minimum, or an
 /// invalid one, a fixed rule applies: yellow from `50.0%`, red below
 /// `50.0%`. A `-` cell (no executable lines) stays plain. The
 /// `Missing` column is red. Off by default, like `bdd.color()`, so output
@@ -1484,11 +1639,11 @@ pub fn require_exclusion_reasons(
 /// ### Print the table in colour <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, color, new, show_missing}
+/// import dream_test/coverage.{type CoverageConfig, color, new, set_show_missing}
 ///
 /// pub fn print_missing_lines_in_colour() -> CoverageConfig {
 ///   new()
-///   |> show_missing()
+///   |> set_show_missing()
 ///   |> color()
 /// }
 /// ```
@@ -1549,14 +1704,14 @@ pub fn sort_by_coverage(config config: CoverageConfig) -> CoverageConfig {
 /// ### Hide fully covered files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/hide_complete.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{type CoverageConfig, hide_complete, new}
+/// import dream_test/coverage.{type CoverageConfig, new, omit_complete_files}
 ///
 /// pub fn hide_fully_covered_files() -> CoverageConfig {
 ///   new()
-///   |> hide_complete()
+///   |> omit_complete_files()
 /// }
 /// ```
-pub fn hide_complete(config config: CoverageConfig) -> CoverageConfig {
+pub fn omit_complete_files(config config: CoverageConfig) -> CoverageConfig {
   CoverageConfig(..config, hide_complete: True)
 }
 
@@ -1564,7 +1719,7 @@ pub fn hide_complete(config config: CoverageConfig) -> CoverageConfig {
 // Read settings
 // =============================================================================
 
-/// Whether `coverage.show_missing` is on.
+/// Whether `coverage.set_show_missing` is on.
 ///
 /// Reporters read this to decide whether to list the lines that did not run.
 ///
@@ -1573,20 +1728,20 @@ pub fn hide_complete(config config: CoverageConfig) -> CoverageConfig {
 /// ### Read the show_missing setting <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/shows_missing.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{new, show_missing, shows_missing}
+/// import dream_test/coverage.{is_showing_missing, new, set_show_missing}
 ///
 /// pub fn show_missing_is_on() -> Bool {
 ///   new()
-///   |> show_missing()
-///   |> shows_missing()
+///   |> set_show_missing()
+///   |> is_showing_missing()
 ///   // -> True
 /// }
 /// ```
-pub fn shows_missing(config config: CoverageConfig) -> Bool {
+pub fn is_showing_missing(config config: CoverageConfig) -> Bool {
   config.show_missing
 }
 
-/// Whether `coverage.show_excluded` is on.
+/// Whether `coverage.set_show_excluded` is on.
 ///
 /// Reporters read this to decide whether to list what coverage left out.
 ///
@@ -1595,16 +1750,16 @@ pub fn shows_missing(config config: CoverageConfig) -> Bool {
 /// ### Read the show_excluded setting <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/shows_excluded.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{new, show_excluded, shows_excluded}
+/// import dream_test/coverage.{is_showing_excluded, new, set_show_excluded}
 ///
 /// pub fn show_excluded_is_on() -> Bool {
 ///   new()
-///   |> show_excluded()
-///   |> shows_excluded()
+///   |> set_show_excluded()
+///   |> is_showing_excluded()
 ///   // -> True
 /// }
 /// ```
-pub fn shows_excluded(config config: CoverageConfig) -> Bool {
+pub fn is_showing_excluded(config config: CoverageConfig) -> Bool {
   config.show_excluded
 }
 
@@ -1617,16 +1772,16 @@ pub fn shows_excluded(config config: CoverageConfig) -> Bool {
 /// ### Read the color setting <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/uses_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{color, new, uses_color}
+/// import dream_test/coverage.{color, is_color_enabled, new}
 ///
 /// pub fn color_is_on() -> Bool {
 ///   new()
 ///   |> color()
-///   |> uses_color()
+///   |> is_color_enabled()
 ///   // -> True
 /// }
 /// ```
-pub fn uses_color(config config: CoverageConfig) -> Bool {
+pub fn is_color_enabled(config config: CoverageConfig) -> Bool {
   config.color
 }
 
@@ -1639,20 +1794,20 @@ pub fn uses_color(config config: CoverageConfig) -> Bool {
 /// ### Read the sort_by_coverage setting <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/sorts_by_coverage.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{new, sort_by_coverage, sorts_by_coverage}
+/// import dream_test/coverage.{is_sorted_by_coverage, new, sort_by_coverage}
 ///
 /// pub fn sort_by_coverage_is_on() -> Bool {
 ///   new()
 ///   |> sort_by_coverage()
-///   |> sorts_by_coverage()
+///   |> is_sorted_by_coverage()
 ///   // -> True
 /// }
 /// ```
-pub fn sorts_by_coverage(config config: CoverageConfig) -> Bool {
+pub fn is_sorted_by_coverage(config config: CoverageConfig) -> Bool {
   config.sort_by_coverage
 }
 
-/// Whether `coverage.hide_complete` is on.
+/// Whether `coverage.omit_complete_files` is on.
 ///
 /// Reporters read this to decide whether to leave out files where every
 /// line ran.
@@ -1662,23 +1817,23 @@ pub fn sorts_by_coverage(config config: CoverageConfig) -> Bool {
 /// ### Read the hide_complete setting <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/hides_complete.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{hide_complete, hides_complete, new}
+/// import dream_test/coverage.{is_hiding_complete, new, omit_complete_files}
 ///
 /// pub fn hide_complete_is_on() -> Bool {
 ///   new()
-///   |> hide_complete()
-///   |> hides_complete()
+///   |> omit_complete_files()
+///   |> is_hiding_complete()
 ///   // -> True
 /// }
 /// ```
-pub fn hides_complete(config config: CoverageConfig) -> Bool {
+pub fn is_hiding_complete(config config: CoverageConfig) -> Bool {
   config.hide_complete
 }
 
-/// The minimum from `coverage.minimum_percent`, if any.
+/// The minimum from `coverage.set_minimum_percent`, if any.
 ///
 /// The value is returned as given, even when it is not from 0.0 to 100.0.
-/// `coverage.check_minimum` reports an invalid value.
+/// `coverage.validate_minimum` reports an invalid value.
 ///
 /// ## Parameters
 ///
@@ -1693,12 +1848,12 @@ pub fn hides_complete(config config: CoverageConfig) -> Bool {
 /// ### Read the total minimum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/minimum.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{minimum, minimum_percent, new}
+/// import dream_test/coverage.{minimum, new, set_minimum_percent}
 /// import gleam/option.{type Option}
 ///
 /// pub fn minimum_is_eighty() -> Option(Float) {
 ///   new()
-///   |> minimum_percent(80.0)
+///   |> set_minimum_percent(80.0)
 ///   |> minimum()
 ///   // -> Some(80.0)
 /// }
@@ -1708,10 +1863,10 @@ pub fn minimum(config config: CoverageConfig) -> Option(Float) {
 }
 
 /// The minimum coverage of each file, from
-/// `coverage.minimum_percent_per_file`.
+/// `coverage.set_minimum_percent_per_file`.
 ///
 /// The value is returned as given, even when it is not from 0.0 to 100.0.
-/// `coverage.check_minimum_per_file` reports an invalid value.
+/// `coverage.validate_minimum_per_file` reports an invalid value.
 ///
 /// ## Parameters
 ///
@@ -1726,17 +1881,19 @@ pub fn minimum(config config: CoverageConfig) -> Option(Float) {
 /// ### Read the minimum for each file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/minimum_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{minimum_per_file, minimum_percent_per_file, new}
+/// import dream_test/coverage.{
+///   get_minimum_per_file, new, set_minimum_percent_per_file,
+/// }
 /// import gleam/option.{type Option}
 ///
 /// pub fn minimum_per_file_is_seventy() -> Option(Float) {
 ///   new()
-///   |> minimum_percent_per_file(70.0)
-///   |> minimum_per_file()
+///   |> set_minimum_percent_per_file(70.0)
+///   |> get_minimum_per_file()
 ///   // -> Some(70.0)
 /// }
 /// ```
-pub fn minimum_per_file(config config: CoverageConfig) -> Option(Float) {
+pub fn get_minimum_per_file(config config: CoverageConfig) -> Option(Float) {
   config.minimum_percent_per_file
 }
 
@@ -1747,16 +1904,16 @@ pub fn minimum_per_file(config config: CoverageConfig) -> Option(Float) {
 /// ### Read the default LCOV file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/lcov_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{lcov_file, new}
+/// import dream_test/coverage.{get_lcov_file, new}
 /// import gleam/option.{type Option}
 ///
 /// pub fn default_lcov_file() -> Option(String) {
 ///   new()
-///   |> lcov_file()
+///   |> get_lcov_file()
 ///   // -> Some("build/coverage/lcov.info")
 /// }
 /// ```
-pub fn lcov_file(config config: CoverageConfig) -> Option(String) {
+pub fn get_lcov_file(config config: CoverageConfig) -> Option(String) {
   config.lcov_path
 }
 
@@ -1788,12 +1945,12 @@ pub fn lcov_file(config config: CoverageConfig) -> Option(String) {
 ///
 /// ```gleam
 /// import dream_test/coverage.{
-///   type CoverageError, type CoverageSession, new, source_directory, start,
+///   type CoverageError, type CoverageSession, new, set_source_directory, start,
 /// }
 ///
 /// pub fn start_in_missing_directory() -> Result(CoverageSession, CoverageError) {
 ///   new()
-///   |> source_directory("src/does_not_exist")
+///   |> set_source_directory("src/does_not_exist")
 ///   |> start()
 ///   // -> Error(SourceDirectoryNotFound("src/does_not_exist"))
 /// }
@@ -1810,368 +1967,6 @@ pub fn start(
   }
 }
 
-fn validate_minimum_percent(
-  minimum: Option(Float),
-) -> Result(Nil, CoverageError) {
-  case minimum {
-    None -> Ok(Nil)
-    Some(value) if value <. 0.0 || value >. 100.0 ->
-      Error(InvalidMinimumPercent(value: value))
-    Some(_) -> Ok(Nil)
-  }
-}
-
-fn validate_minimum_percent_per_file(
-  minimum: Option(Float),
-) -> Result(Nil, CoverageError) {
-  case minimum {
-    None -> Ok(Nil)
-    Some(value) if value <. 0.0 || value >. 100.0 ->
-      Error(InvalidMinimumPercentPerFile(value: value))
-    Some(_) -> Ok(Nil)
-  }
-}
-
-fn start_with_valid_minimum(
-  config: CoverageConfig,
-) -> Result(CoverageSession, CoverageError) {
-  case config.require_exclusion_reasons {
-    True -> start_if_every_pattern_has_reason(config, config.exclude_patterns)
-    False -> start_with_valid_settings(config)
-  }
-}
-
-fn start_if_every_pattern_has_reason(
-  config: CoverageConfig,
-  patterns: List(ExcludePattern),
-) -> Result(CoverageSession, CoverageError) {
-  case patterns {
-    [] -> start_with_valid_settings(config)
-    [ExcludePattern(pattern: pattern, reason: None), ..] ->
-      Error(ExcludeWithoutReason(pattern: pattern))
-    [_, ..rest] -> start_if_every_pattern_has_reason(config, rest)
-  }
-}
-
-fn start_with_valid_settings(
-  config: CoverageConfig,
-) -> Result(CoverageSession, CoverageError) {
-  case list_source_files(config.source_directory) {
-    Ok(source_files) -> start_with_source_files(config, source_files)
-    Error(error) -> Error(error)
-  }
-}
-
-fn start_with_source_files(
-  config: CoverageConfig,
-  source_files: List(String),
-) -> Result(CoverageSession, CoverageError) {
-  case source_files, module_prefix(config.source_directory) {
-    _, Error(error) -> Error(error)
-    [], _ -> Error(NoSourceFiles(path: config.source_directory))
-    _, Ok(prefix) ->
-      start_with_all_modules(
-        config,
-        covered_modules(config.source_directory, prefix, source_files, []),
-      )
-  }
-}
-
-fn start_with_all_modules(
-  config: CoverageConfig,
-  modules: List(CoveredModule),
-) -> Result(CoverageSession, CoverageError) {
-  let source_paths = set.from_list(list.map(modules, module_source_path))
-  case excluded_source_paths(config, source_paths, dict.new()) {
-    Ok(excluded) -> start_with_kept_modules(config, modules, excluded)
-    Error(error) -> Error(error)
-  }
-}
-
-/// Excluded source paths, each with the first pattern that matches it.
-type Excluded =
-  Dict(String, ExcludePattern)
-
-fn module_source_path(module: CoveredModule) -> String {
-  module.source_path
-}
-
-/// The source paths that the exclude patterns match. Fails on the first
-/// pattern that matches no source path.
-fn excluded_source_paths(
-  config: CoverageConfig,
-  source_paths: Set(String),
-  excluded: Excluded,
-) -> Result(Excluded, CoverageError) {
-  case config.exclude_patterns {
-    [] -> Ok(excluded)
-    [exclude_pattern, ..rest] ->
-      exclude_pattern_then_continue(
-        CoverageConfig(..config, exclude_patterns: rest),
-        exclude_pattern,
-        source_paths,
-        excluded,
-      )
-  }
-}
-
-fn exclude_pattern_then_continue(
-  config: CoverageConfig,
-  exclude_pattern: ExcludePattern,
-  source_paths: Set(String),
-  excluded: Excluded,
-) -> Result(Excluded, CoverageError) {
-  let matched =
-    match_files(exclude_pattern.pattern)
-    |> list.map(normalise_path)
-    |> set.from_list()
-    |> set.intersection(source_paths)
-  case set.is_empty(matched) {
-    True ->
-      Error(ExcludeMatchedNothing(
-        pattern: exclude_pattern.pattern,
-        source_directory: config.source_directory,
-      ))
-    False ->
-      excluded_source_paths(
-        config,
-        source_paths,
-        add_matched_paths(set.to_list(matched), exclude_pattern, excluded),
-      )
-  }
-}
-
-/// Record the pattern for each matched path that no earlier pattern matched.
-fn add_matched_paths(
-  paths: List(String),
-  exclude_pattern: ExcludePattern,
-  excluded: Excluded,
-) -> Excluded {
-  case paths {
-    [] -> excluded
-    [path, ..rest] ->
-      add_matched_paths(
-        rest,
-        exclude_pattern,
-        add_matched_path(excluded, path, exclude_pattern),
-      )
-  }
-}
-
-fn add_matched_path(
-  excluded: Excluded,
-  path: String,
-  exclude_pattern: ExcludePattern,
-) -> Excluded {
-  case has_key(excluded, path) {
-    True -> excluded
-    False -> insert(excluded, path, exclude_pattern)
-  }
-}
-
-/// A path in the form coverage builds source paths: no `.` or empty parts.
-fn normalise_path(path: String) -> String {
-  join(path_segments(path), "/")
-}
-
-fn start_with_kept_modules(
-  config: CoverageConfig,
-  modules: List(CoveredModule),
-  excluded: Excluded,
-) -> Result(CoverageSession, CoverageError) {
-  case kept_modules(modules, excluded, []) {
-    [] ->
-      Error(EverySourceFileExcluded(source_directory: config.source_directory))
-    kept ->
-      start_with_ignored_lines(
-        config,
-        kept,
-        excluded
-          |> to_list()
-          |> sort(compare_excluded_paths)
-          |> list.map(excluded_file),
-      )
-  }
-}
-
-fn compare_excluded_paths(
-  left: #(String, ExcludePattern),
-  right: #(String, ExcludePattern),
-) -> Order {
-  string.compare(left.0, right.0)
-}
-
-fn excluded_file(entry: #(String, ExcludePattern)) -> ExcludedFile {
-  let #(source_path, exclude_pattern) = entry
-  report.excluded_file(
-    source_path: source_path,
-    pattern: exclude_pattern.pattern,
-    reason: exclude_pattern.reason,
-  )
-}
-
-/// Read the ignore markers of every kept module before any module gets line
-/// counters, so a bad marker fails the run before the tests run.
-fn start_with_ignored_lines(
-  config: CoverageConfig,
-  modules: List(CoveredModule),
-  excluded_files: List(ExcludedFile),
-) -> Result(CoverageSession, CoverageError) {
-  let source_paths = list.map(modules, module_source_path)
-  case
-    add_source_marks(dict.new(), source_paths, config.require_exclusion_reasons)
-  {
-    Ok(source_marks) ->
-      start_with_modules(PreparedRun(
-        config: config,
-        modules: modules,
-        excluded_files: excluded_files,
-        source_marks: source_marks,
-      ))
-    Error(error) -> Error(error)
-  }
-}
-
-fn kept_modules(
-  modules: List(CoveredModule),
-  excluded: Excluded,
-  accumulated_reversed: List(CoveredModule),
-) -> List(CoveredModule) {
-  case modules {
-    [] -> reverse(accumulated_reversed)
-    [module, ..rest] ->
-      kept_modules(
-        rest,
-        excluded,
-        keep_unless_excluded(module, excluded, accumulated_reversed),
-      )
-  }
-}
-
-fn keep_unless_excluded(
-  module: CoveredModule,
-  excluded: Excluded,
-  accumulated_reversed: List(CoveredModule),
-) -> List(CoveredModule) {
-  case has_key(excluded, module.source_path) {
-    True -> accumulated_reversed
-    False -> [module, ..accumulated_reversed]
-  }
-}
-
-/// The module path segments that come before the files in the source
-/// directory: `src` gives `[]`, `src/app` gives `["app"]`.
-fn module_prefix(
-  source_directory: String,
-) -> Result(List(String), CoverageError) {
-  case path_segments(source_directory) {
-    [root, ..prefix] if root == "src" || root == "test" || root == "dev" ->
-      Ok(prefix)
-    _ -> Error(SourceDirectoryOutsideSourceRoot(path: source_directory))
-  }
-}
-
-fn path_segments(path: String) -> List(String) {
-  path
-  |> split("/")
-  |> filter(is_meaningful_segment)
-}
-
-fn is_meaningful_segment(segment: String) -> Bool {
-  segment != "" && segment != "."
-}
-
-fn start_with_modules(
-  run: PreparedRun,
-) -> Result(CoverageSession, CoverageError) {
-  case
-    start_measuring(
-      run.modules,
-      map_values(run.source_marks, file_erlang_externals),
-    )
-  {
-    Ok(#(measurement, erlang_source_paths)) ->
-      Ok(CoverageSession(
-        config: run.config,
-        measurement: measurement,
-        modules: run.modules,
-        excluded_files: run.excluded_files,
-        source_marks: run.source_marks,
-        inexact_line_files: inexact_line_files(erlang_source_paths),
-      ))
-    Error(error) -> Error(error)
-  }
-}
-
-fn file_erlang_externals(
-  _source_path: String,
-  marks: FileMarks,
-) -> List(#(String, Int)) {
-  marks.erlang_externals
-}
-
-/// The `.gleam` files among the files built from Erlang source (Gleam before
-/// 1.19), whose line numbers may be off. An `.erl` file is always built from
-/// Erlang source, and its line numbers are exact.
-fn inexact_line_files(erlang_source_paths: List(String)) -> List(String) {
-  erlang_source_paths
-  |> filter(is_gleam_file)
-  |> sort(string.compare)
-}
-
-fn is_gleam_file(source_path: String) -> Bool {
-  ends_with(source_path, ".gleam")
-}
-
-fn covered_modules(
-  source_directory: String,
-  prefix: List(String),
-  source_files: List(String),
-  accumulated_reversed: List(CoveredModule),
-) -> List(CoveredModule) {
-  case source_files {
-    [] -> reverse(accumulated_reversed)
-    [relative_path, ..rest] -> {
-      let module =
-        CoveredModule(
-          module_name: module_name(prefix, relative_path),
-          source_path: join(
-            append(path_segments(source_directory), [relative_path]),
-            "/",
-          ),
-        )
-      covered_modules(source_directory, prefix, rest, [
-        module,
-        ..accumulated_reversed
-      ])
-    }
-  }
-}
-
-/// The BEAM module name of a file, from its path relative to the source
-/// directory. Gleam: `/` becomes `@` (`app/cart.gleam` is `app@cart`).
-/// Erlang: the file name without its extension.
-fn module_name(prefix: List(String), relative_path: String) -> String {
-  case ends_with(relative_path, ".erl") {
-    True -> erlang_module_name(relative_path)
-    False -> gleam_module_name(prefix, relative_path)
-  }
-}
-
-fn gleam_module_name(prefix: List(String), relative_path: String) -> String {
-  let module_path =
-    relative_path
-    |> drop_end(length(".gleam"))
-    |> split("/")
-  join(append(prefix, module_path), "@")
-}
-
-fn erlang_module_name(relative_path: String) -> String {
-  relative_path
-  |> base_name()
-  |> drop_end(length(".erl"))
-}
-
 /// Read the line counts, build the report, and write the LCOV file.
 ///
 /// Call this after the code you want to measure has run. `runner.coverage`
@@ -2184,10 +1979,10 @@ fn erlang_module_name(relative_path: String) -> String {
 /// ## Returns
 ///
 /// - `Ok(CoverageReport)` with one file per measured module (plus any file
-///   from `coverage.merge_lcov` that is not excluded), sorted by path. Each
+///   from `coverage.add_lcov_source` that is not excluded), sorted by path. Each
 ///   file holds its ignored line ranges with their reasons, and the report
 ///   holds the excluded files with their patterns and reasons
-///   (`report.ignored_ranges`, `report.excluded_files`).
+///   (`report.get_ignored_ranges`, `report.get_excluded_files`).
 /// - `Error(CoverageError)` when `finish` already ran for this session (or
 ///   the process that called `coverage.start` ended and another run took
 ///   one of its modules), a
@@ -2206,7 +2001,7 @@ fn erlang_module_name(relative_path: String) -> String {
 /// ```gleam
 /// import app/cart.{total}
 /// import dream_test/coverage.{finish, new, start}
-/// import dream_test/coverage/report.{type CoverageReport}
+/// import dream_test/coverage_reports/report.{type CoverageReport}
 ///
 /// pub fn measure_my_tests() -> #(Bool, CoverageReport) {
 ///   let assert Ok(session) = start(new())
@@ -2223,1480 +2018,12 @@ pub fn finish(
   session session: CoverageSession,
 ) -> Result(CoverageReport, CoverageError) {
   case stop_measuring(session.measurement, session.modules) {
-    Ok(files) -> merge_then_write(list.map(files, file_coverage), session)
+    Ok(files) -> join_then_write(list.map(files, build_file_coverage), session)
     Error(error) -> Error(error)
   }
 }
 
-fn merge_then_write(
-  files: List(FileCoverage),
-  session: CoverageSession,
-) -> Result(CoverageReport, CoverageError) {
-  let counts = fold(files, dict.new(), add_file_counts)
-  case merge_patterns(session.config.merge_lcov_patterns, counts) {
-    Ok(merged) ->
-      merged
-      |> dict.drop(list.map(session.excluded_files, excluded_file_path))
-      |> ignore_then_write(session)
-    Error(error) -> Error(error)
-  }
-}
-
-fn excluded_file_path(excluded: ExcludedFile) -> String {
-  excluded_source_path(excluded)
-}
-
-/// Drop the ignored lines, then build the report and write the LCOV file.
-/// Files that only merged LCOV covers have their markers read here.
-fn ignore_then_write(
-  counts: Counts,
-  session: CoverageSession,
-) -> Result(CoverageReport, CoverageError) {
-  case
-    add_source_marks(
-      session.source_marks,
-      keys(counts),
-      session.config.require_exclusion_reasons,
-    )
-  {
-    Ok(source_marks) ->
-      counts
-      |> to_list()
-      |> without_ignored_lines(source_marks, dict.new())
-      |> report_from_counts(source_marks)
-      |> add_excluded_files(session.excluded_files)
-      |> add_inexact_line_files(session.inexact_line_files)
-      |> write_report(session.config)
-    Error(error) -> Error(error)
-  }
-}
-
-fn without_ignored_lines(
-  entries: List(#(String, Dict(Int, Int))),
-  source_marks: SourceMarks,
-  accumulated: Counts,
-) -> Counts {
-  case entries {
-    [] -> accumulated
-    [#(source_path, file_counts), ..rest] -> {
-      let file_ignored_lines =
-        file_ignored_lines(get(source_marks, source_path))
-      let kept_counts = dict.drop(file_counts, keys(file_ignored_lines))
-      without_ignored_lines(
-        rest,
-        source_marks,
-        insert(accumulated, source_path, kept_counts),
-      )
-    }
-  }
-}
-
-/// The ignored lines of one file. A file that the source reader did not
-/// read has none.
-fn file_ignored_lines(file_marks: Result(FileMarks, Nil)) -> Dict(Int, String) {
-  file_marks
-  |> result.map(marks_ignored_lines)
-  |> unwrap(dict.new())
-}
-
-fn marks_ignored_lines(marks: FileMarks) -> Dict(Int, String) {
-  marks.ignored_lines
-}
-
-fn file_coverage(file: #(String, List(LineCoverage))) -> FileCoverage {
-  report.file(file.0, file.1)
-}
-
-/// Write every file the settings ask for, in this order: LCOV, JSON,
-/// Cobertura, Markdown, the HTML directory, the combined HTML page. The
-/// first write that fails stops the run.
-fn write_report(
-  coverage_report: CoverageReport,
-  config: CoverageConfig,
-) -> Result(CoverageReport, CoverageError) {
-  let outputs = [
-    #(config.lcov_path, LcovOutput),
-    #(config.json_path, JsonOutput),
-    #(config.cobertura_path, CoberturaOutput),
-    #(config.markdown_path, MarkdownOutput),
-  ]
-  case write_outputs(outputs, coverage_report, config) {
-    Ok(Nil) -> write_html_then_combined(config, coverage_report)
-    Error(error) -> Error(error)
-  }
-}
-
-fn write_html_then_combined(
-  config: CoverageConfig,
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case write_html(config.html_path, coverage_report) {
-    Ok(_) -> write_combined_html(config.html_file, coverage_report)
-    Error(error) -> Error(error)
-  }
-}
-
-/// Read every source file, then write the combined page. A source file that
-/// cannot be read stops the run before the page is written.
-fn write_combined_html(
-  path: Option(String),
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case path {
-    None -> Ok(coverage_report)
-    Some(file_path) ->
-      read_sources_then_write_combined(
-        file_path,
-        report.files(coverage_report),
-        dict.new(),
-        coverage_report,
-      )
-  }
-}
-
-fn read_sources_then_write_combined(
-  path: String,
-  files: List(FileCoverage),
-  sources: Dict(String, String),
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case files {
-    [] -> write_combined_page(path, sources, coverage_report)
-    [file_coverage, ..rest] ->
-      read_source_then_continue(
-        CombinedRun(path: path, report: coverage_report),
-        report.source_path(file_coverage),
-        rest,
-        sources,
-      )
-  }
-}
-
-/// The combined page file and the report that it shows.
-type CombinedRun {
-  CombinedRun(path: String, report: CoverageReport)
-}
-
-fn read_source_then_continue(
-  run: CombinedRun,
-  source_path: String,
-  rest: List(FileCoverage),
-  sources: Dict(String, String),
-) -> Result(CoverageReport, CoverageError) {
-  case file.read(source_path) {
-    Ok(source) ->
-      read_sources_then_write_combined(
-        run.path,
-        rest,
-        insert(sources, source_path, source),
-        run.report,
-      )
-    Error(error) ->
-      Error(HtmlFileSourceReadFailed(path: source_path, error: error))
-  }
-}
-
-fn write_combined_page(
-  path: String,
-  sources: Dict(String, String),
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  let page = combined(report: coverage_report, sources: sources)
-  case file.write(path, page) {
-    Ok(Nil) -> Ok(coverage_report)
-    Error(error) -> Error(HtmlFileWriteFailed(path: path, error: error))
-  }
-}
-
-/// Delete the pages of an earlier run, write a page per file, then the
-/// index. A source file that cannot be read stops the run before its page is
-/// written.
-fn write_html(
-  directory: Option(String),
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case directory {
-    None -> Ok(coverage_report)
-    Some(path) -> delete_then_write_html_pages(path, coverage_report)
-  }
-}
-
-fn delete_then_write_html_pages(
-  directory: String,
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case delete_html_pages(directory <> "/files") {
-    Ok(Nil) ->
-      write_html_pages(
-        directory,
-        report.files(coverage_report),
-        coverage_report,
-      )
-    Error(error) -> Error(error)
-  }
-}
-
-fn write_html_pages(
-  directory: String,
-  files: List(FileCoverage),
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  case files {
-    [] -> write_html_index(directory, coverage_report)
-    [file_coverage, ..rest] ->
-      write_source_page_then_continue(
-        HtmlRun(directory: directory, report: coverage_report),
-        file_coverage,
-        rest,
-      )
-  }
-}
-
-/// The HTML directory and the report that its pages show.
-type HtmlRun {
-  HtmlRun(directory: String, report: CoverageReport)
-}
-
-fn write_html_index(
-  directory: String,
-  coverage_report: CoverageReport,
-) -> Result(CoverageReport, CoverageError) {
-  let path = directory <> "/index.html"
-  case file.write(path, index(report: coverage_report)) {
-    Ok(Nil) -> Ok(coverage_report)
-    Error(error) -> Error(HtmlWriteFailed(path: path, error: error))
-  }
-}
-
-fn write_source_page_then_continue(
-  run: HtmlRun,
-  file_coverage: FileCoverage,
-  rest: List(FileCoverage),
-) -> Result(CoverageReport, CoverageError) {
-  let source_path = report.source_path(file_coverage)
-  case file.read(source_path) {
-    Ok(source) -> write_source_page(run, file_coverage, source, rest)
-    Error(error) -> Error(HtmlSourceReadFailed(path: source_path, error: error))
-  }
-}
-
-fn write_source_page(
-  run: HtmlRun,
-  file_coverage: FileCoverage,
-  source: String,
-  rest: List(FileCoverage),
-) -> Result(CoverageReport, CoverageError) {
-  let path =
-    run.directory <> "/" <> page_path(report.source_path(file_coverage))
-  let page = source_page(file: file_coverage, source: source)
-  case file.write(path, page) {
-    Ok(Nil) -> write_html_pages(run.directory, rest, run.report)
-    Error(error) -> Error(HtmlWriteFailed(path: path, error: error))
-  }
-}
-
-/// A file that `coverage.finish` can write.
-type Output {
-  LcovOutput
-  JsonOutput
-  CoberturaOutput
-  MarkdownOutput
-}
-
-fn write_outputs(
-  outputs: List(#(Option(String), Output)),
-  coverage_report: CoverageReport,
-  config: CoverageConfig,
-) -> Result(Nil, CoverageError) {
-  case outputs {
-    [] -> Ok(Nil)
-    [#(None, _), ..rest] -> write_outputs(rest, coverage_report, config)
-    [#(Some(path), output), ..rest] ->
-      write_then_continue(output, path, rest, coverage_report, config)
-  }
-}
-
-fn write_then_continue(
-  output: Output,
-  path: String,
-  rest: List(#(Option(String), Output)),
-  coverage_report: CoverageReport,
-  config: CoverageConfig,
-) -> Result(Nil, CoverageError) {
-  case file.write(path, render_output(output, coverage_report, config)) {
-    Ok(Nil) -> write_outputs(rest, coverage_report, config)
-    Error(error) -> Error(write_error(output, path, error))
-  }
-}
-
-fn render_output(
-  output: Output,
-  coverage_report: CoverageReport,
-  config: CoverageConfig,
-) -> String {
-  case output {
-    LcovOutput -> render_lcov(coverage_report)
-    JsonOutput ->
-      json_summary.render(
-        report: coverage_report,
-        options: json_summary_options(config),
-      )
-    CoberturaOutput ->
-      cobertura.render(report: coverage_report, timestamp: system_time_ms())
-    MarkdownOutput -> markdown.render(report: coverage_report)
-  }
-}
-
-fn json_summary_options(config: CoverageConfig) -> Options {
-  json_summary.options()
-  |> set_when_given(config.minimum_percent, json_summary.minimum_percent)
-  |> set_when_given(
-    config.minimum_percent_per_file,
-    json_summary.minimum_percent_per_file,
-  )
-}
-
-fn set_when_given(
-  options: Options,
-  value: Option(Float),
-  set: fn(Options, Float) -> Options,
-) -> Options {
-  case value {
-    Some(percent) -> set(options, percent)
-    None -> options
-  }
-}
-
-fn write_error(
-  output: Output,
-  path: String,
-  error: FileError,
-) -> CoverageError {
-  case output {
-    LcovOutput -> LcovWriteFailed(path: path, error: error)
-    JsonOutput -> JsonWriteFailed(path: path, error: error)
-    CoberturaOutput -> CoberturaWriteFailed(path: path, error: error)
-    MarkdownOutput -> MarkdownWriteFailed(path: path, error: error)
-  }
-}
-
-// =============================================================================
-// Ignore markers
-// =============================================================================
-
-/// What the source reader finds in each source file, per source path.
-type SourceMarks =
-  Dict(String, FileMarks)
-
-/// What the source reader finds in one source file.
-///
-/// - `ignored_lines`: the lines that ignore markers leave out of coverage.
-///   Each line maps to the text written after its marker (empty when there
-///   is none).
-/// - `erlang_externals`: the name and line of each function that a Gleam
-///   file declares with an `@external(erlang, ...)` attribute. Always empty
-///   for an `.erl` file.
-type FileMarks {
-  FileMarks(
-    ignored_lines: Dict(Int, String),
-    erlang_externals: List(#(String, Int)),
-  )
-}
-
-/// How comments start in a source file.
-type CommentSyntax {
-  GleamComments
-  ErlangComments
-}
-
-/// What one line of a source file is, for the ignore markers.
-type SourceLine {
-  Marker(kind: MarkerKind, name: String, text: String)
-  CodeLine
-  OtherLine
-}
-
-type MarkerKind {
-  IgnoreLine
-  IgnoreStart
-  IgnoreEnd
-  IgnoreFunction
-}
-
-/// An ignore-start marker that has no ignore-end marker yet.
-type OpenBlock {
-  OpenBlock(line_number: Int, text: String)
-}
-
-/// A `coverage:ignore` marker that no line of code has followed yet.
-type PendingLine {
-  PendingLine(line_number: Int, text: String)
-}
-
-/// Where the marker reader is in one source file, and what it found.
-type MarkerScan {
-  MarkerScan(
-    source_path: String,
-    syntax: CommentSyntax,
-    line_number: Int,
-    ignored: Dict(Int, String),
-    open_block: Option(OpenBlock),
-    pending_line: Option(PendingLine),
-    require_reasons: Bool,
-  )
-}
-
-/// Read the markers of each path that `source_marks` does not hold yet.
-/// With `require_reasons`, a marker without text is an error.
-fn add_source_marks(
-  source_marks: SourceMarks,
-  source_paths: List(String),
-  require_reasons: Bool,
-) -> Result(SourceMarks, CoverageError) {
-  case source_paths {
-    [] -> Ok(source_marks)
-    [source_path, ..rest] ->
-      add_file_source_marks(
-        source_marks,
-        MarkerRead(source_path: source_path, require_reasons: require_reasons),
-        rest,
-      )
-  }
-}
-
-/// One source file whose markers are read.
-type MarkerRead {
-  MarkerRead(source_path: String, require_reasons: Bool)
-}
-
-fn add_file_source_marks(
-  source_marks: SourceMarks,
-  marker_read: MarkerRead,
-  rest: List(String),
-) -> Result(SourceMarks, CoverageError) {
-  case has_key(source_marks, marker_read.source_path) {
-    True -> add_source_marks(source_marks, rest, marker_read.require_reasons)
-    False -> read_file_source_marks(source_marks, marker_read, rest)
-  }
-}
-
-fn read_file_source_marks(
-  source_marks: SourceMarks,
-  marker_read: MarkerRead,
-  rest: List(String),
-) -> Result(SourceMarks, CoverageError) {
-  case file.read(marker_read.source_path) {
-    Ok(text) -> scan_then_continue(source_marks, marker_read, text, rest)
-    Error(error) ->
-      Error(SourceReadFailed(path: marker_read.source_path, error: error))
-  }
-}
-
-fn scan_then_continue(
-  source_marks: SourceMarks,
-  marker_read: MarkerRead,
-  text: String,
-  rest: List(String),
-) -> Result(SourceMarks, CoverageError) {
-  let syntax = comment_syntax(marker_read.source_path)
-  let scan =
-    MarkerScan(
-      source_path: marker_read.source_path,
-      syntax: syntax,
-      line_number: 1,
-      ignored: dict.new(),
-      open_block: None,
-      pending_line: None,
-      require_reasons: marker_read.require_reasons,
-    )
-  case scan_lines(scan, split(text, "\n")) {
-    Ok(ignored) ->
-      add_source_marks(
-        insert(
-          source_marks,
-          marker_read.source_path,
-          FileMarks(
-            ignored_lines: ignored,
-            erlang_externals: erlang_externals(syntax, text),
-          ),
-        ),
-        rest,
-        marker_read.require_reasons,
-      )
-    Error(error) -> Error(error)
-  }
-}
-
-/// `.erl` files use `%` comments. Every other file uses `//` comments.
-fn comment_syntax(source_path: String) -> CommentSyntax {
-  case ends_with(source_path, ".erl") {
-    True -> ErlangComments
-    False -> GleamComments
-  }
-}
-
-fn scan_lines(
-  scan: MarkerScan,
-  lines: List(String),
-) -> Result(Dict(Int, String), CoverageError) {
-  case lines, scan.open_block, scan.pending_line {
-    [], None, None -> Ok(scan.ignored)
-    [], None, Some(pending) ->
-      Error(IgnoreLineWithoutCode(
-        source_path: scan.source_path,
-        line_number: pending.line_number,
-      ))
-    [], Some(open), _ ->
-      Error(IgnoreStartWithoutEnd(
-        source_path: scan.source_path,
-        line_number: open.line_number,
-      ))
-    [line, ..rest], _, _ -> scan_line_then_continue(scan, line, rest)
-  }
-}
-
-/// With `require_reasons`, every marker but an end marker needs text. An end
-/// marker uses the text of its start marker.
-fn scan_line_then_continue(
-  scan: MarkerScan,
-  line: String,
-  rest: List(String),
-) -> Result(Dict(Int, String), CoverageError) {
-  let source_line = classify_line(scan.syntax, line)
-  case source_line, scan.require_reasons {
-    Marker(kind: IgnoreEnd, ..), _ -> scan_source_line(scan, source_line, rest)
-    Marker(name: name, text: "", ..), True ->
-      Error(IgnoreMarkerWithoutReason(
-        source_path: scan.source_path,
-        line_number: scan.line_number,
-        marker: name,
-      ))
-    _, _ -> scan_source_line(scan, source_line, rest)
-  }
-}
-
-fn scan_source_line(
-  scan: MarkerScan,
-  source_line: SourceLine,
-  rest: List(String),
-) -> Result(Dict(Int, String), CoverageError) {
-  case source_line, scan.open_block, scan.pending_line {
-    Marker(IgnoreStart, _, _), Some(open), _ ->
-      Error(NestedIgnoreStart(
-        source_path: scan.source_path,
-        line_number: scan.line_number,
-        open_line_number: open.line_number,
-      ))
-    Marker(_, _, _), None, Some(pending) ->
-      Error(IgnoreLineWithoutCode(
-        source_path: scan.source_path,
-        line_number: pending.line_number,
-      ))
-    Marker(IgnoreStart, _, text), None, None ->
-      MarkerScan(
-        ..ignore_line(scan, text),
-        open_block: Some(OpenBlock(line_number: scan.line_number, text: text)),
-      )
-      |> next_line(rest)
-    Marker(IgnoreEnd, _, _), None, _ ->
-      Error(IgnoreEndWithoutStart(
-        source_path: scan.source_path,
-        line_number: scan.line_number,
-      ))
-    Marker(IgnoreEnd, _, _), Some(open), _ ->
-      MarkerScan(..ignore_line(scan, open.text), open_block: None)
-      |> next_line(rest)
-    _, Some(open), _ -> next_line(ignore_line(scan, open.text), rest)
-    Marker(IgnoreFunction, _, text), None, _ ->
-      ignore_function_then_continue(scan, text, rest)
-    Marker(IgnoreLine, _, text), None, _ ->
-      MarkerScan(
-        ..scan,
-        pending_line: Some(PendingLine(
-          line_number: scan.line_number,
-          text: text,
-        )),
-      )
-      |> next_line(rest)
-    CodeLine, None, Some(pending) ->
-      MarkerScan(..ignore_line(scan, pending.text), pending_line: None)
-      |> next_line(rest)
-    CodeLine, None, None -> next_line(scan, rest)
-    OtherLine, None, _ -> next_line(scan, rest)
-  }
-}
-
-fn next_line(
-  scan: MarkerScan,
-  rest: List(String),
-) -> Result(Dict(Int, String), CoverageError) {
-  scan_lines(MarkerScan(..scan, line_number: scan.line_number + 1), rest)
-}
-
-fn ignore_line(scan: MarkerScan, text: String) -> MarkerScan {
-  MarkerScan(..scan, ignored: insert(scan.ignored, scan.line_number, text))
-}
-
-fn classify_line(syntax: CommentSyntax, line: String) -> SourceLine {
-  case syntax, trim(line) {
-    _, "" -> OtherLine
-    GleamComments, "///" <> _ -> OtherLine
-    GleamComments, "//" <> body -> comment_line(body)
-    ErlangComments, "%" <> body -> comment_line(without_leading_percents(body))
-    _, _ -> CodeLine
-  }
-}
-
-fn without_leading_percents(text: String) -> String {
-  case text {
-    "%" <> rest -> without_leading_percents(rest)
-    _ -> text
-  }
-}
-
-/// A comment is a marker when its first word is a marker name. The rest of
-/// the comment is the marker's text.
-fn comment_line(body: String) -> SourceLine {
-  let words =
-    body
-    |> replace("\t", " ")
-    |> trim()
-    |> split_once(" ")
-  case words {
-    Ok(#(word, text)) -> marker_line(word, trim(text))
-    Error(Nil) -> marker_line(trim(body), "")
-  }
-}
-
-fn marker_line(word: String, text: String) -> SourceLine {
-  case word {
-    "coverage:ignore" -> Marker(kind: IgnoreLine, name: word, text: text)
-    "coverage:ignore-start" -> Marker(kind: IgnoreStart, name: word, text: text)
-    "coverage:ignore-end" -> Marker(kind: IgnoreEnd, name: word, text: text)
-    "coverage:ignore-function" ->
-      Marker(kind: IgnoreFunction, name: word, text: text)
-    _ -> OtherLine
-  }
-}
-
-// =============================================================================
-// Function markers
-// =============================================================================
-
-/// Where the function reader is: the source text that is left, and the line
-/// that this text starts on. Line 1 is the line after the marker.
-type Cursor {
-  Cursor(text: String, line: Int)
-}
-
-/// One token of Gleam source code. The reader skips white space, comments
-/// and strings, so a brace or a bracket in them is never a token.
-type Token {
-  Token(kind: TokenKind, line: Int)
-}
-
-type TokenKind {
-  Word(String)
-  Symbol(String)
-  EndOfText
-}
-
-/// Ignore the marker line and every line of the function after it, then go
-/// on from the line after the function.
-fn ignore_function_then_continue(
-  scan: MarkerScan,
-  text: String,
-  rest: List(String),
-) -> Result(Dict(Int, String), CoverageError) {
-  let source =
-    rest
-    |> join("\n")
-    |> replace("\r", "")
-  case function_last_line(scan.syntax, source) {
-    Ok(offset) ->
-      scan
-      |> ignore_range(scan.line_number + offset, text)
-      |> next_line(list.drop(rest, offset))
-    Error(Nil) ->
-      Error(IgnoreFunctionWithoutFunction(
-        source_path: scan.source_path,
-        line_number: scan.line_number,
-      ))
-  }
-}
-
-/// Ignore every line from the scan's line to `last_line`. The scan stays on
-/// `last_line`.
-fn ignore_range(scan: MarkerScan, last_line: Int, text: String) -> MarkerScan {
-  let ignored = ignore_line(scan, text)
-  case scan.line_number < last_line {
-    True ->
-      ignore_range(
-        MarkerScan(..ignored, line_number: scan.line_number + 1),
-        last_line,
-        text,
-      )
-    False -> ignored
-  }
-}
-
-/// The line, counted from 1 at the start of `source`, where the function
-/// after a `coverage:ignore-function` marker ends. `Error(Nil)` when the code
-/// after the marker is not a complete function.
-fn function_last_line(
-  syntax: CommentSyntax,
-  source: String,
-) -> Result(Int, Nil) {
-  case syntax {
-    GleamComments -> gleam_function_last_line(Cursor(text: source, line: 1))
-    ErlangComments -> erlang_function_last_line(source)
-  }
-}
-
-/// Skip attributes such as `@external(...)` and `@deprecated(...)`, then
-/// read a `fn` or `pub fn` up to its parameters.
-fn gleam_function_last_line(cursor: Cursor) -> Result(Int, Nil) {
-  let #(first, after_first) = next_token(cursor)
-  let #(second, after_second) = next_token(after_first)
-  case first.kind, second.kind {
-    Symbol("@"), Word(_) ->
-      gleam_function_last_line(after_attribute_arguments(after_second))
-    Word("pub"), Word("fn") ->
-      gleam_after_parameters(read_to_close(after_second, "(", ")", -1))
-    Word("fn"), _ ->
-      gleam_after_parameters(read_to_close(after_first, "(", ")", -1))
-    _, _ -> Error(Nil)
-  }
-}
-
-fn after_attribute_arguments(cursor: Cursor) -> Cursor {
-  let #(token, after) = next_token(cursor)
-  case token.kind {
-    Symbol("(") -> read_to_close(after, "(", ")", 0).1
-    _ -> cursor
-  }
-}
-
-/// Read tokens up to the bracket that closes at `depth` 0. Each `open`
-/// adds 1 to the depth and each `close` takes 1 away, so a start depth of
-/// -1 reads past the first `open` too. Returns the closing token, or the
-/// end-of-text token when the bracket never closes.
-fn read_to_close(
-  cursor: Cursor,
-  open: String,
-  close: String,
-  depth: Int,
-) -> #(Token, Cursor) {
-  let #(token, after) = next_token(cursor)
-  case token.kind {
-    EndOfText -> #(token, after)
-    Symbol(symbol) if symbol == close && depth == 0 -> #(token, after)
-    Symbol(symbol) if symbol == close ->
-      read_to_close(after, open, close, depth - 1)
-    Symbol(symbol) if symbol == open ->
-      read_to_close(after, open, close, depth + 1)
-    _ -> read_to_close(after, open, close, depth)
-  }
-}
-
-fn gleam_after_parameters(close: #(Token, Cursor)) -> Result(Int, Nil) {
-  case close.0.kind {
-    EndOfText -> Error(Nil)
-    _ -> gleam_return_type_last_line(close.1, close.0.line)
-  }
-}
-
-/// Read the return type, if there is one, then the body in braces. An
-/// external function has no body: it ends at the last token of its return
-/// type, or at its parameters.
-fn gleam_return_type_last_line(
-  cursor: Cursor,
-  last_line: Int,
-) -> Result(Int, Nil) {
-  let #(token, after) = next_token(cursor)
-  let #(following, _) = next_token(after)
-  case token.kind, following.kind {
-    Symbol("{"), _ -> closing_line(read_to_close(after, "{", "}", 0))
-    Word("fn"), Symbol("(") -> gleam_return_type_last_line(after, token.line)
-    Word("pub"), _
-    | Word("fn"), _
-    | Word("type"), _
-    | Word("const"), _
-    | Word("import"), _
-    -> Ok(last_line)
-    Word(_), _
-    | Symbol("->"), _
-    | Symbol("."), _
-    | Symbol(","), _
-    | Symbol("#"), _
-    | Symbol("("), _
-    | Symbol(")"), _
-    -> gleam_return_type_last_line(after, token.line)
-    _, _ -> Ok(last_line)
-  }
-}
-
-fn closing_line(close: #(Token, Cursor)) -> Result(Int, Nil) {
-  case close.0.kind {
-    EndOfText -> Error(Nil)
-    _ -> Ok(close.0.line)
-  }
-}
-
-/// Skip attributes such as `-spec` and `-doc`, then read the function to the
-/// dot that ends its last clause. The Erlang scanner (`erl_scan`) of the
-/// running OTP reads the source, so every string, sigil, triple-quoted
-/// string, quoted atom, character literal and comment is read by the same
-/// rules as the compiler uses.
-@external(erlang, "dream_test_coverage_ffi", "erlang_function_last_line")
-fn erlang_function_last_line(source: String) -> Result(Int, Nil)
-
-fn next_token(cursor: Cursor) -> #(Token, Cursor) {
-  case cursor.text {
-    "" -> #(Token(kind: EndOfText, line: cursor.line), cursor)
-    "\n" <> rest -> next_token(Cursor(text: rest, line: cursor.line + 1))
-    " " <> rest | "\t" <> rest -> next_token(Cursor(..cursor, text: rest))
-    "//" <> rest -> next_token(after_comment(Cursor(..cursor, text: rest)))
-    "\"" <> rest -> next_token(after_quoted(Cursor(..cursor, text: rest)))
-    "->" <> rest -> #(
-      Token(kind: Symbol("->"), line: cursor.line),
-      Cursor(..cursor, text: rest),
-    )
-    text -> word_or_symbol(cursor, take_word(text, ""))
-  }
-}
-
-fn after_comment(cursor: Cursor) -> Cursor {
-  case split_once(cursor.text, "\n") {
-    Ok(#(_, rest)) -> Cursor(text: rest, line: cursor.line + 1)
-    Error(Nil) -> Cursor(..cursor, text: "")
-  }
-}
-
-/// Skip to the character after the closing `"`. A backslash escapes the
-/// character after it.
-fn after_quoted(cursor: Cursor) -> Cursor {
-  case cursor.text {
-    "" -> cursor
-    "\"" <> rest -> Cursor(..cursor, text: rest)
-    "\\" <> rest -> after_quoted(after_character(Cursor(..cursor, text: rest)))
-    _ -> after_quoted(after_character(cursor))
-  }
-}
-
-/// Skip one character, and count it when it is a line break.
-fn after_character(cursor: Cursor) -> Cursor {
-  case cursor.text {
-    "\n" <> rest -> Cursor(text: rest, line: cursor.line + 1)
-    text -> Cursor(..cursor, text: drop_start(text, 1))
-  }
-}
-
-fn word_or_symbol(cursor: Cursor, word: #(String, String)) -> #(Token, Cursor) {
-  case word {
-    #("", text) -> #(
-      Token(kind: Symbol(slice(text, 0, 1)), line: cursor.line),
-      Cursor(..cursor, text: drop_start(text, 1)),
-    )
-    #(name, rest) -> #(
-      Token(kind: Word(name), line: cursor.line),
-      Cursor(..cursor, text: rest),
-    )
-  }
-}
-
-/// Split the text into the word at its start (letters, digits and `_`) and
-/// the text after the word.
-fn take_word(text: String, word: String) -> #(String, String) {
-  let first = slice(text, 0, 1)
-  case is_word_character(first) {
-    True -> take_word(drop_start(text, 1), word <> first)
-    False -> #(word, text)
-  }
-}
-
-fn is_word_character(character: String) -> Bool {
-  character == "_"
-  || lowercase(character) != uppercase(character)
-  || is_ok(parse(character))
-}
-
-// =============================================================================
-// Erlang externals
-// =============================================================================
-
-/// Where the reader of `@external(erlang, ...)` functions is in a Gleam
-/// file. `erlang_external` is True after an `@external(erlang, ...)`
-/// attribute, until the first token that is not part of an attribute.
-type ExternalScan {
-  ExternalScan(
-    cursor: Cursor,
-    erlang_external: Bool,
-    found_reversed: List(#(String, Int)),
-  )
-}
-
-/// The name and line of each function that a Gleam file declares with an
-/// `@external(erlang, ...)` attribute. The line is the line of the `pub` or
-/// `fn` keyword that starts the declaration, which is the line the compiler
-/// gives the function. An `.erl` file has none.
-fn erlang_externals(
-  syntax: CommentSyntax,
-  text: String,
-) -> List(#(String, Int)) {
-  case syntax {
-    GleamComments ->
-      scan_externals(
-        ExternalScan(
-          cursor: Cursor(text: replace(text, "\r", ""), line: 1),
-          erlang_external: False,
-          found_reversed: [],
-        ),
-      )
-    ErlangComments -> []
-  }
-}
-
-fn scan_externals(scan: ExternalScan) -> List(#(String, Int)) {
-  let #(first, after_first) = next_token(scan.cursor)
-  let #(second, after_second) = next_token(after_first)
-  let #(third, after_third) = next_token(after_second)
-  case first.kind, second.kind, third.kind {
-    EndOfText, _, _ -> reverse(scan.found_reversed)
-    Symbol("@"), Word("external"), Symbol("(") ->
-      scan_externals(after_external_attribute(scan, after_third))
-    Symbol("@"), Word(_), _ ->
-      scan_externals(
-        ExternalScan(..scan, cursor: after_attribute_arguments(after_second)),
-      )
-    Word("pub"), Word("fn"), Word(name) if scan.erlang_external ->
-      scan_externals(add_external(scan, #(name, first.line), after_third))
-    Word("fn"), Word(name), _ if scan.erlang_external ->
-      scan_externals(add_external(scan, #(name, first.line), after_second))
-    _, _, _ ->
-      scan_externals(
-        ExternalScan(..scan, cursor: after_first, erlang_external: False),
-      )
-  }
-}
-
-/// Read the arguments of an `@external` attribute. `cursor` is after its
-/// `(`. The first argument names the target.
-fn after_external_attribute(
-  scan: ExternalScan,
-  cursor: Cursor,
-) -> ExternalScan {
-  let #(target, _) = next_token(cursor)
-  let after_arguments = read_to_close(cursor, "(", ")", 0).1
-  case target.kind {
-    Word("erlang") ->
-      ExternalScan(..scan, cursor: after_arguments, erlang_external: True)
-    _ -> ExternalScan(..scan, cursor: after_arguments)
-  }
-}
-
-fn add_external(
-  scan: ExternalScan,
-  external: #(String, Int),
-  cursor: Cursor,
-) -> ExternalScan {
-  ExternalScan(cursor: cursor, erlang_external: False, found_reversed: [
-    external,
-    ..scan.found_reversed
-  ])
-}
-
-// =============================================================================
-// Merging LCOV
-// =============================================================================
-
-/// Call counts per source path, then per line.
-type Counts =
-  Dict(String, Dict(Int, Int))
-
-/// One `SF` record, with where it starts (for errors about a record that
-/// never ends).
-type LcovRecord {
-  LcovRecord(
-    source_path: String,
-    lines: List(#(Int, Int)),
-    start: LcovPosition,
-    start_line: String,
-  )
-}
-
-/// Where the LCOV reader is: the file and the 1-based line number.
-type LcovPosition {
-  LcovPosition(path: String, line_number: Int)
-}
-
-fn add_file_counts(counts: Counts, file: FileCoverage) -> Counts {
-  add_line_counts(
-    counts,
-    report.source_path(file),
-    list.map(report.lines(file), line_pair),
-  )
-}
-
-fn line_pair(line: LineCoverage) -> #(Int, Int) {
-  #(line.line, line.calls)
-}
-
-fn add_line_counts(
-  counts: Counts,
-  source_path: String,
-  lines: List(#(Int, Int)),
-) -> Counts {
-  let file_counts = case get(counts, source_path) {
-    Ok(existing) -> existing
-    Error(Nil) -> dict.new()
-  }
-  insert(counts, source_path, fold(lines, file_counts, add_line_count))
-}
-
-fn add_line_count(file_counts: Dict(Int, Int), line: #(Int, Int)) {
-  let #(line_number, calls) = line
-  let existing = case get(file_counts, line_number) {
-    Ok(existing) -> existing
-    Error(Nil) -> 0
-  }
-  insert(file_counts, line_number, existing + calls)
-}
-
-fn report_from_counts(
-  counts: Counts,
-  source_marks: SourceMarks,
-) -> CoverageReport {
-  counts
-  |> to_list()
-  |> sort(compare_paths)
-  |> files_from_counts(source_marks, [])
-  |> report.new()
-}
-
-fn files_from_counts(
-  entries: List(#(String, Dict(Int, Int))),
-  source_marks: SourceMarks,
-  accumulated_reversed: List(FileCoverage),
-) -> List(FileCoverage) {
-  case entries {
-    [] -> reverse(accumulated_reversed)
-    [entry, ..rest] ->
-      files_from_counts(rest, source_marks, [
-        file_from_counts(entry)
-          |> add_ignored_ranges(
-            ignored_ranges(file_ignored_lines(get(source_marks, entry.0))),
-          ),
-        ..accumulated_reversed
-      ])
-  }
-}
-
-/// Consecutive ignored lines with the same marker text, as ranges.
-fn ignored_ranges(file_ignored_lines: Dict(Int, String)) -> List(IgnoredRange) {
-  file_ignored_lines
-  |> to_list()
-  |> sort(compare_line_entries)
-  |> merge_ignored_lines(None, [])
-}
-
-fn compare_line_entries(left: #(Int, String), right: #(Int, String)) -> Order {
-  int.compare(left.0, right.0)
-}
-
-/// `open_range` is the first line, the last line and the text of the range
-/// that the next line can extend.
-fn merge_ignored_lines(
-  lines: List(#(Int, String)),
-  open_range: Option(#(Int, Int, String)),
-  ranges_reversed: List(IgnoredRange),
-) -> List(IgnoredRange) {
-  case lines, open_range {
-    [], None -> reverse(ranges_reversed)
-    [], Some(range) -> reverse([ignored_range(range), ..ranges_reversed])
-    [#(line, text), ..rest], None ->
-      merge_ignored_lines(rest, Some(#(line, line, text)), ranges_reversed)
-    [#(line, text), ..rest], Some(#(first, last, open_text))
-      if line == last + 1 && text == open_text
-    -> merge_ignored_lines(rest, Some(#(first, line, text)), ranges_reversed)
-    [#(line, text), ..rest], Some(range) ->
-      merge_ignored_lines(rest, Some(#(line, line, text)), [
-        ignored_range(range),
-        ..ranges_reversed
-      ])
-  }
-}
-
-fn ignored_range(range: #(Int, Int, String)) -> IgnoredRange {
-  let #(first, last, text) = range
-  report.ignored_range(
-    first_line: first,
-    last_line: last,
-    reason: non_empty_text(text),
-  )
-}
-
-fn compare_paths(
-  left: #(String, Dict(Int, Int)),
-  right: #(String, Dict(Int, Int)),
-) -> Order {
-  string.compare(left.0, right.0)
-}
-
-fn file_from_counts(entry: #(String, Dict(Int, Int))) -> FileCoverage {
-  let #(source_path, file_counts) = entry
-  report.file(source_path, list.map(to_list(file_counts), line_from_pair))
-}
-
-fn line_from_pair(pair: #(Int, Int)) -> LineCoverage {
-  LineCoverage(line: pair.0, calls: pair.1)
-}
-
-fn merge_patterns(
-  patterns: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case patterns {
-    [] -> Ok(counts)
-    [pattern, ..rest] -> merge_pattern_then_continue(pattern, rest, counts)
-  }
-}
-
-fn merge_pattern_then_continue(
-  pattern: String,
-  rest: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case match_files(pattern) {
-    [] -> Error(NoLcovFilesMatched(pattern: pattern))
-    paths -> merge_files_then_patterns(paths, rest, counts)
-  }
-}
-
-fn merge_files_then_patterns(
-  paths: List(String),
-  patterns: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case merge_lcov_files(paths, counts) {
-    Ok(merged) -> merge_patterns(patterns, merged)
-    Error(error) -> Error(error)
-  }
-}
-
-fn merge_lcov_files(
-  paths: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case paths {
-    [] -> Ok(counts)
-    [path, ..rest] -> merge_lcov_file_then_continue(path, rest, counts)
-  }
-}
-
-fn merge_lcov_file_then_continue(
-  path: String,
-  rest: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case read_lcov_records(path) {
-    Ok(records) -> merge_records_then_files(records, path, rest, counts)
-    Error(error) -> Error(error)
-  }
-}
-
-fn merge_records_then_files(
-  records: List(LcovRecord),
-  path: String,
-  rest: List(String),
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case add_records(records, path, counts) {
-    Ok(merged) -> merge_lcov_files(rest, merged)
-    Error(error) -> Error(error)
-  }
-}
-
-fn add_records(
-  records: List(LcovRecord),
-  path: String,
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case records {
-    [] -> Ok(counts)
-    [record, ..rest] -> add_record_then_continue(record, rest, path, counts)
-  }
-}
-
-fn add_record_then_continue(
-  record: LcovRecord,
-  rest: List(LcovRecord),
-  path: String,
-  counts: Counts,
-) -> Result(Counts, CoverageError) {
-  case is_regular_file(record.source_path) {
-    True ->
-      add_records(
-        rest,
-        path,
-        add_line_counts(counts, record.source_path, record.lines),
-      )
-    False ->
-      Error(LcovSourceNotFound(lcov_path: path, source_path: record.source_path))
-  }
-}
-
-fn read_lcov_records(path: String) -> Result(List(LcovRecord), CoverageError) {
-  case file.read(path) {
-    Ok(text) ->
-      parse_lcov_lines(
-        split(text, "\n"),
-        LcovPosition(path: path, line_number: 1),
-        None,
-        [],
-      )
-    Error(error) -> Error(LcovReadFailed(path: path, error: error))
-  }
-}
-
-fn parse_lcov_lines(
-  lines: List(String),
-  position: LcovPosition,
-  open_record: Option(LcovRecord),
-  records_reversed: List(LcovRecord),
-) -> Result(List(LcovRecord), CoverageError) {
-  case lines, open_record {
-    [], None -> Ok(reverse(records_reversed))
-    [], Some(record) ->
-      malformed(
-        record.start,
-        record.start_line,
-        "this record never ends; every SF record must end with end_of_record.",
-      )
-    [line, ..rest], _ ->
-      parse_lcov_line(
-        trim_end(line),
-        rest,
-        position,
-        open_record,
-        records_reversed,
-      )
-  }
-}
-
-fn parse_lcov_line(
-  line: String,
-  rest: List(String),
-  position: LcovPosition,
-  open_record: Option(LcovRecord),
-  records_reversed: List(LcovRecord),
-) -> Result(List(LcovRecord), CoverageError) {
-  let next = LcovPosition(..position, line_number: position.line_number + 1)
-  case line, open_record {
-    "", _ -> parse_lcov_lines(rest, next, open_record, records_reversed)
-    "SF:" <> source_path, None if source_path != "" ->
-      parse_source_file_line(
-        source_path,
-        line,
-        rest,
-        position,
-        records_reversed,
-      )
-    "SF:" <> _, None ->
-      malformed(position, line, "SF must be followed by a source file path.")
-    "SF:" <> _, Some(_) ->
-      malformed(
-        position,
-        line,
-        "a new SF record starts before the previous one ends with end_of_record.",
-      )
-    "DA:" <> fields, Some(record) ->
-      parse_da_line(fields, line, rest, position, record, records_reversed)
-    "DA:" <> _, None ->
-      malformed(
-        position,
-        line,
-        "DA appears outside a record (no SF line before it).",
-      )
-    "end_of_record", Some(record) ->
-      parse_lcov_lines(rest, next, None, [record, ..records_reversed])
-    "end_of_record", None ->
-      malformed(
-        position,
-        line,
-        "end_of_record appears without an SF line before it.",
-      )
-    _, _ ->
-      parse_other_line(line, rest, position, open_record, records_reversed)
-  }
-}
-
-fn parse_other_line(
-  line: String,
-  rest: List(String),
-  position: LcovPosition,
-  open_record: Option(LcovRecord),
-  records_reversed: List(LcovRecord),
-) -> Result(List(LcovRecord), CoverageError) {
-  case starts_with_any(line, ignored_lcov_prefixes) {
-    True ->
-      parse_lcov_lines(
-        rest,
-        LcovPosition(..position, line_number: position.line_number + 1),
-        open_record,
-        records_reversed,
-      )
-    False ->
-      malformed(
-        position,
-        line,
-        "this is not an LCOV line; LCOV lines start with TN:, SF:, DA:, LF:, LH:, FN:, FNDA:, FNF:, FNH:, BRDA:, BRF:, BRH: or VER:, or are end_of_record.",
-      )
-  }
-}
-
-/// LCOV lines that are valid but carry nothing line coverage needs: `LF` and
-/// `LH` are recomputed from the `DA` lines, and function and branch records
-/// are not measured.
-const ignored_lcov_prefixes = [
-  "TN:", "LF:", "LH:", "FN:", "FNDA:", "FNF:", "FNH:", "BRDA:", "BRF:", "BRH:",
-  "VER:",
-]
-
-fn starts_with_any(line: String, prefixes: List(String)) -> Bool {
-  case prefixes {
-    [] -> False
-    [prefix, ..rest] -> starts_with(line, prefix) || starts_with_any(line, rest)
-  }
-}
-
-fn parse_da_line(
-  fields: String,
-  line: String,
-  rest: List(String),
-  position: LcovPosition,
-  record: LcovRecord,
-  records_reversed: List(LcovRecord),
-) -> Result(List(LcovRecord), CoverageError) {
-  case parse_da_fields(split(fields, ",")) {
-    Ok(pair) ->
-      parse_lcov_lines(
-        rest,
-        LcovPosition(..position, line_number: position.line_number + 1),
-        Some(LcovRecord(..record, lines: [pair, ..record.lines])),
-        records_reversed,
-      )
-    Error(Nil) ->
-      malformed(
-        position,
-        line,
-        "DA must be DA:line,count (with an optional checksum), where line is 1 or more and count is 0 or more.",
-      )
-  }
-}
-
-fn parse_da_fields(fields: List(String)) -> Result(#(Int, Int), Nil) {
-  case fields {
-    [line_number, calls] -> da_numbers(parse(line_number), parse(calls))
-    [line_number, calls, _checksum] ->
-      da_numbers(parse(line_number), parse(calls))
-    _ -> Error(Nil)
-  }
-}
-
-fn da_numbers(
-  line_number: Result(Int, Nil),
-  calls: Result(Int, Nil),
-) -> Result(#(Int, Int), Nil) {
-  case line_number, calls {
-    Ok(line_number), Ok(calls) if line_number >= 1 && calls >= 0 ->
-      Ok(#(line_number, calls))
-    _, _ -> Error(Nil)
-  }
-}
-
-/// How the BEAM reads a path: `filename:pathtype/1`.
-type PathType {
-  Absolute
-  Relative
-  Volumerelative
-}
-
-@external(erlang, "filename", "pathtype")
-fn path_type(path: String) -> PathType
-
-/// Start a record at an `SF` line. The path is normalised the way measured
-/// and excluded paths are, so the same file always has one key. An
-/// absolute path is an error: it cannot match a measured or an excluded
-/// path, which are relative, so its counts would escape `coverage.exclude`.
-fn parse_source_file_line(
-  source_path: String,
-  line: String,
-  rest: List(String),
-  position: LcovPosition,
-  records_reversed: List(LcovRecord),
-) -> Result(List(LcovRecord), CoverageError) {
-  case path_type(source_path) {
-    Relative ->
-      parse_lcov_lines(
-        rest,
-        LcovPosition(..position, line_number: position.line_number + 1),
-        Some(LcovRecord(
-          source_path: normalise_path(source_path),
-          lines: [],
-          start: position,
-          start_line: line,
-        )),
-        records_reversed,
-      )
-    Absolute | Volumerelative ->
-      malformed(
-        position,
-        line,
-        "the SF path is absolute. Write it relative to the project folder, as coverage writes it, so that it matches the measured and excluded files.",
-      )
-  }
-}
-
-fn malformed(
-  position: LcovPosition,
-  line: String,
-  problem: String,
-) -> Result(a, CoverageError) {
-  Error(MalformedLcov(
-    path: position.path,
-    line_number: position.line_number,
-    line: line,
-    problem: problem,
-  ))
-}
-
-/// LCOV: per file `SF`, one `DA:line,calls` per executable line, `LF` (lines
-/// found), `LH` (lines hit) and `end_of_record`.
-fn render_lcov(coverage_report: CoverageReport) -> String {
-  coverage_report
-  |> report.files()
-  |> list.map(render_lcov_record)
-  |> concat()
-}
-
-fn render_lcov_record(file: FileCoverage) -> String {
-  "TN:\nSF:"
-  <> report.source_path(file)
-  <> "\n"
-  <> concat(list.map(report.lines(file), render_lcov_line))
-  <> "LF:"
-  <> to_string(executable_line_count(file))
-  <> "\nLH:"
-  <> to_string(hit_line_count(file))
-  <> "\nend_of_record\n"
-}
-
-fn render_lcov_line(line: LineCoverage) -> String {
-  "DA:" <> to_string(line.line) <> "," <> to_string(line.calls) <> "\n"
-}
-
-/// Check total coverage against `coverage.minimum_percent`.
+/// Check total coverage against `coverage.set_minimum_percent`.
 ///
 /// Passes when no minimum is set, when there are no executable lines, or
 /// when `hit / total` is equal to the minimum or above it. The comparison is
@@ -3720,21 +2047,21 @@ fn render_lcov_line(line: LineCoverage) -> String {
 ///
 /// ```gleam
 /// import dream_test/coverage.{
-///   type CoverageError, check_minimum, minimum_percent, new,
+///   type CoverageError, new, set_minimum_percent, validate_minimum,
 /// }
-/// import dream_test/coverage/report.{type CoverageReport}
+/// import dream_test/coverage_reports/report.{type CoverageReport}
 ///
 /// pub fn check_total_against_eighty_percent(
 ///   coverage_report: CoverageReport,
 /// ) -> Result(Nil, CoverageError) {
 ///   new()
-///   |> minimum_percent(80.0)
-///   |> check_minimum(coverage_report)
+///   |> set_minimum_percent(80.0)
+///   |> validate_minimum(coverage_report)
 ///   // -> Error(BelowMinimumPercent(hit: 1567, total: 2230,
 ///   //      minimum_percent: 80.0, lines_needed: 1784))
 /// }
 /// ```
-pub fn check_minimum(
+pub fn validate_minimum(
   config config: CoverageConfig,
   report coverage_report: CoverageReport,
 ) -> Result(Nil, CoverageError) {
@@ -3745,38 +2072,21 @@ pub fn check_minimum(
     None, _ -> Ok(Nil)
     _, Error(error) -> Error(error)
     Some(minimum), Ok(Nil) ->
-      check_counts_against_minimum(
-        total_hit_line_count(coverage_report),
-        total_executable_line_count(coverage_report),
+      validate_counts_against_minimum(
+        count_total_hit_lines(coverage_report),
+        count_total_executable_lines(coverage_report),
         round(minimum *. 10.0),
       )
   }
 }
 
-fn check_counts_against_minimum(
-  hit: Int,
-  total: Int,
-  minimum_tenths: Int,
-) -> Result(Nil, CoverageError) {
-  case hit * 1000 >= minimum_tenths * total {
-    True -> Ok(Nil)
-    False ->
-      Error(BelowMinimumPercent(
-        hit: hit,
-        total: total,
-        minimum_percent: to_float(minimum_tenths) /. 10.0,
-        lines_needed: { minimum_tenths * total + 999 } / 1000,
-      ))
-  }
-}
-
-/// Check each file against `coverage.minimum_percent_per_file`.
+/// Check each file against `coverage.set_minimum_percent_per_file`.
 ///
 /// Passes when no per-file minimum is set, or when every file in the report
 /// is equal to the minimum or above it. A file with no executable lines
 /// passes. Excluded files are not in the report, so they pass too. The
 /// comparison is exact and uses the minimum rounded to one decimal place,
-/// the same as `coverage.check_minimum`.
+/// the same as `coverage.validate_minimum`.
 ///
 /// ## Parameters
 ///
@@ -3797,23 +2107,24 @@ fn check_counts_against_minimum(
 ///
 /// ```gleam
 /// import dream_test/coverage.{
-///   type CoverageError, check_minimum_per_file, minimum_percent_per_file, new,
+///   type CoverageError, new, set_minimum_percent_per_file,
+///   validate_minimum_per_file,
 /// }
-/// import dream_test/coverage/report.{type CoverageReport}
+/// import dream_test/coverage_reports/report.{type CoverageReport}
 ///
 /// pub fn check_each_file_against_fifty_percent(
 ///   coverage_report: CoverageReport,
 /// ) -> Result(Nil, CoverageError) {
 ///   new()
-///   |> minimum_percent_per_file(50.0)
-///   |> check_minimum_per_file(coverage_report)
+///   |> set_minimum_percent_per_file(50.0)
+///   |> validate_minimum_per_file(coverage_report)
 ///   // -> Error(FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
 ///   //      coverage.file_below_minimum(source_path: "src/app/cart.gleam",
 ///   //        hit: 3, total: 10, lines_needed: 5),
 ///   //    ]))
 /// }
 /// ```
-pub fn check_minimum_per_file(
+pub fn validate_minimum_per_file(
   config config: CoverageConfig,
   report coverage_report: CoverageReport,
 ) -> Result(Nil, CoverageError) {
@@ -3824,61 +2135,12 @@ pub fn check_minimum_per_file(
     None, _ -> Ok(Nil)
     _, Error(error) -> Error(error)
     Some(minimum), Ok(Nil) ->
-      files_below_minimum(
+      get_files_below_minimum(
         report.files(coverage_report),
         round(minimum *. 10.0),
         [],
       )
   }
-}
-
-fn files_below_minimum(
-  files: List(FileCoverage),
-  minimum_tenths: Int,
-  below_reversed: List(FileBelowMinimum),
-) -> Result(Nil, CoverageError) {
-  case files, below_reversed {
-    [], [] -> Ok(Nil)
-    [], _ ->
-      Error(FilesBelowMinimumPercent(
-        minimum_percent: to_float(minimum_tenths) /. 10.0,
-        files: sort(reverse(below_reversed), compare_file_paths),
-      ))
-    [file, ..rest], _ ->
-      files_below_minimum(
-        rest,
-        minimum_tenths,
-        add_if_below_minimum(below_reversed, file, minimum_tenths),
-      )
-  }
-}
-
-fn add_if_below_minimum(
-  below_reversed: List(FileBelowMinimum),
-  file: FileCoverage,
-  minimum_tenths: Int,
-) -> List(FileBelowMinimum) {
-  let hit = hit_line_count(file)
-  let total = executable_line_count(file)
-  case hit * 1000 >= minimum_tenths * total {
-    True -> below_reversed
-    False -> [
-      FileBelowMinimum(
-        source_path: report.source_path(file),
-        hit: hit,
-        total: total,
-        lines_needed: { minimum_tenths * total + 999 } / 1000,
-      ),
-      ..below_reversed
-    ]
-  }
-}
-
-fn compare_file_paths(
-  left: FileBelowMinimum,
-  right: FileBelowMinimum,
-) -> Order {
-  string.compare(left.source_path, right.source_path)
 }
 
 // =============================================================================
@@ -3888,7 +2150,7 @@ fn compare_file_paths(
 /// Build a file below the per-file minimum.
 ///
 /// Use it to build an expected `FilesBelowMinimumPercent` error yourself, for
-/// example to test your own output. `coverage.check_minimum_per_file` builds
+/// example to test your own output. `coverage.validate_minimum_per_file` builds
 /// these for you.
 ///
 /// ## Parameters
@@ -3939,7 +2201,7 @@ pub fn file_below_minimum(
 /// ### Read the source path <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/below_minimum_source_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{below_minimum_source_path, file_below_minimum}
+/// import dream_test/coverage.{file_below_minimum, get_below_minimum_source_path}
 ///
 /// pub fn cart_source_path() -> String {
 ///   file_below_minimum(
@@ -3948,11 +2210,11 @@ pub fn file_below_minimum(
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> below_minimum_source_path()
+///   |> get_below_minimum_source_path()
 ///   // -> "src/app/cart.gleam"
 /// }
 /// ```
-pub fn below_minimum_source_path(file file: FileBelowMinimum) -> String {
+pub fn get_below_minimum_source_path(file file: FileBelowMinimum) -> String {
   file.source_path
 }
 
@@ -3963,7 +2225,7 @@ pub fn below_minimum_source_path(file file: FileBelowMinimum) -> String {
 /// ### Read the lines that ran <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/below_minimum_hit.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{below_minimum_hit, file_below_minimum}
+/// import dream_test/coverage.{file_below_minimum, get_below_minimum_hit}
 ///
 /// pub fn cart_hit_lines() -> Int {
 ///   file_below_minimum(
@@ -3972,11 +2234,11 @@ pub fn below_minimum_source_path(file file: FileBelowMinimum) -> String {
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> below_minimum_hit()
+///   |> get_below_minimum_hit()
 ///   // -> 3
 /// }
 /// ```
-pub fn below_minimum_hit(file file: FileBelowMinimum) -> Int {
+pub fn get_below_minimum_hit(file file: FileBelowMinimum) -> Int {
   file.hit
 }
 
@@ -3987,7 +2249,7 @@ pub fn below_minimum_hit(file file: FileBelowMinimum) -> Int {
 /// ### Read the executable lines <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/below_minimum_total.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{below_minimum_total, file_below_minimum}
+/// import dream_test/coverage.{file_below_minimum, get_below_minimum_total}
 ///
 /// pub fn cart_total_lines() -> Int {
 ///   file_below_minimum(
@@ -3996,25 +2258,25 @@ pub fn below_minimum_hit(file file: FileBelowMinimum) -> Int {
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> below_minimum_total()
+///   |> get_below_minimum_total()
 ///   // -> 10
 /// }
 /// ```
-pub fn below_minimum_total(file file: FileBelowMinimum) -> Int {
+pub fn get_below_minimum_total(file file: FileBelowMinimum) -> Int {
   file.total
 }
 
 /// How many lines must run in a file below the per-file minimum to reach it.
 ///
 /// This is the full count, not the count of more lines: subtract
-/// `below_minimum_hit` to get the lines still to cover.
+/// `get_below_minimum_hit` to get the lines still to cover.
 ///
 /// ## Example
 ///
 /// ### Read the lines needed <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/below_minimum_lines_needed.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{below_minimum_lines_needed, file_below_minimum}
+/// import dream_test/coverage.{file_below_minimum, get_lines_needed}
 ///
 /// pub fn cart_lines_needed() -> Int {
 ///   file_below_minimum(
@@ -4023,12 +2285,1675 @@ pub fn below_minimum_total(file file: FileBelowMinimum) -> Int {
 ///     total: 10,
 ///     lines_needed: 5,
 ///   )
-///   |> below_minimum_lines_needed()
+///   |> get_lines_needed()
 ///   // -> 5
 /// }
 /// ```
-pub fn below_minimum_lines_needed(file file: FileBelowMinimum) -> Int {
+pub fn get_lines_needed(file file: FileBelowMinimum) -> Int {
   file.lines_needed
+}
+
+fn add_exclude_pattern(
+  config: CoverageConfig,
+  exclude_pattern: ExcludePattern,
+) -> CoverageConfig {
+  CoverageConfig(
+    ..config,
+    exclude_patterns: append(config.exclude_patterns, [exclude_pattern]),
+  )
+}
+
+/// The trimmed text, or `None` when nothing is left.
+fn get_nonempty_text(text: String) -> Option(String) {
+  case trim(text) {
+    "" -> None
+    trimmed -> Some(trimmed)
+  }
+}
+
+fn validate_minimum_percent(
+  minimum: Option(Float),
+) -> Result(Nil, CoverageError) {
+  case minimum {
+    None -> Ok(Nil)
+    Some(value) if value <. 0.0 || value >. 100.0 ->
+      Error(InvalidMinimumPercent(value: value))
+    Some(_) -> Ok(Nil)
+  }
+}
+
+fn validate_minimum_percent_per_file(
+  minimum: Option(Float),
+) -> Result(Nil, CoverageError) {
+  case minimum {
+    None -> Ok(Nil)
+    Some(value) if value <. 0.0 || value >. 100.0 ->
+      Error(InvalidMinimumPercentPerFile(value: value))
+    Some(_) -> Ok(Nil)
+  }
+}
+
+fn start_with_valid_minimum(
+  config: CoverageConfig,
+) -> Result(CoverageSession, CoverageError) {
+  case config.require_exclusion_reasons {
+    True -> start_if_every_pattern_has_reason(config, config.exclude_patterns)
+    False -> start_with_valid_settings(config)
+  }
+}
+
+fn start_if_every_pattern_has_reason(
+  config: CoverageConfig,
+  patterns: List(ExcludePattern),
+) -> Result(CoverageSession, CoverageError) {
+  case patterns {
+    [] -> start_with_valid_settings(config)
+    [ExcludePattern(pattern: pattern, reason: None), ..] ->
+      Error(ExcludeWithoutReason(pattern: pattern))
+    [_, ..rest] -> start_if_every_pattern_has_reason(config, rest)
+  }
+}
+
+fn start_with_valid_settings(
+  config: CoverageConfig,
+) -> Result(CoverageSession, CoverageError) {
+  case find_source_files(config.source_directory) {
+    Ok(source_files) -> start_with_source_files(config, source_files)
+    Error(error) -> Error(error)
+  }
+}
+
+fn start_with_source_files(
+  config: CoverageConfig,
+  source_files: List(String),
+) -> Result(CoverageSession, CoverageError) {
+  case source_files, get_module_prefix(config.source_directory) {
+    _, Error(error) -> Error(error)
+    [], _ -> Error(NoSourceFiles(path: config.source_directory))
+    _, Ok(prefix) ->
+      start_with_all_modules(
+        config,
+        get_covered_modules(config.source_directory, prefix, source_files, []),
+      )
+  }
+}
+
+fn start_with_all_modules(
+  config: CoverageConfig,
+  modules: List(CoveredModule),
+) -> Result(CoverageSession, CoverageError) {
+  let source_paths = set.from_list(list.map(modules, get_module_source_path))
+  case get_excluded_source_paths(config, source_paths, dict.new()) {
+    Ok(excluded) -> start_with_kept_modules(config, modules, excluded)
+    Error(error) -> Error(error)
+  }
+}
+
+fn get_module_source_path(module: CoveredModule) -> String {
+  module.source_path
+}
+
+/// The source paths that the exclude patterns match. Fails on the first
+/// pattern that matches no source path.
+fn get_excluded_source_paths(
+  config: CoverageConfig,
+  source_paths: Set(String),
+  excluded: Excluded,
+) -> Result(Excluded, CoverageError) {
+  case config.exclude_patterns {
+    [] -> Ok(excluded)
+    [exclude_pattern, ..rest] ->
+      get_exclude_pattern_then_continue(
+        CoverageConfig(..config, exclude_patterns: rest),
+        exclude_pattern,
+        source_paths,
+        excluded,
+      )
+  }
+}
+
+fn get_exclude_pattern_then_continue(
+  config: CoverageConfig,
+  exclude_pattern: ExcludePattern,
+  source_paths: Set(String),
+  excluded: Excluded,
+) -> Result(Excluded, CoverageError) {
+  let matched =
+    match_files(exclude_pattern.pattern)
+    |> list.map(format_path)
+    |> set.from_list()
+    |> set.intersection(source_paths)
+  case set.is_empty(matched) {
+    True ->
+      Error(ExcludeMatchedNothing(
+        pattern: exclude_pattern.pattern,
+        source_directory: config.source_directory,
+      ))
+    False ->
+      get_excluded_source_paths(
+        config,
+        source_paths,
+        add_matched_paths(set.to_list(matched), exclude_pattern, excluded),
+      )
+  }
+}
+
+/// Record the pattern for each matched path that no earlier pattern matched.
+fn add_matched_paths(
+  paths: List(String),
+  exclude_pattern: ExcludePattern,
+  excluded: Excluded,
+) -> Excluded {
+  case paths {
+    [] -> excluded
+    [path, ..rest] ->
+      add_matched_paths(
+        rest,
+        exclude_pattern,
+        add_matched_path(excluded, path, exclude_pattern),
+      )
+  }
+}
+
+fn add_matched_path(
+  excluded: Excluded,
+  path: String,
+  exclude_pattern: ExcludePattern,
+) -> Excluded {
+  case has_key(excluded, path) {
+    True -> excluded
+    False -> insert(excluded, path, exclude_pattern)
+  }
+}
+
+/// A path in the form coverage builds source paths: no `.` or empty parts.
+fn format_path(path: String) -> String {
+  join(get_path_segments(path), "/")
+}
+
+fn start_with_kept_modules(
+  config: CoverageConfig,
+  modules: List(CoveredModule),
+  excluded: Excluded,
+) -> Result(CoverageSession, CoverageError) {
+  case get_kept_modules(modules, excluded, []) {
+    [] ->
+      Error(EverySourceFileExcluded(source_directory: config.source_directory))
+    kept ->
+      start_with_ignored_lines(
+        config,
+        kept,
+        excluded
+          |> to_list()
+          |> sort(compare_excluded_paths)
+          |> list.map(excluded_file),
+      )
+  }
+}
+
+fn compare_excluded_paths(
+  left: #(String, ExcludePattern),
+  right: #(String, ExcludePattern),
+) -> Order {
+  string.compare(left.0, right.0)
+}
+
+fn excluded_file(entry: #(String, ExcludePattern)) -> ExcludedFile {
+  let #(source_path, exclude_pattern) = entry
+  report.excluded_file(
+    source_path: source_path,
+    pattern: exclude_pattern.pattern,
+    reason: exclude_pattern.reason,
+  )
+}
+
+/// Read the ignore markers of every kept module before any module gets line
+/// counters, so a bad marker fails the run before the tests run.
+fn start_with_ignored_lines(
+  config: CoverageConfig,
+  modules: List(CoveredModule),
+  excluded_files: List(ExcludedFile),
+) -> Result(CoverageSession, CoverageError) {
+  let source_paths = list.map(modules, get_module_source_path)
+  case
+    add_source_marks(dict.new(), source_paths, config.require_exclusion_reasons)
+  {
+    Ok(source_marks) ->
+      start_with_modules(PreparedRun(
+        config: config,
+        modules: modules,
+        excluded_files: excluded_files,
+        source_marks: source_marks,
+      ))
+    Error(error) -> Error(error)
+  }
+}
+
+fn get_kept_modules(
+  modules: List(CoveredModule),
+  excluded: Excluded,
+  accumulated_reversed: List(CoveredModule),
+) -> List(CoveredModule) {
+  case modules {
+    [] -> reverse(accumulated_reversed)
+    [module, ..rest] ->
+      get_kept_modules(
+        rest,
+        excluded,
+        get_keep_unless_excluded(module, excluded, accumulated_reversed),
+      )
+  }
+}
+
+fn get_keep_unless_excluded(
+  module: CoveredModule,
+  excluded: Excluded,
+  accumulated_reversed: List(CoveredModule),
+) -> List(CoveredModule) {
+  case has_key(excluded, module.source_path) {
+    True -> accumulated_reversed
+    False -> [module, ..accumulated_reversed]
+  }
+}
+
+/// The module path segments that come before the files in the source
+/// directory: `src` gives `[]`, `src/app` gives `["app"]`.
+fn get_module_prefix(
+  source_directory: String,
+) -> Result(List(String), CoverageError) {
+  case get_path_segments(source_directory) {
+    [root, ..prefix] if root == "src" || root == "test" || root == "dev" ->
+      Ok(prefix)
+    _ -> Error(SourceDirectoryOutsideSourceRoot(path: source_directory))
+  }
+}
+
+fn get_path_segments(path: String) -> List(String) {
+  path
+  |> split("/")
+  |> filter(is_meaningful_segment)
+}
+
+fn is_meaningful_segment(segment: String) -> Bool {
+  segment != "" && segment != "."
+}
+
+fn start_with_modules(
+  run: PreparedRun,
+) -> Result(CoverageSession, CoverageError) {
+  case
+    start_measuring(
+      run.modules,
+      map_values(run.source_marks, get_file_erlang_externals),
+    )
+  {
+    Ok(#(measurement, erlang_source_paths)) ->
+      Ok(CoverageSession(
+        config: run.config,
+        measurement: measurement,
+        modules: run.modules,
+        excluded_files: run.excluded_files,
+        source_marks: run.source_marks,
+        inexact_line_files: get_inexact_line_files(erlang_source_paths),
+      ))
+    Error(error) -> Error(error)
+  }
+}
+
+fn get_file_erlang_externals(
+  _source_path: String,
+  marks: FileMarks,
+) -> List(#(String, Int)) {
+  marks.erlang_externals
+}
+
+/// The `.gleam` files among the files built from Erlang source (Gleam before
+/// 1.19), whose line numbers may be off. An `.erl` file is always built from
+/// Erlang source, and its line numbers are exact.
+fn get_inexact_line_files(erlang_source_paths: List(String)) -> List(String) {
+  erlang_source_paths
+  |> filter(is_gleam_file)
+  |> sort(string.compare)
+}
+
+fn is_gleam_file(source_path: String) -> Bool {
+  ends_with(source_path, ".gleam")
+}
+
+fn get_covered_modules(
+  source_directory: String,
+  prefix: List(String),
+  source_files: List(String),
+  accumulated_reversed: List(CoveredModule),
+) -> List(CoveredModule) {
+  case source_files {
+    [] -> reverse(accumulated_reversed)
+    [relative_path, ..rest] -> {
+      let module =
+        CoveredModule(
+          module_name: get_module_name(prefix, relative_path),
+          source_path: join(
+            append(get_path_segments(source_directory), [relative_path]),
+            "/",
+          ),
+        )
+      get_covered_modules(source_directory, prefix, rest, [
+        module,
+        ..accumulated_reversed
+      ])
+    }
+  }
+}
+
+/// The BEAM module name of a file, from its path relative to the source
+/// directory. Gleam: `/` becomes `@` (`app/cart.gleam` is `app@cart`).
+/// Erlang: the file name without its extension.
+fn get_module_name(prefix: List(String), relative_path: String) -> String {
+  case ends_with(relative_path, ".erl") {
+    True -> get_erlang_module_name(relative_path)
+    False -> get_gleam_module_name(prefix, relative_path)
+  }
+}
+
+fn get_gleam_module_name(
+  prefix: List(String),
+  relative_path: String,
+) -> String {
+  let module_path =
+    relative_path
+    |> drop_end(length(".gleam"))
+    |> split("/")
+  join(append(prefix, module_path), "@")
+}
+
+fn get_erlang_module_name(relative_path: String) -> String {
+  relative_path
+  |> get_base_name()
+  |> drop_end(length(".erl"))
+}
+
+fn join_then_write(
+  files: List(FileCoverage),
+  session: CoverageSession,
+) -> Result(CoverageReport, CoverageError) {
+  let counts = fold(files, dict.new(), add_file_counts)
+  case join_patterns(session.config.merge_lcov_patterns, counts) {
+    Ok(merged) ->
+      merged
+      |> dict.drop(list.map(session.excluded_files, get_excluded_file_path))
+      |> get_ignore_then_write(session)
+    Error(error) -> Error(error)
+  }
+}
+
+fn get_excluded_file_path(excluded: ExcludedFile) -> String {
+  get_excluded_source_path(excluded)
+}
+
+/// Drop the ignored lines, then build the report and write the LCOV file.
+/// Files that only merged LCOV covers have their markers read here.
+fn get_ignore_then_write(
+  counts: Counts,
+  session: CoverageSession,
+) -> Result(CoverageReport, CoverageError) {
+  case
+    add_source_marks(
+      session.source_marks,
+      keys(counts),
+      session.config.require_exclusion_reasons,
+    )
+  {
+    Ok(source_marks) ->
+      counts
+      |> to_list()
+      |> without_ignored_lines(source_marks, dict.new())
+      |> print_from_counts(source_marks)
+      |> add_excluded_files(session.excluded_files)
+      |> add_inexact_line_files(session.inexact_line_files)
+      |> save_report(session.config)
+    Error(error) -> Error(error)
+  }
+}
+
+fn without_ignored_lines(
+  entries: List(#(String, Dict(Int, Int))),
+  source_marks: SourceMarks,
+  accumulated: Counts,
+) -> Counts {
+  case entries {
+    [] -> accumulated
+    [#(source_path, file_counts), ..rest] -> {
+      let file_ignored_lines =
+        file_ignored_lines(get(source_marks, source_path))
+      let kept_counts = dict.drop(file_counts, keys(file_ignored_lines))
+      without_ignored_lines(
+        rest,
+        source_marks,
+        insert(accumulated, source_path, kept_counts),
+      )
+    }
+  }
+}
+
+/// The ignored lines of one file. A file that the source reader did not
+/// read has none.
+fn file_ignored_lines(file_marks: Result(FileMarks, Nil)) -> Dict(Int, String) {
+  file_marks
+  |> result.map(marks_ignored_lines)
+  |> unwrap(dict.new())
+}
+
+fn marks_ignored_lines(marks: FileMarks) -> Dict(Int, String) {
+  marks.ignored_lines
+}
+
+fn build_file_coverage(file: #(String, List(LineCoverage))) -> FileCoverage {
+  report.file(file.0, file.1)
+}
+
+/// Write every file the settings ask for, in this order: LCOV, JSON,
+/// Cobertura, Markdown, the HTML directory, the combined HTML page. The
+/// first write that fails stops the run.
+fn save_report(
+  coverage_report: CoverageReport,
+  config: CoverageConfig,
+) -> Result(CoverageReport, CoverageError) {
+  let outputs = [
+    #(config.lcov_path, LcovOutput),
+    #(config.json_path, JsonOutput),
+    #(config.cobertura_path, CoberturaOutput),
+    #(config.markdown_path, MarkdownOutput),
+  ]
+  case save_outputs(outputs, coverage_report, config) {
+    Ok(Nil) -> save_html_then_combined(config, coverage_report)
+    Error(error) -> Error(error)
+  }
+}
+
+fn save_html_then_combined(
+  config: CoverageConfig,
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case save_html(config.html_path, coverage_report) {
+    Ok(_) -> save_combined_html(config.html_file, coverage_report)
+    Error(error) -> Error(error)
+  }
+}
+
+/// Read every source file, then write the combined page. A source file that
+/// cannot be read stops the run before the page is written.
+fn save_combined_html(
+  path: Option(String),
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case path {
+    None -> Ok(coverage_report)
+    Some(file_path) ->
+      load_sources_then_write_combined(
+        file_path,
+        report.files(coverage_report),
+        dict.new(),
+        coverage_report,
+      )
+  }
+}
+
+fn load_sources_then_write_combined(
+  path: String,
+  files: List(FileCoverage),
+  sources: Dict(String, String),
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case files {
+    [] -> save_combined_page(path, sources, coverage_report)
+    [build_file_coverage, ..rest] ->
+      load_source_then_continue(
+        CombinedRun(path: path, report: coverage_report),
+        get_source_path(build_file_coverage),
+        rest,
+        sources,
+      )
+  }
+}
+
+fn load_source_then_continue(
+  run: CombinedRun,
+  source_path: String,
+  rest: List(FileCoverage),
+  sources: Dict(String, String),
+) -> Result(CoverageReport, CoverageError) {
+  case file.read(source_path) {
+    Ok(source) ->
+      load_sources_then_write_combined(
+        run.path,
+        rest,
+        insert(sources, source_path, source),
+        run.report,
+      )
+    Error(error) ->
+      Error(HtmlFileSourceReadFailed(path: source_path, error: error))
+  }
+}
+
+fn save_combined_page(
+  path: String,
+  sources: Dict(String, String),
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  let page = combined(report: coverage_report, sources: sources)
+  case file.write(path, page) {
+    Ok(Nil) -> Ok(coverage_report)
+    Error(error) -> Error(HtmlFileWriteFailed(path: path, error: error))
+  }
+}
+
+/// Delete the pages of an earlier run, write a page per file, then the
+/// index. A source file that cannot be read stops the run before its page is
+/// written.
+fn save_html(
+  directory: Option(String),
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case directory {
+    None -> Ok(coverage_report)
+    Some(path) -> delete_then_write_html_pages(path, coverage_report)
+  }
+}
+
+fn delete_then_write_html_pages(
+  directory: String,
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case delete_html_pages(directory <> "/files") {
+    Ok(Nil) ->
+      save_html_pages(directory, report.files(coverage_report), coverage_report)
+    Error(error) -> Error(error)
+  }
+}
+
+fn save_html_pages(
+  directory: String,
+  files: List(FileCoverage),
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  case files {
+    [] -> save_html_index(directory, coverage_report)
+    [build_file_coverage, ..rest] ->
+      save_source_page_then_continue(
+        HtmlRun(directory: directory, report: coverage_report),
+        build_file_coverage,
+        rest,
+      )
+  }
+}
+
+fn save_html_index(
+  directory: String,
+  coverage_report: CoverageReport,
+) -> Result(CoverageReport, CoverageError) {
+  let path = directory <> "/index.html"
+  case file.write(path, index(report: coverage_report)) {
+    Ok(Nil) -> Ok(coverage_report)
+    Error(error) -> Error(HtmlWriteFailed(path: path, error: error))
+  }
+}
+
+fn save_source_page_then_continue(
+  run: HtmlRun,
+  file_coverage: FileCoverage,
+  rest: List(FileCoverage),
+) -> Result(CoverageReport, CoverageError) {
+  let source_path = get_source_path(file_coverage)
+  case file.read(source_path) {
+    Ok(source) -> save_source_page(run, file_coverage, source, rest)
+    Error(error) -> Error(HtmlSourceReadFailed(path: source_path, error: error))
+  }
+}
+
+fn save_source_page(
+  run: HtmlRun,
+  file_coverage: FileCoverage,
+  source: String,
+  rest: List(FileCoverage),
+) -> Result(CoverageReport, CoverageError) {
+  let path =
+    run.directory <> "/" <> get_page_path(get_source_path(file_coverage))
+  let page = format_source_page(file: file_coverage, source: source)
+  case file.write(path, page) {
+    Ok(Nil) -> save_html_pages(run.directory, rest, run.report)
+    Error(error) -> Error(HtmlWriteFailed(path: path, error: error))
+  }
+}
+
+fn save_outputs(
+  outputs: List(#(Option(String), Output)),
+  coverage_report: CoverageReport,
+  config: CoverageConfig,
+) -> Result(Nil, CoverageError) {
+  case outputs {
+    [] -> Ok(Nil)
+    [#(None, _), ..rest] -> save_outputs(rest, coverage_report, config)
+    [#(Some(path), output), ..rest] ->
+      save_then_continue(output, path, rest, coverage_report, config)
+  }
+}
+
+fn save_then_continue(
+  output: Output,
+  path: String,
+  rest: List(#(Option(String), Output)),
+  coverage_report: CoverageReport,
+  config: CoverageConfig,
+) -> Result(Nil, CoverageError) {
+  case file.write(path, format_output(output, coverage_report, config)) {
+    Ok(Nil) -> save_outputs(rest, coverage_report, config)
+    Error(error) -> Error(write_error(output, path, error))
+  }
+}
+
+fn format_output(
+  output: Output,
+  coverage_report: CoverageReport,
+  config: CoverageConfig,
+) -> String {
+  case output {
+    LcovOutput -> format_lcov(coverage_report)
+    JsonOutput ->
+      json_summary.render(
+        report: coverage_report,
+        options: json_summary_options(config),
+      )
+    CoberturaOutput ->
+      cobertura.render(report: coverage_report, timestamp: system_time_ms())
+    MarkdownOutput -> markdown.render(report: coverage_report)
+  }
+}
+
+fn json_summary_options(config: CoverageConfig) -> Options {
+  json_summary.options()
+  |> set_when_given(config.minimum_percent, json_summary.set_minimum_percent)
+  |> set_when_given(
+    config.minimum_percent_per_file,
+    json_summary.set_minimum_percent_per_file,
+  )
+}
+
+fn set_when_given(
+  options: Options,
+  value: Option(Float),
+  set: fn(Options, Float) -> Options,
+) -> Options {
+  case value {
+    Some(percent) -> set(options, percent)
+    None -> options
+  }
+}
+
+fn write_error(
+  output: Output,
+  path: String,
+  error: FileError,
+) -> CoverageError {
+  case output {
+    LcovOutput -> LcovWriteFailed(path: path, error: error)
+    JsonOutput -> JsonWriteFailed(path: path, error: error)
+    CoberturaOutput -> CoberturaWriteFailed(path: path, error: error)
+    MarkdownOutput -> MarkdownWriteFailed(path: path, error: error)
+  }
+}
+
+/// Read the markers of each path that `source_marks` does not hold yet.
+/// With `require_reasons`, a marker without text is an error.
+fn add_source_marks(
+  source_marks: SourceMarks,
+  source_paths: List(String),
+  require_reasons: Bool,
+) -> Result(SourceMarks, CoverageError) {
+  case source_paths {
+    [] -> Ok(source_marks)
+    [source_path, ..rest] ->
+      add_file_source_marks(
+        source_marks,
+        MarkerRead(source_path: source_path, require_reasons: require_reasons),
+        rest,
+      )
+  }
+}
+
+fn add_file_source_marks(
+  source_marks: SourceMarks,
+  marker_read: MarkerRead,
+  rest: List(String),
+) -> Result(SourceMarks, CoverageError) {
+  case has_key(source_marks, marker_read.source_path) {
+    True -> add_source_marks(source_marks, rest, marker_read.require_reasons)
+    False -> load_file_source_marks(source_marks, marker_read, rest)
+  }
+}
+
+fn load_file_source_marks(
+  source_marks: SourceMarks,
+  marker_read: MarkerRead,
+  rest: List(String),
+) -> Result(SourceMarks, CoverageError) {
+  case file.read(marker_read.source_path) {
+    Ok(text) -> walk_then_continue(source_marks, marker_read, text, rest)
+    Error(error) ->
+      Error(SourceReadFailed(path: marker_read.source_path, error: error))
+  }
+}
+
+fn walk_then_continue(
+  source_marks: SourceMarks,
+  marker_read: MarkerRead,
+  text: String,
+  rest: List(String),
+) -> Result(SourceMarks, CoverageError) {
+  let syntax = comment_syntax(marker_read.source_path)
+  let scan =
+    MarkerScan(
+      source_path: marker_read.source_path,
+      syntax: syntax,
+      line_number: 1,
+      ignored: dict.new(),
+      open_block: None,
+      pending_line: None,
+      require_reasons: marker_read.require_reasons,
+    )
+  case walk_lines(scan, split(text, "\n")) {
+    Ok(ignored) ->
+      add_source_marks(
+        insert(
+          source_marks,
+          marker_read.source_path,
+          FileMarks(
+            ignored_lines: ignored,
+            erlang_externals: get_erlang_externals(syntax, text),
+          ),
+        ),
+        rest,
+        marker_read.require_reasons,
+      )
+    Error(error) -> Error(error)
+  }
+}
+
+/// `.erl` files use `%` comments. Every other file uses `//` comments.
+fn comment_syntax(source_path: String) -> CommentSyntax {
+  case ends_with(source_path, ".erl") {
+    True -> ErlangComments
+    False -> GleamComments
+  }
+}
+
+fn walk_lines(
+  scan: MarkerScan,
+  lines: List(String),
+) -> Result(Dict(Int, String), CoverageError) {
+  case lines, scan.open_block, scan.pending_line {
+    [], None, None -> Ok(scan.ignored)
+    [], None, Some(pending) ->
+      Error(IgnoreLineWithoutCode(
+        source_path: scan.source_path,
+        line_number: pending.line_number,
+      ))
+    [], Some(open), _ ->
+      Error(IgnoreStartWithoutEnd(
+        source_path: scan.source_path,
+        line_number: open.line_number,
+      ))
+    [line, ..rest], _, _ -> walk_line_then_continue(scan, line, rest)
+  }
+}
+
+/// With `require_reasons`, every marker but an end marker needs text. An end
+/// marker uses the text of its start marker.
+fn walk_line_then_continue(
+  scan: MarkerScan,
+  line: String,
+  rest: List(String),
+) -> Result(Dict(Int, String), CoverageError) {
+  let source_line = classify_line(scan.syntax, line)
+  validate_source_line(source_line, scan, rest)
+}
+
+fn walk_source_line(
+  scan: MarkerScan,
+  source_line: SourceLine,
+  rest: List(String),
+) -> Result(Dict(Int, String), CoverageError) {
+  case source_line, scan.open_block, scan.pending_line {
+    Marker(IgnoreStart, _, _), Some(open), _ ->
+      Error(NestedIgnoreStart(
+        source_path: scan.source_path,
+        line_number: scan.line_number,
+        open_line_number: open.line_number,
+      ))
+    Marker(_, _, _), None, Some(pending) ->
+      Error(IgnoreLineWithoutCode(
+        source_path: scan.source_path,
+        line_number: pending.line_number,
+      ))
+    Marker(IgnoreStart, _, text), None, None ->
+      MarkerScan(
+        ..format_ignore_line(scan, text),
+        open_block: Some(OpenBlock(line_number: scan.line_number, text: text)),
+      )
+      |> format_next_line(rest)
+    Marker(IgnoreEnd, _, _), None, _ ->
+      Error(IgnoreEndWithoutStart(
+        source_path: scan.source_path,
+        line_number: scan.line_number,
+      ))
+    Marker(IgnoreEnd, _, _), Some(open), _ ->
+      MarkerScan(..format_ignore_line(scan, open.text), open_block: None)
+      |> format_next_line(rest)
+    _, Some(open), _ ->
+      format_next_line(format_ignore_line(scan, open.text), rest)
+    Marker(IgnoreFunction, _, text), None, _ ->
+      get_ignore_function_then_continue(scan, text, rest)
+    Marker(IgnoreLine, _, text), None, _ ->
+      MarkerScan(
+        ..scan,
+        pending_line: Some(PendingLine(
+          line_number: scan.line_number,
+          text: text,
+        )),
+      )
+      |> format_next_line(rest)
+    CodeLine, None, Some(pending) ->
+      MarkerScan(..format_ignore_line(scan, pending.text), pending_line: None)
+      |> format_next_line(rest)
+    CodeLine, None, None -> format_next_line(scan, rest)
+    OtherLine, None, _ -> format_next_line(scan, rest)
+  }
+}
+
+fn format_next_line(
+  scan: MarkerScan,
+  rest: List(String),
+) -> Result(Dict(Int, String), CoverageError) {
+  walk_lines(MarkerScan(..scan, line_number: scan.line_number + 1), rest)
+}
+
+fn format_ignore_line(scan: MarkerScan, text: String) -> MarkerScan {
+  MarkerScan(..scan, ignored: insert(scan.ignored, scan.line_number, text))
+}
+
+fn classify_line(syntax: CommentSyntax, line: String) -> SourceLine {
+  case syntax, trim(line) {
+    _, "" -> OtherLine
+    GleamComments, "///" <> _ -> OtherLine
+    GleamComments, "//" <> body -> comment_line(body)
+    ErlangComments, "%" <> body -> comment_line(omit_leading_percents(body))
+    _, _ -> CodeLine
+  }
+}
+
+fn omit_leading_percents(text: String) -> String {
+  case text {
+    "%" <> rest -> omit_leading_percents(rest)
+    _ -> text
+  }
+}
+
+/// A comment is a marker when its first word is a marker name. The rest of
+/// the comment is the marker's text.
+fn comment_line(body: String) -> SourceLine {
+  let words =
+    body
+    |> replace("\t", " ")
+    |> trim()
+    |> split_once(" ")
+  case words {
+    Ok(#(word, text)) -> marker_line(word, trim(text))
+    Error(Nil) -> marker_line(trim(body), "")
+  }
+}
+
+fn marker_line(word: String, text: String) -> SourceLine {
+  case word {
+    "coverage:ignore" -> Marker(kind: IgnoreLine, name: word, text: text)
+    "coverage:ignore-start" -> Marker(kind: IgnoreStart, name: word, text: text)
+    "coverage:ignore-end" -> Marker(kind: IgnoreEnd, name: word, text: text)
+    "coverage:ignore-function" ->
+      Marker(kind: IgnoreFunction, name: word, text: text)
+    _ -> OtherLine
+  }
+}
+
+/// Ignore the marker line and every line of the function after it, then go
+/// on from the line after the function.
+fn get_ignore_function_then_continue(
+  scan: MarkerScan,
+  text: String,
+  rest: List(String),
+) -> Result(Dict(Int, String), CoverageError) {
+  let source =
+    rest
+    |> join("\n")
+    |> replace("\r", "")
+  case format_function_last_line(scan.syntax, source) {
+    Ok(offset) ->
+      scan
+      |> get_ignore_range(scan.line_number + offset, text)
+      |> format_next_line(list.drop(rest, offset))
+    Error(Nil) ->
+      Error(IgnoreFunctionWithoutFunction(
+        source_path: scan.source_path,
+        line_number: scan.line_number,
+      ))
+  }
+}
+
+/// Ignore every line from the scan's line to `last_line`. The scan stays on
+/// `last_line`.
+fn get_ignore_range(
+  scan: MarkerScan,
+  last_line: Int,
+  text: String,
+) -> MarkerScan {
+  let ignored = format_ignore_line(scan, text)
+  case scan.line_number < last_line {
+    True ->
+      get_ignore_range(
+        MarkerScan(..ignored, line_number: scan.line_number + 1),
+        last_line,
+        text,
+      )
+    False -> ignored
+  }
+}
+
+/// The line, counted from 1 at the start of `source`, where the function
+/// after a `coverage:ignore-function` marker ends. `Error(Nil)` when the code
+/// after the marker is not a complete function.
+fn format_function_last_line(
+  syntax: CommentSyntax,
+  source: String,
+) -> Result(Int, Nil) {
+  case syntax {
+    GleamComments ->
+      format_gleam_function_last_line(Cursor(text: source, line: 1))
+    ErlangComments -> format_erlang_function_last_line(source)
+  }
+}
+
+/// Skip attributes such as `@external(...)` and `@deprecated(...)`, then
+/// read a `fn` or `pub fn` up to its parameters.
+fn format_gleam_function_last_line(cursor: Cursor) -> Result(Int, Nil) {
+  let #(first, after_first) = get_next_token(cursor)
+  let #(second, after_second) = get_next_token(after_first)
+  parse_function_start(first, second, after_first, after_second)
+}
+
+fn trim_attribute_arguments(cursor: Cursor) -> Cursor {
+  let #(token, after) = get_next_token(cursor)
+  case token.kind {
+    Symbol("(") -> read_to_close(after, "(", ")", 0).1
+    _ -> cursor
+  }
+}
+
+/// Read tokens up to the bracket that closes at `depth` 0. Each `open`
+/// adds 1 to the depth and each `close` takes 1 away, so a start depth of
+/// -1 reads past the first `open` too. Returns the closing token, or the
+/// end-of-text token when the bracket never closes.
+fn read_to_close(
+  cursor: Cursor,
+  open: String,
+  close: String,
+  depth: Int,
+) -> #(Token, Cursor) {
+  let #(token, after) = get_next_token(cursor)
+  read_delimiter(token, after, open, close, depth)
+}
+
+fn get_gleam_after_parameters(close: #(Token, Cursor)) -> Result(Int, Nil) {
+  case close.0.kind {
+    EndOfText -> Error(Nil)
+    _ -> format_gleam_return_type_last_line(close.1, close.0.line)
+  }
+}
+
+/// Read the return type, if there is one, then the body in braces. An
+/// external function has no body: it ends at the last token of its return
+/// type, or at its parameters.
+fn format_gleam_return_type_last_line(
+  cursor: Cursor,
+  last_line: Int,
+) -> Result(Int, Nil) {
+  let #(token, after) = get_next_token(cursor)
+  let #(following, _) = get_next_token(after)
+  read_return_type(token, following, after, last_line)
+}
+
+fn format_closing_line(close: #(Token, Cursor)) -> Result(Int, Nil) {
+  case close.0.kind {
+    EndOfText -> Error(Nil)
+    _ -> Ok(close.0.line)
+  }
+}
+
+/// Skip attributes such as `-spec` and `-doc`, then read the function to the
+/// dot that ends its last clause. The Erlang scanner (`erl_scan`) of the
+/// running OTP reads the source, so every string, sigil, triple-quoted
+/// string, quoted atom, character literal and comment is read by the same
+/// rules as the compiler uses.
+@external(erlang, "dream_test_coverage_ffi", "erlang_function_last_line")
+fn format_erlang_function_last_line(source: String) -> Result(Int, Nil)
+
+fn get_next_token(cursor: Cursor) -> #(Token, Cursor) {
+  case cursor.text {
+    "" -> #(Token(kind: EndOfText, line: cursor.line), cursor)
+    "\n" <> rest -> get_next_token(Cursor(text: rest, line: cursor.line + 1))
+    " " <> rest | "\t" <> rest -> get_next_token(Cursor(..cursor, text: rest))
+    "//" <> rest -> get_next_token(trim_comment(Cursor(..cursor, text: rest)))
+    "\"" <> rest -> get_next_token(trim_quoted(Cursor(..cursor, text: rest)))
+    "->" <> rest -> #(
+      Token(kind: Symbol("->"), line: cursor.line),
+      Cursor(..cursor, text: rest),
+    )
+    text -> get_word_or_symbol(cursor, parse_word(text, ""))
+  }
+}
+
+fn trim_comment(cursor: Cursor) -> Cursor {
+  case split_once(cursor.text, "\n") {
+    Ok(#(_, rest)) -> Cursor(text: rest, line: cursor.line + 1)
+    Error(Nil) -> Cursor(..cursor, text: "")
+  }
+}
+
+/// Skip to the character after the closing `"`. A backslash escapes the
+/// character after it.
+fn trim_quoted(cursor: Cursor) -> Cursor {
+  case cursor.text {
+    "" -> cursor
+    "\"" <> rest -> Cursor(..cursor, text: rest)
+    "\\" <> rest -> trim_quoted(trim_character(Cursor(..cursor, text: rest)))
+    _ -> trim_quoted(trim_character(cursor))
+  }
+}
+
+/// Skip one character, and count it when it is a line break.
+fn trim_character(cursor: Cursor) -> Cursor {
+  case cursor.text {
+    "\n" <> rest -> Cursor(text: rest, line: cursor.line + 1)
+    text -> Cursor(..cursor, text: drop_start(text, 1))
+  }
+}
+
+fn get_word_or_symbol(
+  cursor: Cursor,
+  word: #(String, String),
+) -> #(Token, Cursor) {
+  case word {
+    #("", text) -> #(
+      Token(kind: Symbol(slice(text, 0, 1)), line: cursor.line),
+      Cursor(..cursor, text: drop_start(text, 1)),
+    )
+    #(name, rest) -> #(
+      Token(kind: Word(name), line: cursor.line),
+      Cursor(..cursor, text: rest),
+    )
+  }
+}
+
+/// Split the text into the word at its start (letters, digits and `_`) and
+/// the text after the word.
+fn parse_word(text: String, word: String) -> #(String, String) {
+  let first = slice(text, 0, 1)
+  case is_word_character(first) {
+    True -> parse_word(drop_start(text, 1), word <> first)
+    False -> #(word, text)
+  }
+}
+
+fn is_word_character(character: String) -> Bool {
+  character == "_" || is_alphanumeric(character)
+}
+
+/// The name and line of each function that a Gleam file declares with an
+/// `@external(erlang, ...)` attribute. The line is the line of the `pub` or
+/// `fn` keyword that starts the declaration, which is the line the compiler
+/// gives the function. An `.erl` file has none.
+fn get_erlang_externals(
+  syntax: CommentSyntax,
+  text: String,
+) -> List(#(String, Int)) {
+  case syntax {
+    GleamComments ->
+      walk_externals(
+        ExternalScan(
+          cursor: Cursor(text: replace(text, "\r", ""), line: 1),
+          erlang_external: False,
+          found_reversed: [],
+        ),
+      )
+    ErlangComments -> []
+  }
+}
+
+fn walk_externals(scan: ExternalScan) -> List(#(String, Int)) {
+  let #(first, after_first) = get_next_token(scan.cursor)
+  let #(second, after_second) = get_next_token(after_first)
+  let #(third, after_third) = get_next_token(after_second)
+  parse_external_tokens(
+    scan,
+    first,
+    second,
+    third,
+    after_first,
+    after_second,
+    after_third,
+  )
+}
+
+/// Read the arguments of an `@external` attribute. `cursor` is after its
+/// `(`. The first argument names the target.
+fn trim_external_attribute(scan: ExternalScan, cursor: Cursor) -> ExternalScan {
+  let #(target, _) = get_next_token(cursor)
+  let after_arguments = read_to_close(cursor, "(", ")", 0).1
+  case target.kind {
+    Word("erlang") ->
+      ExternalScan(..scan, cursor: after_arguments, erlang_external: True)
+    _ -> ExternalScan(..scan, cursor: after_arguments)
+  }
+}
+
+fn add_external(
+  scan: ExternalScan,
+  external: #(String, Int),
+  cursor: Cursor,
+) -> ExternalScan {
+  ExternalScan(cursor: cursor, erlang_external: False, found_reversed: [
+    external,
+    ..scan.found_reversed
+  ])
+}
+
+fn add_file_counts(counts: Counts, file: FileCoverage) -> Counts {
+  add_line_counts(
+    counts,
+    get_source_path(file),
+    list.map(report.lines(file), get_line_pair),
+  )
+}
+
+fn get_line_pair(line: LineCoverage) -> #(Int, Int) {
+  #(line.line, line.calls)
+}
+
+fn add_line_counts(
+  counts: Counts,
+  source_path: String,
+  lines: List(#(Int, Int)),
+) -> Counts {
+  let file_counts = case get(counts, source_path) {
+    Ok(existing) -> existing
+    Error(Nil) -> dict.new()
+  }
+  insert(counts, source_path, fold(lines, file_counts, add_line_count))
+}
+
+fn add_line_count(file_counts: Dict(Int, Int), line: #(Int, Int)) {
+  let #(line_number, calls) = line
+  let existing = case get(file_counts, line_number) {
+    Ok(existing) -> existing
+    Error(Nil) -> 0
+  }
+  insert(file_counts, line_number, existing + calls)
+}
+
+fn print_from_counts(
+  counts: Counts,
+  source_marks: SourceMarks,
+) -> CoverageReport {
+  counts
+  |> to_list()
+  |> sort(compare_paths)
+  |> build_files_from_counts(source_marks, [])
+  |> report.new()
+}
+
+fn build_files_from_counts(
+  entries: List(#(String, Dict(Int, Int))),
+  source_marks: SourceMarks,
+  accumulated_reversed: List(FileCoverage),
+) -> List(FileCoverage) {
+  case entries {
+    [] -> reverse(accumulated_reversed)
+    [entry, ..rest] ->
+      build_files_from_counts(rest, source_marks, [
+        build_file_from_counts(entry)
+          |> add_ignored_ranges(
+            get_ignored_ranges(file_ignored_lines(get(source_marks, entry.0))),
+          ),
+        ..accumulated_reversed
+      ])
+  }
+}
+
+/// Consecutive ignored lines with the same marker text, as ranges.
+fn get_ignored_ranges(
+  file_ignored_lines: Dict(Int, String),
+) -> List(IgnoredRange) {
+  file_ignored_lines
+  |> to_list()
+  |> sort(compare_line_entries)
+  |> join_ignored_lines(None, [])
+}
+
+fn compare_line_entries(left: #(Int, String), right: #(Int, String)) -> Order {
+  int.compare(left.0, right.0)
+}
+
+/// `open_range` is the first line, the last line and the text of the range
+/// that the next line can extend.
+fn join_ignored_lines(
+  lines: List(#(Int, String)),
+  open_range: Option(#(Int, Int, String)),
+  ranges_reversed: List(IgnoredRange),
+) -> List(IgnoredRange) {
+  case lines, open_range {
+    [], None -> reverse(ranges_reversed)
+    [], Some(range) -> reverse([ignored_range(range), ..ranges_reversed])
+    [#(line, text), ..rest], None ->
+      join_ignored_lines(rest, Some(#(line, line, text)), ranges_reversed)
+    [#(line, text), ..rest], Some(#(first, last, open_text))
+      if line == last + 1 && text == open_text
+    -> join_ignored_lines(rest, Some(#(first, line, text)), ranges_reversed)
+    [#(line, text), ..rest], Some(range) ->
+      join_ignored_lines(rest, Some(#(line, line, text)), [
+        ignored_range(range),
+        ..ranges_reversed
+      ])
+  }
+}
+
+fn ignored_range(range: #(Int, Int, String)) -> IgnoredRange {
+  let #(first, last, text) = range
+  report.ignored_range(
+    first_line: first,
+    last_line: last,
+    reason: get_nonempty_text(text),
+  )
+}
+
+fn compare_paths(
+  left: #(String, Dict(Int, Int)),
+  right: #(String, Dict(Int, Int)),
+) -> Order {
+  string.compare(left.0, right.0)
+}
+
+fn build_file_from_counts(entry: #(String, Dict(Int, Int))) -> FileCoverage {
+  let #(source_path, file_counts) = entry
+  report.file(source_path, list.map(to_list(file_counts), get_line_from_pair))
+}
+
+fn get_line_from_pair(pair: #(Int, Int)) -> LineCoverage {
+  LineCoverage(line: pair.0, calls: pair.1)
+}
+
+fn join_patterns(
+  patterns: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case patterns {
+    [] -> Ok(counts)
+    [pattern, ..rest] -> join_pattern_then_continue(pattern, rest, counts)
+  }
+}
+
+fn join_pattern_then_continue(
+  pattern: String,
+  rest: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case match_files(pattern) {
+    [] -> Error(NoLcovFilesMatched(pattern: pattern))
+    paths -> join_files_then_patterns(paths, rest, counts)
+  }
+}
+
+fn join_files_then_patterns(
+  paths: List(String),
+  patterns: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case join_lcov_files(paths, counts) {
+    Ok(merged) -> join_patterns(patterns, merged)
+    Error(error) -> Error(error)
+  }
+}
+
+fn join_lcov_files(
+  paths: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case paths {
+    [] -> Ok(counts)
+    [path, ..rest] -> join_lcov_file_then_continue(path, rest, counts)
+  }
+}
+
+fn join_lcov_file_then_continue(
+  path: String,
+  rest: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case load_lcov_records(path) {
+    Ok(records) -> join_records_then_files(records, path, rest, counts)
+    Error(error) -> Error(error)
+  }
+}
+
+fn join_records_then_files(
+  records: List(LcovRecord),
+  path: String,
+  rest: List(String),
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case add_records(records, path, counts) {
+    Ok(merged) -> join_lcov_files(rest, merged)
+    Error(error) -> Error(error)
+  }
+}
+
+fn add_records(
+  records: List(LcovRecord),
+  path: String,
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case records {
+    [] -> Ok(counts)
+    [record, ..rest] -> add_record_then_continue(record, rest, path, counts)
+  }
+}
+
+fn add_record_then_continue(
+  record: LcovRecord,
+  rest: List(LcovRecord),
+  path: String,
+  counts: Counts,
+) -> Result(Counts, CoverageError) {
+  case is_regular_file(record.source_path) {
+    True ->
+      add_records(
+        rest,
+        path,
+        add_line_counts(counts, record.source_path, record.lines),
+      )
+    False ->
+      Error(LcovSourceNotFound(lcov_path: path, source_path: record.source_path))
+  }
+}
+
+fn load_lcov_records(path: String) -> Result(List(LcovRecord), CoverageError) {
+  case file.read(path) {
+    Ok(text) ->
+      parse_lcov_lines(
+        split(text, "\n"),
+        LcovPosition(path: path, line_number: 1),
+        None,
+        [],
+      )
+    Error(error) -> Error(LcovReadFailed(path: path, error: error))
+  }
+}
+
+fn parse_lcov_lines(
+  lines: List(String),
+  position: LcovPosition,
+  open_record: Option(LcovRecord),
+  records_reversed: List(LcovRecord),
+) -> Result(List(LcovRecord), CoverageError) {
+  case lines, open_record {
+    [], None -> Ok(reverse(records_reversed))
+    [], Some(record) ->
+      malformed(
+        record.start,
+        record.start_line,
+        "this record never ends; every SF record must end with end_of_record.",
+      )
+    [line, ..rest], _ ->
+      parse_lcov_line(
+        trim_end(line),
+        rest,
+        position,
+        open_record,
+        records_reversed,
+      )
+  }
+}
+
+fn parse_lcov_line(
+  line: String,
+  rest: List(String),
+  position: LcovPosition,
+  open_record: Option(LcovRecord),
+  records_reversed: List(LcovRecord),
+) -> Result(List(LcovRecord), CoverageError) {
+  let next = LcovPosition(..position, line_number: position.line_number + 1)
+  parse_lcov_record(line, rest, position, open_record, records_reversed, next)
+}
+
+fn parse_other_line(
+  line: String,
+  rest: List(String),
+  position: LcovPosition,
+  open_record: Option(LcovRecord),
+  records_reversed: List(LcovRecord),
+) -> Result(List(LcovRecord), CoverageError) {
+  case has_any_prefix(line, ignored_lcov_prefixes) {
+    True ->
+      parse_lcov_lines(
+        rest,
+        LcovPosition(..position, line_number: position.line_number + 1),
+        open_record,
+        records_reversed,
+      )
+    False ->
+      malformed(
+        position,
+        line,
+        "this is not an LCOV line; LCOV lines start with TN:, SF:, DA:, LF:, LH:, FN:, FNDA:, FNF:, FNH:, BRDA:, BRF:, BRH: or VER:, or are end_of_record.",
+      )
+  }
+}
+
+fn has_any_prefix(line: String, prefixes: List(String)) -> Bool {
+  case prefixes {
+    [] -> False
+    [prefix, ..rest] -> starts_with(line, prefix) || has_any_prefix(line, rest)
+  }
+}
+
+fn parse_da_line(
+  fields: String,
+  line: String,
+  rest: List(String),
+  position: LcovPosition,
+  record: LcovRecord,
+  records_reversed: List(LcovRecord),
+) -> Result(List(LcovRecord), CoverageError) {
+  case parse_da_fields(split(fields, ",")) {
+    Ok(pair) ->
+      parse_lcov_lines(
+        rest,
+        LcovPosition(..position, line_number: position.line_number + 1),
+        Some(LcovRecord(..record, lines: [pair, ..record.lines])),
+        records_reversed,
+      )
+    Error(Nil) ->
+      malformed(
+        position,
+        line,
+        "DA must be DA:line,count (with an optional checksum), where line is 1 or more and count is 0 or more.",
+      )
+  }
+}
+
+fn parse_da_fields(fields: List(String)) -> Result(#(Int, Int), Nil) {
+  case fields {
+    [line_number, calls] -> get_da_numbers(parse(line_number), parse(calls))
+    [line_number, calls, _checksum] ->
+      get_da_numbers(parse(line_number), parse(calls))
+    _ -> Error(Nil)
+  }
+}
+
+fn get_da_numbers(
+  line_number: Result(Int, Nil),
+  calls: Result(Int, Nil),
+) -> Result(#(Int, Int), Nil) {
+  case line_number, calls {
+    Ok(line_number), Ok(calls) if line_number >= 1 && calls >= 0 ->
+      Ok(#(line_number, calls))
+    _, _ -> Error(Nil)
+  }
+}
+
+@external(erlang, "filename", "pathtype")
+fn path_type(path: String) -> PathType
+
+/// Start a record at an `SF` line. The path is normalised the way measured
+/// and excluded paths are, so the same file always has one key. An
+/// absolute path is an error: it cannot match a measured or an excluded
+/// path, which are relative, so its counts would escape `coverage.exclude`.
+fn parse_source_file_line(
+  source_path: String,
+  line: String,
+  rest: List(String),
+  position: LcovPosition,
+  records_reversed: List(LcovRecord),
+) -> Result(List(LcovRecord), CoverageError) {
+  case path_type(source_path) {
+    Relative ->
+      parse_lcov_lines(
+        rest,
+        LcovPosition(..position, line_number: position.line_number + 1),
+        Some(LcovRecord(
+          source_path: format_path(source_path),
+          lines: [],
+          start: position,
+          start_line: line,
+        )),
+        records_reversed,
+      )
+    Absolute | Volumerelative ->
+      malformed(
+        position,
+        line,
+        "the SF path is absolute. Write it relative to the project folder, as coverage writes it, so that it matches the measured and excluded files.",
+      )
+  }
+}
+
+fn malformed(
+  position: LcovPosition,
+  line: String,
+  problem: String,
+) -> Result(a, CoverageError) {
+  Error(MalformedLcov(
+    path: position.path,
+    line_number: position.line_number,
+    line: line,
+    problem: problem,
+  ))
+}
+
+/// LCOV: per file `SF`, one `DA:line,calls` per executable line, `LF` (lines
+/// found), `LH` (lines hit) and `end_of_record`.
+fn format_lcov(coverage_report: CoverageReport) -> String {
+  coverage_report
+  |> report.files()
+  |> list.map(format_lcov_record)
+  |> concat()
+}
+
+fn format_lcov_record(file: FileCoverage) -> String {
+  "TN:\nSF:"
+  <> get_source_path(file)
+  <> "\n"
+  <> concat(list.map(report.lines(file), format_lcov_line))
+  <> "LF:"
+  <> to_string(count_executable_lines(file))
+  <> "\nLH:"
+  <> to_string(count_hit_lines(file))
+  <> "\nend_of_record\n"
+}
+
+fn format_lcov_line(line: LineCoverage) -> String {
+  "DA:" <> to_string(line.line) <> "," <> to_string(line.calls) <> "\n"
+}
+
+fn validate_counts_against_minimum(
+  hit: Int,
+  total: Int,
+  minimum_tenths: Int,
+) -> Result(Nil, CoverageError) {
+  case hit * 1000 >= minimum_tenths * total {
+    True -> Ok(Nil)
+    False ->
+      Error(BelowMinimumPercent(
+        hit: hit,
+        total: total,
+        minimum_percent: to_float(minimum_tenths) /. 10.0,
+        lines_needed: { minimum_tenths * total + 999 } / 1000,
+      ))
+  }
+}
+
+fn get_files_below_minimum(
+  files: List(FileCoverage),
+  minimum_tenths: Int,
+  below_reversed: List(FileBelowMinimum),
+) -> Result(Nil, CoverageError) {
+  case files, below_reversed {
+    [], [] -> Ok(Nil)
+    [], _ ->
+      Error(FilesBelowMinimumPercent(
+        minimum_percent: to_float(minimum_tenths) /. 10.0,
+        files: sort(reverse(below_reversed), compare_file_paths),
+      ))
+    [file, ..rest], _ ->
+      get_files_below_minimum(
+        rest,
+        minimum_tenths,
+        add_if_below_minimum(below_reversed, file, minimum_tenths),
+      )
+  }
+}
+
+fn add_if_below_minimum(
+  below_reversed: List(FileBelowMinimum),
+  file: FileCoverage,
+  minimum_tenths: Int,
+) -> List(FileBelowMinimum) {
+  let hit = count_hit_lines(file)
+  let total = count_executable_lines(file)
+  case hit * 1000 >= minimum_tenths * total {
+    True -> below_reversed
+    False -> [
+      FileBelowMinimum(
+        source_path: get_source_path(file),
+        hit: hit,
+        total: total,
+        lines_needed: { minimum_tenths * total + 999 } / 1000,
+      ),
+      ..below_reversed
+    ]
+  }
+}
+
+fn compare_file_paths(
+  left: FileBelowMinimum,
+  right: FileBelowMinimum,
+) -> Order {
+  string.compare(left.source_path, right.source_path)
 }
 
 // =============================================================================
@@ -4043,7 +3968,7 @@ fn round(value: Float) -> Int
 fn system_time_ms() -> Int
 
 @external(erlang, "dream_test_coverage_ffi", "list_source_files")
-fn list_source_files(directory: String) -> Result(List(String), CoverageError)
+fn find_source_files(directory: String) -> Result(List(String), CoverageError)
 
 /// Check that this BEAM can count lines natively, then give every module
 /// line counters. `erlang_externals` holds the `@external(erlang, ...)`
@@ -4075,4 +4000,163 @@ fn match_files(pattern: String) -> List(String)
 fn is_regular_file(path: String) -> Bool
 
 @external(erlang, "filename", "basename")
-fn base_name(path: String) -> String
+fn get_base_name(path: String) -> String
+
+fn validate_source_line(
+  source_line: SourceLine,
+  scan: MarkerScan,
+  rest: List(String),
+) {
+  case source_line, scan.require_reasons {
+    Marker(kind: IgnoreEnd, ..), _ -> walk_source_line(scan, source_line, rest)
+    Marker(name: name, text: "", ..), True ->
+      Error(IgnoreMarkerWithoutReason(
+        source_path: scan.source_path,
+        line_number: scan.line_number,
+        marker: name,
+      ))
+    _, _ -> walk_source_line(scan, source_line, rest)
+  }
+}
+
+fn parse_function_start(
+  first: Token,
+  second: Token,
+  after_first: Cursor,
+  after_second: Cursor,
+) {
+  case first.kind, second.kind {
+    Symbol("@"), Word(_) ->
+      format_gleam_function_last_line(trim_attribute_arguments(after_second))
+    Word("pub"), Word("fn") ->
+      get_gleam_after_parameters(read_to_close(after_second, "(", ")", -1))
+    Word("fn"), _ ->
+      get_gleam_after_parameters(read_to_close(after_first, "(", ")", -1))
+    _, _ -> Error(Nil)
+  }
+}
+
+fn read_delimiter(
+  token: Token,
+  after: Cursor,
+  open: String,
+  close: String,
+  depth: Int,
+) {
+  case token.kind {
+    EndOfText -> #(token, after)
+    Symbol(symbol) if symbol == close && depth == 0 -> #(token, after)
+    Symbol(symbol) if symbol == close ->
+      read_to_close(after, open, close, depth - 1)
+    Symbol(symbol) if symbol == open ->
+      read_to_close(after, open, close, depth + 1)
+    _ -> read_to_close(after, open, close, depth)
+  }
+}
+
+fn read_return_type(
+  token: Token,
+  following: Token,
+  after: Cursor,
+  last_line: Int,
+) {
+  case token.kind, following.kind {
+    Symbol("{"), _ -> format_closing_line(read_to_close(after, "{", "}", 0))
+    Word("fn"), Symbol("(") ->
+      format_gleam_return_type_last_line(after, token.line)
+    Word("pub"), _
+    | Word("fn"), _
+    | Word("type"), _
+    | Word("const"), _
+    | Word("import"), _
+    -> Ok(last_line)
+    Word(_), _
+    | Symbol("->"), _
+    | Symbol("."), _
+    | Symbol(","), _
+    | Symbol("#"), _
+    | Symbol("("), _
+    | Symbol(")"), _
+    -> format_gleam_return_type_last_line(after, token.line)
+    _, _ -> Ok(last_line)
+  }
+}
+
+fn parse_external_tokens(
+  scan: ExternalScan,
+  first: Token,
+  second: Token,
+  third: Token,
+  after_first: Cursor,
+  after_second: Cursor,
+  after_third: Cursor,
+) {
+  case first.kind, second.kind, third.kind {
+    EndOfText, _, _ -> reverse(scan.found_reversed)
+    Symbol("@"), Word("external"), Symbol("(") ->
+      walk_externals(trim_external_attribute(scan, after_third))
+    Symbol("@"), Word(_), _ ->
+      walk_externals(
+        ExternalScan(..scan, cursor: trim_attribute_arguments(after_second)),
+      )
+    Word("pub"), Word("fn"), Word(name) if scan.erlang_external ->
+      walk_externals(add_external(scan, #(name, first.line), after_third))
+    Word("fn"), Word(name), _ if scan.erlang_external ->
+      walk_externals(add_external(scan, #(name, first.line), after_second))
+    _, _, _ ->
+      walk_externals(
+        ExternalScan(..scan, cursor: after_first, erlang_external: False),
+      )
+  }
+}
+
+fn parse_lcov_record(
+  line: String,
+  rest: List(String),
+  position: LcovPosition,
+  open_record: Option(LcovRecord),
+  records_reversed: List(LcovRecord),
+  next: LcovPosition,
+) {
+  case line, open_record {
+    "", _ -> parse_lcov_lines(rest, next, open_record, records_reversed)
+    "SF:" <> source_path, None if source_path != "" ->
+      parse_source_file_line(
+        source_path,
+        line,
+        rest,
+        position,
+        records_reversed,
+      )
+    "SF:" <> _, None ->
+      malformed(position, line, "SF must be followed by a source file path.")
+    "SF:" <> _, Some(_) ->
+      malformed(
+        position,
+        line,
+        "a new SF record starts before the previous one ends with end_of_record.",
+      )
+    "DA:" <> fields, Some(record) ->
+      parse_da_line(fields, line, rest, position, record, records_reversed)
+    "DA:" <> _, None ->
+      malformed(
+        position,
+        line,
+        "DA appears outside a record (no SF line before it).",
+      )
+    "end_of_record", Some(record) ->
+      parse_lcov_lines(rest, next, None, [record, ..records_reversed])
+    "end_of_record", None ->
+      malformed(
+        position,
+        line,
+        "end_of_record appears without an SF line before it.",
+      )
+    _, _ ->
+      parse_other_line(line, rest, position, open_record, records_reversed)
+  }
+}
+
+fn is_alphanumeric(character: String) -> Bool {
+  lowercase(character) != uppercase(character) || is_ok(parse(character))
+}

@@ -1,5 +1,5 @@
 import dream_test/context.{setup}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/summary.{count}
 import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe}
@@ -15,10 +15,14 @@ pub fn store_down_tests() {
     ),
     [
       it("finds a user by id", fn(_store: Nil) {
-        1
+        // Act
+        let actual_value = 1
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(1)
-        |> or_fail_with("never runs")
+        |> match_equal(1)
+        |> require_match("never runs")
       }),
     ],
   )
@@ -36,8 +40,8 @@ pub fn tests() {
       // Assert
       count(report).setup_failed
       |> should
-      |> be_equal(1)
-      |> or_fail_with("the test should be SetupFailed")
+      |> match_equal(1)
+      |> require_match("the test should be SetupFailed")
     }),
   ])
 }

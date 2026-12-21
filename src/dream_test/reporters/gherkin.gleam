@@ -11,22 +11,39 @@
 //// - the feature and scenario lines without a summary (`format_scenarios`)
 //// - to write the report using a custom function (`report`)
 
-import dream_test/internal/lines.{continue_under, margin_after}
-import dream_test/internal/only.{command}
-import dream_test/reporters/diff.{should_diff}
+import dream_test/internal/reporting/lines.{
+  format_continuation, get_margin_after,
+}
+import dream_test/reporters/diff.{is_diff_useful}
 import dream_test/reporters/hook_failures
 import dream_test/reporters/summary
+import dream_test/selection.{format_command}
 import dream_test/timing.{format_duration_ms}
 import dream_test/types.{
   type AssertionFailure, type FailurePayload, type RunReport, type Status,
   type TestResult, EqualityFailure, Failed, GherkinScenario, Passed, Pending,
-  SetupFailed, Skipped, SnapshotFailure, StepFailure, TimedOut, full_name,
-  is_failure, report_hook_failures, report_tests,
+  SetupFailed, Skipped, SnapshotFailure, StepFailure, TimedOut, get_full_name,
+  get_hook_failures, get_tests, is_failure,
 }
 import gleam/int.{to_string}
 import gleam/list.{length, take}
 import gleam/option.{type Option, None, Some}
 import gleam/string.{concat, join}
+
+// ============================================================================
+// Result Formatting
+// ============================================================================
+
+/// The headings that a scenario line belongs under.
+///
+/// `title` is the first heading line: `Feature: <name>` for a scenario in
+/// the group of its Feature (`GherkinScenario(feature: Some(name), ..)`),
+/// else the groups of the result, outside its Rule group, joined with
+/// ` > `. It is `None` when there is no such group, so there is nothing to
+/// name. `rule` is the name of the Rule group, from the result kind.
+type Heading {
+  Heading(title: Option(String), rule: Option(String))
+}
 
 // ============================================================================
 // Public API
@@ -46,7 +63,7 @@ import gleam/string.{concat, join}
 /// ### Format a Gherkin report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/gherkin/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/gherkin.{format}
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
@@ -82,10 +99,10 @@ import gleam/string.{concat, join}
 ///     ),
 ///   )
 ///   |> should
-///   |> be_equal(
+///   |> match_equal(
 ///     "Feature: Shopping Cart\n  Scenario: Adding items ✓\n\nSummary: 1 run, 0 failed, 1 passed in 0ms\n",
 ///   )
-///   |> or_fail_with("expected the formatted report")
+///   |> require_match("expected the formatted report")
 /// }
 /// ```
 ///
@@ -99,12 +116,12 @@ import gleam/string.{concat, join}
 /// The formatted report as a `String`.
 pub fn format(report report: RunReport) -> String {
   let summary_text = summary.format(report)
-  let teardown_text = case report_hook_failures(report) {
+  let teardown_text = case get_hook_failures(report) {
     [] -> ""
-    _ -> "\n" <> hook_failures.format(report_hook_failures(report))
+    _ -> "\n" <> hook_failures.format(get_hook_failures(report))
   }
   concat([
-    format_scenarios(report_tests(report)),
+    format_scenarios(get_tests(report)),
     teardown_text,
     "\n",
     summary_text,
@@ -136,7 +153,7 @@ pub fn format(report report: RunReport) -> String {
 /// ### Format only the scenario lines <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/gherkin/format_scenarios.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/gherkin.{format_scenarios}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{GherkinScenario, Passed, TestResult}
@@ -146,6 +163,7 @@ pub fn format(report report: RunReport) -> String {
 /// pub fn tests() -> TestSuite {
 ///   describe("Gherkin scenario lines", [
 ///     it("format_scenarios gives the lines without a summary", fn() {
+///       // Arrange
 ///       let result =
 ///         TestResult(
 ///           name: "Adding items",
@@ -161,10 +179,14 @@ pub fn format(report report: RunReport) -> String {
 ///           ),
 ///         )
 ///
-///       format_scenarios([result])
+///       // Act
+///       let actual_value = format_scenarios([result])
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal("Feature: Shopping Cart\n  Scenario: Adding items ✓\n")
-///       |> or_fail_with("expected one feature line and one scenario line")
+///       |> match_equal("Feature: Shopping Cart\n  Scenario: Adding items ✓\n")
+///       |> require_match("expected one feature line and one scenario line")
 ///     }),
 ///   ])
 /// }
@@ -201,7 +223,13 @@ pub fn format_scenarios(results results: List(TestResult)) -> String {
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Shopping Cart", [
-///     it("adds items", fn() { Ok(succeed()) }),
+///     it("adds items", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
@@ -237,7 +265,7 @@ pub fn report(
 /// ### Check that a result is a Gherkin scenario <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/gherkin/is_gherkin_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/gherkin.{is_gherkin_result}
 /// import dream_test/types.{
 ///   type AssertionResult, type TestResult, GherkinScenario, Passed, TestResult,
@@ -263,8 +291,8 @@ pub fn report(
 /// pub fn scenario_is_a_gherkin_result() -> Result(AssertionResult, String) {
 ///   is_gherkin_result(scenario_result())
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("expected True for gherkin results")
+///   |> match_equal(True)
+///   |> require_match("expected True for gherkin results")
 /// }
 /// ```
 ///
@@ -282,21 +310,6 @@ pub fn is_gherkin_result(result result: TestResult) -> Bool {
   }
 }
 
-// ============================================================================
-// Result Formatting
-// ============================================================================
-
-/// The headings that a scenario line belongs under.
-///
-/// `title` is the first heading line: `Feature: <name>` for a scenario in
-/// the group of its Feature (`GherkinScenario(feature: Some(name), ..)`),
-/// else the groups of the result, outside its Rule group, joined with
-/// ` > `. It is `None` when there is no such group, so there is nothing to
-/// name. `rule` is the name of the Rule group, from the result kind.
-type Heading {
-  Heading(title: Option(String), rule: Option(String))
-}
-
 fn format_all_results(
   results: List(TestResult),
   previous: Option(Heading),
@@ -305,7 +318,7 @@ fn format_all_results(
   case results {
     [] -> accumulated
     [result, ..rest] -> {
-      let heading = heading_of(result)
+      let heading = get_heading_of(result)
       let heading_text = format_heading_if_new(heading, previous)
       let scenario_text = format_scenario(result, heading)
       let updated = concat([accumulated, heading_text, scenario_text])
@@ -316,7 +329,7 @@ fn format_all_results(
 
 /// The headings of a result. The Feature and the Rule come from the result
 /// kind, never from the position of a group.
-fn heading_of(result: TestResult) -> Heading {
+fn get_heading_of(result: TestResult) -> Heading {
   let #(groups, rule) = case result.kind {
     GherkinScenario(rule: Some(rule), ..) -> #(
       take(result.groups, length(result.groups) - 1),
@@ -324,12 +337,7 @@ fn heading_of(result: TestResult) -> Heading {
     )
     _ -> #(result.groups, None)
   }
-  let title = case result.kind, groups {
-    GherkinScenario(feature: Some(feature), ..), _ ->
-      Some("Feature: " <> feature)
-    _, [] -> None
-    _, _ -> Some(join(groups, " > "))
-  }
+  let title = format_scenario_heading(result, groups)
   Heading(title: title, rule: rule)
 }
 
@@ -354,18 +362,18 @@ fn format_title(title: Option(String)) -> String {
 
 fn format_rule_heading(heading: Heading) -> String {
   case heading.rule {
-    Some(rule) -> concat([title_indent(heading), rule, "\n"])
+    Some(rule) -> concat([get_title_indent(heading), rule, "\n"])
     None -> ""
   }
 }
 
 fn format_scenario(result: TestResult, heading: Heading) -> String {
   let scenario_name = result.name
-  let marker = status_marker(result.status)
+  let marker = format_status_marker(result.status)
   let duration = format_duration(result.duration_ms)
   let scenario_line =
     concat([
-      scenario_indent(heading),
+      get_scenario_indent(heading),
       "Scenario: ",
       scenario_name,
       " ",
@@ -378,7 +386,7 @@ fn format_scenario(result: TestResult, heading: Heading) -> String {
 }
 
 /// Two spaces under a title line, none when there is no title line.
-fn title_indent(heading: Heading) -> String {
+fn get_title_indent(heading: Heading) -> String {
   case heading.title {
     Some(_) -> "  "
     None -> ""
@@ -386,10 +394,10 @@ fn title_indent(heading: Heading) -> String {
 }
 
 /// Two more spaces under a Rule heading.
-fn scenario_indent(heading: Heading) -> String {
+fn get_scenario_indent(heading: Heading) -> String {
   case heading.rule {
-    Some(_) -> title_indent(heading) <> "  "
-    None -> title_indent(heading)
+    Some(_) -> get_title_indent(heading) <> "  "
+    None -> get_title_indent(heading)
   }
 }
 
@@ -401,7 +409,7 @@ fn format_duration(duration_ms: Int) -> String {
   }
 }
 
-fn status_marker(status: Status) -> String {
+fn format_status_marker(status: Status) -> String {
   case status {
     Passed -> "✓"
     Failed -> "✗"
@@ -421,7 +429,7 @@ fn format_failure_details(result: TestResult) -> String {
     True ->
       format_all_failures(result.failures, "")
       <> "      Run it alone: "
-      <> command(full_name(result.groups, result.name))
+      <> format_command(get_full_name(result.groups, result.name))
       <> "\n"
     False -> ""
   }
@@ -445,7 +453,7 @@ fn format_one_failure(failure: AssertionFailure) -> String {
   let header = concat(["      ✗ ", failure.operator, "\n"])
   let step_text = format_step_line(failure.payload)
   let message_text = format_failure_message(failure.message)
-  let payload_text = format_failure_payload(step_cause(failure.payload))
+  let payload_text = format_failure_payload(build_step_cause(failure.payload))
   concat([header, step_text, message_text, payload_text])
 }
 
@@ -453,9 +461,9 @@ fn format_one_failure(failure: AssertionFailure) -> String {
 fn format_step_line(payload: Option(FailurePayload)) -> String {
   case payload {
     Some(StepFailure(keyword:, text:, file:, line:, ..)) ->
-      labelled_line(
+      format_labelled_line(
         "        Step: ",
-        keyword <> " " <> text <> step_place(file, line),
+        keyword <> " " <> text <> get_step_place(file, line),
       )
     _ -> ""
   }
@@ -463,7 +471,7 @@ fn format_step_line(payload: Option(FailurePayload)) -> String {
 
 /// The place of a step after its text: ` (file:line)`, ` (file)`,
 /// ` (line N)`, or `""` when neither is known.
-fn step_place(file: Option(String), line: Option(Int)) -> String {
+fn get_step_place(file: Option(String), line: Option(Int)) -> String {
   case file, line {
     Some(file), Some(line) -> " (" <> file <> ":" <> to_string(line) <> ")"
     Some(file), None -> " (" <> file <> ")"
@@ -474,7 +482,7 @@ fn step_place(file: Option(String), line: Option(Int)) -> String {
 
 /// The payload to show under the message: the payload inside a step
 /// failure, or the payload itself.
-fn step_cause(payload: Option(FailurePayload)) -> Option(FailurePayload) {
+fn build_step_cause(payload: Option(FailurePayload)) -> Option(FailurePayload) {
   case payload {
     Some(StepFailure(cause:, ..)) -> cause
     _ -> payload
@@ -484,14 +492,14 @@ fn step_cause(payload: Option(FailurePayload)) -> Option(FailurePayload) {
 fn format_failure_message(message: String) -> String {
   case message {
     "" -> ""
-    _ -> labelled_line("        Message: ", message)
+    _ -> format_labelled_line("        Message: ", message)
   }
 }
 
 /// One labelled value of a failure. Each line of the value after the first
 /// starts at the column of the value, under its first line.
-fn labelled_line(label: String, value: String) -> String {
-  label <> continue_under(value, margin_after(label)) <> "\n"
+fn format_labelled_line(label: String, value: String) -> String {
+  label <> format_continuation(value, get_margin_after(label)) <> "\n"
 }
 
 fn format_failure_payload(payload: option.Option(FailurePayload)) -> String {
@@ -512,7 +520,7 @@ fn format_failure_payload(payload: option.Option(FailurePayload)) -> String {
 /// `Expected:` and `Actual:` lines, or a line diff when either text has more
 /// than one line.
 fn format_expected_actual(expected: String, actual: String) -> String {
-  case should_diff(expected: expected, actual: actual) {
+  case is_diff_useful(expected: expected, actual: actual) {
     True ->
       diff.format(
         expected: expected,
@@ -529,5 +537,14 @@ fn format_expected_actual(expected: String, actual: String) -> String {
         actual,
         "\n",
       ])
+  }
+}
+
+fn format_scenario_heading(result: TestResult, groups: List(String)) {
+  case result.kind, groups {
+    GherkinScenario(feature: Some(feature), ..), _ ->
+      Some("Feature: " <> feature)
+    _, [] -> None
+    _, _ -> Some(join(groups, " > "))
   }
 }

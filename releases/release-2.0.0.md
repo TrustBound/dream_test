@@ -29,7 +29,11 @@ What we wanted in 2.0:
 - **Reporters driven by structured events**: output becomes reliable even when execution is concurrent.
 - **Optional discovery** for teams that prefer not to maintain explicit suite lists.
 
-## Highlights
+## Key Highlights
+
+Version 2 separates live progress from the final report.
+
+## What's New
 
 ### ✅ Runner: suite-first builder (`dream_test/runner`)
 
@@ -158,7 +162,9 @@ Notes:
 
 ---
 
-## Breaking changes & migration guide
+## Upgrading
+
+### Breaking changes and migration guide
 
 If you're upgrading from Dream Test 1.x → 2.0, follow these steps in order. Most projects can upgrade in **10–20 minutes**.
 
@@ -399,3 +405,11 @@ case world.get(context.world, "count") {
 - [Reporters](../documentation/08-reporters.md)
 - [Utilities (sandbox)](../documentation/11-utilities.md)
 - [CHANGELOG](../CHANGELOG.md)
+
+## Testing
+
+Run two suites with a progress reporter and verify that the final report follows suite order.
+
+## Community
+
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

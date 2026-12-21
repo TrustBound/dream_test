@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd.{format_summary_only}
 import dream_test/types.{
   type AssertionResult, type TestResult, Passed, TestResult, Unit, run_report,
@@ -28,6 +28,6 @@ pub fn summary_counts_the_passing_test() -> Result(AssertionResult, String) {
 
   summary
   |> should
-  |> be_equal("Summary: 1 run, 0 failed, 1 passed in 0ms\n")
-  |> or_fail_with("expected the summary line")
+  |> match_equal("Summary: 1 run, 0 failed, 1 passed in 0ms\n")
+  |> require_match("expected the summary line")
 }

@@ -5,11 +5,15 @@ import dream_test/unit.{describe, it}
 import gleam/list.{map}
 
 pub fn cart_test_names() -> List(String) {
-  tests(describe("Cart", [it("is empty", is_empty)]))
+  tests(describe("Cart", [it("is empty", assert_empty)]))
   |> map(fn(info) { info.name })
   // -> ["is empty"]
 }
 
-fn is_empty() -> Result(AssertionResult, String) {
-  Ok(succeed())
+fn assert_empty() -> Result(AssertionResult, String) {
+  // Act
+  let outcome = succeed()
+
+  // Assert
+  Ok(outcome)
 }

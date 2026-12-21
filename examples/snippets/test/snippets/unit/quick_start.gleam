@@ -1,8 +1,8 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 import gleam/string.{contains, trim}
@@ -10,26 +10,36 @@ import gleam/string.{contains, trim}
 pub fn tests() {
   describe("String utilities", [
     it("trims whitespace", fn() {
-      "  hello  "
-      |> trim()
+      // Act
+      let actual_value =
+        "  hello  "
+        |> trim()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("hello")
-      |> or_fail_with("Should remove surrounding whitespace")
+      |> match_equal("hello")
+      |> require_match("Should remove surrounding whitespace")
     }),
     it("finds substrings", fn() {
-      "hello world"
-      |> contains("world")
+      // Act
+      let actual_value =
+        "hello world"
+        |> contains("world")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(True)
-      |> or_fail_with("Should find 'world' in string")
+      |> match_equal(True)
+      |> require_match("Should find 'world' in string")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

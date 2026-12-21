@@ -1,41 +1,51 @@
 import dream_test/coverage.{
-  cobertura_path, html_file, html_path, json_path, lcov_file, lcov_path,
-  markdown_path, new, no_lcov,
+  get_lcov_file, new, omit_lcov, set_cobertura_path, set_html_file,
+  set_html_path, set_json_path, set_lcov_path, set_markdown_path,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
 
 pub fn tests() {
   describe("Coverage output files", [
     it("writes LCOV to the chosen path", fn() {
-      coverage_config()
-      |> lcov_file()
+      // Act
+      let actual_value =
+        coverage_config()
+        |> get_lcov_file()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Some("build/coverage/app.info"))
-      |> or_fail_with("the LCOV path should be build/coverage/app.info")
+      |> match_equal(Some("build/coverage/app.info"))
+      |> require_match("the LCOV path should be build/coverage/app.info")
     }),
     it("writes no LCOV file with no_lcov", fn() {
-      table_only_config()
-      |> lcov_file()
+      // Act
+      let actual_value =
+        table_only_config()
+        |> get_lcov_file()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(None)
-      |> or_fail_with("no_lcov should turn LCOV off")
+      |> match_equal(None)
+      |> require_match("no_lcov should turn LCOV off")
     }),
   ])
 }
 
 fn coverage_config() {
   new()
-  |> lcov_path("build/coverage/app.info")
-  |> json_path("build/coverage/coverage.json")
-  |> cobertura_path("build/coverage/cobertura.xml")
-  |> markdown_path("build/coverage/coverage.md")
-  |> html_path("build/coverage/html")
-  |> html_file("build/coverage/all.html")
+  |> set_lcov_path("build/coverage/app.info")
+  |> set_json_path("build/coverage/coverage.json")
+  |> set_cobertura_path("build/coverage/cobertura.xml")
+  |> set_markdown_path("build/coverage/coverage.md")
+  |> set_html_path("build/coverage/html")
+  |> set_html_file("build/coverage/all.html")
 }
 
 fn table_only_config() {
   new()
-  |> no_lcov()
+  |> omit_lcov()
 }

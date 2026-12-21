@@ -1,8 +1,8 @@
-import dream_test/coverage.{color, new, uses_color}
+import dream_test/coverage.{color, is_color_enabled, new}
 
 pub fn color_is_on() -> Bool {
   new()
   |> color()
-  |> uses_color()
+  |> is_color_enabled()
   // -> True
 }

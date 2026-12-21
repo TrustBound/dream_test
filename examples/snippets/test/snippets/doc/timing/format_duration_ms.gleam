@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/timing.{format_duration_ms}
 import dream_test/types.{type AssertionResult}
 
@@ -9,6 +9,6 @@ pub fn formats_forty_two_milliseconds() -> Result(AssertionResult, String) {
   // Assert
   formatted
   |> should
-  |> be_equal("42ms")
-  |> or_fail_with("expected 42ms")
+  |> match_equal("42ms")
+  |> require_match("expected 42ms")
 }

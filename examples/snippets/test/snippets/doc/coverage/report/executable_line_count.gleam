@@ -1,10 +1,12 @@
-import dream_test/coverage/report.{LineCoverage, executable_line_count, file}
+import dream_test/coverage_reports/report.{
+  LineCoverage, count_executable_lines, file,
+}
 
 pub fn two_lines_are_executable() -> Int {
   file("src/a.gleam", [
     LineCoverage(line: 1, calls: 3),
     LineCoverage(line: 2, calls: 0),
   ])
-  |> executable_line_count()
+  |> count_executable_lines()
   // -> 2
 }

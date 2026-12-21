@@ -1,5 +1,5 @@
 import dream_test/gherkin/types.{Examples, ExamplesTable}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult} as _
 import gleam/option.{None, Some}
 
@@ -8,11 +8,11 @@ pub fn examples_hold_a_table() -> Result(AssertionResult, String) {
 
   Examples(name: "Small", description: None, tags: ["fast"], table: Some(table))
   |> should
-  |> be_equal(Examples(
+  |> match_equal(Examples(
     name: "Small",
     description: None,
     tags: ["fast"],
     table: Some(table),
   ))
-  |> or_fail_with("expected Examples to be constructible")
+  |> require_match("expected Examples to be constructible")
 }

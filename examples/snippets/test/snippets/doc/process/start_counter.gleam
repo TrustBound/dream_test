@@ -1,14 +1,17 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/process.{get_count, increment, start_counter}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/process.{
+  format_start_error, get_count, increment, start_counter,
+}
 import dream_test/types.{type AssertionResult}
+import gleam/result.{map_error, try}
 
 pub fn two_increments_count_two() -> Result(AssertionResult, String) {
-  let counter = start_counter()
+  use counter <- try(start_counter() |> map_error(format_start_error))
   increment(counter)
   increment(counter)
 
   get_count(counter)
   |> should
-  |> be_equal(2)
-  |> or_fail_with("expected counter to be 2")
+  |> match_equal(2)
+  |> require_match("expected counter to be 2")
 }

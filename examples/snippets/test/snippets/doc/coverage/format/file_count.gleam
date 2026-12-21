@@ -1,6 +1,6 @@
-import dream_test/coverage/format.{file_count}
+import dream_test/coverage_reports/text.{format_file_count}
 
 pub fn two_files() -> String {
-  file_count(2)
+  format_file_count(2)
   // -> "2 files"
 }

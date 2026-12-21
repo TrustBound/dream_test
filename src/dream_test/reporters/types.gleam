@@ -1,6 +1,6 @@
 //// Configuration types of the results reporters.
 ////
-//// `runner.results_reporters(...)` takes a list of `ResultsReporter`
+//// `runner.set_results_reporters(...)` takes a list of `ResultsReporter`
 //// values. Each one formats the run report once, at the end of the run.
 //// The live progress bar has its own event type,
 //// `dream_test/reporters/progress.ProgressEvent`.
@@ -25,19 +25,21 @@ pub type BddOutputMode {
 
 /// Configuration for the BDD results reporter.
 pub type BddReporterConfig {
+  /// Choose what the text reporter prints and how to style it.
   BddReporterConfig(color: Bool, mode: BddOutputMode)
 }
 
 /// Configuration for the JSON results reporter.
 pub type JsonReporterConfig {
+  /// Configure the machine-readable test report.
   JsonReporterConfig(pretty: Bool)
 }
 
 /// Results reporters format the end-of-run results into one output block each.
 ///
-/// They are executed in the order provided to `runner.results_reporters(...)`.
+/// They are executed in the order provided to `runner.set_results_reporters(...)`.
 /// The runner writes every report before it checks coverage, and before
-/// `runner.exit_on_failure()` ends the program. Thus each report prints,
+/// `runner.set_exit_on_failure()` ends the program. Thus each report prints,
 /// also when the run fails.
 pub type ResultsReporter {
   /// The BDD report. Make it with `dream_test/reporters/bdd.new()`.
@@ -71,14 +73,20 @@ pub type ResultsReporter {
   /// ```gleam
   /// import dream_test/matchers.{succeed}
   /// import dream_test/reporters/types.{Custom} as _
-  /// import dream_test/runner.{exit_on_failure, new, results_reporters, run}
+  /// import dream_test/runner.{new, run, set_exit_on_failure, set_results_reporters}
   /// import dream_test/suite.{type TestSuite}
   /// import dream_test/types.{type RunReport, failed}
   /// import dream_test/unit.{describe, it}
   ///
   /// pub fn tests() -> TestSuite {
   ///   describe("Example", [
-  ///     it("works", fn() { Ok(succeed()) }),
+  ///     it("works", fn() {
+  ///       // Act
+  ///       let outcome = succeed()
+  ///
+  ///       // Assert
+  ///       Ok(outcome)
+  ///     }),
   ///   ])
   /// }
   ///
@@ -91,8 +99,8 @@ pub type ResultsReporter {
   ///
   /// pub fn main() -> RunReport {
   ///   new([tests()])
-  ///   |> results_reporters([Custom(my_report)])
-  ///   |> exit_on_failure()
+  ///   |> set_results_reporters([Custom(my_report)])
+  ///   |> set_exit_on_failure()
   ///   |> run()
   /// }
   /// ```

@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig, json_path, new}
+import dream_test/coverage.{type CoverageConfig, new, set_json_path}
 
 pub fn write_json_summary() -> CoverageConfig {
   new()
-  |> json_path("build/coverage/coverage.json")
+  |> set_json_path("build/coverage/coverage.json")
 }

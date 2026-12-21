@@ -21,7 +21,7 @@ import dream_test/gherkin/types.{
   type ExamplesTable, type Feature, type Rule, type Scenario, type Step,
   Asterisk, DataTable, DocString, keyword_to_string, scenario_keyword_to_string,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, group, it}
 import gleam/list.{append, flat_map, flatten, map}
 import gleam/option.{type Option, None, Some}
@@ -163,22 +163,31 @@ pub fn tests() {
 
 fn good_file_test(name: String) {
   it(name, fn() {
+    // Arrange
     let feature_path = good_directory <> name <> ".feature"
     let expected_path = good_directory <> name <> ".expected"
 
-    render_file(feature_path)
+    // Act
+    let actual_value = render_file(feature_path)
+
+    // Assert
+    actual_value
     |> should
-    |> be_equal(read(expected_path))
-    |> or_fail_with("expected the parsed Feature to match the official AST")
+    |> match_equal(read(expected_path))
+    |> require_match("expected the parsed Feature to match the official AST")
   })
 }
 
 fn bad_file_test(path: String, expected: parser.ParseError) {
   it(path, fn() {
-    parse_file(path)
+    // Act
+    let actual_value = parse_file(path)
+
+    // Assert
+    actual_value
     |> should
-    |> be_equal(Error(InvalidFeatureFile(path: path, error: expected)))
-    |> or_fail_with("expected the parse error of the official test file")
+    |> match_equal(Error(InvalidFeatureFile(path: path, error: expected)))
+    |> require_match("expected the parse error of the official test file")
   })
 }
 

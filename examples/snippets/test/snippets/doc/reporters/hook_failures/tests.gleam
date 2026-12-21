@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
   type RunReport, AfterAllHook, TeardownFailed, run_report,
@@ -20,10 +20,10 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "Setup and teardown failures:\n  after_all in Database\n    could not drop the schema\n",
       )
-      |> or_fail_with("expected the section of one failed teardown")
+      |> require_match("expected the section of one failed teardown")
     }),
     it("stopped_setup_section lists the tests that did not run", fn() {
       // Act
@@ -32,10 +32,10 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "Setup and teardown failures:\n  before_all in \"root\" stopped: the process that keeps its setup alive exited with Boom.\n    These tests had not started and were not run:\n      root > b\n      root > c\n",
       )
-      |> or_fail_with("expected the section of one stopped setup")
+      |> require_match("expected the section of one stopped setup")
     }),
     it_runs_in_child_vm(
       "print_hook_failures_in_color prints the coloured section",
@@ -50,14 +50,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "\u{1b}[1m\u{1b}[31mSetup and teardown failures:\u{1b}[0m\u{1b}[0m\n  \u{1b}[31mafter_all in Database\u{1b}[0m\n    could not drop the schema\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the coloured section of one failed teardown")
+        |> require_match("expected the coloured section of one failed teardown")
       },
     ),
   ])

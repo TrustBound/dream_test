@@ -1,12 +1,14 @@
 //// The coverage tables that the docs show, rendered from a report and
 //// compared with the output files under `test/outputs/`.
 
-import dream_test/coverage.{hide_complete, no_lcov, show_excluded, show_missing}
-import dream_test/coverage/report.{
+import dream_test/coverage.{
+  omit_complete_files, omit_lcov, set_show_excluded, set_show_missing,
+}
+import dream_test/coverage_reports/report.{
   type LineCoverage, LineCoverage, add_excluded_files, add_ignored_ranges,
   add_inexact_line_files, excluded_file, file, ignored_range,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/coverage.{render} as _
 import dream_test/unit.{describe, it}
 import gleam/int.{range}
@@ -21,14 +23,14 @@ pub fn tests() {
       let table =
         render(
           report: report.new([cart_file()]),
-          config: coverage.new() |> show_missing(),
+          config: coverage.new() |> set_show_missing(),
         )
 
       // Assert
       Ok(table)
       |> should
-      |> be_equal(read_after_blank_line("coverage_table_missing"))
-      |> or_fail_with("expected test/outputs/coverage_table_missing.txt")
+      |> match_equal(read_after_blank_line("coverage_table_missing"))
+      |> require_match("expected test/outputs/coverage_table_missing.txt")
     }),
     it("shows the excluded lines and files", fn() {
       // Act
@@ -36,15 +38,15 @@ pub fn tests() {
         render(
           report: excluded_report(),
           config: coverage.new()
-            |> no_lcov()
-            |> show_excluded(),
+            |> omit_lcov()
+            |> set_show_excluded(),
         )
 
       // Assert
       Ok(table)
       |> should
-      |> be_equal(read_after_blank_line("coverage_table_excluded"))
-      |> or_fail_with("expected test/outputs/coverage_table_excluded.txt")
+      |> match_equal(read_after_blank_line("coverage_table_excluded"))
+      |> require_match("expected test/outputs/coverage_table_excluded.txt")
     }),
     it("shows a file with no executable lines", fn() {
       // Act
@@ -60,8 +62,8 @@ pub fn tests() {
       // Assert
       Ok(table)
       |> should
-      |> be_equal(read_after_blank_line("coverage_table_with_empty_file"))
-      |> or_fail_with(
+      |> match_equal(read_after_blank_line("coverage_table_with_empty_file"))
+      |> require_match(
         "expected test/outputs/coverage_table_with_empty_file.txt",
       )
     }),
@@ -74,14 +76,14 @@ pub fn tests() {
             complete_file("src/app/b.gleam"),
             cart_file(),
           ]),
-          config: coverage.new() |> hide_complete(),
+          config: coverage.new() |> omit_complete_files(),
         )
 
       // Assert
       Ok(table)
       |> should
-      |> be_equal(read_after_blank_line("coverage_table_hidden"))
-      |> or_fail_with("expected test/outputs/coverage_table_hidden.txt")
+      |> match_equal(read_after_blank_line("coverage_table_hidden"))
+      |> require_match("expected test/outputs/coverage_table_hidden.txt")
     }),
     it("warns about files that a Gleam version before 1.19 built", fn() {
       // Act
@@ -95,8 +97,8 @@ pub fn tests() {
       // Assert
       Ok(table)
       |> should
-      |> be_equal(read_after_blank_line("coverage_table_inexact_lines"))
-      |> or_fail_with("expected test/outputs/coverage_table_inexact_lines.txt")
+      |> match_equal(read_after_blank_line("coverage_table_inexact_lines"))
+      |> require_match("expected test/outputs/coverage_table_inexact_lines.txt")
     }),
   ])
 }

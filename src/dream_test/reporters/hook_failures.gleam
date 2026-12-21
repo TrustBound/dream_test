@@ -10,19 +10,19 @@
 ////
 //// ```gleam
 //// import dream_test/reporters/hook_failures.{format}
-//// import dream_test/types.{type RunReport, report_hook_failures}
+//// import dream_test/types.{type RunReport, get_hook_failures}
 ////
 //// pub fn hook_failure_section(report: RunReport) -> String {
-////   format(report_hook_failures(report))
+////   format(get_hook_failures(report))
 ////   // -> "Setup and teardown failures:\n  after_all in Database\n    could not drop the schema\n"
 //// }
 //// ```
 
-import dream_test/internal/lines.{continue_under}
+import dream_test/internal/reporting/lines.{format_continuation}
 import dream_test/reporters/ansi.{apply_if, bold, red}
 import dream_test/types.{
-  type HookFailure, SetupStopped, TeardownFailed, setup_hook_name,
-  teardown_hook_name,
+  type HookFailure, SetupStopped, TeardownFailed, get_setup_hook_name,
+  get_teardown_hook_name,
 }
 import gleam/list.{map}
 import gleam/string.{concat, join}
@@ -42,7 +42,7 @@ import gleam/string.{concat, join}
 /// ## Parameters
 ///
 /// - `failures`: the hook failures of the run, for example from
-///   `types.report_hook_failures`
+///   `types.get_hook_failures`
 ///
 /// ## Returns
 ///
@@ -91,11 +91,11 @@ pub fn format(failures failures: List(HookFailure)) -> String {
 ///
 /// ```gleam
 /// import dream_test/reporters/hook_failures.{format_in_color}
-/// import dream_test/types.{type RunReport, report_hook_failures}
+/// import dream_test/types.{type RunReport, get_hook_failures}
 /// import gleam/io.{print}
 ///
 /// pub fn print_hook_failures_in_color(report: RunReport) -> Nil {
-///   print(format_in_color(report_hook_failures(report)))
+///   print(format_in_color(get_hook_failures(report)))
 /// }
 /// ```
 pub fn format_in_color(failures failures: List(HookFailure)) -> String {
@@ -132,58 +132,67 @@ fn format_failures(color: Bool, failures: List(HookFailure)) -> List(String) {
 fn format_failure(color: Bool, failure: HookFailure) -> String {
   case failure {
     TeardownFailed(hook: hook, path: path, message: message) ->
-      failure_lines(color, with_path(teardown_hook_name(hook), path), [
+      get_failure_lines(color, set_path(get_teardown_hook_name(hook), path), [
         message,
       ])
     SetupStopped(setup: setup, path: path, reason: reason, not_run: not_run) ->
-      failure_lines(
+      get_failure_lines(
         color,
-        setup_hook_name(setup)
-          <> quoted_path(path)
+        get_setup_hook_name(setup)
+          <> get_quoted_path(path)
           <> " stopped: the process that keeps its setup alive exited with "
           <> reason
           <> ".",
-        not_run_lines(not_run),
+        get_not_run_lines(not_run),
       )
   }
 }
 
 /// The first line of a failure in red, then each detail line.
-fn failure_lines(color: Bool, title: String, details: List(String)) -> String {
-  concat(["  ", apply_if(color, red, title), "\n", ..map(details, detail_line)])
+fn get_failure_lines(
+  color: Bool,
+  title: String,
+  details: List(String),
+) -> String {
+  concat([
+    "  ",
+    apply_if(color, red, title),
+    "\n",
+    ..map(details, format_detail_line)
+  ])
 }
 
 /// One detail line of a failure, indented under its first line. Each line
 /// of a detail of more than one line keeps the indent.
-fn detail_line(detail: String) -> String {
-  "    " <> continue_under(detail, "    ") <> "\n"
+fn format_detail_line(detail: String) -> String {
+  "    " <> format_continuation(detail, "    ") <> "\n"
 }
 
 /// The lines that name the tests that a stopped setup did not run, or no
 /// line when it did not skip a test.
-fn not_run_lines(not_run: List(List(String))) -> List(String) {
+fn get_not_run_lines(not_run: List(List(String))) -> List(String) {
   case not_run {
     [] -> []
     _ -> [
       "These tests had not started and were not run:",
-      ..map(not_run, not_run_name)
+      ..map(not_run, get_not_run_name)
     ]
   }
 }
 
 /// The full name of a test that did not run, indented under its heading.
-fn not_run_name(full_name: List(String)) -> String {
+fn get_not_run_name(full_name: List(String)) -> String {
   "  " <> join(full_name, " > ")
 }
 
-fn quoted_path(path: List(String)) -> String {
+fn get_quoted_path(path: List(String)) -> String {
   case path {
     [] -> ""
     _ -> " in \"" <> join(path, " > ") <> "\""
   }
 }
 
-fn with_path(name: String, path: List(String)) -> String {
+fn set_path(name: String, path: List(String)) -> String {
   case path {
     [] -> name
     _ -> name <> " in " <> join(path, " > ")

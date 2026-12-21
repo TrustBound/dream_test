@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/io.{println}
 import gleam/string.{replace}
@@ -6,10 +6,14 @@ import gleam/string.{replace}
 pub fn tests() {
   describe("Coverage markers", [
     it("converts the old record format", fn() {
-      convert_legacy("a;b")
+      // Act
+      let actual_value = convert_legacy("a;b")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("a,b")
-      |> or_fail_with("semicolons should become commas")
+      |> match_equal("a,b")
+      |> require_match("semicolons should become commas")
     }),
   ])
 }

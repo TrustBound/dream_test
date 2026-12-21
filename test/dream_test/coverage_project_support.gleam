@@ -5,9 +5,10 @@
 //// and how their modules are named.
 
 import dream_test/coverage.{
-  type CoverageConfig, type CoverageError, finish, new, no_lcov, start,
+  type CoverageConfig, type CoverageError, finish, new, omit_lcov,
+  set_source_directory, start,
 }
-import dream_test/coverage/report.{type CoverageReport}
+import dream_test/coverage_reports/report.{type CoverageReport}
 import dream_test/file
 import gleam/dynamic.{type Dynamic}
 import gleam/string.{replace}
@@ -111,8 +112,8 @@ pub fn measure(
 /// The coverage settings for a project: its source directory, no LCOV file.
 pub fn project_config(source_directory: String) -> CoverageConfig {
   new()
-  |> coverage.source_directory(source_directory)
-  |> no_lcov()
+  |> set_source_directory(source_directory)
+  |> omit_lcov()
 }
 
 /// Start a process that runs `module.serve()`.

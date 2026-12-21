@@ -1,25 +1,20 @@
-//// The "Don't" example of rule 1 of STANDARDS.md: no nested `case`
-//// expressions. It compiles and works, but the nested `case` is hard to
-//// read.
+//// Match both inputs together instead of nesting a second case.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/int.{to_string}
 import gleam/option.{None, Some}
 
 pub fn handle(value1, value2) {
-  case value1 {
-    Some(x) ->
-      case value2 {
-        Ok(y) -> do_something(x, y)
-        Error(e) -> handle_error(e)
-      }
-    None -> handle_none()
+  case value1, value2 {
+    Some(x), Ok(y) -> handle_value(x, y)
+    Some(_), Error(e) -> handle_error(e)
+    None, _ -> handle_none()
   }
 }
 
 pub fn tests() {
-  describe("STANDARDS.md rule 1, Don't: a nested case", [
+  describe("STANDARDS.md rule 1, joint patterns", [
     it("handles two values", fn() {
       // Act
       let result = handle(Some(1), Ok(2))
@@ -27,13 +22,13 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("3")
-      |> or_fail_with("the nested case should add the two values")
+      |> match_equal("3")
+      |> require_match("the joint pattern should add the two values")
     }),
   ])
 }
 
-fn do_something(first: Int, second: Int) -> String {
+fn handle_value(first: Int, second: Int) -> String {
   to_string(first + second)
 }
 

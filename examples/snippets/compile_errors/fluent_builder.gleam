@@ -3,10 +3,21 @@
 //// compile. The test in `snippets/standards/compile_errors.gleam` compiles
 //// it and checks the error.
 
-import dream_test/matchers.{or_fail_with}
+import dream_test/matchers.{require_match}
 
+/// Demonstrate the invalid fluent matcher call caught by the compiler.
+///
+/// ## Example
+///
+/// ```gleam
+/// import fluent_builder.{check}
+///
+/// pub fn demonstrate() {
+///   check(1, 1)
+/// }
+/// ```
 pub fn check(value: Int, expected: Int) {
   value
   |> should.be_equal(expected)
-  |> or_fail_with("message")
+  |> require_match("message")
 }

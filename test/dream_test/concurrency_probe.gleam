@@ -16,6 +16,7 @@ import gleam/erlang/process.{
   new_name, new_selector, register, select, select_specific_monitor,
   selector_receive_forever, self, send, spawn_unlinked,
 }
+import gleam/int.{max}
 import gleam/list.{each, length}
 
 /// A probe from `start`.
@@ -79,30 +80,36 @@ fn init(name: Name(Message), owner: Pid, barrier: Int) -> Nil {
 fn loop(selector: Selector(Message), state: State) -> Nil {
   case selector_receive_forever(selector) {
     Enter(reply) -> loop(selector, enter(state, reply))
-    Leave(reply) -> {
-      send(reply, Nil)
-      loop(selector, State(..state, running: state.running - 1))
-    }
-    Peak(reply) -> {
-      send(reply, state.peak)
-      loop(selector, state)
-    }
+    Leave(reply) ->
+      answer(selector, State(..state, running: state.running - 1), reply, Nil)
+    Peak(reply) -> answer(selector, state, reply, state.peak)
     OwnerDown -> Nil
   }
 }
 
 fn enter(state: State, reply: Subject(Nil)) -> State {
   let running = state.running + 1
-  let peak = case running > state.peak {
-    True -> running
-    False -> state.peak
-  }
+  let peak = max(running, state.peak)
   let waiting = [reply, ..state.waiting]
-  case state.open || length(waiting) >= state.barrier {
+  case is_open(state, waiting) {
     True -> {
       each(waiting, fn(subject) { send(subject, Nil) })
       State(..state, running: running, peak: peak, waiting: [], open: True)
     }
     False -> State(..state, running: running, peak: peak, waiting: waiting)
   }
+}
+
+fn answer(
+  selector: Selector(Message),
+  state: State,
+  reply: Subject(a),
+  value: a,
+) -> Nil {
+  send(reply, value)
+  loop(selector, state)
+}
+
+fn is_open(state: State, waiting: List(Subject(Nil))) -> Bool {
+  state.open || length(waiting) >= state.barrier
 }

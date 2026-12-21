@@ -1,15 +1,19 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/suite.{type TestSuite, from_tree}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/suite.{type TestSuite, build_from_tree}
 import dream_test/types.{type AssertionResult, tree}
 import dream_test/unit_context.{it}
 
 pub fn numbers_suite() -> TestSuite {
-  from_tree(tree("numbers", 41, [it("is 41", is_41)]))
+  build_from_tree(tree("numbers", 41, [it("is 41", assert_forty_one)]))
 }
 
-fn is_41(number: Int) -> Result(AssertionResult, String) {
-  number
+fn assert_forty_one(number: Int) -> Result(AssertionResult, String) {
+  // Act
+  let actual_value = number
+
+  // Assert
+  actual_value
   |> should
-  |> be_equal(41)
-  |> or_fail_with("expected 41")
+  |> match_equal(41)
+  |> require_match("expected 41")
 }

@@ -1,5 +1,5 @@
 import dream_test/matchers.{
-  match_snapshot, match_snapshot_inspect, or_fail_with, should,
+  match_snapshot, match_snapshot_inspect, require_match, should,
 }
 import dream_test/unit.{describe, it}
 import gleam/int.{to_string}
@@ -16,17 +16,26 @@ pub fn render_receipt(items: List(#(String, Int))) -> String {
 pub fn tests() {
   describe("Receipt", [
     it("renders the items and the total", fn() {
-      render_receipt([#("coffee", 350), #("croissant", 275)])
+      // Act
+      let actual_value = render_receipt([#("coffee", 350), #("croissant", 275)])
+
+      // Assert
+      actual_value
       |> should
       |> match_snapshot("./test/snapshots/guide_receipt.snap")
-      |> or_fail_with("the receipt should match the snapshot")
+      |> require_match("the receipt should match the snapshot")
     }),
     it("keeps the items in order", fn() {
-      [#("coffee", 350), #("croissant", 275)]
-      |> reverse
+      // Act
+      let actual_value =
+        [#("coffee", 350), #("croissant", 275)]
+        |> reverse
+
+      // Assert
+      actual_value
       |> should
       |> match_snapshot_inspect("./test/snapshots/guide_receipt_items.snap")
-      |> or_fail_with("the items should match the snapshot")
+      |> require_match("the items should match the snapshot")
     }),
   ])
 }

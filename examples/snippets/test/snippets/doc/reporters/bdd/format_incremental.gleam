@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd.{FormatIncrementalResult, format_incremental}
 import dream_test/types.{
   type AssertionResult, type TestResult, Passed, TestResult, Unit,
@@ -22,6 +22,6 @@ pub fn new_path_is_the_describe_path() -> Result(AssertionResult, String) {
 
   new_path
   |> should
-  |> be_equal(["Example Suite"])
-  |> or_fail_with("expected new_path to be the describe path")
+  |> match_equal(["Example Suite"])
+  |> require_match("expected new_path to be the describe path")
 }

@@ -1,4 +1,4 @@
-import dream_test/matchers.{match_snapshot, or_fail_with, should}
+import dream_test/matchers.{match_snapshot, require_match, should}
 import dream_test/reporters/gherkin.{format}
 import dream_test/types.{
   type TestResult, GherkinScenario, Passed, TestResult, run_report,
@@ -9,16 +9,21 @@ import gleam/option.{None, Some}
 pub fn tests() {
   describe("Gherkin formatting", [
     it("format returns a report string", fn() {
-      format(
-        run_report(
-          tests: sample_results(),
-          hook_failures: [],
-          reporter_crashes: [],
-        ),
-      )
+      // Act
+      let actual_value =
+        format(
+          run_report(
+            tests: sample_results(),
+            hook_failures: [],
+            reporter_crashes: [],
+          ),
+        )
+
+      // Assert
+      actual_value
       |> should
       |> match_snapshot("./test/snapshots/gherkin_format_report.snap")
-      |> or_fail_with("expected formatted report snapshot match")
+      |> require_match("expected formatted report snapshot match")
     }),
   ])
 }

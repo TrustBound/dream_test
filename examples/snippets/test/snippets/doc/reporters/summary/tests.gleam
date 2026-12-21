@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/summary.{Counts}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
@@ -22,8 +22,8 @@ pub fn tests() -> TestSuite {
       // Assert
       line
       |> should
-      |> be_equal("Summary: 3 run, 1 failed, 2 passed in 12ms\n")
-      |> or_fail_with("expected the summary line of three results")
+      |> match_equal("Summary: 3 run, 1 failed, 2 passed in 12ms\n")
+      |> require_match("expected the summary line of three results")
     }),
     it("count_two_results counts one passed and one failed", fn() {
       // Act
@@ -36,7 +36,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Counts(
+      |> match_equal(Counts(
         run: 2,
         passed: 1,
         failed: 1,
@@ -48,7 +48,7 @@ pub fn tests() -> TestSuite {
         setup_stopped: 0,
         duration_ms: 0,
       ))
-      |> or_fail_with("expected the counts of two results")
+      |> require_match("expected the counts of two results")
     }),
     it("failed_count gives one failed test", fn() {
       // Act
@@ -57,8 +57,8 @@ pub fn tests() -> TestSuite {
       // Assert
       failed
       |> should
-      |> be_equal(1)
-      |> or_fail_with("expected one failed test")
+      |> match_equal(1)
+      |> require_match("expected one failed test")
     }),
     it("summary_line_with_skipped adds the skipped count", fn() {
       // Arrange
@@ -76,8 +76,8 @@ pub fn tests() -> TestSuite {
       // Assert
       line
       |> should
-      |> be_equal("Summary: 4 run, 1 failed, 2 passed, 1 skipped in 12ms\n")
-      |> or_fail_with("expected the summary line with one skipped test")
+      |> match_equal("Summary: 4 run, 1 failed, 2 passed, 1 skipped in 12ms\n")
+      |> require_match("expected the summary line with one skipped test")
     }),
     it_runs_in_child_vm(
       "print_summary_in_color prints the coloured summary line",
@@ -92,14 +92,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "\u{1b}[1m\u{1b}[36mSummary: \u{1b}[0m\u{1b}[0m\u{1b}[36m3\u{1b}[0m run, \u{1b}[31m1\u{1b}[0m failed, \u{1b}[32m2\u{1b}[0m passed in \u{1b}[36m12ms\u{1b}[0m\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the coloured summary line")
+        |> require_match("expected the coloured summary line")
       },
     ),
   ])

@@ -1,4 +1,6 @@
-import dream_test/coverage/report.{type CoverageReport, LineCoverage, file, new}
+import dream_test/coverage_reports/report.{
+  type CoverageReport, LineCoverage, file, new,
+}
 
 pub fn cart_report() -> CoverageReport {
   new([

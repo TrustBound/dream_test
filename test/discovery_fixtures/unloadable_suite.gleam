@@ -6,5 +6,13 @@ import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
-  describe("unloadable_suite", [it("passes", fn() { Ok(AssertionOk) })])
+  describe("unloadable_suite", [
+    it("passes", fn() {
+      // Act
+      let outcome = AssertionOk
+
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }

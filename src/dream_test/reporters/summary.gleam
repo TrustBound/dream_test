@@ -21,7 +21,7 @@
 //// skipped, pending, timed out, setup failed, teardown failed and setup
 //// stopped counts, in that order, only when they are not zero.
 ////
-//// A run that ran no test fails (see `types.failed_with_no_tests`). For
+//// A run that ran no test fails (see `types.has_failed_without_tests`). For
 //// that run, a second line follows the summary line: `No tests ran. The
 //// filter or the suites selected no test. To allow an empty run, use
 //// runner.allow_no_tests().`
@@ -31,7 +31,7 @@ import dream_test/timing.{format_duration_ms}
 import dream_test/types.{
   type HookFailure, type RunReport, type TestResult, Failed, Passed, Pending,
   SetupFailed, SetupStopped, Skipped, TeardownFailed, TimedOut,
-  failed_with_no_tests, report_hook_failures, report_tests,
+  get_hook_failures, get_tests, has_failed_without_tests,
 }
 import gleam/int.{to_string}
 import gleam/list.{filter, fold, map}
@@ -68,6 +68,7 @@ import gleam/string.{concat, join}
 /// }
 /// ```
 pub type Counts {
+  /// Accumulate the number and duration of tests by outcome.
   Counts(
     /// Number of results
     run: Int,
@@ -132,8 +133,8 @@ type ExtraCount {
 /// }
 /// ```
 pub fn count(report report: RunReport) -> Counts {
-  let counts = fold(report_tests(report), empty_counts(), add_result)
-  fold(report_hook_failures(report), counts, add_hook_failure)
+  let counts = fold(get_tests(report), empty_counts(), add_result)
+  fold(get_hook_failures(report), counts, add_hook_failure)
 }
 
 /// Format the summary line without colour.
@@ -144,7 +145,7 @@ pub fn count(report report: RunReport) -> Counts {
 ///
 /// ## Returns
 ///
-/// One line, with a trailing newline. When `types.failed_with_no_tests`
+/// One line, with a trailing newline. When `types.has_failed_without_tests`
 /// is `True` for the report, a second line follows: the `No tests ran`
 /// line, with a trailing newline.
 ///
@@ -179,7 +180,7 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// ## Returns
 ///
-/// One line, with a trailing newline. When `types.failed_with_no_tests`
+/// One line, with a trailing newline. When `types.has_failed_without_tests`
 /// is `True` for the report, a second line follows: the `No tests ran`
 /// line, with a trailing newline.
 ///
@@ -206,7 +207,7 @@ const no_tests_text =
 
 /// The `No tests ran` line, or `""` when the run did not fail that way.
 fn format_no_tests(report: RunReport, color: Bool) -> String {
-  case failed_with_no_tests(report) {
+  case has_failed_without_tests(report) {
     True -> apply_if(color, red, no_tests_text) <> "\n"
     False -> ""
   }
@@ -234,14 +235,7 @@ fn add_result(counts: Counts, result: TestResult) -> Counts {
       run: counts.run + 1,
       duration_ms: counts.duration_ms + result.duration_ms,
     )
-  case result.status {
-    Passed -> Counts(..counts, passed: counts.passed + 1)
-    Failed -> Counts(..counts, failed: counts.failed + 1)
-    Skipped -> Counts(..counts, skipped: counts.skipped + 1)
-    Pending -> Counts(..counts, pending: counts.pending + 1)
-    TimedOut -> Counts(..counts, timed_out: counts.timed_out + 1)
-    SetupFailed -> Counts(..counts, setup_failed: counts.setup_failed + 1)
-  }
+  count_status(counts, result)
 }
 
 fn add_hook_failure(counts: Counts, failure: HookFailure) -> Counts {
@@ -299,5 +293,16 @@ fn join_extra_counts(parts: List(String)) -> String {
   case parts {
     [] -> ""
     _ -> ", " <> join(parts, ", ")
+  }
+}
+
+fn count_status(counts: Counts, result: TestResult) -> Counts {
+  case result.status {
+    Passed -> Counts(..counts, passed: counts.passed + 1)
+    Failed -> Counts(..counts, failed: counts.failed + 1)
+    Skipped -> Counts(..counts, skipped: counts.skipped + 1)
+    Pending -> Counts(..counts, pending: counts.pending + 1)
+    TimedOut -> Counts(..counts, timed_out: counts.timed_out + 1)
+    SetupFailed -> Counts(..counts, setup_failed: counts.setup_failed + 1)
   }
 }

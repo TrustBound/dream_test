@@ -16,8 +16,7 @@ run_catching(Fun, Input) ->
       Text = unicode:characters_to_binary(
         io_lib:format("~p:~p", [Class, Reason])
       ),
-      _ = Stack,
-      {error, Text}
+      {error, {callback_crashed, atom_to_binary(Class, utf8), Reason, Stack, Text}}
   end.
 
 

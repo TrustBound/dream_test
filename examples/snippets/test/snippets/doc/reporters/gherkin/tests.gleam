@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, silent}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport, AssertionOk, failed}
@@ -24,8 +24,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected report_shows_the_feature_and_scenario to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected report_shows_the_feature_and_scenario to pass")
     }),
     it("the format_scenarios example suite passes", fn() {
       // Act
@@ -34,8 +34,8 @@ pub fn tests() -> TestSuite {
       // Assert
       failed(report)
       |> should
-      |> be_equal(False)
-      |> or_fail_with("expected the format_scenarios example to pass")
+      |> match_equal(False)
+      |> require_match("expected the format_scenarios example to pass")
     }),
     it("scenario_is_a_gherkin_result passes", fn() {
       // Act
@@ -44,8 +44,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected scenario_is_a_gherkin_result to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected scenario_is_a_gherkin_result to pass")
     }),
     it_runs_in_child_vm("report main prints the Gherkin report", fn() {
       // Act
@@ -56,7 +56,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "Shopping Cart\n"
@@ -66,7 +66,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the Gherkin report of the example suite")
+      |> require_match("expected the Gherkin report of the example suite")
     }),
   ])
 }

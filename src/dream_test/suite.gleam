@@ -10,24 +10,41 @@
 //// import dream_test/context.{value}
 //// import dream_test/gherkin/feature.{feature, given, scenario, then}
 //// import dream_test/gherkin/steps.{type StepContext}
-//// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-//// import dream_test/runner.{run}
+//// import dream_test/matchers.{match_equal, require_match, should, succeed}
+//// import dream_test/runner.{new, run}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult, type RunReport}
 //// import dream_test/unit
 //// import dream_test/unit_context
 ////
+//// pub fn run_all_suites() -> RunReport {
+////   new([plain_suite(), number_suite(), word_feature()])
+////   |> run()
+//// }
+////
 //// fn plain_suite() -> TestSuite {
-////   unit.describe("Plain", [unit.it("passes", fn() { Ok(succeed()) })])
+////   unit.describe("Plain", [
+////     unit.it("passes", fn() {
+////       // Act
+////       let outcome = succeed()
+////
+////       // Assert
+////       Ok(outcome)
+////     }),
+////   ])
 //// }
 ////
 //// fn number_suite() -> TestSuite {
 ////   unit_context.describe("Numbers", value(41), [
 ////     unit_context.it("is 41", fn(number: Int) {
-////       number
+////       // Act
+////       let actual_value = number
+////
+////       // Assert
+////       actual_value
 ////       |> should
-////       |> be_equal(41)
-////       |> or_fail_with("expected 41")
+////       |> match_equal(41)
+////       |> require_match("expected 41")
 ////     }),
 ////   ])
 //// }
@@ -42,8 +59,8 @@
 //// ) -> Result(AssertionResult, String) {
 ////   word
 ////   |> should
-////   |> be_equal("hello")
-////   |> or_fail_with("expected hello")
+////   |> match_equal("hello")
+////   |> require_match("expected hello")
 //// }
 ////
 //// fn word_feature() -> TestSuite {
@@ -59,17 +76,12 @@
 ////     ]),
 ////   ])
 //// }
-////
-//// pub fn run_all_suites() -> RunReport {
-////   runner.new([plain_suite(), number_suite(), word_feature()])
-////   |> run()
-//// }
 //// ```
 ////
 //// Most code does not use this module directly: `unit.describe`,
 //// `unit_context.describe` and the Gherkin functions give a `TestSuite`,
 //// and the runner runs it. Use this module to make a suite from a tree that
-//// you build yourself (`from_tree`), to put suites in one group (`group`),
+//// you build yourself (`build_from_tree`), to put suites in one group (`group`),
 //// or to read what a suite holds (`name`, `tests`).
 
 import dream_test/parallel.{
@@ -87,7 +99,7 @@ import gleam/option.{type Option, None, Some, or, unwrap, values}
 /// A suite that the runner can run.
 ///
 /// Make one with `unit.describe`, `unit_context.describe`, the Gherkin
-/// functions or `from_tree`. The context of the tests is inside the suite,
+/// functions or `build_from_tree`. The context of the tests is inside the suite,
 /// so it does not show in the type: suites with different contexts go in
 /// one list.
 pub opaque type TestSuite {
@@ -116,12 +128,12 @@ type Place {
 ///
 /// - `config`: the concurrency and the default timeout.
 /// - `keep`: `Some(predicate)` runs only the tests that the predicate keeps
-///   (see `runner.filter_tests`). A tree with no kept test does not run.
+///   (see `runner.set_test_filter`). A tree with no kept test does not run.
 ///   `None` runs every test.
 /// - `progress_reporter`, `write`, `total`, `completed`: the progress
 ///   output, as in `parallel.RunTreeParallelWithReporterConfig`.
 /// - `before_each_test`, `after_each_test`: the runner hooks around each
-///   test (see `runner.before_each_test`). They get the `TestInfo` of the
+///   test (see `runner.add_before_each_test`). They get the `TestInfo` of the
 ///   test, not its context.
 /// - `outer_setups`: the setups around the suite (see
 ///   `parallel.OuterSetup`).
@@ -137,6 +149,20 @@ pub type RunInput {
     before_each_test: List(fn(TestInfo) -> Result(Nil, String)),
     after_each_test: List(fn(TestInfo) -> Result(Nil, String)),
     outer_setups: List(OuterSetup),
+  )
+}
+
+// ============================================================================
+// Typed trees
+// ============================================================================
+
+/// A typed tree with its context.
+type Tree(context) {
+  Tree(
+    name: String,
+    tags: List(String),
+    tests: List(Node(context)),
+    context: SuiteContext(context),
   )
 }
 
@@ -158,23 +184,27 @@ pub type RunInput {
 /// ### Make a suite from a tree <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/from_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/suite.{type TestSuite, from_tree}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/suite.{type TestSuite, build_from_tree}
 /// import dream_test/types.{type AssertionResult, tree}
 /// import dream_test/unit_context.{it}
 ///
-/// fn is_41(number: Int) -> Result(AssertionResult, String) {
-///   number
-///   |> should
-///   |> be_equal(41)
-///   |> or_fail_with("expected 41")
+/// pub fn numbers_suite() -> TestSuite {
+///   build_from_tree(tree("numbers", 41, [it("is 41", assert_forty_one)]))
 /// }
 ///
-/// pub fn numbers_suite() -> TestSuite {
-///   from_tree(tree("numbers", 41, [it("is 41", is_41)]))
+/// fn assert_forty_one(number: Int) -> Result(AssertionResult, String) {
+///   // Act
+///   let actual_value = number
+///
+///   // Assert
+///   actual_value
+///   |> should
+///   |> match_equal(41)
+///   |> require_match("expected 41")
 /// }
 /// ```
-pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
+pub fn build_from_tree(tree tree: types.Tree(context)) -> TestSuite {
   new(
     name: tree.name,
     tags: tree.tags,
@@ -187,7 +217,7 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 /// their context.
 ///
 /// With `types.FixedContext(value)`, each test starts from `value`, as
-/// with `from_tree`. With `types.ContextFromSetup(setup, teardown)`, the
+/// with `build_from_tree`. With `types.ContextFromSetup(setup, teardown)`, the
 /// setup runs once for the tree of this suite, before its first test, and
 /// only when at least one of its tests runs. A `join` or `group` keeps
 /// each tree apart, so each one runs its own setup. Its value is the context of every hook and test,
@@ -206,13 +236,22 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 /// ### Make a suite with a context from a setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite, new}
 /// import dream_test/types.{type AssertionResult, ContextFromSetup}
 /// import dream_test/unit_context.{it}
 ///
 /// pub type Server {
 ///   Server(port: Int)
+/// }
+///
+/// pub fn server_suite() -> TestSuite {
+///   new(
+///     name: "server",
+///     tags: [],
+///     tests: [it("answers", answers)],
+///     context: ContextFromSetup(setup: start_server, teardown: stop_server),
+///   )
 /// }
 ///
 /// fn start_server() -> Result(Server, String) {
@@ -224,19 +263,14 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 /// }
 ///
 /// fn answers(server: Server) -> Result(AssertionResult, String) {
-///   server.port
-///   |> should
-///   |> be_equal(8080)
-///   |> or_fail_with("expected the server on port 8080")
-/// }
+///   // Act
+///   let actual_value = server.port
 ///
-/// pub fn server_suite() -> TestSuite {
-///   new(
-///     name: "server",
-///     tags: [],
-///     tests: [it("answers", answers)],
-///     context: ContextFromSetup(setup: start_server, teardown: stop_server),
-///   )
+///   // Assert
+///   actual_value
+///   |> should
+///   |> match_equal(8080)
+///   |> require_match("expected the server on port 8080")
 /// }
 /// ```
 pub fn new(
@@ -286,18 +320,22 @@ pub fn name(suite suite: TestSuite) -> String {
 /// import dream_test/unit.{describe, it}
 /// import gleam/list.{map}
 ///
-/// fn is_empty() -> Result(AssertionResult, String) {
-///   Ok(succeed())
-/// }
-///
 /// pub fn cart_test_names() -> List(String) {
-///   tests(describe("Cart", [it("is empty", is_empty)]))
+///   tests(describe("Cart", [it("is empty", assert_empty)]))
 ///   |> map(fn(info) { info.name })
 ///   // -> ["is empty"]
 /// }
+///
+/// fn assert_empty() -> Result(AssertionResult, String) {
+///   // Act
+///   let outcome = succeed()
+///
+///   // Assert
+///   Ok(outcome)
+/// }
 /// ```
 pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
-  flat_map(suite.parts, part_tests)
+  flat_map(suite.parts, get_part_tests)
 }
 
 /// Put suites in one group with the name `name`.
@@ -314,34 +352,46 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 ///
 /// ```gleam
 /// import dream_test/context.{value}
-/// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+/// import dream_test/matchers.{match_equal, require_match, should, succeed}
 /// import dream_test/suite.{type TestSuite, group}
 /// import dream_test/unit
 /// import dream_test/unit_context
 ///
+/// pub fn all_suites() -> TestSuite {
+///   group(name: "all", suites: [plain_suite(), number_suite()])
+/// }
+///
 /// fn plain_suite() -> TestSuite {
-///   unit.describe("Plain", [unit.it("passes", fn() { Ok(succeed()) })])
+///   unit.describe("Plain", [
+///     unit.it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///   ])
 /// }
 ///
 /// fn number_suite() -> TestSuite {
 ///   unit_context.describe("Numbers", value(41), [
 ///     unit_context.it("is 41", fn(number: Int) {
-///       number
+///       // Act
+///       let actual_value = number
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(41)
-///       |> or_fail_with("expected 41")
+///       |> match_equal(41)
+///       |> require_match("expected 41")
 ///     }),
 ///   ])
-/// }
-///
-/// pub fn all_suites() -> TestSuite {
-///   group(name: "all", suites: [plain_suite(), number_suite()])
 /// }
 /// ```
 pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
   TestSuite(
     name: name,
-    parts: put_in_group(flat_map(suites, suite_parts), name, []),
+    parts: add_to_group(flat_map(suites, get_suite_parts), name, []),
   )
 }
 
@@ -349,7 +399,7 @@ pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// Unlike `group`, `join` adds no group: each test keeps its own groups,
 /// and each suite keeps its own context. The runner sees one suite, so
-/// `runner.before_each_suite` runs once for all of them.
+/// `runner.add_before_each_suite` runs once for all of them.
 ///
 /// ## Example
 ///
@@ -360,20 +410,36 @@ pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 /// import dream_test/suite.{type TestSuite, join}
 /// import dream_test/unit.{describe, it}
 ///
-/// fn cart_suite() -> TestSuite {
-///   describe("Cart", [it("starts empty", fn() { Ok(succeed()) })])
-/// }
-///
-/// fn payment_suite() -> TestSuite {
-///   describe("Payment", [it("takes a card", fn() { Ok(succeed()) })])
-/// }
-///
 /// pub fn checkout_suite() -> TestSuite {
 ///   join(name: "checkout", suites: [cart_suite(), payment_suite()])
 /// }
+///
+/// fn cart_suite() -> TestSuite {
+///   describe("Cart", [
+///     it("starts empty", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///   ])
+/// }
+///
+/// fn payment_suite() -> TestSuite {
+///   describe("Payment", [
+///     it("takes a card", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///   ])
+/// }
 /// ```
 pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
-  TestSuite(name: name, parts: flat_map(suites, suite_parts))
+  TestSuite(name: name, parts: flat_map(suites, get_suite_parts))
 }
 
 /// Give each test of the suite that has no source the source `source`,
@@ -387,19 +453,27 @@ pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
-/// import dream_test/suite.{type TestSuite, with_source}
+/// import dream_test/suite.{type TestSuite, set_source}
 /// import dream_test/unit.{describe, it}
 ///
 /// pub fn tests() -> TestSuite {
-///   describe("Cart", [it("is empty", fn() { Ok(succeed()) })])
+///   describe("Cart", [
+///     it("is empty", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///   ])
 /// }
 ///
 /// pub fn cart_suite_with_source() -> TestSuite {
-///   with_source(suite: tests(), source: "cart_test")
+///   set_source(suite: tests(), source: "cart_test")
 /// }
 /// ```
-pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
-  TestSuite(..suite, parts: set_source(suite.parts, source, []))
+pub fn set_source(suite suite: TestSuite, source source: String) -> TestSuite {
+  TestSuite(..suite, parts: set_part_sources(suite.parts, source, []))
 }
 
 /// Run the tests of the suite. The runner calls this for each suite.
@@ -434,7 +508,13 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 /// pub fn run_one_suite() -> RunTreeParallelWithReporterResult {
 ///   let cart_suite =
 ///     describe("Cart", [
-///       it("starts empty", fn() { Ok(succeed()) }),
+///       it("starts empty", fn() {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ])
 ///   run(
 ///     suite: cart_suite,
@@ -461,23 +541,23 @@ pub fn run(
   suite suite: TestSuite,
   input input: RunInput,
 ) -> RunTreeParallelWithReporterResult {
-  run_parts(suite.parts, input, nothing_ran(input))
+  run_parts(suite.parts, input, build_empty_run(input))
 }
 
 // ============================================================================
 // Parts
 // ============================================================================
 
-fn suite_parts(suite: TestSuite) -> List(Part) {
+fn get_suite_parts(suite: TestSuite) -> List(Part) {
   suite.parts
 }
 
-fn part_tests(part: Part) -> List(TestInfo) {
+fn get_part_tests(part: Part) -> List(TestInfo) {
   part.tests
 }
 
 /// The parts, each inside one more group `name`.
-fn put_in_group(
+fn add_to_group(
   parts: List(Part),
   name: String,
   moved_rev: List(Part),
@@ -485,7 +565,7 @@ fn put_in_group(
   case parts {
     [] -> reverse(moved_rev)
     [part, ..rest] ->
-      put_in_group(rest, name, [
+      add_to_group(rest, name, [
         move_part(
           part,
           Place(..part.place, groups: [name, ..part.place.groups]),
@@ -497,7 +577,7 @@ fn put_in_group(
 
 /// The parts, each with `source` as the source of its tests when the part
 /// has no source yet. A source from an earlier `with_source` is kept.
-fn set_source(
+fn set_part_sources(
   parts: List(Part),
   source: String,
   moved_rev: List(Part),
@@ -505,7 +585,7 @@ fn set_source(
   case parts {
     [] -> reverse(moved_rev)
     [part, ..rest] ->
-      set_source(rest, source, [
+      set_part_sources(rest, source, [
         move_part(
           part,
           Place(..part.place, source: or(part.place.source, Some(source))),
@@ -555,7 +635,7 @@ fn run_next_part(
   )
 }
 
-fn nothing_ran(input: RunInput) -> RunTreeParallelWithReporterResult {
+fn build_empty_run(input: RunInput) -> RunTreeParallelWithReporterResult {
   RunTreeParallelWithReporterResult(
     results: [],
     hook_failures: [],
@@ -565,33 +645,19 @@ fn nothing_ran(input: RunInput) -> RunTreeParallelWithReporterResult {
   )
 }
 
-// ============================================================================
-// Typed trees
-// ============================================================================
-
-/// A typed tree with its context.
-type Tree(context) {
-  Tree(
-    name: String,
-    tags: List(String),
-    tests: List(Node(context)),
-    context: SuiteContext(context),
-  )
-}
-
 fn tree_part(tree: Tree(context)) -> Part {
   let place = Place(groups: [], source: None)
   Part(
     place: place,
-    tests: tree_tests(tree, place),
-    tests_at: fn(place) { tree_tests(tree, place) },
+    tests: get_tree_tests(tree, place),
+    tests_at: fn(place) { get_tree_tests(tree, place) },
     run: fn(place, input) { run_tree(tree, place, input) },
   )
 }
 
-fn tree_tests(tree: Tree(context), place: Place) -> List(TestInfo) {
-  collect_tests(
-    placed_tests(tree.tests, place.source),
+fn get_tree_tests(tree: Tree(context), place: Place) -> List(TestInfo) {
+  find_tests(
+    get_placed_tests(tree.tests, place.source),
     append(place.groups, [tree.name]),
     tree.tags,
     [],
@@ -605,14 +671,14 @@ fn run_tree(
   input: RunInput,
 ) -> RunTreeParallelWithReporterResult {
   case
-    selected_tests(
-      placed_tests(tree.tests, place.source),
+    get_selected_tests(
+      get_placed_tests(tree.tests, place.source),
       append(place.groups, [tree.name]),
       tree.tags,
-      unwrap(input.keep, keep_every_test),
+      unwrap(input.keep, has_no_filter),
     )
   {
-    None -> nothing_ran(input)
+    None -> build_empty_run(input)
     Some(tests) ->
       parallel.run_tree(RunTreeConfig(
         config: input.config,
@@ -632,46 +698,46 @@ fn run_tree(
   }
 }
 
-fn keep_every_test(_info: TestInfo) -> Bool {
+fn has_no_filter(_info: TestInfo) -> Bool {
   True
 }
 
 /// The tests with `source` as the source of each test that has no
 /// source, when `source` is set.
-fn placed_tests(
+fn get_placed_tests(
   tests: List(Node(context)),
   source: Option(String),
 ) -> List(Node(context)) {
   case source {
     None -> tests
-    Some(source) -> nodes_with_source(tests, source)
+    Some(source) -> get_nodes_with_source(tests, source)
   }
 }
 
-fn nodes_with_source(
+fn get_nodes_with_source(
   nodes: List(Node(context)),
   source: String,
 ) -> List(Node(context)) {
   case nodes {
     [] -> []
     [node, ..rest] -> [
-      node_with_source(node, source),
-      ..nodes_with_source(rest, source)
+      get_node_with_source(node, source),
+      ..get_nodes_with_source(rest, source)
     ]
   }
 }
 
-fn node_with_source(node: Node(context), source: String) -> Node(context) {
+fn get_node_with_source(node: Node(context), source: String) -> Node(context) {
   case node {
     Group(name: name, tags: tags, tests: tests) ->
-      Group(name: name, tags: tags, tests: nodes_with_source(tests, source))
+      Group(name: name, tags: tags, tests: get_nodes_with_source(tests, source))
     Test(source: None, ..) -> Test(..node, source: Some(source))
     Test(..) | BeforeAll(..) | BeforeEach(..) | AfterEach(..) | AfterAll(..) ->
       node
   }
 }
 
-fn collect_node(
+fn find_node(
   node: Node(context),
   groups: List(String),
   inherited_tags: List(String),
@@ -689,7 +755,7 @@ fn collect_node(
       ..tests_rev
     ]
     Group(name: name, tags: tags, tests: tests) ->
-      collect_tests(
+      find_tests(
         tests,
         append(groups, [name]),
         append(inherited_tags, tags),
@@ -699,7 +765,7 @@ fn collect_node(
   }
 }
 
-fn collect_tests(
+fn find_tests(
   tests: List(Node(context)),
   groups: List(String),
   inherited_tags: List(String),
@@ -708,11 +774,11 @@ fn collect_tests(
   case tests {
     [] -> tests_rev
     [child, ..rest] ->
-      collect_tests(
+      find_tests(
         rest,
         groups,
         inherited_tags,
-        collect_node(child, groups, inherited_tags, tests_rev),
+        find_node(child, groups, inherited_tags, tests_rev),
       )
   }
 }
@@ -720,32 +786,32 @@ fn collect_tests(
 /// The tests to run: the ones that `keep` keeps, with the groups and
 /// hooks around them. A group with no kept test is left out, so its hooks
 /// do not run. `None` when `keep` keeps no test.
-fn selected_tests(
+fn get_selected_tests(
   tests: List(Node(context)),
   groups: List(String),
   tags: List(String),
   keep: fn(TestInfo) -> Bool,
 ) -> Option(List(Node(context))) {
-  case filter_tests(tests, groups, tags, keep) {
+  case set_test_filter(tests, groups, tags, keep) {
     #(kept, True) -> Some(kept)
     #(_, False) -> None
   }
 }
 
 /// The tests that `keep` keeps, and whether a test is among them.
-fn filter_tests(
+fn set_test_filter(
   tests: List(Node(context)),
   groups: List(String),
   inherited_tags: List(String),
   keep: fn(TestInfo) -> Bool,
 ) -> #(List(Node(context)), Bool) {
   let #(kept_rev, has_tests) =
-    filter_each_child(tests, groups, inherited_tags, keep, #([], False))
+    walk_selected_children(tests, groups, inherited_tags, keep, #([], False))
   #(reverse(kept_rev), has_tests)
 }
 
 /// Add each child that `keep` keeps to `filtered`, newest first.
-fn filter_each_child(
+fn walk_selected_children(
   tests: List(Node(context)),
   groups: List(String),
   inherited_tags: List(String),
@@ -755,7 +821,7 @@ fn filter_each_child(
   case tests {
     [] -> filtered
     [child, ..rest] ->
-      filter_each_child(
+      walk_selected_children(
         rest,
         groups,
         inherited_tags,
@@ -774,11 +840,11 @@ fn add_filtered(
 ) -> #(List(Node(context)), Bool) {
   let #(kept_rev, has_tests) = filtered
   let #(kept, child_has_tests) =
-    filter_node(child, groups, inherited_tags, keep)
+    apply_node_filter(child, groups, inherited_tags, keep)
   #(append(values([kept]), kept_rev), has_tests || child_has_tests)
 }
 
-fn filter_node(
+fn apply_node_filter(
   node: Node(context),
   groups: List(String),
   inherited_tags: List(String),
@@ -786,7 +852,7 @@ fn filter_node(
 ) -> #(Option(Node(context)), Bool) {
   case node {
     Test(name: name, tags: tags, kind: kind, source: source, ..) ->
-      kept_test(
+      get_kept_test(
         node,
         keep(TestInfo(
           name: name,
@@ -797,10 +863,10 @@ fn filter_node(
         )),
       )
     Group(name: name, tags: tags, tests: tests) ->
-      kept_group(
+      get_kept_group(
         name,
         tags,
-        filter_tests(
+        set_test_filter(
           tests,
           append(groups, [name]),
           append(inherited_tags, tags),
@@ -814,7 +880,7 @@ fn filter_node(
   }
 }
 
-fn kept_test(
+fn get_kept_test(
   node: Node(context),
   kept: Bool,
 ) -> #(Option(Node(context)), Bool) {
@@ -824,7 +890,7 @@ fn kept_test(
   }
 }
 
-fn kept_group(
+fn get_kept_group(
   name: String,
   tags: List(String),
   filtered: #(List(Node(context)), Bool),

@@ -1,6 +1,6 @@
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/reporters/summary.{count}
-import dream_test/runner.{default_timeout_ms, new, run, silent}
+import dream_test/runner.{new, run, set_default_timeout_ms, silent}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{before_all, describe, it}
 import gleam/erlang/process.{sleep}
@@ -12,13 +12,19 @@ pub fn slow_setup_tests() {
       sleep(1000)
       Ok(Nil)
     }),
-    it("finds a document", fn() { Ok(succeed()) }),
+    it("finds a document", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn run_with_a_short_timeout() -> RunReport {
   new([slow_setup_tests()])
-  |> default_timeout_ms(200)
+  |> set_default_timeout_ms(200)
   |> silent()
   |> run()
 }
@@ -32,8 +38,8 @@ pub fn tests() {
       // Assert
       count(report).setup_failed
       |> should
-      |> be_equal(1)
-      |> or_fail_with("the test should be SetupFailed")
+      |> match_equal(1)
+      |> require_match("the test should be SetupFailed")
     }),
   ])
 }

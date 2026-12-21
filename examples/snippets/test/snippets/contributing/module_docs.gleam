@@ -23,7 +23,7 @@
 //// import dream_test/your_module.{foo, bar}
 //// ```
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 
 pub fn example_usage() -> String {
@@ -45,8 +45,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("example with the typical pattern")
-      |> or_fail_with("the basic pattern should work")
+      |> match_equal("example with the typical pattern")
+      |> require_match("the basic pattern should work")
     }),
   ])
 }

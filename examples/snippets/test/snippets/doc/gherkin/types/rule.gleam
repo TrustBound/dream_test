@@ -1,5 +1,5 @@
 import dream_test/gherkin/types.{Rule}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult} as _
 import gleam/option.{None}
 
@@ -12,7 +12,7 @@ pub fn rule_holds_its_name() -> Result(AssertionResult, String) {
     scenarios: [],
   )
   |> should
-  |> be_equal(
+  |> match_equal(
     Rule(
       name: "Stock",
       description: None,
@@ -21,5 +21,5 @@ pub fn rule_holds_its_name() -> Result(AssertionResult, String) {
       scenarios: [],
     ),
   )
-  |> or_fail_with("expected Rule to be constructible")
+  |> require_match("expected Rule to be constructible")
 }

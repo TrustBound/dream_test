@@ -1,11 +1,12 @@
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, get_int, get_string, get_word,
+  type StepContext, type StepRegistry, format_step_error, get_int, get_string,
+  get_word,
 }
-import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_true, require_match, should}
 import gleam/dict.{type Dict, get, new, upsert}
 import gleam/option
-import gleam/result.{try}
+import gleam/result.{map_error, try}
 import gleam/string.{starts_with}
 
 pub type Shop {
@@ -72,8 +73,12 @@ fn step_try_add_product(
   shop: Shop,
   context: StepContext,
 ) -> Result(Shop, String) {
-  use quantity <- try(get_int(context.captures, 0))
-  use product <- try(get_word(context.captures, 1))
+  use quantity <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  use product <- try(
+    get_word(context.captures, 1) |> map_error(format_step_error),
+  )
 
   case add_item(shop.cart, product, quantity) {
     Ok(updated) -> Ok(Shop(..shop, cart: updated, last_error: ""))
@@ -90,34 +95,46 @@ fn step_empty_cart(_shop: Shop, _context: StepContext) -> Result(Shop, String) {
 }
 
 fn step_add_product(shop: Shop, context: StepContext) -> Result(Shop, String) {
-  use quantity <- try(get_int(context.captures, 0))
-  use product <- try(get_word(context.captures, 1))
+  use quantity <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  use product <- try(
+    get_word(context.captures, 1) |> map_error(format_step_error),
+  )
   use updated <- try(add_item(shop.cart, product, quantity))
   Ok(Shop(..shop, cart: updated))
 }
 
 fn step_cart_has(shop: Shop, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  use product <- try(get_word(context.captures, 1))
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  use product <- try(
+    get_word(context.captures, 1) |> map_error(format_step_error),
+  )
   get(shop.cart, product)
   |> result.unwrap(0)
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("wrong quantity of " <> product)
+  |> match_equal(expected)
+  |> require_match("wrong quantity of " <> product)
 }
 
 fn step_error_is(shop: Shop, context: StepContext) {
-  use expected <- try(get_string(context.captures, 0))
+  use expected <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
   shop.last_error
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("wrong error")
+  |> match_equal(expected)
+  |> require_match("wrong error")
 }
 
 fn step_order_id_starts(shop: Shop, context: StepContext) {
-  use prefix <- try(get_string(context.captures, 0))
+  use prefix <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
   starts_with(shop.order_id, prefix)
   |> should
-  |> be_true()
-  |> or_fail_with("the order id should start with " <> prefix)
+  |> match_true()
+  |> require_match("the order id should start with " <> prefix)
 }

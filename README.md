@@ -81,14 +81,14 @@ Fast runs that finish when a test crashes, with output for people and for tools.
 
 ## A Quick Example
 
-### A first test module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/getting_started_first_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a> <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/docs/guides/getting-started.md#a-first-test-module-"><img align="right" alt="Guide: Write and run your first test" title="Guide: Write and run your first test" src="https://img.shields.io/badge/%F0%9F%93%96_read-guide-blue.svg?style=flat-square"></a>
+### A first test module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/getting_started_first_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a> <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/docs/guides/getting-started.md#a-first-test-module-"><img align="right" alt="Guide: Write and run your first test" title="Guide: Write and run your first test" src="https://img.shields.io/badge/%F0%9F%93%96_read-guide-blue.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 import snippets.{add, divide}
@@ -96,26 +96,34 @@ import snippets.{add, divide}
 pub fn tests() {
   describe("Calculator", [
     it("adds two numbers", fn() {
-      add(2, 3)
+      // Act
+      let actual_value = add(2, 3)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(5)
-      |> or_fail_with("2 + 3 should be 5")
+      |> match_equal(5)
+      |> require_match("2 + 3 should be 5")
     }),
     it("divides two numbers", fn() {
-      divide(10, 2)
+      // Act
+      let actual_value = divide(10, 2)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal(5)
-      |> or_fail_with("10 / 2 should be 5")
+      |> match_ok()
+      |> match_equal(5)
+      |> require_match("10 / 2 should be 5")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 ```
@@ -146,7 +154,8 @@ gleam add --dev dream_test
 - [Mock at the system boundary](https://github.com/TrustBound/dream_test/blob/main/docs/guides/mock-at-the-boundary.md): why the tests keep the real code and change only what answers at the dependency boundary, and what a recording proves.
 - [Test HTTP calls with recordings](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-http.md): record the calls of an API client one time, play them back in CI with no network, and keep the token out of the files.
 - [Test database code with recorded queries](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-queries.md): record PostgreSQL queries one time, play them back with no database, and test a transaction.
-- [Upgrade from Dream Test 2.x to 3.0.0](https://github.com/TrustBound/dream_test/blob/main/docs/guides/upgrading-to-3.md): every breaking change, with the 2.x code and the 3.0.0 code.
+- [Upgrade from 3.1 to 4.0](releases/release-4.0.0.md) with the full import, name and return type tables.
+- [Upgrade from Dream Test 2.x to 4.0.0](https://github.com/TrustBound/dream_test/blob/main/docs/guides/upgrading-to-3.md): every breaking change, with the 2.x code and the 4.0.0 code.
 - [Reference](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reference.md): every matcher, the runner settings, the rules of hook processes, the Gherkin rules and the helper modules.
 - [API reference](https://hexdocs.pm/dream_test): every module and function on HexDocs
 

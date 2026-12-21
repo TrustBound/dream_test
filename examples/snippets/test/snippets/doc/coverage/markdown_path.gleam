@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig, markdown_path, new}
+import dream_test/coverage.{type CoverageConfig, new, set_markdown_path}
 
 pub fn write_markdown_table() -> CoverageConfig {
   new()
-  |> markdown_path("build/coverage/coverage.md")
+  |> set_markdown_path("build/coverage/coverage.md")
 }

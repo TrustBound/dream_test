@@ -43,8 +43,8 @@ Every assertion is one pipeline, as in the tests of [Step 1](#step-1-compare-a-v
 
 - Start from the value you check.
 - `should` starts the chain.
-- Each matcher checks something (`be_equal`), or unwraps something and passes the inside on (`be_ok`, `be_some`).
-- `or_fail_with` ends the chain. It turns the result into what a test returns, and gives the message you'll see if a matcher failed.
+- Each matcher checks something (`match_equal`), or unwraps something and passes the inside on (`match_ok`, `match_some`).
+- `require_match` ends the chain. It turns the result into what a test returns, and gives the message you'll see if a matcher failed.
 
 There are no macros and no hidden state. A matcher is a plain function from one `MatchResult` to the next, so you can write your own the same way ([Write your own matcher](https://github.com/TrustBound/dream_test/blob/main/docs/guides/custom-matchers.md)). When a matcher fails, it records a structured failure, and the reporters print each kind in its own layout.
 
@@ -52,37 +52,45 @@ There are no macros and no hidden state. A matcher is a plain function from one 
 
 | Your value | Use | Why |
 |:---|:---|:---|
-| Any value you can write out in full | `be_equal(expected)`, `not_equal(other)` | Structural equality. The failure prints both values. |
-| A `Bool` | `be_true()`, `be_false()` | Reads better than `be_equal(True)`. |
-| A `Result` | `be_ok()`, `be_error()` | Checks the variant, then hands the inside to the next matcher. |
-| An `Option` | `be_some()`, `be_none()` | The same, for `Some` and `None`. |
-| A `List` | `contain(item)`, `not_contain(item)`, `have_length(n)`, `be_empty()` | The failure prints the whole list. |
-| A `String` | `start_with`, `end_with`, `contain_string`, `match_regex` | Checks a part, so unrelated text can change. |
-| An `Int` or a `Float` | `be_greater_than`, `be_less_than`, `be_at_least`, `be_at_most`, `be_between`, `be_in_range`, and the `_float` versions | For values you can't pin to one number. |
+| Any value you can write out in full | `match_equal(expected)`, `match_unequal(other)` | Structural equality. The failure prints both values. |
+| A `Bool` | `match_true()`, `match_false()` | Reads better than `match_equal(True)`. |
+| A `Result` | `match_ok()`, `match_error()` | Checks the variant, then hands the inside to the next matcher. |
+| An `Option` | `match_some()`, `match_none()` | The same, for `Some` and `None`. |
+| A `List` | `contain(item)`, `match_absence(item)`, `match_length(n)`, `match_empty()` | The failure prints the whole list. |
+| A `String` | `start_with`, `match_suffix`, `match_substring`, `match_regex` | Checks a part, so unrelated text can change. |
+| An `Int` or a `Float` | `match_greater_than`, `match_less_than`, `match_at_least`, `match_at_most`, `match_between`, `match_in_range`, and the `_float` versions | For values you can't pin to one number. |
 | A big text or structure | `match_snapshot`, `match_snapshot_inspect` | Compares with a file. See [Lock down large output with snapshots](https://github.com/TrustBound/dream_test/blob/main/docs/guides/snapshot-testing.md). |
-| Anything else | `succeed()` and `fail_with(message)` in a `case` | Your own logic, with the same result type. |
+| Anything else | `succeed()` and `build_failure(message)` in a `case` | Your own logic, with the same result type. |
 
 The [reference page](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reference.md#matchers) lists every matcher with exactly what it checks.
 
 ## Step 1: Compare a value
 
-`be_equal` is the matcher you'll use most. It compares with `==`, so it works on any value: numbers, strings, lists, records, tuples. Compare the whole value when you can. A test that checks one field of a record lets the other fields break in silence.
+`match_equal` is the matcher you'll use most. It compares with `==`, so it works on any value: numbers, strings, lists, records, tuples. Compare the whole value when you can. A test that checks one field of a record lets the other fields break in silence.
 
-### Compare values and Bools <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L15-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Compare values and Bools <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L15-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("equality and booleans", [
       it("compares whole values", fn() {
-        split("a,b,c", ",")
+        // Act
+        let actual_value = split("a,b,c", ",")
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(["a", "b", "c"])
-        |> or_fail_with("the string should split at each comma")
+        |> match_equal(["a", "b", "c"])
+        |> require_match("the string should split at each comma")
       }),
       it("checks a Bool", fn() {
-        is_empty([1])
+        // Act
+        let actual_value = is_empty([1])
+
+        // Assert
+        actual_value
         |> should
-        |> be_false()
-        |> or_fail_with("a list with one item is not empty")
+        |> match_false()
+        |> require_match("a list with one item is not empty")
       }),
     ]),
 ```
@@ -91,40 +99,57 @@ These tests are part of one suite, `tests()` in the snippet file, which imports 
 
 ## Step 2: Unwrap a Result or an Option, then check what's inside
 
-Most functions worth testing return a `Result` or an `Option`. Without help, every test would start with a `case` to get the value out. The unwrapping matchers do that for you: `be_ok()` checks that the value is `Ok`, and the next matcher gets the value inside. `be_error()`, `be_some()` and `be_none()` work the same way.
+Most functions worth testing return a `Result` or an `Option`. Without help, every test would start with a `case` to get the value out. The unwrapping matchers do that for you: `match_ok()` checks that the value is `Ok`, and the next matcher gets the value inside. `match_error()`, `match_some()` and `match_none()` work the same way.
 
-### Unwrap, then check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L29-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Unwrap, then check <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L37-L84"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("Result and Option", [
       it("unwraps an Ok, then checks the value", fn() {
-        divide(10, 2)
+        // Act
+        let actual_value = divide(10, 2)
+
+        // Assert
+        actual_value
         |> should
-        |> be_ok()
-        |> be_equal(5)
-        |> or_fail_with("10 / 2 should be Ok(5)")
+        |> match_ok()
+        |> match_equal(5)
+        |> require_match("10 / 2 should be Ok(5)")
       }),
       it("unwraps an Error, then checks the error", fn() {
-        divide(1, 0)
+        // Act
+        let actual_value = divide(1, 0)
+
+        // Assert
+        actual_value
         |> should
-        |> be_error()
-        |> contain_string("zero")
-        |> or_fail_with("the error should name the zero")
+        |> match_error()
+        |> match_substring("zero")
+        |> require_match("the error should name the zero")
       }),
       it("unwraps a Some", fn() {
-        from_list([#("alice", 30)])
-        |> get("alice")
-        |> from_result
+        // Act
+        let actual_value =
+          from_list([#("alice", 30)])
+          |> get("alice")
+          |> from_result
+
+        // Assert
+        actual_value
         |> should
-        |> be_some()
-        |> be_equal(30)
-        |> or_fail_with("alice should be 30")
+        |> match_some()
+        |> match_equal(30)
+        |> require_match("alice should be 30")
       }),
       it("checks a None", fn() {
-        from_result(get(new(), "bob"))
+        // Act
+        let actual_value = from_result(get(new(), "bob"))
+
+        // Assert
+        actual_value
         |> should
-        |> be_none()
-        |> or_fail_with("an empty dict has no bob")
+        |> match_none()
+        |> require_match("an empty dict has no bob")
       }),
     ]),
 ```
@@ -135,56 +160,72 @@ The chain reads as the sentence you mean: "this should be Ok, and the value shou
 
 Sometimes you don't know the whole value, or you don't care about all of it. A list from a database query comes back in any order. A message includes a timestamp. A duration is "under a second", not an exact number. Check the part that matters:
 
-### Check a part of a value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L60-L86"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check a part of a value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L85-L127"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("lists, strings and numbers", [
       it("finds an item and counts the items", fn() {
-        [1, 2, 3]
+        // Act
+        let actual_value = [1, 2, 3]
+
+        // Assert
+        actual_value
         |> should
         |> contain(2)
-        |> have_length(3)
-        |> or_fail_with("the list should hold 2, and three items")
+        |> match_length(3)
+        |> require_match("the list should hold 2, and three items")
       }),
       it("checks an empty list", fn() {
-        filter([1, 3, 5], int_is_even)
+        // Act
+        let actual_value = filter([1, 3, 5], int_is_even)
+
+        // Assert
+        actual_value
         |> should
-        |> be_empty()
-        |> or_fail_with("no odd number is even")
+        |> match_empty()
+        |> require_match("no odd number is even")
       }),
       it("checks the start of a string", fn() {
-        uppercase("hello world")
+        // Act
+        let actual_value = uppercase("hello world")
+
+        // Assert
+        actual_value
         |> should
         |> start_with("HELLO")
-        |> or_fail_with("the text should start with HELLO")
+        |> require_match("the text should start with HELLO")
       }),
       it("checks a range", fn() {
-        length("hello")
+        // Act
+        let actual_value = length("hello")
+
+        // Assert
+        actual_value
         |> should
-        |> be_between(1, 10)
-        |> or_fail_with("the length should be between 1 and 10")
+        |> match_between(1, 10)
+        |> require_match("the length should be between 1 and 10")
       }),
     ]),
 ```
 
-Matchers that don't unwrap pass the same value on, so `contain(2) |> have_length(3)` checks two things about one list. Keep such chains short: each extra check is one more thing the failure must explain.
+Matchers that don't unwrap pass the same value on, so `contain(2) |> match_length(3)` checks two things about one list. Keep such chains short: each extra check is one more thing the failure must explain.
 
-Two range matchers look alike, so check which one you mean. `be_between(1, 10)` is strict: `1 < value < 10`. `be_in_range(1, 10)` includes both ends: `1 <= value <= 10`.
+Two range matchers look alike, so check which one you mean. `match_between(1, 10)` is strict: `1 < value < 10`. `match_in_range(1, 10)` includes both ends: `1 <= value <= 10`.
 
 ## Step 4: Decide in your own code
 
-Some checks don't fit a matcher: a value with several right answers, or a check that depends on an earlier branch. Write a `case`, and return `Ok(succeed())` or `Ok(fail_with(message))` from each branch. Both give the same type as an `or_fail_with` chain, so the test body stays a normal test body:
+Some checks don't fit a matcher: a value with several right answers, or a check that depends on an earlier branch. Write a `case`, and return `Ok(succeed())` or `Ok(build_failure(message))` from each branch. Both give the same type as an `require_match` chain, so the test body stays a normal test body:
 
-### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L87-L95"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Pass or fail from a case <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_values.gleam#L128-L136"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     group("your own logic", [
       it("passes or fails with a case", fn() {
-        case divide(9, 3) {
-          Ok(3) -> Ok(succeed())
-          Ok(other) -> Ok(fail_with("expected 3, got " <> inspect(other)))
-          Error(message) -> Ok(fail_with(message))
-        }
+        // Act
+        let actual_value = divide(9, 3)
+
+        // Assert
+        assert_quotient(actual_value)
       }),
     ]),
 ```
@@ -195,21 +236,24 @@ A test body returns `Result(AssertionResult, String)`. The `Error` side is for c
 
 Here's a suite with seven tests, each failing in a different way. It lives in a function named `failing_tests()`, so it doesn't run as one of the project's tests. The last test returns an `Error` from its body:
 
-### A test body that returns an Error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_failures.gleam#L59-L65"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test body that returns an Error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_failures.gleam#L85-L94"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("an Error from the test body", fn() {
+      // Act
       use quotient <- try(divide(1, 0))
+
+      // Assert
       quotient
       |> should
-      |> be_equal(0)
-      |> or_fail_with("1 / 0 should be 0")
+      |> match_equal(0)
+      |> require_match("1 / 0 should be 0")
     }),
 ```
 
-The run prints this report. It's the report of `bdd.failures_only()`, which leaves out the passing tests and doesn't repeat the failures, so each failure shows once:
+The run prints this report. It's the report of `bdd.set_failures_only()`, which leaves out the passing tests and doesn't repeat the failures, so each failure shows once:
 
-### One failure of each kind <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_assertions_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### One failure of each kind <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_assertions_failures.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Failures
@@ -259,23 +303,23 @@ Summary: 7 run, 7 failed, 0 passed in 0ms
 
 What to read in each:
 
-- The line under the test name is the matcher that failed, the *operator*. In the second test it's `be_ok`, not `be_equal`: the chain stopped at the first matcher that failed.
-- `Message` is your `or_fail_with` text, or the text you gave `fail_with`.
+- The line under the test name is the matcher that failed, the *operator*. In the second test it's `match_ok`, not `match_equal`: the chain stopped at the first matcher that failed.
+- `Message` is your `require_match` text, or the text you gave `build_failure`.
 - `Expected` and `Actual` show the values. For a list or a string, the failure also shows the operation and, for strings, the pattern.
-- `fail_with` has only your message. Put the values in it, as the `case` in Step 4 does with `string.inspect`.
+- `build_failure` has only your message. Put the values in it, as the `case` in Step 4 does with `string.inspect`.
 - `error` is the operator of an `Error` from the test body. Its message is the text of the `Error`, so make that text say what went wrong.
 
 ## Test your code
 
-A failing test proves something only when it fails for the right reason. A test that should fail at `be_equal`, but fails at `be_ok` because the setup broke, hides the real problem. You can check that with Dream Test: run the suite silently, and read the operator of each failure from the report.
+A failing test proves something only when it fails for the right reason. A test that should fail at `match_equal`, but fails at `match_ok` because the setup broke, hides the real problem. You can check that with Dream Test: run the suite silently, and read the operator of each failure from the report.
 
-### Check why each test fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/assertions_failure_reasons.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check why each test fails <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/assertions_failure_reasons.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/types.{
-  type AssertionFailure, type RunReport, type TestResult, report_tests,
+  type AssertionFailure, type RunReport, type TestResult, get_tests,
 }
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
@@ -293,7 +337,7 @@ pub fn tests() {
       // Assert
       failed_operators(report)
       |> should
-      |> be_equal([
+      |> match_equal([
         #("a different value", ["be_equal"]),
         #("an Error where an Ok was expected", ["be_ok"]),
         #("a None where a Some was expected", ["be_some"]),
@@ -302,14 +346,14 @@ pub fn tests() {
         #("a failure from your own logic", ["fail_with"]),
         #("an Error from the test body", ["error"]),
       ])
-      |> or_fail_with("each test should fail at its own matcher")
+      |> require_match("each test should fail at its own matcher")
     }),
   ])
 }
 
 /// The name of each test, with the operator of each of its failures.
 fn failed_operators(report: RunReport) -> List(#(String, List(String))) {
-  report_tests(report)
+  get_tests(report)
   |> map(name_and_operators)
 }
 
@@ -324,7 +368,7 @@ fn operator(failure: AssertionFailure) -> String {
 
 Each `TestResult` holds its `failures`, a list of `AssertionFailure` values with the `operator`, the `message` and a `payload` with the details that the reporters print. The check passes:
 
-### The report of the check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_assertions_reasons.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the check <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_assertions_reasons.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The failure examples
@@ -335,17 +379,17 @@ Summary: 1 run, 0 failed, 1 passed in 0ms
 
 ## Common pitfalls
 
-**A vague `or_fail_with` message.** *Symptom:* the log says `Message: should work`, and you open the code to find out what "work" meant. *Fix:* say what should be true, in terms of the values: "10 / 2 should be Ok(5)".
+**A vague `require_match` message.** *Symptom:* the log says `Message: should work`, and you open the code to find out what "work" meant. *Fix:* say what should be true, in terms of the values: "10 / 2 should be Ok(5)".
 
 **One chain that checks too much.** *Symptom:* a long chain fails, and the message fits only one of its checks. *Fix:* split it into two tests, each with its own message.
 
-**A partial check where the whole value is known.** *Symptom:* a field you didn't check changes, and every test still passes. *Fix:* when you can write out the whole value, use `be_equal` on all of it.
+**A partial check where the whole value is known.** *Symptom:* a field you didn't check changes, and every test still passes. *Fix:* when you can write out the whole value, use `match_equal` on all of it.
 
-**`be_between` for an inclusive range.** *Symptom:* a value equal to a bound fails. *Fix:* `be_between` leaves out both bounds. Use `be_in_range` to include them.
+**`match_between` for an inclusive range.** *Symptom:* a value equal to a bound fails. *Fix:* `match_between` leaves out both bounds. Use `match_in_range` to include them.
 
-**`result.unwrap` in a test body.** *Symptom:* a test passes with a default value after the code returned an `Error`. *Fix:* use `be_ok()` or `use value <- result.try(...)`, so an `Error` fails the test.
+**`result.unwrap` in a test body.** *Symptom:* a test passes with a default value after the code returned an `Error`. *Fix:* use `match_ok()` or `use value <- result.try(...)`, so an `Error` fails the test.
 
-**A snapshot for a small value.** *Symptom:* a test reads a file to compare a three-item list. *Fix:* use `be_equal`. Snapshots are for output too big to write out by hand.
+**A snapshot for a small value.** *Symptom:* a test reads a file to compare a three-item list. *Fix:* use `match_equal`. Snapshots are for output too big to write out by hand.
 
 ## Where to go next
 

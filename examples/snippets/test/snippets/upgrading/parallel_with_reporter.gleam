@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/parallel.{
   RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
   default_config, run_tree_parallel_with_reporter,
@@ -15,7 +15,13 @@ import gleam/option.{Some}
 
 pub fn tree() -> Tree(Nil) {
   types.tree("suite", Nil, [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
@@ -77,7 +83,16 @@ pub fn main() {
 
 pub fn tests() {
   describe("Upgrading: a run with a progress reporter", [
-    it("runs the tree, and its test passes", fn() { run_tree() }),
+    it("runs the tree, and its test passes", fn() {
+      // Act
+      let outcome = run_tree()
+
+      // Assert
+      case outcome {
+        Ok(assertion) -> Ok(assertion)
+        Error(reason) -> Error(reason)
+      }
+    }),
   ])
 }
 
@@ -85,8 +100,8 @@ fn run_tree() -> Result(AssertionResult, String) {
   main()
   |> passed_and_failed
   |> should
-  |> be_equal(#(1, False))
-  |> or_fail_with(
+  |> match_equal(#(1, False))
+  |> require_match(
     "expected the one test of the tree to pass, and no failed teardown",
   )
 }

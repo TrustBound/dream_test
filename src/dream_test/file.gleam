@@ -12,15 +12,11 @@
 ////
 //// ```gleam
 //// import dream_test/file.{error_to_string, read, write}
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/process.{unique_port}
 //// import dream_test/types.{type AssertionResult}
 //// import gleam/int.{to_string}
 //// import gleam/result.{map_error, try}
-////
-//// fn temporary_path() -> String {
-////   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
-//// }
 ////
 //// pub fn written_content_reads_back() -> Result(AssertionResult, String) {
 ////   let path = temporary_path()
@@ -30,8 +26,12 @@
 ////
 ////   read(path)
 ////   |> should
-////   |> be_equal(Ok("hello"))
-////   |> or_fail_with("expected to read back written content")
+////   |> match_equal(Ok("hello"))
+////   |> require_match("expected to read back written content")
+//// }
+////
+//// fn temporary_path() -> String {
+////   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 //// }
 //// ```
 
@@ -60,14 +60,14 @@
 ///
 /// ```gleam
 /// import dream_test/file.{NotFound, error_to_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn not_found_names_the_path() -> Result(AssertionResult, String) {
 ///   error_to_string(NotFound("/x"))
 ///   |> should
-///   |> be_equal("File not found: /x")
-///   |> or_fail_with("expected NotFound formatting")
+///   |> match_equal("File not found: /x")
+///   |> require_match("expected NotFound formatting")
 /// }
 /// ```
 ///
@@ -122,14 +122,14 @@ pub type FileError {
 ///
 /// ```gleam
 /// import dream_test/file.{NotFound, error_to_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn not_found_names_the_path() -> Result(AssertionResult, String) {
 ///   error_to_string(NotFound("/x"))
 ///   |> should
-///   |> be_equal("File not found: /x")
-///   |> or_fail_with("expected NotFound formatting")
+///   |> match_equal("File not found: /x")
+///   |> require_match("expected NotFound formatting")
 /// }
 /// ```
 ///
@@ -170,15 +170,11 @@ pub fn error_to_string(error error: FileError) -> String {
 ///
 /// ```gleam
 /// import dream_test/file.{error_to_string, read, write}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/int.{to_string}
 /// import gleam/result.{map_error, try}
-///
-/// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
-/// }
 ///
 /// pub fn written_content_reads_back() -> Result(AssertionResult, String) {
 ///   let path = temporary_path()
@@ -188,8 +184,12 @@ pub fn error_to_string(error error: FileError) -> String {
 ///
 ///   read(path)
 ///   |> should
-///   |> be_equal(Ok("hello"))
-///   |> or_fail_with("expected to read back written content")
+///   |> match_equal(Ok("hello"))
+///   |> require_match("expected to read back written content")
+/// }
+///
+/// fn temporary_path() -> String {
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 /// ```
 ///
@@ -224,14 +224,14 @@ pub fn read(path path: String) -> Result(String, FileError)
 /// import gleam/int.{to_string}
 /// import gleam/result.{map_error}
 ///
-/// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
-/// }
-///
 /// pub fn write_a_greeting() -> Result(Nil, String) {
 ///   let path = temporary_path()
 ///
 ///   write(path, "hello") |> map_error(error_to_string)
+/// }
+///
+/// fn temporary_path() -> String {
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 /// ```
 ///
@@ -263,15 +263,11 @@ pub fn write(
 ///
 /// ```gleam
 /// import dream_test/file.{NotFound, delete, error_to_string, read, write}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/int.{to_string}
 /// import gleam/result.{map_error, try}
-///
-/// fn temporary_path() -> String {
-///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
-/// }
 ///
 /// pub fn deleted_file_is_not_found() -> Result(AssertionResult, String) {
 ///   let path = temporary_path()
@@ -282,8 +278,12 @@ pub fn write(
 ///
 ///   read(path)
 ///   |> should
-///   |> be_equal(Error(NotFound(path)))
-///   |> or_fail_with("expected deleted file to be NotFound")
+///   |> match_equal(Error(NotFound(path)))
+///   |> require_match("expected deleted file to be NotFound")
+/// }
+///
+/// fn temporary_path() -> String {
+///   "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 /// }
 /// ```
 ///
@@ -312,7 +312,7 @@ pub fn delete(path path: String) -> Result(Nil, FileError)
 ///
 /// ```gleam
 /// import dream_test/file.{delete_files_matching, error_to_string, write}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/int.{to_string}
@@ -331,8 +331,8 @@ pub fn delete(path path: String) -> Result(Nil, FileError)
 ///
 ///   delete_files_matching(directory, ".snap")
 ///   |> should
-///   |> be_equal(Ok(2))
-///   |> or_fail_with("expected two deleted snapshots")
+///   |> match_equal(Ok(2))
+///   |> require_match("expected two deleted snapshots")
 /// }
 /// ```
 ///

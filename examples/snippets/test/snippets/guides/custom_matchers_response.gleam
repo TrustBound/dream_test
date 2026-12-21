@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
@@ -48,8 +48,8 @@ pub fn tests() {
       // Assert
       response
       |> should
-      |> be_equal(Response(status: 200, body: "Hello, alice"))
-      |> or_fail_with("the handler should greet alice")
+      |> match_equal(Response(status: 200, body: "Hello, alice"))
+      |> require_match("the handler should greet alice")
     }),
     it("answers 404 for another path", fn() {
       // Act
@@ -58,8 +58,8 @@ pub fn tests() {
       // Assert
       response
       |> should
-      |> be_equal(Response(status: 404, body: "Not found"))
-      |> or_fail_with("the handler should not know /hello")
+      |> match_equal(Response(status: 404, body: "Not found"))
+      |> require_match("the handler should not know /hello")
     }),
   ])
 }

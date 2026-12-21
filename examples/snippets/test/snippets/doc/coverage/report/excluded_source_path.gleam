@@ -1,4 +1,6 @@
-import dream_test/coverage/report.{excluded_file, excluded_source_path}
+import dream_test/coverage_reports/report.{
+  excluded_file, get_excluded_source_path,
+}
 import gleam/option.{None}
 
 pub fn excluded_path_is_generated_database() -> String {
@@ -7,6 +9,6 @@ pub fn excluded_path_is_generated_database() -> String {
     pattern: "src/app/generated/**",
     reason: None,
   )
-  |> excluded_source_path()
+  |> get_excluded_source_path()
   // -> "src/app/generated/db.gleam"
 }

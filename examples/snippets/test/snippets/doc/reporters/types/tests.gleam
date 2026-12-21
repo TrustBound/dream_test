@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe}
 import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
@@ -12,10 +12,10 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(status: 0, output: "My report: passed\n", error_output: "")),
       )
-      |> or_fail_with("expected the custom reporter to print its line")
+      |> require_match("expected the custom reporter to print its line")
     }),
   ])
 }

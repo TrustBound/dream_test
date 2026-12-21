@@ -1,12 +1,12 @@
 //// Black-box tests of setup processes: `sandbox.run_in_setup_process`,
 //// `sandbox.check_setup_process` and `sandbox.stop_setup_process`.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/sandbox.{
   type SetupProcess, type SetupProcessResult, SandboxCompleted, SandboxConfig,
   SandboxCrashed, SetupProcessCaught, SetupProcessExited, SetupProcessLost,
-  SetupProcessReturned, SetupProcessTimedOut, check_setup_process,
-  run_in_setup_process, run_isolated, stop_setup_process,
+  SetupProcessReturned, SetupProcessTimedOut, format_sandbox_error,
+  run_in_setup_process, run_isolated, stop_setup_process, validate_setup_process,
 }
 import dream_test/unit.{describe, it}
 import gleam/erlang/atom.{type Atom, create}
@@ -33,45 +33,49 @@ type Crash
 pub fn tests() {
   describe("sandbox setup processes", [
     it("a new setup process runs the function and returns its value", fn() {
-      run_in_setup_process(None, 1000, double, 21)
-      |> summary
+      // Act
+      let actual_value =
+        run_in_setup_process(None, 1000, double, 21)
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Returned(42))
-      |> or_fail_with("expected the value of the function")
+      |> match_equal(Returned(42))
+      |> require_match("expected the value of the function")
     }),
 
     it(
       "a setup process catches a crash and stays alive for the next function",
       fn() {
-        case run_in_setup_process(None, 1000, crash_or_double, 0) {
-          SetupProcessCaught(setup_process: setup_process, reason: reason) -> #(
-            reason,
-            summary(run_in_setup_process(
-              Some(setup_process),
-              1000,
-              crash_or_double,
-              21,
-            )),
-          )
-          other -> #("not caught", summary(other))
-        }
+        // Act
+        let actual_value = run_after_crash()
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(#("error:boom", Returned(42)))
-        |> or_fail_with("expected the crash and then the value")
+        |> match_equal(#("error:boom", Returned(42)))
+        |> require_match("expected the crash and then the value")
       },
     ),
 
     it("a setup process that does not answer in time times out", fn() {
-      run_in_setup_process(None, 20, block_forever, 1000)
-      |> summary
+      // Act
+      let actual_value =
+        run_in_setup_process(None, 20, block_forever, 1000)
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(TimedOut)
-      |> or_fail_with("expected SetupProcessTimedOut")
+      |> match_equal(TimedOut)
+      |> require_match("expected SetupProcessTimedOut")
     }),
 
     it(
       "a setup process that timed out has exited when run_in_setup_process returns",
       fn() {
+        // Arrange
         // The first call starts a setup process and sends its pid. The
         // second call runs a function that never returns in that setup
         // process, so it times out whether or not the function started
@@ -80,10 +84,15 @@ pub fn tests() {
         let result =
           run_in_setup_process(None, 5000, send_self, pids)
           |> time_out_in_same_process(pids)
-        #(summary(result), sent_process_is_alive(pids))
+
+        // Act
+        let actual_value = #(summary(result), sent_process_is_alive(pids))
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(#(TimedOut, Ok(False)))
-        |> or_fail_with(
+        |> match_equal(#(TimedOut, Ok(False)))
+        |> require_match(
           "expected the setup process to be gone after SetupProcessTimedOut",
         )
       },
@@ -92,108 +101,91 @@ pub fn tests() {
     it(
       "a setup process that is busy with another call times out before it starts",
       fn() {
+        // Arrange
         // Another process makes the setup process run a function that never returns.
         // A call from this process then cannot start, so it times out, and
         // the other call sees the setup process killed.
         let running = new_subject()
         let results = new_subject()
-        case run_in_setup_process(None, 1000, give_one, running) {
-          SetupProcessReturned(setup_process: setup_process, value: _) -> {
-            spawn(fn() {
-              block_in_other_process(setup_process, running, results)
-            })
-            let _ = receive(running, 60_000)
-            #(
-              summary(run_in_setup_process(
-                Some(setup_process),
-                20,
-                give_one,
-                running,
-              )),
-              receive(results, 60_000),
-            )
-          }
-          other -> #(summary(other), Error(Nil))
-        }
+
+        // Act
+        let actual_value = run_while_busy(running, results)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(#(TimedOut, Ok(Exited("killed"))))
-        |> or_fail_with("expected a time-out, and the other call to see it")
+        |> match_equal(#(TimedOut, Ok(Exited("killed"))))
+        |> require_match("expected a time-out, and the other call to see it")
       },
     ),
 
     it("a setup process that is killed during the function exits", fn() {
-      run_in_setup_process(None, 1000, kill_self, Nil)
-      |> summary
+      // Act
+      let actual_value =
+        run_in_setup_process(None, 1000, kill_self, Nil)
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Exited("killed"))
-      |> or_fail_with("expected SetupProcessExited(\"killed\")")
+      |> match_equal(Exited("killed"))
+      |> require_match("expected SetupProcessExited(\"killed\")")
     }),
 
     it("a table that one function makes lives for the next function", fn() {
+      // Arrange
       let name = create("dream_test_setup_process_table")
-      case run_in_setup_process(None, 1000, make_table, name) {
-        SetupProcessReturned(setup_process: setup_process, value: _) ->
-          summary(run_in_setup_process(
-            Some(setup_process),
-            1000,
-            table_exists,
-            name,
-          ))
-        other -> summary(other)
-      }
+
+      // Act
+      let actual_value = run_with_table(name)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Returned(True))
-      |> or_fail_with("expected the table to exist in the second function")
+      |> match_equal(Returned(True))
+      |> require_match("expected the table to exist in the second function")
     }),
 
     it("a table of a setup process is gone after stop_setup_process", fn() {
+      // Arrange
       let name = create("dream_test_stopped_setup_process_table")
-      case run_in_setup_process(None, 1000, make_table, name) {
-        SetupProcessReturned(setup_process: setup_process, value: _) -> {
-          stop_setup_process(setup_process)
-          table_exists(name)
-        }
-        _other -> True
-      }
+
+      // Act
+      let actual_value = stop_table_owner(name)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(False)
-      |> or_fail_with("expected the table to be gone")
+      |> match_equal(False)
+      |> require_match("expected the table to be gone")
     }),
 
     it("check_setup_process gives back a setup process that is alive", fn() {
-      case run_in_setup_process(None, 1000, double, 21) {
-        SetupProcessReturned(setup_process: setup_process, value: _) ->
-          check_then_stop(setup_process)
-        _other -> Error("did not start")
-      }
+      // Act
+      let actual_value = check_running_setup()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(Nil))
-      |> or_fail_with("expected the setup process to be alive")
+      |> match_equal(Ok(Nil))
+      |> require_match("expected the setup process to be alive")
     }),
 
     it(
       "a setup process that stopped before the function gives SetupProcessLost",
       fn() {
+        // Arrange
         let crash = new_name("dream_test_crash")
         let ran = new_subject()
-        case run_in_setup_process(None, 1000, start_linked_crash, crash) {
-          SetupProcessReturned(setup_process: setup_process, value: _) -> {
-            crash_setup_process(crash)
-            #(
-              summary(run_in_setup_process(
-                Some(setup_process),
-                1000,
-                fn(_crash) { send(ran, "ran") },
-                crash,
-              )),
-              receive(ran, 0),
-            )
-          }
-          other -> #(summary(other), Error(Nil))
-        }
+
+        // Act
+        let actual_value = run_after_setup_exit(crash, ran)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(#(Lost("Boom"), Error(Nil)))
-        |> or_fail_with(
+        |> match_equal(#(Lost("Boom"), Error(Nil)))
+        |> require_match(
           "expected SetupProcessLost and a function that did not run",
         )
       },
@@ -202,23 +194,17 @@ pub fn tests() {
     it(
       "a setup process that check_setup_process saw stop gives SetupProcessLost on the next call",
       fn() {
+        // Arrange
         let crash = new_name("dream_test_crash")
-        case run_in_setup_process(None, 1000, start_linked_crash, crash) {
-          SetupProcessReturned(setup_process: setup_process, value: _) -> {
-            crash_setup_process(crash)
-            let _checked = check_setup_process(setup_process)
-            summary(run_in_setup_process(
-              Some(setup_process),
-              60_000,
-              start_linked_crash,
-              crash,
-            ))
-          }
-          other -> summary(other)
-        }
+
+        // Act
+        let actual_value = run_after_exit_check(crash)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Lost("the process had already stopped"))
-        |> or_fail_with(
+        |> match_equal(Lost("the process had already stopped"))
+        |> require_match(
           "expected SetupProcessLost for a setup process that was checked",
         )
       },
@@ -227,14 +213,19 @@ pub fn tests() {
     it(
       "stop_setup_process returns for a setup process that check_setup_process saw stop",
       fn() {
-        run_isolated(
-          SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
-          check_then_stop_crashed_setup_process,
-          new_name("dream_test_crash"),
-        )
+        // Act
+        let actual_value =
+          run_isolated(
+            SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
+            check_then_stop_crashed_setup_process,
+            new_name("dream_test_crash"),
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(SandboxCompleted(Error("Boom")))
-        |> or_fail_with(
+        |> match_equal(SandboxCompleted(Error("Boom")))
+        |> require_match(
           "expected stop_setup_process to return after check_setup_process",
         )
       },
@@ -243,54 +234,50 @@ pub fn tests() {
     it(
       "check_setup_process in another process sees a setup process that stopped",
       fn() {
+        // Arrange
         let crash = new_name("dream_test_crash")
-        case run_in_setup_process(None, 1000, start_linked_crash, crash) {
-          SetupProcessReturned(setup_process: setup_process, value: _) -> {
-            crash_setup_process(crash)
-            run_isolated(
-              SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
-              check_then_stop,
-              setup_process,
-            )
-          }
-          _other -> SandboxCrashed("did not start")
-        }
+
+        // Act
+        let actual_value = check_crashed_setup_externally(crash)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(SandboxCompleted(Error("the process had already stopped")))
-        |> or_fail_with("expected the other process to see the stop")
+        |> match_equal(
+          SandboxCompleted(Error("the process had already stopped")),
+        )
+        |> require_match("expected the other process to see the stop")
       },
     ),
 
     it("stop_setup_process in another process stops the setup process", fn() {
+      // Arrange
       let name = create("dream_test_other_process_stop_table")
-      case run_in_setup_process(None, 1000, make_table, name) {
-        SetupProcessReturned(setup_process: setup_process, value: _) ->
-          run_isolated(
-            SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
-            stop_then_check_table,
-            #(setup_process, name),
-          )
-        _other -> SandboxCrashed("did not start")
-      }
+
+      // Act
+      let actual_value = stop_table_owner_externally(name)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(SandboxCompleted(False))
-      |> or_fail_with("expected the table of the setup process to be gone")
+      |> match_equal(SandboxCompleted(False))
+      |> require_match("expected the table of the setup process to be gone")
     }),
 
     it(
       "check_setup_process gives the exit reason of a setup process that stopped",
       fn() {
+        // Arrange
         let crash = new_name("dream_test_crash")
-        case run_in_setup_process(None, 1000, start_linked_crash, crash) {
-          SetupProcessReturned(setup_process: setup_process, value: _) -> {
-            crash_setup_process(crash)
-            check_then_stop(setup_process)
-          }
-          _other -> Error("did not start")
-        }
+
+        // Act
+        let actual_value = check_crashed_setup(crash)
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Error("Boom"))
-        |> or_fail_with("expected the exit reason of the setup process")
+        |> match_equal(Error("Boom"))
+        |> require_match("expected the exit reason of the setup process")
       },
     ),
   ])
@@ -298,14 +285,10 @@ pub fn tests() {
 
 fn summary(result: SetupProcessResult(input, output)) -> Summary(output) {
   case result {
-    SetupProcessReturned(setup_process: setup_process, value: value) -> {
-      stop_setup_process(setup_process)
-      Returned(value)
-    }
-    SetupProcessCaught(setup_process: setup_process, reason: reason) -> {
-      stop_setup_process(setup_process)
-      Caught(reason)
-    }
+    SetupProcessReturned(setup_process: setup_process, value: value) ->
+      stop_with_summary(setup_process, Returned(value))
+    SetupProcessCaught(setup_process: setup_process, reason: reason) ->
+      stop_with_summary(setup_process, Caught(reason))
     SetupProcessTimedOut -> TimedOut
     SetupProcessExited(reason: reason) -> Exited(reason)
     SetupProcessLost(reason: reason) -> Lost(reason)
@@ -315,7 +298,10 @@ fn summary(result: SetupProcessResult(input, output)) -> Summary(output) {
 fn check_then_stop(
   setup_process: SetupProcess(input, output),
 ) -> Result(Nil, String) {
-  case check_setup_process(setup_process) {
+  case
+    validate_setup_process(setup_process)
+    |> result.map_error(format_sandbox_error)
+  {
     Ok(alive) -> {
       stop_setup_process(alive)
       Ok(Nil)
@@ -448,3 +434,141 @@ fn start_linked_crash(name: Name(Crash)) -> Nil
 /// the setup process that started it has exited.
 @external(erlang, "dream_test_hook_resource_test_ffi", "crash_setup_process")
 fn crash_setup_process(name: Name(Crash)) -> Nil
+
+fn run_after_crash() {
+  case run_in_setup_process(None, 1000, crash_or_double, 0) {
+    SetupProcessCaught(setup_process: setup_process, reason: reason) -> #(
+      reason,
+      summary(run_in_setup_process(
+        Some(setup_process),
+        1000,
+        crash_or_double,
+        21,
+      )),
+    )
+    other -> #("not caught", summary(other))
+  }
+}
+
+fn run_while_busy(running, results) {
+  case run_in_setup_process(None, 1000, give_one, running) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      spawn(fn() { block_in_other_process(setup_process, running, results) })
+      let _ = receive(running, 60_000)
+      #(
+        summary(run_in_setup_process(Some(setup_process), 20, give_one, running)),
+        receive(results, 60_000),
+      )
+    }
+    other -> #(summary(other), Error(Nil))
+  }
+}
+
+fn run_with_table(name: Atom) {
+  case run_in_setup_process(None, 1000, make_table, name) {
+    SetupProcessReturned(setup_process: setup_process, value: _) ->
+      summary(run_in_setup_process(
+        Some(setup_process),
+        1000,
+        table_exists,
+        name,
+      ))
+    other -> summary(other)
+  }
+}
+
+fn stop_table_owner(name: Atom) {
+  case run_in_setup_process(None, 1000, make_table, name) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      stop_setup_process(setup_process)
+      table_exists(name)
+    }
+    _other -> True
+  }
+}
+
+fn check_running_setup() {
+  case run_in_setup_process(None, 1000, double, 21) {
+    SetupProcessReturned(setup_process: setup_process, value: _) ->
+      check_then_stop(setup_process)
+    _other -> Error("did not start")
+  }
+}
+
+fn run_after_setup_exit(crash, ran) {
+  case run_in_setup_process(None, 1000, start_linked_crash, crash) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      crash_setup_process(crash)
+      #(
+        summary(run_in_setup_process(
+          Some(setup_process),
+          1000,
+          fn(_crash) { send(ran, "ran") },
+          crash,
+        )),
+        receive(ran, 0),
+      )
+    }
+    other -> #(summary(other), Error(Nil))
+  }
+}
+
+fn run_after_exit_check(crash) {
+  case run_in_setup_process(None, 1000, start_linked_crash, crash) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      crash_setup_process(crash)
+      let _checked = validate_setup_process(setup_process)
+      summary(run_in_setup_process(
+        Some(setup_process),
+        60_000,
+        start_linked_crash,
+        crash,
+      ))
+    }
+    other -> summary(other)
+  }
+}
+
+fn check_crashed_setup_externally(crash) {
+  case run_in_setup_process(None, 1000, start_linked_crash, crash) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      crash_setup_process(crash)
+      run_isolated(
+        SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
+        check_then_stop,
+        setup_process,
+      )
+    }
+    _other -> SandboxCrashed("did not start")
+  }
+}
+
+fn stop_table_owner_externally(name: Atom) {
+  case run_in_setup_process(None, 1000, make_table, name) {
+    SetupProcessReturned(setup_process: setup_process, value: _) ->
+      run_isolated(
+        SandboxConfig(timeout_ms: 60_000, show_crash_reports: False),
+        stop_then_check_table,
+        #(setup_process, name),
+      )
+    _other -> SandboxCrashed("did not start")
+  }
+}
+
+fn check_crashed_setup(crash) {
+  case run_in_setup_process(None, 1000, start_linked_crash, crash) {
+    SetupProcessReturned(setup_process: setup_process, value: _) -> {
+      crash_setup_process(crash)
+      check_then_stop(setup_process)
+    }
+    _other -> Error("did not start")
+  }
+}
+
+fn stop_with_summary(
+  setup_process: SetupProcess(input, output),
+  value: Summary(output),
+) -> Summary(output) {
+  stop_setup_process(setup_process)
+  value
+}

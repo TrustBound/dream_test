@@ -43,7 +43,7 @@ The store example uses `gleam_erlang` for processes. The outputs on this page ar
 | The tests need no shared value | `dream_test/unit` | The simplest. Hooks return `Ok(Nil)`. |
 | The tests share a value you can build up front, and hooks change it | `unit_context.describe(name, context.value(value), tests)` | Every hook and test gets the value. |
 | The value comes from a setup that must run once and be undone, such as a process or a pool | `unit_context.describe(name, context.setup(setup, teardown:), tests)` | The setup runs once, its value is the context, and the teardown gets it after the last test. |
-| Gherkin scenarios that share a server | `steps.new_with_setup` | The same idea for features. See [Write Gherkin features](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md#step-6-start-a-server-once-for-all-scenarios). |
+| Gherkin scenarios that share a server | `steps.create_with_setup` | The same idea for features. See [Write Gherkin features](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md#step-6-start-a-server-once-for-all-scenarios). |
 
 When the setup is tiny and reads well inside the test, stay with `unit`. A context earns its place when the setup makes a value that many tests use.
 
@@ -51,13 +51,13 @@ When the setup is tiny and reads well inside the test, stay with `unit`. A conte
 
 `dream_test/unit_context` has the same names as `dream_test/unit`: `describe`, `group`, `it`, `skip`, `pending`, the four hooks and `with_tags`. Switching is mostly a change of import:
 
-### The unit import <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/unit/dsl_import.gleam#L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The unit import <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/unit/dsl_import.gleam#L2"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/unit.{describe, it}
 ```
 
-### The unit_context imports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/context_dsl_import.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The unit_context imports <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/hooks/context_dsl_import.gleam#L1-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context.{value}
@@ -73,15 +73,15 @@ Why a context in `describe`? Gleam must know the type of the context when it che
 
 In a context suite, `before_each` gets the context and returns `Ok(new_context)`. Each test gets the context after all its `before_each` hooks ran. This suite counts the hooks:
 
-### A counter context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/context_aware_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A counter context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/hooks/context_aware_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit_context.{before_each, describe, group, it}
 
@@ -89,28 +89,32 @@ pub type Context {
   Context(counter: Int)
 }
 
-fn increment_counter(context: Context) {
-  Ok(Context(counter: context.counter + 1))
-}
-
 pub fn tests() {
   describe("Context-aware suite", context.value(Context(counter: 0)), [
     before_each(increment_counter),
     it("receives the updated context", fn(context: Context) {
-      context.counter
+      // Act
+      let actual_value = context.counter
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(1)
-      |> or_fail_with("expected counter to be 1 after before_each")
+      |> match_equal(1)
+      |> require_match("expected counter to be 1 after before_each")
     }),
     // A hook applies to every test of its group, wherever it is in the
     // list. To add a hook for some tests only, put them in a nested group.
     group("with a second hook", [
       before_each(increment_counter),
       it("sees both hooks", fn(context: Context) {
-        context.counter
+        // Act
+        let actual_value = context.counter
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(2)
-        |> or_fail_with("expected counter to be 2 after two before_each hooks")
+        |> match_equal(2)
+        |> require_match("expected counter to be 2 after two before_each hooks")
       }),
     ]),
   ])
@@ -118,16 +122,20 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn increment_counter(context: Context) {
+  Ok(Context(counter: context.counter + 1))
 }
 ```
 
 Both tests pass:
 
-### The report of the counter suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_counter.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the counter suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_context_counter.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Context-aware suite
@@ -148,11 +156,11 @@ Note the annotation `fn(context: Context)`. Gleam lets you read a record field s
 
 A counter you can write up front. A running process you can't: something has to start it, and something has to stop it. `context.setup` takes a `setup` function that returns `Ok(context)`, and a `teardown` function that gets the context back. Give it to `describe` in place of `context.value`. Here the setup starts a user store, a small process that holds names by id:
 
-### A store that every test gets <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A store that every test gets <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/context_store.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context.{setup}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit_context.{before_each, describe, it}
 import gleam/dict.{type Dict, get, insert, new}
 import gleam/erlang/process.{
@@ -181,6 +189,32 @@ pub fn stop_store(store: Subject(Message)) -> Result(Nil, String) {
   Ok(Nil)
 }
 
+pub fn tests() {
+  describe("User store", setup(start_store, teardown: stop_store), [
+    before_each(put_alice),
+    it("finds a user by id", fn(store: Subject(Message)) {
+      // Act
+      let actual_value = call(store, 1000, Get(1, _))
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok("Alice"))
+      |> require_match("the store should hold Alice as user 1")
+    }),
+    it("has no user 2", fn(store: Subject(Message)) {
+      // Act
+      let actual_value = call(store, 1000, Get(2, _))
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Error(Nil))
+      |> require_match("the store should not hold user 2")
+    }),
+  ])
+}
+
 fn serve(started: Subject(Subject(Message))) -> Nil {
   let messages = new_subject()
   send(started, messages)
@@ -190,39 +224,28 @@ fn serve(started: Subject(Subject(Message))) -> Nil {
 fn answer(messages: Subject(Message), names: Dict(Int, String)) -> Nil {
   case receive_forever(messages) {
     Put(id:, name:) -> answer(messages, insert(names, id, name))
-    Get(id:, reply_to:) -> {
-      send(reply_to, get(names, id))
-      answer(messages, names)
-    }
+    Get(id:, reply_to:) -> send_name(id, reply_to, messages, names)
     Stop -> Nil
   }
-}
-
-pub fn tests() {
-  describe("User store", setup(start_store, teardown: stop_store), [
-    before_each(put_alice),
-    it("finds a user by id", fn(store: Subject(Message)) {
-      call(store, 1000, Get(1, _))
-      |> should
-      |> be_equal(Ok("Alice"))
-      |> or_fail_with("the store should hold Alice as user 1")
-    }),
-    it("has no user 2", fn(store: Subject(Message)) {
-      call(store, 1000, Get(2, _))
-      |> should
-      |> be_equal(Error(Nil))
-      |> or_fail_with("the store should not hold user 2")
-    }),
-  ])
 }
 
 fn put_alice(store: Subject(Message)) -> Result(Subject(Message), String) {
   send(store, Put(1, "Alice"))
   Ok(store)
 }
+
+fn send_name(
+  id: Int,
+  reply_to: Subject(Result(String, Nil)),
+  messages: Subject(Message),
+  names: Dict(Int, String),
+) -> Nil {
+  send(reply_to, get(names, id))
+  answer(messages, names)
+}
 ```
 
-### The report of the store suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_store.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the store suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_context_store.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 User store
@@ -251,7 +274,7 @@ The context stays inside the suite, so a context suite has the same type as any 
 
 The store might not start: the port is taken, the database is down. Make the setup return `Error(message)` and the tests don't run:
 
-### A setup that cannot start the store <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store_down.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A setup that cannot start the store <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/context_store_down.gleam#L9-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn store_down_tests() {
@@ -263,17 +286,21 @@ pub fn store_down_tests() {
     ),
     [
       it("finds a user by id", fn(_store: Nil) {
-        1
+        // Act
+        let actual_value = 1
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(1)
-        |> or_fail_with("never runs")
+        |> match_equal(1)
+        |> require_match("never runs")
       }),
     ],
   )
 }
 ```
 
-### The report of a failed context setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_store_down.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a failed context setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_context_store_down.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 User store
@@ -304,10 +331,10 @@ The other ways a context setup or teardown can fail:
 
 The setup and the teardown are plain functions, so test them as plain functions. A setup that starts something broken makes every test of the suite fail in confusing ways, and a teardown that doesn't stop it leaks a process into every later test.
 
-### Tests for the setup and the teardown <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/context_store_setup_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the setup and the teardown <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/context_store_setup_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{call, send}
 import gleam/result.{try}
@@ -327,8 +354,8 @@ pub fn tests() {
       // Assert
       found
       |> should
-      |> be_equal(Ok("Grace"))
-      |> or_fail_with("the new store should give back user 7")
+      |> match_equal(Ok("Grace"))
+      |> require_match("the new store should give back user 7")
     }),
     it("stops the store in the teardown", fn() {
       // Arrange
@@ -340,9 +367,9 @@ pub fn tests() {
       // Assert
       stopped
       |> should
-      |> be_ok()
-      |> be_equal(Nil)
-      |> or_fail_with("the teardown should succeed")
+      |> match_ok()
+      |> match_equal(Nil)
+      |> require_match("the teardown should succeed")
     }),
   ])
 }
@@ -350,7 +377,7 @@ pub fn tests() {
 
 The first test starts a store, uses it, and stops it, so it checks that the store the setup gives really works. `use store <- result.try(start_store())` ends the test with the setup's error text if the store doesn't start. The second checks that the teardown returns `Ok(Nil)`. The report:
 
-### The report of the setup tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_context_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the setup tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_context_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The user store setup

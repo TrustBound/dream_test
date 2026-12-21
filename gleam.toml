@@ -1,11 +1,12 @@
 name = "dream_test"
-version = "3.1.0"
+version = "4.0.0"
 description = "Testing for Gleam, with coverage and recorded tests built in."
 licences = ["MIT"]
 repository = { type = "github", user = "TrustBound", repo = "dream_test" }
 links = [{ title = "Documentation", href = "https://hexdocs.pm/dream_test" }]
 
 [dependencies]
+dream_errors = ">= 2.0.0 and < 3.0.0"
 gleam_erlang = ">= 1.0.0 and < 2.0.0"
 gleam_json = ">= 3.0.2 and < 4.0.0"
 gleam_otp = ">= 1.1.0 and < 2.0.0"
@@ -32,7 +33,7 @@ pages = [
   { title = "Mock at the system boundary", path = "guides/mock-at-the-boundary.html", source = "./docs/guides/mock-at-the-boundary.md" },
   { title = "Test HTTP calls with recordings", path = "guides/recorded-http.html", source = "./docs/guides/recorded-http.md" },
   { title = "Test database code with recorded queries", path = "guides/recorded-queries.html", source = "./docs/guides/recorded-queries.md" },
-  { title = "Upgrade from Dream Test 2.x to 3.0.0", path = "guides/upgrading-to-3.html", source = "./docs/guides/upgrading-to-3.md" },
+  { title = "Upgrade from Dream Test 2.x to 4.0.0", path = "guides/upgrading-to-3.html", source = "./docs/guides/upgrading-to-3.md" },
   { title = "Reference", path = "guides/reference.html", source = "./docs/guides/reference.md" },
 ]
 

@@ -113,10 +113,6 @@ import gleam/option.{type Option}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit.{before_all, describe, it}
 ///
-/// fn connect_to_database() -> Result(Nil, String) {
-///   Error("connection refused")
-/// }
-///
 /// pub fn handles_failures() -> TestSuite {
 ///   describe("Handles failures", [
 ///     before_all(fn() {
@@ -126,9 +122,25 @@ import gleam/option.{type Option}
 ///       }
 ///     }),
 ///     // If before_all fails, these tests are marked SetupFailed (not run)
-///     it("test1", fn() { Ok(succeed()) }),
-///     it("test2", fn() { Ok(succeed()) }),
+///     it("test1", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///     it("test2", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
+/// }
+///
+/// fn connect_to_database() -> Result(Nil, String) {
+///   Error("connection refused")
 /// }
 /// ```
 ///
@@ -136,11 +148,17 @@ import gleam/option.{type Option}
 /// reporters can display it.
 ///
 pub type Status {
+  /// The test completed successfully.
   Passed
+  /// The test ran and reported a failure.
   Failed
+  /// The runner deliberately skipped this test.
   Skipped
+  /// An unfinished test was reported as pending.
   Pending
+  /// The test exceeded its time limit.
   TimedOut
+  /// A setup failure prevented the test from running.
   SetupFailed
 }
 
@@ -155,6 +173,7 @@ pub type Status {
 ///   (inline DSL or `.feature` files)
 ///
 pub type TestKind {
+  /// A test defined in Gleam rather than a Gherkin scenario.
   Unit
   /// A Gherkin scenario. `scenario_id` is the id that the steps get in
   /// `StepContext.scenario_id`.
@@ -185,13 +204,13 @@ pub type TestKind {
 ///
 /// ## Variants
 ///
-/// - `EqualityFailure` - For `equal`/`not_equal` comparisons
-/// - `BooleanFailure` - For `be_true`/`be_false`
-/// - `OptionFailure` - For `be_some`/`be_none`
-/// - `ResultFailure` - For `be_ok`/`be_error`
-/// - `CollectionFailure` - For `contain`/`have_length`/`be_empty`
-/// - `ComparisonFailure` - For `be_greater_than`/`be_less_than`/etc.
-/// - `StringMatchFailure` - For `start_with`/`end_with`/`contain_string`
+/// - `EqualityFailure` - For `equal`/`match_unequal` comparisons
+/// - `BooleanFailure` - For `match_true`/`match_false`
+/// - `OptionFailure` - For `match_some`/`match_none`
+/// - `ResultFailure` - For `match_ok`/`match_error`
+/// - `CollectionFailure` - For `contain`/`match_length`/`match_empty`
+/// - `ComparisonFailure` - For `match_greater_than`/`match_less_than`/etc.
+/// - `StringMatchFailure` - For `start_with`/`match_suffix`/`match_substring`
 /// - `SnapshotFailure` - For `match_snapshot` comparisons
 /// - `CustomMatcherFailure` - For user-defined matchers
 /// - `StepFailure` - For a failure in a Gherkin step: it names the step and
@@ -201,19 +220,28 @@ pub type TestKind {
 /// either text has more than one line; see `dream_test/reporters/diff`.
 ///
 pub type FailurePayload {
+  /// Preserve both sides of an equality check for a diff.
   EqualityFailure(actual: String, expected: String)
+  /// Keep the actual and expected truth values.
   BooleanFailure(actual: Bool, expected: Bool)
+  /// Explain the unexpected optional value.
   OptionFailure(actual: String, expected_some: Bool)
+  /// Describe the unexpected result variant or contents.
   ResultFailure(actual: String, expected_ok: Bool)
+  /// Explain which collection expectation failed.
   CollectionFailure(actual: String, expected: String, operation: String)
+  /// Record the operator and the two values it compared.
   ComparisonFailure(actual: String, expected: String, operator: String)
+  /// Keep the string and the expectation it failed.
   StringMatchFailure(actual: String, pattern: String, operation: String)
+  /// Record the mismatch with the saved snapshot.
   SnapshotFailure(
     actual: String,
     expected: String,
     snapshot_path: String,
     is_missing: Bool,
   )
+  /// Keep the actual value and the custom matcher's explanation.
   CustomMatcherFailure(actual: String, description: String)
   /// A Gherkin step failed. The failure is the failure of the step: a
   /// matcher in a `then` step, an `Error` from the step function, an
@@ -242,17 +270,18 @@ pub type FailurePayload {
 ///
 /// Contains:
 ///
-/// - the matcher/operator name (e.g. `"equal"` or `"be_ok"`)
-/// - a user-friendly message (provided by `or_fail_with("...")`)
+/// - the matcher/operator name (e.g. `"equal"` or `"match_ok"`)
+/// - a user-friendly message (provided by `require_match("...")`)
 /// - optional structured payload for rich reporting
 ///
 /// ## Fields
 ///
 /// - `operator` - Name of the matcher that failed (e.g., "equal", "be_some")
-/// - `message` - User-provided failure message from `or_fail_with`
+/// - `message` - User-provided failure message from `require_match`
 /// - `payload` - Optional structured details for rich error reporting
 ///
 pub type AssertionFailure {
+  /// Attach a message and optional structured details to a failed operator.
   AssertionFailure(
     operator: String,
     message: String,
@@ -279,26 +308,30 @@ pub type AssertionFailure {
 ///
 /// ## Example
 ///
-/// Most users won't construct this directly. It's returned by `or_fail_with`:
+/// Most users won't construct this directly. It's returned by `require_match`:
 ///
 /// ### Make an AssertionResult with an assertion chain <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/assertion_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn two_plus_three_is_five() -> Result(AssertionResult, String) {
 ///   2 + 3
 ///   |> should
-///   |> be_equal(5)
-///   |> or_fail_with("2 + 3 should equal 5")
+///   |> match_equal(5)
+///   |> require_match("2 + 3 should equal 5")
 /// }
 /// ```
 ///
 pub type AssertionResult {
+  /// Report that the assertion succeeded.
   AssertionOk
+  /// Return the assertion failure to the runner.
   AssertionFailed(AssertionFailure)
+  /// Explain why the assertion should be skipped.
   AssertionSkipped
+  /// Mark this assertion as unfinished.
   AssertionPending
 }
 
@@ -312,16 +345,16 @@ pub type AssertionResult {
 /// ### Chain matchers through MatchResult <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/match_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, be_some, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, match_some, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/option.{Some}
 ///
 /// pub fn some_holds_forty_two() -> Result(AssertionResult, String) {
 ///   Some(42)
 ///   |> should
-///   |> be_some()
-///   |> be_equal(42)
-///   |> or_fail_with("expected Some(42)")
+///   |> match_some()
+///   |> match_equal(42)
+///   |> require_match("expected Some(42)")
 /// }
 /// ```
 ///
@@ -329,7 +362,9 @@ pub type AssertionResult {
 /// the chain without executing further checks.
 ///
 pub type MatchResult(a) {
+  /// Pass the matched value to the next matcher.
   MatchOk(a)
+  /// Stop the matcher chain with the recorded failure.
   MatchFailed(AssertionFailure)
 }
 
@@ -341,7 +376,7 @@ pub type MatchResult(a) {
 ///
 /// - `name` - The test's own name (from `it`)
 /// - `groups` - The names of the `describe` groups around the test, from
-///   the outermost group in. Use `full_name(groups, name)` for the
+///   the outermost group in. Use `get_full_name(groups, name)` for the
 ///   complete path.
 /// - `status` - Whether the test passed, failed, etc.
 /// - `duration_ms` - How long the test took in milliseconds
@@ -359,21 +394,30 @@ pub type MatchResult(a) {
 /// import dream_test/matchers.{succeed}
 /// import dream_test/runner.{new, run}
 /// import dream_test/suite.{type TestSuite}
-/// import dream_test/types.{type TestResult, report_tests}
+/// import dream_test/types.{type TestResult, get_tests}
 /// import dream_test/unit.{describe, it}
-///
-/// fn example_suite() -> TestSuite {
-///   describe("Example", [it("passes", fn() { Ok(succeed()) })])
-/// }
 ///
 /// pub fn read_the_test_results() -> List(TestResult) {
 ///   new([example_suite()])
 ///   |> run()
-///   |> report_tests
+///   |> get_tests
+/// }
+///
+/// fn example_suite() -> TestSuite {
+///   describe("Example", [
+///     it("passes", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
+///   ])
 /// }
 /// ```
 ///
 pub type TestResult {
+  /// Record the outcome, timing and location of one test.
   TestResult(
     name: String,
     groups: List(String),
@@ -393,7 +437,7 @@ pub type TestResult {
 ///
 /// - `name`: the leaf test name (the `it("...")` label)
 /// - `groups`: the names of the groups around the test, from the outermost
-///   group in. Use `full_name(groups, name)` for the group path and the
+///   group in. Use `get_full_name(groups, name)` for the group path and the
 ///   test name together (deterministic, good for identifiers).
 /// - `tags`: effective tags (includes inherited group tags)
 /// - `kind`: `TestKind` (Unit or GherkinScenario(scenario_id:, feature:, rule:))
@@ -406,6 +450,7 @@ pub type TestResult {
 ///   discovery finds the Gherkin suite
 /// - Manually constructed suites use `None`
 pub type TestInfo {
+  /// Describe a test to filters and hooks before execution.
   TestInfo(
     name: String,
     groups: List(String),
@@ -423,6 +468,7 @@ pub type TestInfo {
 /// - `tests`: deterministic list of `TestInfo` values that will execute
 /// - `source`: best-effort origin string (see `TestInfo.source`)
 pub type SuiteInfo {
+  /// Supply the suite name, tests and optional source to a hook.
   SuiteInfo(name: String, tests: List(TestInfo), source: Option(String))
 }
 
@@ -456,6 +502,7 @@ pub type SuiteInfo {
 /// }
 /// ```
 pub type Tree(context) {
+  /// Group the initial context, tags and nodes of a suite.
   Tree(
     initial: context,
     name: String,
@@ -484,8 +531,11 @@ pub type Node(context) {
 
   /// Group-scoped hooks.
   BeforeAll(run: Callback(context, Result(context, String)))
+  /// Prepare the context for each test.
   BeforeEach(run: Callback(context, Result(context, String)))
+  /// Clean up after an individual test.
   AfterEach(run: Callback(context, Result(Nil, String)))
+  /// Release shared resources after the group finishes.
   AfterAll(run: Callback(context, Result(Nil, String)))
 }
 
@@ -501,18 +551,18 @@ pub type Node(context) {
 /// ### Call a NoInput callback <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/callback.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult, NoInput, call}
-///
-/// fn setup() -> Result(Nil, String) {
-///   Ok(Nil)
-/// }
 ///
 /// pub fn no_input_ignores_the_input() -> Result(AssertionResult, String) {
 ///   call(NoInput(setup), Nil)
 ///   |> should
-///   |> be_equal(Ok(Nil))
-///   |> or_fail_with("a NoInput callback should ignore the input")
+///   |> match_equal(Ok(Nil))
+///   |> require_match("a NoInput callback should ignore the input")
+/// }
+///
+/// fn setup() -> Result(Nil, String) {
+///   Ok(Nil)
 /// }
 /// ```
 pub type Callback(input, output) {
@@ -536,10 +586,12 @@ pub type Callback(input, output) {
 ///   links stays alive. When the setup returns `Error`, crashes or times
 ///   out, each test is `SetupFailed` and the teardown does not run.
 ///
-/// `context.setup` and `steps.new_with_setup` make a
+/// `context.setup` and `steps.create_with_setup` make a
 /// `ContextFromSetup`.
 pub type SuiteContext(context) {
+  /// Reuse the supplied context without a setup callback.
   FixedContext(value: context)
+  /// Acquire the context during setup and release it during teardown.
   ContextFromSetup(
     setup: fn() -> Result(context, String),
     teardown: fn(context) -> Result(Nil, String),
@@ -550,21 +602,27 @@ pub type SuiteContext(context) {
 ///
 /// Each variant is the hook of the builder function with the same name:
 ///
-/// - `AfterEachTestHook`: `runner.after_each_test`
+/// - `AfterEachTestHook`: `runner.add_after_each_test`
 /// - `AfterEachHook`: `unit.after_each` (and the same hook of the other DSLs)
 /// - `AfterAllHook`: `unit.after_all` (and the same hook of the other DSLs)
-/// - `AfterEachSuiteHook`: `runner.after_each_suite`
-/// - `AfterAllSuitesHook`: `runner.after_all_suites`
+/// - `AfterEachSuiteHook`: `runner.add_after_each_suite`
+/// - `AfterAllSuitesHook`: `runner.add_after_all_suites`
 /// - `ContextTeardownHook`: the teardown of a tree whose context comes from
 ///   a setup (`context.setup`,
-///   `steps.new_with_setup`). It runs after the last test of that tree.
+///   `steps.create_with_setup`). It runs after the last test of that tree.
 ///   Its name is `"context teardown"`.
 pub type TeardownHook {
+  /// A runner callback after each test.
   AfterEachTestHook
+  /// A group callback after each test.
   AfterEachHook
+  /// A cleanup callback for a completed group.
   AfterAllHook
+  /// A runner callback after each suite.
   AfterEachSuiteHook
+  /// A runner callback after all suites finish.
   AfterAllSuitesHook
+  /// Release the context created for the suite.
   ContextTeardownHook
 }
 
@@ -575,18 +633,22 @@ pub type TeardownHook {
 ///
 /// - `BeforeAllHook`: `unit.before_all` (and the same hook of the other
 ///   DSLs). It serves the tests of one group.
-/// - `BeforeEachSuiteHook`: `runner.before_each_suite`. It serves the tests
+/// - `BeforeEachSuiteHook`: `runner.add_before_each_suite`. It serves the tests
 ///   of one suite.
-/// - `BeforeAllSuitesHook`: `runner.before_all_suites`. It serves every
+/// - `BeforeAllSuitesHook`: `runner.add_before_all_suites`. It serves every
 ///   test of the run.
 /// - `ContextSetupHook`: the setup of a tree whose context comes from a
-///   setup (`context.setup`, `steps.new_with_setup`).
+///   setup (`context.setup`, `steps.create_with_setup`).
 ///   It runs once, before the first test of that tree, and its value is
 ///   the context of the tests of that tree. Its name is `"context setup"`.
 pub type SetupHook {
+  /// A setup callback before the first test in a group.
   BeforeAllHook
+  /// A runner callback before each suite.
   BeforeEachSuiteHook
+  /// A runner callback before any suite starts.
   BeforeAllSuitesHook
+  /// Acquire a suite context before running its tests.
   ContextSetupHook
 }
 
@@ -642,7 +704,9 @@ pub type SetupHook {
 /// }
 /// ```
 pub type HookFailure {
+  /// Identify the failed cleanup hook and its scope.
   TeardownFailed(hook: TeardownHook, path: List(String), message: String)
+  /// Record the hook that stopped and the reason it cannot serve more tests.
   SetupStopped(
     setup: SetupHook,
     path: List(String),
@@ -654,11 +718,11 @@ pub type HookFailure {
 /// A results reporter whose render function crashed.
 ///
 /// `runner.run` records one for each `reporter_types.Custom` reporter whose
-/// render function crashed. Read them with `report_reporter_crashes`. The
+/// render function crashed. Read them with `get_reporter_crashes`. The
 /// runner sets the fields like this:
 ///
 /// - `position`: the place of the reporter in the list that
-///   `runner.results_reporters` got, counted from 1. The first reporter is
+///   `runner.set_results_reporters` got, counted from 1. The first reporter is
 ///   at position 1, and every reporter in the list counts, the BDD and
 ///   JSON reporters included.
 /// - `reason`: the crash, as `class:reason`, for example
@@ -681,6 +745,7 @@ pub type HookFailure {
 /// }
 /// ```
 pub type ReporterCrash {
+  /// Identify a crashed reporter by position and record its reason.
   ReporterCrash(position: Int, reason: String)
 }
 
@@ -688,9 +753,9 @@ pub type ReporterCrash {
 /// failed, the results reporters that crashed, and whether a run with no
 /// test is allowed.
 ///
-/// `runner.run` gives a `RunReport`, and the reporters take one. Use `run_report` to make one, `report_tests`,
-/// `report_hook_failures` and `report_reporter_crashes` to read it, and
-/// `failed` and `failed_with_no_tests` to check it.
+/// `runner.run` gives a `RunReport`, and the reporters take one. Use `run_report` to make one, `get_tests`,
+/// `get_hook_failures` and `get_reporter_crashes` to read it, and
+/// `failed` and `has_failed_without_tests` to check it.
 pub opaque type RunReport {
   RunReport(
     tests: List(TestResult),
@@ -703,7 +768,7 @@ pub opaque type RunReport {
 /// Convert a MatchResult to an AssertionResult.
 ///
 /// This discards the value and returns just the pass/fail status.
-/// Used internally by `or_fail_with`.
+/// Used internally by `require_match`.
 ///
 /// ## Parameters
 ///
@@ -719,20 +784,22 @@ pub opaque type RunReport {
 /// ### Convert MatchOk to AssertionOk <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/to_assertion_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{
-///   type AssertionResult, AssertionOk, MatchOk, to_assertion_result,
+///   type AssertionResult, AssertionOk, MatchOk, build_assertion_result,
 /// }
 ///
 /// pub fn match_ok_becomes_assertion_ok() -> Result(AssertionResult, String) {
-///   to_assertion_result(MatchOk(1))
+///   build_assertion_result(MatchOk(1))
 ///   |> should
-///   |> be_equal(AssertionOk)
-///   |> or_fail_with("expected MatchOk -> AssertionOk")
+///   |> match_equal(AssertionOk)
+///   |> require_match("expected MatchOk -> AssertionOk")
 /// }
 /// ```
 ///
-pub fn to_assertion_result(result result: MatchResult(a)) -> AssertionResult {
+pub fn build_assertion_result(
+  result result: MatchResult(a),
+) -> AssertionResult {
   case result {
     MatchOk(_) -> AssertionOk
     MatchFailed(failure) -> AssertionFailed(failure)
@@ -756,18 +823,18 @@ pub fn to_assertion_result(result result: MatchResult(a)) -> AssertionResult {
 /// ### Call a WithInput callback <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/call.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult, WithInput, call}
-///
-/// fn double(number: Int) -> Int {
-///   number * 2
-/// }
 ///
 /// pub fn with_input_gets_the_input() -> Result(AssertionResult, String) {
 ///   call(WithInput(double), 21)
 ///   |> should
-///   |> be_equal(42)
-///   |> or_fail_with("a WithInput callback should get the input")
+///   |> match_equal(42)
+///   |> require_match("a WithInput callback should get the input")
+/// }
+///
+/// fn double(number: Int) -> Int {
+///   number * 2
 /// }
 /// ```
 pub fn call(
@@ -837,17 +904,17 @@ pub fn tree(
 /// ### Make the full name of a test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/full_name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult, full_name}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult, get_full_name}
 ///
 /// pub fn groups_then_test_name() -> Result(AssertionResult, String) {
-///   full_name(["Cart", "totals"], "adds tax")
+///   get_full_name(["Cart", "totals"], "adds tax")
 ///   |> should
-///   |> be_equal(["Cart", "totals", "adds tax"])
-///   |> or_fail_with("expected the group names, then the test name")
+///   |> match_equal(["Cart", "totals", "adds tax"])
+///   |> require_match("expected the group names, then the test name")
 /// }
 /// ```
-pub fn full_name(
+pub fn get_full_name(
   groups groups: List(String),
   name name: String,
 ) -> List(String) {
@@ -875,18 +942,18 @@ pub fn full_name(
 /// ### Get Passed for no failures <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/status_from_failures.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult, Passed, status_from_failures}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult, Passed, get_status_from_failures}
 ///
 /// pub fn no_failures_means_passed() -> Result(AssertionResult, String) {
-///   status_from_failures([])
+///   get_status_from_failures([])
 ///   |> should
-///   |> be_equal(Passed)
-///   |> or_fail_with("expected Passed for empty failures")
+///   |> match_equal(Passed)
+///   |> require_match("expected Passed for empty failures")
 /// }
 /// ```
 ///
-pub fn status_from_failures(
+pub fn get_status_from_failures(
   failures failures: List(AssertionFailure),
 ) -> Status {
   case failures {
@@ -918,14 +985,14 @@ pub fn status_from_failures(
 /// ### Check that SetupFailed is a failure <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/is_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult, SetupFailed, is_failure}
 ///
 /// pub fn setup_failed_is_a_failure() -> Result(AssertionResult, String) {
 ///   is_failure(SetupFailed)
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("SetupFailed should be a failure")
+///   |> match_equal(True)
+///   |> require_match("SetupFailed should be a failure")
 /// }
 /// ```
 pub fn is_failure(status status: Status) -> Bool {
@@ -955,19 +1022,19 @@ pub fn is_failure(status status: Status) -> Bool {
 /// ### Get the builder name of a teardown hook <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/teardown_hook_name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{
-///   type AssertionResult, AfterEachSuiteHook, teardown_hook_name,
+///   type AssertionResult, AfterEachSuiteHook, get_teardown_hook_name,
 /// }
 ///
 /// pub fn after_each_suite_builder_name() -> Result(AssertionResult, String) {
-///   teardown_hook_name(AfterEachSuiteHook)
+///   get_teardown_hook_name(AfterEachSuiteHook)
 ///   |> should
-///   |> be_equal("after_each_suite")
-///   |> or_fail_with("expected the builder name")
+///   |> match_equal("after_each_suite")
+///   |> require_match("expected the builder name")
 /// }
 /// ```
-pub fn teardown_hook_name(hook hook: TeardownHook) -> String {
+pub fn get_teardown_hook_name(hook hook: TeardownHook) -> String {
   case hook {
     AfterEachTestHook -> "after_each_test"
     AfterEachHook -> "after_each"
@@ -994,19 +1061,19 @@ pub fn teardown_hook_name(hook hook: TeardownHook) -> String {
 /// ### Get the builder name of a setup hook <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/setup_hook_name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{
-///   type AssertionResult, BeforeAllSuitesHook, setup_hook_name,
+///   type AssertionResult, BeforeAllSuitesHook, get_setup_hook_name,
 /// }
 ///
 /// pub fn before_all_suites_builder_name() -> Result(AssertionResult, String) {
-///   setup_hook_name(BeforeAllSuitesHook)
+///   get_setup_hook_name(BeforeAllSuitesHook)
 ///   |> should
-///   |> be_equal("before_all_suites")
-///   |> or_fail_with("expected the builder name")
+///   |> match_equal("before_all_suites")
+///   |> require_match("expected the builder name")
 /// }
 /// ```
-pub fn setup_hook_name(hook hook: SetupHook) -> String {
+pub fn get_setup_hook_name(hook hook: SetupHook) -> String {
   case hook {
     BeforeAllHook -> "before_all"
     BeforeEachSuiteHook -> "before_each_suite"
@@ -1039,15 +1106,15 @@ pub fn setup_hook_name(hook hook: SetupHook) -> String {
 /// ### Make an empty run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/run_report.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult, failed, run_report}
 ///
 /// pub fn empty_run_fails() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
 ///   |> failed
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("a run with no test should fail")
+///   |> match_equal(True)
+///   |> require_match("a run with no test should fail")
 /// }
 /// ```
 pub fn run_report(
@@ -1063,11 +1130,11 @@ pub fn run_report(
   )
 }
 
-/// Allow a run with no test result: `failed` and `failed_with_no_tests`
+/// Allow a run with no test result: `failed` and `has_failed_without_tests`
 /// then do not count it as a failure, and the reporters show no
 /// `No tests ran` line.
 ///
-/// `runner.allow_no_tests` calls it on the report of the run. Call it
+/// `runner.set_allow_no_tests` calls it on the report of the run. Call it
 /// yourself in a custom runner.
 ///
 /// ## Parameters
@@ -1083,21 +1150,21 @@ pub fn run_report(
 /// ### Allow an empty run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/allow_no_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{
-///   type AssertionResult, allow_no_tests, failed, run_report,
+///   type AssertionResult, failed, run_report, set_allow_no_tests,
 /// }
 ///
 /// pub fn allowed_empty_run_passes() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> allow_no_tests
+///   |> set_allow_no_tests
 ///   |> failed
 ///   |> should
-///   |> be_equal(False)
-///   |> or_fail_with("an allowed empty run should not fail")
+///   |> match_equal(False)
+///   |> require_match("an allowed empty run should not fail")
 /// }
 /// ```
-pub fn allow_no_tests(report report: RunReport) -> RunReport {
+pub fn set_allow_no_tests(report report: RunReport) -> RunReport {
   RunReport(..report, no_tests_allowed: True)
 }
 
@@ -1116,18 +1183,18 @@ pub fn allow_no_tests(report report: RunReport) -> RunReport {
 /// ### Read the tests of a run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/report_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult, report_tests, run_report}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult, get_tests, run_report}
 ///
 /// pub fn empty_run_has_no_tests() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> report_tests
+///   |> get_tests
 ///   |> should
-///   |> be_equal([])
-///   |> or_fail_with("an empty run should have no tests")
+///   |> match_equal([])
+///   |> require_match("an empty run should have no tests")
 /// }
 /// ```
-pub fn report_tests(report report: RunReport) -> List(TestResult) {
+pub fn get_tests(report report: RunReport) -> List(TestResult) {
   report.tests
 }
 
@@ -1148,18 +1215,18 @@ pub fn report_tests(report report: RunReport) -> List(TestResult) {
 /// ### Read the hook failures of a run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/report_hook_failures.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult, report_hook_failures, run_report}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult, get_hook_failures, run_report}
 ///
 /// pub fn empty_run_has_no_hook_failures() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> report_hook_failures
+///   |> get_hook_failures
 ///   |> should
-///   |> be_equal([])
-///   |> or_fail_with("an empty run should have no hook failures")
+///   |> match_equal([])
+///   |> require_match("an empty run should have no hook failures")
 /// }
 /// ```
-pub fn report_hook_failures(report report: RunReport) -> List(HookFailure) {
+pub fn get_hook_failures(report report: RunReport) -> List(HookFailure) {
   report.hook_failures
 }
 
@@ -1186,30 +1253,26 @@ pub fn report_hook_failures(report report: RunReport) -> List(HookFailure) {
 /// ### Read the crashed reporters of a run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/report_reporter_crashes.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{
-///   type AssertionResult, report_reporter_crashes, run_report,
-/// }
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult, get_reporter_crashes, run_report}
 ///
 /// pub fn empty_run_has_no_crashed_reporters() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> report_reporter_crashes
+///   |> get_reporter_crashes
 ///   |> should
-///   |> be_equal([])
-///   |> or_fail_with("an empty run should have no crashed reporters")
+///   |> match_equal([])
+///   |> require_match("an empty run should have no crashed reporters")
 /// }
 /// ```
-pub fn report_reporter_crashes(
-  report report: RunReport,
-) -> List(ReporterCrash) {
+pub fn get_reporter_crashes(report report: RunReport) -> List(ReporterCrash) {
   report.reporter_crashes
 }
 
 /// Whether a run failed: a test has a failure status (see `is_failure`), a
 /// teardown hook failed, a results reporter crashed, or the run ran no
-/// test (see `failed_with_no_tests`).
+/// test (see `has_failed_without_tests`).
 ///
-/// `runner.exit_on_failure` ends the program with status 1 when this is
+/// `runner.set_exit_on_failure` ends the program with status 1 when this is
 /// `True`.
 ///
 /// ## Parameters
@@ -1220,14 +1283,14 @@ pub fn report_reporter_crashes(
 ///
 /// `True` when a test is `Failed`, `SetupFailed` or `TimedOut`, when the
 /// report has a teardown failure, when it has a crashed results
-/// reporter, or when `failed_with_no_tests` is `True`.
+/// reporter, or when `has_failed_without_tests` is `True`.
 ///
 /// ## Example
 ///
 /// ### Fail a run with a teardown failure <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/failed.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{
 ///   type AssertionResult, AfterAllSuitesHook, TeardownFailed, failed, run_report,
 /// }
@@ -1246,15 +1309,12 @@ pub fn report_reporter_crashes(
 ///   )
 ///   |> failed
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("a teardown failure should fail the run")
+///   |> match_equal(True)
+///   |> require_match("a teardown failure should fail the run")
 /// }
 /// ```
 pub fn failed(report report: RunReport) -> Bool {
-  !is_empty(report.hook_failures)
-  || !is_empty(report.reporter_crashes)
-  || any(report.tests, has_failure_status)
-  || failed_with_no_tests(report)
+  has_run_errors(report) || has_test_failures(report)
 }
 
 /// Whether a run failed because it ran no test: the report has no test
@@ -1281,21 +1341,31 @@ pub fn failed(report report: RunReport) -> Bool {
 /// ### Fail a run that ran no test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/types/failed_with_no_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult, failed_with_no_tests, run_report}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{
+///   type AssertionResult, has_failed_without_tests, run_report,
+/// }
 ///
 /// pub fn empty_run_failed_with_no_tests() -> Result(AssertionResult, String) {
 ///   run_report(tests: [], hook_failures: [], reporter_crashes: [])
-///   |> failed_with_no_tests
+///   |> has_failed_without_tests
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("a run with no test should fail with no tests")
+///   |> match_equal(True)
+///   |> require_match("a run with no test should fail with no tests")
 /// }
 /// ```
-pub fn failed_with_no_tests(report report: RunReport) -> Bool {
+pub fn has_failed_without_tests(report report: RunReport) -> Bool {
   is_empty(report.tests) && !report.no_tests_allowed
 }
 
 fn has_failure_status(result: TestResult) -> Bool {
   is_failure(result.status)
+}
+
+fn has_run_errors(report: RunReport) -> Bool {
+  !is_empty(report.hook_failures) || !is_empty(report.reporter_crashes)
+}
+
+fn has_test_failures(report: RunReport) -> Bool {
+  any(report.tests, has_failure_status) || has_failed_without_tests(report)
 }

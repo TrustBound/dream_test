@@ -1,4 +1,6 @@
 -module(dream_test_hook_resource_test_ffi).
+%% Entry points for processes started by this module.
+-export([wait_for_crash/1]).
 -export([new_named_table/1, table_exists/1, delete_table/1, start_linked_crash/1,
          crash_setup_process/1, links_alive/1, table_setup_process_alive/1]).
 
@@ -29,7 +31,7 @@ delete_table(Name) ->
 %% can always find the process.
 start_linked_crash(Name) ->
     SetupProcess = self(),
-    Pid = spawn_link(fun() -> wait_for_crash(SetupProcess) end),
+    Pid = spawn_link(?MODULE, wait_for_crash, [SetupProcess]),
     true = register(Name, Pid),
     nil.
 

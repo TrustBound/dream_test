@@ -4,8 +4,8 @@
 //// test.
 
 import dream_test/gherkin/parser.{parse_file}
-import dream_test/gherkin/steps.{type StepContext, feature_suite, when}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/steps.{type StepContext, build_feature_suite, when}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/summary.{count}
 import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
@@ -18,7 +18,7 @@ pub fn failing_feature_file() -> TestSuite {
     |> when("the cart breaks", break_cart)
   let assert Ok(feature) =
     parse_file("test/features/shopping_cart_failures.feature")
-  feature_suite(registry: registry, feature: feature)
+  build_feature_suite(registry: registry, feature: feature)
 }
 
 pub fn tests() {
@@ -33,8 +33,8 @@ pub fn tests() {
       // Assert
       count(report).failed
       |> should
-      |> be_equal(3)
-      |> or_fail_with(
+      |> match_equal(3)
+      |> require_match(
         "a failing check, an undefined step and a crash should fail",
       )
     }),

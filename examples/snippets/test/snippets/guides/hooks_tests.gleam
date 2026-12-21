@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on hooks shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/types.{BddFull}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -22,8 +22,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_hooks_order"))
-      |> or_fail_with("expected test/outputs/guide_hooks_order.txt")
+      |> match_equal(expected_run(0, "guide_hooks_order"))
+      |> require_match("expected test/outputs/guide_hooks_order.txt")
     }),
     it_runs_in_child_vm("the runner hooks print around the suites", fn() {
       // Act
@@ -32,8 +32,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_hooks_runner_hooks"))
-      |> or_fail_with("expected test/outputs/guide_hooks_runner_hooks.txt")
+      |> match_equal(expected_run(0, "guide_hooks_runner_hooks"))
+      |> require_match("expected test/outputs/guide_hooks_runner_hooks.txt")
     }),
     it("a failing setup hook gives SetupFailed", fn() {
       // Act
@@ -42,8 +42,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_hooks_setup_failure"))
-      |> or_fail_with("expected test/outputs/guide_hooks_setup_failure.txt")
+      |> match_equal(expected("guide_hooks_setup_failure"))
+      |> require_match("expected test/outputs/guide_hooks_setup_failure.txt")
     }),
     it("a failing teardown hook is in its own section", fn() {
       // Act
@@ -52,8 +52,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_hooks_teardown_failure"))
-      |> or_fail_with("expected test/outputs/guide_hooks_teardown_failure.txt")
+      |> match_equal(expected("guide_hooks_teardown_failure"))
+      |> require_match("expected test/outputs/guide_hooks_teardown_failure.txt")
     }),
     it("a setup hook that times out gives SetupFailed", fn() {
       // Act
@@ -64,8 +64,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_hooks_timeout"))
-      |> or_fail_with("expected test/outputs/guide_hooks_timeout.txt")
+      |> match_equal(expected("guide_hooks_timeout"))
+      |> require_match("expected test/outputs/guide_hooks_timeout.txt")
     }),
     it("the cleanup check passes", fn() {
       // Act
@@ -74,8 +74,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_hooks_check"))
-      |> or_fail_with("expected test/outputs/guide_hooks_check.txt")
+      |> match_equal(expected("guide_hooks_check"))
+      |> require_match("expected test/outputs/guide_hooks_check.txt")
     }),
   ])
 }

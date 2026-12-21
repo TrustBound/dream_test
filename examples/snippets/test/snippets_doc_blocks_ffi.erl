@@ -1,4 +1,6 @@
 -module(snippets_doc_blocks_ffi).
+%% Entry points for processes started by this module.
+-export([run_for/4]).
 -export([
     wildcard/2,
     git_show/2,
@@ -58,9 +60,7 @@ exports_tests(Name) ->
 run_main_in_new_vm(Module, DeadlineMs) ->
     Caller = self(),
     Ref = make_ref(),
-    {Worker, Monitor} = spawn_monitor(
-        fun() -> run_for(Caller, Ref, Module, DeadlineMs) end
-    ),
+    {Worker, Monitor} = spawn_monitor(?MODULE, run_for, [Caller, Ref, Module, DeadlineMs]),
     receive
         {Ref, Result} ->
             erlang:demonitor(Monitor, [flush]),
@@ -72,9 +72,7 @@ run_main_in_new_vm(Module, DeadlineMs) ->
 %% `run_main_in_new_vm/2`, while this process holds the coverage lock. The
 %% deadline starts when this process has the lock.
 run_main_in_new_vm_with_coverage_lock(Module, DeadlineMs) ->
-    snippets_coverage_lock_ffi:with_lock(
-        fun() -> run_main_in_new_vm(Module, DeadlineMs) end
-    ).
+    snippets_coverage_lock_ffi:with_lock(fun run_main_in_new_vm/2, [Module, DeadlineMs]).
 
 %% In the worker: start the new process, collect its output and send the
 %% result to Caller.

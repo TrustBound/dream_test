@@ -4,6 +4,10 @@
 
 Dream Test 1.0.0 is the initial stable release of the testing framework for Gleam. It provides a complete BDD-style testing solution with parallel execution, process isolation, and a fluent assertion API.
 
+## Key Highlights
+
+The first stable version organizes Gleam tests into named suites with lifecycle hooks and matchers.
+
 ## What's New
 
 ### Core Testing Framework
@@ -56,7 +60,11 @@ Dream Test 1.0.0 is the initial stable release of the testing framework for Glea
 - Crashes in one test don't affect others
 - Automatic resource cleanup
 
-## Installation
+## Upgrading
+
+This is the first stable release. Follow the installation steps below to start a new test suite.
+
+### Installation
 
 ```toml
 [dev-dependencies]
@@ -72,10 +80,10 @@ dream_test = "~> 1.0"
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
 
+## Testing
 
+Run a suite with a passing and a failing example to check the initial reporter and isolated execution.
 
+## Community
 
-
-
-
-
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

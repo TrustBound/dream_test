@@ -1,5 +1,5 @@
-import dream_test/coverage.{html_file, html_path, new}
-import dream_test/matchers.{be_equal, match_snapshot, or_fail_with, should}
+import dream_test/coverage.{new, set_html_file, set_html_path}
+import dream_test/matchers.{match_equal, match_snapshot, require_match, should}
 import dream_test/unit.{describe, it}
 import snippets/doc/coverage/html/combined.{combined_page}
 import snippets/doc/coverage/html/index.{index_page}
@@ -17,12 +17,14 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         new()
-        |> html_path("build/coverage/html")
-        |> html_file("build/coverage/all.html"),
+        |> set_html_path("build/coverage/html")
+        |> set_html_file("build/coverage/all.html"),
       )
-      |> or_fail_with("expected write_html_pages to give the documented result")
+      |> require_match(
+        "expected write_html_pages to give the documented result",
+      )
     }),
     it("page_of_cart_file gives the documented result", fn() {
       // Act
@@ -31,8 +33,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("files/src/app/cart.gleam.html")
-      |> or_fail_with(
+      |> match_equal("files/src/app/cart.gleam.html")
+      |> require_match(
         "expected page_of_cart_file to give the documented result",
       )
     }),
@@ -44,7 +46,7 @@ pub fn tests() {
       page
       |> should
       |> match_snapshot("./test/snapshots/doc_coverage_html_index_page.snap")
-      |> or_fail_with(
+      |> require_match(
         "expected index_page to give the page in doc_coverage_html_index_page.snap",
       )
     }),
@@ -56,7 +58,7 @@ pub fn tests() {
       page
       |> should
       |> match_snapshot("./test/snapshots/doc_coverage_html_combined_page.snap")
-      |> or_fail_with(
+      |> require_match(
         "expected combined_page to give the page in doc_coverage_html_combined_page.snap",
       )
     }),
@@ -70,7 +72,7 @@ pub fn tests() {
       |> match_snapshot(
         "./test/snapshots/doc_coverage_html_source_page_of_file.snap",
       )
-      |> or_fail_with(
+      |> require_match(
         "expected source_page_of_file to give the page in doc_coverage_html_source_page_of_file.snap",
       )
     }),
@@ -81,8 +83,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("files/src/app/my~20cart.gleam.html")
-      |> or_fail_with(
+      |> match_equal("files/src/app/my~20cart.gleam.html")
+      |> require_match(
         "expected page_path_with_space to give the documented result",
       )
     }),

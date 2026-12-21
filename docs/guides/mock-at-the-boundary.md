@@ -26,47 +26,54 @@ What changed our mind was a smaller seam. The code under test takes one value th
 
 Here is one suite of the example project. It tests a weather client, and it runs both ways:
 
-### The Forecast suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/forecast_tests.gleam#L19-L45"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The Forecast suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/forecast_test.gleam#L19-L52"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("Forecast", setup(start_weather_api, teardown: stop_api), [
     it("gives the forecast for Oslo", fn(api: Api) {
-      forecast(api.base, "oslo")
+      // Act
+      let actual_value = forecast(api.base, "oslo")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(Forecast("Oslo", high: 4, low: -2, summary: "Snow")))
-      |> or_fail_with("the forecast for Oslo should be snow")
+      |> match_equal(Ok(Forecast("Oslo", high: 4, low: -2, summary: "Snow")))
+      |> require_match("the forecast for Oslo should be snow")
     }),
     it("gives the forecast for Lisbon", fn(api: Api) {
-      forecast(api.base, "lisbon")
+      // Act
+      let actual_value = forecast(api.base, "lisbon")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(Forecast("Lisbon", high: 19, low: 12, summary: "Sun")))
-      |> or_fail_with("the forecast for Lisbon should be sun")
+      |> match_equal(Ok(Forecast("Lisbon", high: 19, low: 12, summary: "Sun")))
+      |> require_match("the forecast for Lisbon should be sun")
     }),
     it("reports a city that the API does not know", fn(api: Api) {
-      forecast(api.base, "atlantis")
+      // Act
+      let actual_value = forecast(api.base, "atlantis")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Error(UnknownCity("atlantis")))
-      |> or_fail_with("Atlantis should be unknown")
+      |> match_equal(Error(UnknownCity("atlantis")))
+      |> require_match("Atlantis should be unknown")
     }),
   ])
-}
-
-fn start_weather_api() -> Result(Api, String) {
-  use mode <- try(recorder_mode())
-  start_api(mode, weather_port, start_mock_weather_api)
 }
 ```
 
 The live run sends each request to the API. In the example project, a mock server stands in for the API, and PostgreSQL runs in Docker:
 
-### Run the tests live <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/live.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests live <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/scripts/live.sh#L9"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 RECORDER_MODE=passthrough gleam test
 ```
 
-### The Forecast suite in a live run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/forecast_live.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The Forecast suite in a live run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/forecast_live.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Forecast
@@ -79,13 +86,13 @@ Summary: 3 run, 0 failed, 3 passed in 127ms
 
 The offline run sends nothing. The recorder answers each request from a file:
 
-### Run the tests offline <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/playback.sh#L7"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests offline <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/scripts/playback.sh#L7"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 gleam test
 ```
 
-### The Forecast suite in an offline run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/forecast_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The Forecast suite in an offline run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/forecast_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Forecast
@@ -107,20 +114,27 @@ A test of this kind has two boundaries.
 
 This is black-box testing with one more control. The test does not look inside the box, and it does not replace parts inside the box. It controls the world around the box. Here is a test of the database example. It adds a task through the public function, and checks the open tasks that a caller gets:
 
-### A test through the public interface <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L22-L34"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test through the public interface <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/tasks_test.gleam#L23-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("Tasks", setup(start_task_database, teardown: stop_database), [
     it("lists a new task as open", fn(database: Database) {
+      // Arrange
       use id <- try(add(database, "Buy milk"))
-      open_tasks(database.db)
+
+      // Act
+      let actual_value = load_open_tasks(database.connection)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
+      |> match_ok()
       |> contain(Task(id, "Buy milk"))
-      |> or_fail_with("the new task should be open")
+      |> require_match("the new task should be open")
     }),
     it("completes tasks in one transaction", fn(database: Database) {
+      // Arrange
       use rent <- try(add(database, "Pay rent"))
       use bank <- try(add(database, "Call the bank"))
 ```
@@ -133,11 +147,11 @@ The real code takes one value at its boundary. The weather client takes a base H
 
 The HTTP setup puts a recorder on the base request:
 
-### A base request with a recorder <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L55-L62"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A base request with a recorder <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L58-L65"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
   let base =
-    client.new()
+    new()
     |> scheme(Http)
     |> host("localhost")
     |> client.port(port)
@@ -148,7 +162,7 @@ The HTTP setup puts a recorder on the base request:
 
 The database setup gets the connection from a recorder:
 
-### A connection from a recorder <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L36-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A connection from a recorder <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/database_setup.gleam#L36-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn start_database(
@@ -168,11 +182,11 @@ pub fn start_database(
     |> result.map_error(inspect),
   )
   // In playback mode, nothing connects to the database
-  use db <- result.try(
+  use database <- result.try(
     recorder.connect(recorder, config) |> result.map_error(inspect),
   )
-  use Nil <- result.try(create_schema(db))
-  Ok(Database(db:, recorder:))
+  use Nil <- result.try(create_schema(database))
+  Ok(Database(connection: database, recorder:))
 }
 ```
 
@@ -182,7 +196,7 @@ This keeps the useful seam of dependency injection: the code gets its dependency
 
 A hand-written fixture holds what its author expected. A real dependency gives what it really does: the full shape of each response, the headers, the status codes and the errors. A recording keeps all of that. This is the recorded response of the Oslo forecast:
 
-### The recording of the Oslo forecast <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/http_oslo_recording.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The recording of the Oslo forecast <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/http_oslo_recording.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 {"version":"1.0","entries":[{"request":{"method":"GET","scheme":"http","host":"localhost","port":19801,"path":"/v1/forecast/oslo","query":null,"headers":[],"body":""},"response":{"mode":"blocking","status":200,"headers":[["content-type","text/plain; charset=utf-8"],["content-length","50"],["connection","keep-alive"]],"body":"{\"city\":\"Oslo\",\"high\":4,\"low\":-2,\"summary\":\"Snow\"}"}}]}
@@ -200,7 +214,7 @@ You commit the recordings, so they must not hold a secret. They also must not ho
 
 A request transformer removes the authorization header:
 
-### Remove the token from each request <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L77-L86"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Remove the token from each request <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L74-L83"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs on each request before the recorder saves it or looks it up, so
@@ -217,7 +231,7 @@ pub fn drop_authorization(request: RecordedRequest) -> RecordedRequest {
 
 A response transformer removes the `date` header, which changes on each run:
 
-### Remove the date from each response <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L88-L105"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Remove the date from each response <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L85-L108"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs on each response in record mode only, before the recorder saves
@@ -235,6 +249,12 @@ pub fn drop_date(
   }
 }
 
+// A record run against the real API needs a real token. Playback sends
+// nothing, so any text works.
+fn api_token() -> String {
+  get("WEATHER_API_TOKEN") |> unwrap("test-token")
+}
+
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
   filter(headers, fn(header) { lowercase(header.0) != "date" })
 }
@@ -242,7 +262,7 @@ fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
 
 A result transformer puts `[hidden]` in place of each share token that the database gives:
 
-### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L98"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L98"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs in record mode only, before the recorder writes a result: the

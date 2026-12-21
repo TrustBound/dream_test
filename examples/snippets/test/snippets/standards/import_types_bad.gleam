@@ -1,7 +1,7 @@
 // ❌ Bad: This imports constructors, not types
 import dream_test/types.{type TestResult, Passed, TestResult, Unit}
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 
 /// `TestResult` here is the constructor. A signature still needs
@@ -27,8 +27,8 @@ pub fn tests() {
       // Assert
       result.name
       |> should
-      |> be_equal("adds")
-      |> or_fail_with("the constructor should make the result")
+      |> match_equal("adds")
+      |> require_match("the constructor should make the result")
     }),
   ])
 }

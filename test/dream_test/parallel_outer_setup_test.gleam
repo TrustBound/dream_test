@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/parallel.{
   type OuterSetup, type ParallelConfig, type RunTreeParallelWithReporterResult,
   ParallelConfig, RunTreeParallelWithReporterConfig, SetupRunning, SetupStopped,
@@ -34,27 +34,34 @@ type SetupState {
 pub fn tests() {
   describe("dream_test/parallel outer setups", [
     it("a stopped outer setup gives SetupFailed to each test", fn() {
+      // Arrange
       let reports = new_subject()
-      types.tree("suite", Nil, [
-        before_all(fn() {
-          send(reports, "before_all ran")
-          Ok(Nil)
-        }),
-        it("a", passing_test),
-        group("inner", [it("b", passing_test)]),
-      ])
-      |> run_in_setups([
-        SetupStopped(
-          setup: BeforeAllSuitesHook,
-          path: [],
-          reason: "Boom",
-          not_run: [["first", "z"]],
-        ),
-      ])
-      |> summary
-      |> with_report(reports)
+
+      // Act
+      let actual_value =
+        types.tree("suite", Nil, [
+          before_all(fn() {
+            send(reports, "before_all ran")
+            Ok(Nil)
+          }),
+          it("a", passing_test),
+          group("inner", [it("b", passing_test)]),
+        ])
+        |> run_in_setups([
+          SetupStopped(
+            setup: BeforeAllSuitesHook,
+            path: [],
+            reason: "Boom",
+            not_run: [["first", "z"]],
+          ),
+        ])
+        |> summary
+        |> with_report(reports)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(
+      |> match_equal(#(
         Summary(
           tests: [
             #("a", SetupFailed, [
@@ -83,21 +90,26 @@ pub fn tests() {
         ),
         Error(Nil),
       ))
-      |> or_fail_with("no hook or test should run after the setup stopped")
+      |> require_match("no hook or test should run after the setup stopped")
     }),
 
     it("a setup whose check gives an error is stopped", fn() {
-      types.tree("suite", Nil, [it("a", passing_test)])
-      |> run_in_setups([
-        SetupRunning(
-          setup: BeforeEachSuiteHook,
-          path: ["suite"],
-          check_setup_process: fn() { Error("Boom") },
-        ),
-      ])
-      |> summary
+      // Act
+      let actual_value =
+        types.tree("suite", Nil, [it("a", passing_test)])
+        |> run_in_setups([
+          SetupRunning(
+            setup: BeforeEachSuiteHook,
+            path: ["suite"],
+            check_setup_process: fn() { Error("Boom") },
+          ),
+        ])
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Summary(
           tests: [
             #("a", SetupFailed, [
@@ -110,47 +122,57 @@ pub fn tests() {
           setups: [#(BeforeEachSuiteHook, Stopped("Boom", [["suite", "a"]]))],
         ),
       )
-      |> or_fail_with("a failed check should make the setup stopped")
+      |> require_match("a failed check should make the setup stopped")
     }),
 
     it("a scope whose check gives Ok stays alive and its tests run", fn() {
-      types.tree("suite", Nil, [it("a", passing_test)])
-      |> run_in_setups([
-        SetupRunning(
-          setup: BeforeAllSuitesHook,
-          path: [],
-          check_setup_process: fn() { Ok(Nil) },
-        ),
-      ])
-      |> summary
+      // Act
+      let actual_value =
+        types.tree("suite", Nil, [it("a", passing_test)])
+        |> run_in_setups([
+          SetupRunning(
+            setup: BeforeAllSuitesHook,
+            path: [],
+            check_setup_process: fn() { Ok(Nil) },
+          ),
+        ])
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Summary(tests: [#("a", Passed, [])], setups: [
           #(BeforeAllSuitesHook, Running),
         ]),
       )
-      |> or_fail_with("the test should run while the scope is alive")
+      |> require_match("the test should run while the scope is alive")
     }),
 
     it("the outermost stopped setup is the failure of a test", fn() {
-      types.tree("suite", Nil, [it("a", passing_test)])
-      |> run_in_setups([
-        SetupStopped(
-          setup: BeforeAllSuitesHook,
-          path: [],
-          reason: "outer",
-          not_run: [],
-        ),
-        SetupStopped(
-          setup: BeforeEachSuiteHook,
-          path: ["suite"],
-          reason: "inner",
-          not_run: [],
-        ),
-      ])
-      |> summary
+      // Act
+      let actual_value =
+        types.tree("suite", Nil, [it("a", passing_test)])
+        |> run_in_setups([
+          SetupStopped(
+            setup: BeforeAllSuitesHook,
+            path: [],
+            reason: "outer",
+            not_run: [],
+          ),
+          SetupStopped(
+            setup: BeforeEachSuiteHook,
+            path: ["suite"],
+            reason: "inner",
+            not_run: [],
+          ),
+        ])
+        |> summary
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Summary(
           tests: [
             #("a", SetupFailed, [
@@ -166,31 +188,39 @@ pub fn tests() {
           ],
         ),
       )
-      |> or_fail_with("the run scope should be the failure")
+      |> require_match("the run scope should be the failure")
     }),
 
     it(
       "a setup that stops while the tests run stops the tests not started",
       fn() {
+        // Arrange
         let setup_process = spawn_unlinked(fn() { sleep_forever() })
         let monitor = process.monitor(setup_process)
-        types.tree("suite", Nil, [
-          it("a", fn() {
-            kill_and_wait(setup_process)
-            Ok(AssertionOk)
-          }),
-          it("b", passing_test),
-        ])
-        |> run_with_concurrency_one([
-          SetupRunning(
-            setup: BeforeAllSuitesHook,
-            path: [],
-            check_setup_process: fn() { check_process(monitor) },
-          ),
-        ])
-        |> summary
+        // Act
+        let observed_value =
+          types.tree("suite", Nil, [
+            it("a", fn() {
+              // Act
+              kill_and_wait(setup_process)
+
+              // Assert
+              Ok(AssertionOk)
+            }),
+            it("b", passing_test),
+          ])
+          |> run_with_concurrency_one([
+            SetupRunning(
+              setup: BeforeAllSuitesHook,
+              path: [],
+              check_setup_process: fn() { check_process(monitor) },
+            ),
+          ])
+          |> summary
+        // Assert
+        observed_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Summary(
             tests: [
               #("a", Passed, []),
@@ -206,7 +236,7 @@ pub fn tests() {
             ],
           ),
         )
-        |> or_fail_with("b should not start after the setup stopped")
+        |> require_match("b should not start after the setup stopped")
       },
     ),
   ])
@@ -302,7 +332,11 @@ fn down_reason(down: Down) -> String {
 }
 
 fn passing_test() -> Result(AssertionResult, String) {
-  Ok(AssertionOk)
+  // Act
+  let outcome = AssertionOk
+
+  // Assert
+  Ok(outcome)
 }
 
 fn ignore(_text: String) -> Nil {

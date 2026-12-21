@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/gherkin/parser/feature_file_error.{
@@ -33,8 +33,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected scenario_line_has_a_description to give the documented result",
       )
     }),
@@ -45,8 +45,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected and_without_a_previous_step_fails to give the documented result",
       )
     }),
@@ -57,8 +57,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected parse_error_names_its_line to give the documented result",
       )
     }),
@@ -69,8 +69,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected missing_file_is_unreadable to give the documented result",
       )
     }),
@@ -81,8 +81,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected minimal_feature_is_named_demo to give the documented result",
       )
     }),
@@ -93,8 +93,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected end_of_file_has_a_description to give the documented result",
       )
     }),
@@ -105,8 +105,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected repeated_doc_string_has_a_message to give the documented result",
       )
     }),
@@ -117,8 +117,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected missing_feature_error_names_line_one to give the documented result",
       )
     }),
@@ -129,8 +129,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected file_error_names_the_path to give the documented result",
       )
     }),
@@ -141,8 +141,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("Shopping Cart")
-      |> or_fail_with("expected cart_feature to give the documented result")
+      |> match_equal("Shopping Cart")
+      |> require_match("expected cart_feature to give the documented result")
     }),
   ])
 }

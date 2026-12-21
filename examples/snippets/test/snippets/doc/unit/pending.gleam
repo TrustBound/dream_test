@@ -12,5 +12,9 @@ pub fn cart_suite() -> TestSuite {
 }
 
 fn adds_an_item() -> Result(AssertionResult, String) {
-  Ok(succeed())
+  // Act
+  let outcome = succeed()
+
+  // Assert
+  Ok(outcome)
 }

@@ -8,6 +8,17 @@
 ////
 //// This file is kept as a stub so older links don’t hard-error during builds.
 
+/// Keep the example entry point inert until a user runs the failure tests.
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/failure_demo.{main}
+///
+/// pub fn demonstrate() {
+///   main()
+/// }
+/// ```
 pub fn main() {
   Nil
 }

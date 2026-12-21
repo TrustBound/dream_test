@@ -1,9 +1,9 @@
 import dream_test/gherkin/feature.{InlineScenario, InlineStep}
 import dream_test/gherkin/types.{And, Asterisk, But, Given, Step, Then, When} as _
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed, report_tests}
+import dream_test/types.{type Status, Passed, get_tests}
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
 import gleam/option.{None}
@@ -29,8 +29,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: Given, text: "the cart is empty"))
-      |> or_fail_with("expected empty_cart_step to give the documented result")
+      |> match_equal(InlineStep(keyword: Given, text: "the cart is empty"))
+      |> require_match("expected empty_cart_step to give the documented result")
     }),
     it("when.add_items_step builds a When step", fn() {
       // Act
@@ -39,8 +39,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: When, text: "I add 3 items"))
-      |> or_fail_with("expected add_items_step to give the documented result")
+      |> match_equal(InlineStep(keyword: When, text: "I add 3 items"))
+      |> require_match("expected add_items_step to give the documented result")
     }),
     it("then.cart_count_step builds a Then step", fn() {
       // Act
@@ -49,11 +49,11 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(
+      |> match_equal(InlineStep(
         keyword: Then,
         text: "the cart should have 3 items",
       ))
-      |> or_fail_with("expected cart_count_step to give the documented result")
+      |> require_match("expected cart_count_step to give the documented result")
     }),
     it("and.add_more_items_step builds a And step", fn() {
       // Act
@@ -62,8 +62,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: And, text: "I add 3 items"))
-      |> or_fail_with(
+      |> match_equal(InlineStep(keyword: And, text: "I add 3 items"))
+      |> require_match(
         "expected add_more_items_step to give the documented result",
       )
     }),
@@ -74,8 +74,11 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: But, text: "I should have 5 items total"))
-      |> or_fail_with("expected total_step to give the documented result")
+      |> match_equal(InlineStep(
+        keyword: But,
+        text: "I should have 5 items total",
+      ))
+      |> require_match("expected total_step to give the documented result")
     }),
     it("asterisk.pack_passport_step builds a Asterisk step", fn() {
       // Act
@@ -84,8 +87,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: Asterisk, text: "I pack a passport"))
-      |> or_fail_with(
+      |> match_equal(InlineStep(keyword: Asterisk, text: "I pack a passport"))
+      |> require_match(
         "expected pack_passport_step to give the documented result",
       )
     }),
@@ -96,8 +99,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(InlineStep(keyword: When, text: "I add 3 items"))
-      |> or_fail_with("expected add_items_step to give the documented result")
+      |> match_equal(InlineStep(keyword: When, text: "I add 3 items"))
+      |> require_match("expected add_items_step to give the documented result")
     }),
     it("server_background passes", fn() {
       // Act
@@ -106,7 +109,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         Step(
           keyword: Given,
           text: "the server is running",
@@ -115,7 +118,7 @@ pub fn tests() {
           line: None,
         ),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected server_background to give the documented result",
       )
     }),
@@ -126,7 +129,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         InlineScenario(
           name: "Adding items to cart",
           steps: [
@@ -138,7 +141,7 @@ pub fn tests() {
           tags: [],
         ),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected adding_items_scenario to give the documented result",
       )
     }),
@@ -149,8 +152,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(["smoke"])
-      |> or_fail_with("expected smoke_scenario to give the documented result")
+      |> match_equal(["smoke"])
+      |> require_match("expected smoke_scenario to give the documented result")
     }),
     it("feature.shopping_cart_feature runs its scenario and it passes", fn() {
       // Act
@@ -159,8 +162,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([Passed])
-      |> or_fail_with(
+      |> match_equal([Passed])
+      |> require_match(
         "expected shopping_cart_feature to give the documented result",
       )
     }),
@@ -173,8 +176,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal([Passed, Passed])
-        |> or_fail_with(
+        |> match_equal([Passed, Passed])
+        |> require_match(
           "expected shopping_cart_feature to give the documented result",
         )
       },
@@ -185,6 +188,6 @@ pub fn tests() {
 fn statuses(suite: TestSuite) -> List(Status) {
   new([suite])
   |> run()
-  |> report_tests
+  |> get_tests
   |> map(fn(test_result) { test_result.status })
 }

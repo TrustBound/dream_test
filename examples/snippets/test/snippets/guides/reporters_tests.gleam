@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on reporters shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/types.{BddFailuresOnly, BddFull, BddSummaryOnly} as _
 import dream_test/runner.{new, silent}
 import dream_test/suite.{type TestSuite}
@@ -25,8 +25,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(text)
       |> should
-      |> be_equal(expected("guide_reporters_full"))
-      |> or_fail_with("expected test/outputs/guide_reporters_full.txt")
+      |> match_equal(expected("guide_reporters_full"))
+      |> require_match("expected test/outputs/guide_reporters_full.txt")
     }),
     it("the failures only report", fn() {
       // Act
@@ -35,8 +35,10 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(text)
       |> should
-      |> be_equal(expected("guide_reporters_failures_only"))
-      |> or_fail_with("expected test/outputs/guide_reporters_failures_only.txt")
+      |> match_equal(expected("guide_reporters_failures_only"))
+      |> require_match(
+        "expected test/outputs/guide_reporters_failures_only.txt",
+      )
     }),
     it("the summary only report", fn() {
       // Act
@@ -45,8 +47,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(text)
       |> should
-      |> be_equal(expected("guide_reporters_summary_only"))
-      |> or_fail_with("expected test/outputs/guide_reporters_summary_only.txt")
+      |> match_equal(expected("guide_reporters_summary_only"))
+      |> require_match("expected test/outputs/guide_reporters_summary_only.txt")
     }),
     it("the JSON report", fn() {
       // Act
@@ -55,8 +57,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(text)
       |> should
-      |> be_equal(expected("guide_reporters_json"))
-      |> or_fail_with("expected test/outputs/guide_reporters_json.txt")
+      |> match_equal(expected("guide_reporters_json"))
+      |> require_match("expected test/outputs/guide_reporters_json.txt")
     }),
     it_runs_in_child_vm("the CI run prints its reports", fn() {
       // Act
@@ -65,8 +67,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(1, "guide_reporters_ci"))
-      |> or_fail_with("expected test/outputs/guide_reporters_ci.txt")
+      |> match_equal(expected_run(1, "guide_reporters_ci"))
+      |> require_match("expected test/outputs/guide_reporters_ci.txt")
     }),
     it_runs_in_child_vm("a crashing reporter writes an error", fn() {
       // Act
@@ -75,11 +77,11 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(
+      |> match_equal(
         expected("guide_reporters_crash")
         |> map(crash_run_with_error_output),
       )
-      |> or_fail_with("expected test/outputs/guide_reporters_crash.txt")
+      |> require_match("expected test/outputs/guide_reporters_crash.txt")
     }),
     it("the annotation tests pass", fn() {
       // Act
@@ -88,8 +90,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_reporters_check"))
-      |> or_fail_with("expected test/outputs/guide_reporters_check.txt")
+      |> match_equal(expected("guide_reporters_check"))
+      |> require_match("expected test/outputs/guide_reporters_check.txt")
     }),
   ])
 }

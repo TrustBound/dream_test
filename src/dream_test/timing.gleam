@@ -18,15 +18,15 @@
 //// ### Format one and a half seconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/timing.{format_duration_ms}
 //// import dream_test/types.{type AssertionResult}
 ////
 //// pub fn formats_one_and_a_half_seconds() -> Result(AssertionResult, String) {
 ////   format_duration_ms(1500)
 ////   |> should
-////   |> be_equal("1.5s")
-////   |> or_fail_with("expected 1.5s")
+////   |> match_equal("1.5s")
+////   |> require_match("expected 1.5s")
 //// }
 //// ```
 
@@ -50,7 +50,7 @@ import gleam/int.{to_float, to_string}
 /// ### Format a duration in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/format_duration_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/timing.{format_duration_ms}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -61,8 +61,8 @@ import gleam/int.{to_float, to_string}
 ///   // Assert
 ///   formatted
 ///   |> should
-///   |> be_equal("42ms")
-///   |> or_fail_with("expected 42ms")
+///   |> match_equal("42ms")
+///   |> require_match("expected 42ms")
 /// }
 /// ```
 ///
@@ -103,15 +103,15 @@ pub fn format_duration_ms(duration_ms duration_ms: Int) -> String {
 /// ### Format a duration in microseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/format_duration_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/timing.{format_duration_us}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn formats_half_a_millisecond() -> Result(AssertionResult, String) {
 ///   format_duration_us(500)
 ///   |> should
-///   |> be_equal("0.5ms")
-///   |> or_fail_with("expected 0.5ms")
+///   |> match_equal("0.5ms")
+///   |> require_match("expected 0.5ms")
 /// }
 /// ```
 ///
@@ -146,7 +146,7 @@ pub fn format_duration_us(duration_us duration_us: Int) -> String {
 /// ### Read the monotonic clock in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/now_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/timing.{now_ms}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -157,8 +157,8 @@ pub fn format_duration_us(duration_us duration_us: Int) -> String {
 ///
 ///   is_monotonic
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("expected now_ms to be monotonic")
+///   |> match_equal(True)
+///   |> require_match("expected now_ms to be monotonic")
 /// }
 /// ```
 ///
@@ -178,7 +178,7 @@ pub fn now_ms() -> Int {
 /// ### Read the monotonic clock in microseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/now_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/timing.{now_us}
 /// import dream_test/types.{type AssertionResult}
 ///
@@ -189,8 +189,8 @@ pub fn now_ms() -> Int {
 ///
 ///   is_monotonic
 ///   |> should
-///   |> be_equal(True)
-///   |> or_fail_with("expected now_us to be monotonic")
+///   |> match_equal(True)
+///   |> require_match("expected now_us to be monotonic")
 /// }
 /// ```
 ///

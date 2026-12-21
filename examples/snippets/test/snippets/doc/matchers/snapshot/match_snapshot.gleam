@@ -1,4 +1,4 @@
-import dream_test/matchers.{match_snapshot, or_fail_with, should}
+import dream_test/matchers.{match_snapshot, require_match, should}
 import dream_test/types.{type AssertionResult}
 
 pub fn hello_matches_snapshot() -> Result(AssertionResult, String) {
@@ -6,5 +6,5 @@ pub fn hello_matches_snapshot() -> Result(AssertionResult, String) {
   "hello"
   |> should
   |> match_snapshot(path)
-  |> or_fail_with("expected snapshot match")
+  |> require_match("expected snapshot match")
 }

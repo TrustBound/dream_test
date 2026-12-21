@@ -1,16 +1,19 @@
 //// Assertion/verification steps (Then steps).
 
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, get_float, get_int, get_string, then,
+  type StepContext, type StepRegistry, format_step_error, get_float, get_int,
+  get_string, then,
 }
-import dream_test/matchers.{be_equal, be_true, or_fail_with, should, succeed}
+import dream_test/matchers.{
+  match_equal, match_true, require_match, should, succeed,
+}
 import dream_test/types.{type AssertionResult}
 import gleam/float
 import gleam/int
 import gleam/option.{Some}
-import gleam/result.{try}
-import shopping_cart/cart.{item_count}
-import shopping_cart/pricing.{discount_amount, subtotal, total}
+import gleam/result.{map_error, try}
+import shopping_cart/cart.{count_items}
+import shopping_cart/pricing.{get_discount_amount, subtotal, total}
 import steps/cart_state.{
   type CartState, CheckedOut, CheckoutFailed, NotCheckedOut,
 }
@@ -45,44 +48,54 @@ fn step_verify_item_count(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_int(context.captures, 0))
-  item_count(state.cart)
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  count_items(state.cart)
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart should contain " <> int.to_string(expected) <> " items")
+  |> match_equal(expected)
+  |> require_match(
+    "Cart should contain " <> int.to_string(expected) <> " items",
+  )
 }
 
 fn step_verify_subtotal(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_float(context.captures, 0))
+  use expected <- try(
+    get_float(context.captures, 0) |> map_error(format_step_error),
+  )
   floats_equal(subtotal(state.cart), expected)
   |> should
-  |> be_true()
-  |> or_fail_with("Subtotal should be $" <> float.to_string(expected))
+  |> match_true()
+  |> require_match("Subtotal should be $" <> float.to_string(expected))
 }
 
 fn step_verify_discount(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_float(context.captures, 0))
-  floats_equal(discount_amount(state.cart), expected)
+  use expected <- try(
+    get_float(context.captures, 0) |> map_error(format_step_error),
+  )
+  floats_equal(get_discount_amount(state.cart), expected)
   |> should
-  |> be_true()
-  |> or_fail_with("Discount should be $" <> float.to_string(expected))
+  |> match_true()
+  |> require_match("Discount should be $" <> float.to_string(expected))
 }
 
 fn step_verify_total(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_float(context.captures, 0))
+  use expected <- try(
+    get_float(context.captures, 0) |> map_error(format_step_error),
+  )
   floats_equal(total(state.cart), expected)
   |> should
-  |> be_true()
-  |> or_fail_with("Total should be $" <> float.to_string(expected))
+  |> match_true()
+  |> require_match("Total should be $" <> float.to_string(expected))
 }
 
 fn step_verify_checkout_success(
@@ -100,38 +113,36 @@ fn step_verify_checkout_failure(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected_error <- try(get_string(context.captures, 0))
+  use expected_error <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
   state.checkout
   |> should
-  |> be_equal(CheckoutFailed(expected_error))
-  |> or_fail_with("Checkout should fail with: " <> expected_error)
+  |> match_equal(CheckoutFailed(expected_error))
+  |> require_match("Checkout should fail with: " <> expected_error)
 }
 
 fn step_verify_order_total(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_float(context.captures, 0))
-  case state.checkout {
-    CheckedOut(the_checkout) ->
-      floats_equal(the_checkout.total, expected)
-      |> should
-      |> be_true()
-      |> or_fail_with("Order total should be $" <> float.to_string(expected))
-    NotCheckedOut -> Error("No checkout result found")
-    CheckoutFailed(reason) -> Error("Checkout failed: " <> reason)
-  }
+  use expected <- try(
+    get_float(context.captures, 0) |> map_error(format_step_error),
+  )
+  assert_order_total(state, expected)
 }
 
 fn step_verify_operation_failure(
   state: CartState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected_error <- try(get_string(context.captures, 0))
+  use expected_error <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
   state.last_error
   |> should
-  |> be_equal(Some(expected_error))
-  |> or_fail_with("Operation should fail with: " <> expected_error)
+  |> match_equal(Some(expected_error))
+  |> require_match("Operation should fail with: " <> expected_error)
 }
 
 // ============================================================================
@@ -144,4 +155,19 @@ fn floats_equal(a: Float, b: Float) -> Bool {
     d -> d
   }
   diff <. 0.01
+}
+
+fn assert_order_total(
+  state: CartState,
+  expected: Float,
+) -> Result(AssertionResult, String) {
+  case state.checkout {
+    CheckedOut(the_checkout) ->
+      floats_equal(the_checkout.total, expected)
+      |> should
+      |> match_true()
+      |> require_match("Order total should be $" <> float.to_string(expected))
+    NotCheckedOut -> Error("No checkout result found")
+    CheckoutFailed(reason) -> Error("Checkout failed: " <> reason)
+  }
 }

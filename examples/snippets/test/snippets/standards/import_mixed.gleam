@@ -1,10 +1,12 @@
-import dream_test/types.{type TestResult, Passed, TestResult, Unit, full_name}
+import dream_test/types.{
+  type TestResult, Passed, TestResult, Unit, get_full_name,
+}
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 
 pub fn name_of(result: TestResult) -> List(String) {
-  full_name(groups: result.groups, name: result.name)
+  get_full_name(groups: result.groups, name: result.name)
 }
 
 pub fn tests() {
@@ -25,8 +27,8 @@ pub fn tests() {
       // Assert
       name
       |> should
-      |> be_equal(["math", "adds"])
-      |> or_fail_with("the full name should be the groups and the name")
+      |> match_equal(["math", "adds"])
+      |> require_match("the full name should be the groups and the name")
     }),
   ])
 }

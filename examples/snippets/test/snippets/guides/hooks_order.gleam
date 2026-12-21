@@ -1,6 +1,6 @@
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it,
 }
@@ -34,7 +34,10 @@ pub fn tests() {
         Ok(Nil)
       }),
       it("runs in the middle", fn() {
+        // Act
         println("      the test body")
+
+        // Assert
         Ok(succeed())
       }),
     ]),
@@ -43,7 +46,7 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

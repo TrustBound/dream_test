@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/list.{take}
 import gleam/option.{None}
@@ -48,12 +48,12 @@ pub fn tests() {
       // Assert
       values
       |> should
-      |> be_equal(#(
+      |> match_equal(#(
         Group(name: "Checkout", tags: [], tests: [Scenarios(feature)]),
         NodeGroup(name: "plain", tags: [], tests: []),
         Unit,
       ))
-      |> or_fail_with("both groups and the kind should be made")
+      |> require_match("both groups and the kind should be made")
     }),
   ])
 }

@@ -12,11 +12,31 @@ import shopping_cart/types.{
 // ============================================================================
 
 /// Create a new empty cart
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/cart.{is_empty, new}
+///
+/// pub fn demonstrate() {
+///   new() |> is_empty
+/// }
+/// ```
 pub fn new() -> Cart {
   Cart(items: dict.new(), discount: None)
 }
 
 /// Check if the cart is empty
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/cart.{is_empty, new}
+///
+/// pub fn demonstrate() {
+///   new() |> is_empty
+/// }
+/// ```
 pub fn is_empty(cart: Cart) -> Bool {
   dict.is_empty(cart.items)
 }
@@ -26,6 +46,17 @@ pub fn is_empty(cart: Cart) -> Bool {
 // ============================================================================
 
 /// Add a product to the cart with the specified quantity
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/products.{apple}
+/// import shopping_cart/cart.{add_item, new}
+///
+/// pub fn demonstrate() {
+///   new() |> add_item(apple(), 3)
+/// }
+/// ```
 pub fn add_item(
   cart: Cart,
   product: Product,
@@ -33,22 +64,22 @@ pub fn add_item(
 ) -> Result(Cart, CartError) {
   case quantity > 0 {
     False -> Error(InvalidQuantity)
-    True -> {
-      let new_items = case get(cart.items, product.id) {
-        Ok(existing) -> {
-          let updated = CartItem(product, existing.quantity + quantity)
-          insert(cart.items, product.id, updated)
-        }
-        Error(_) -> {
-          insert(cart.items, product.id, CartItem(product, quantity))
-        }
-      }
-      Ok(Cart(..cart, items: new_items))
-    }
+    True -> Ok(add_units(cart, product, quantity))
   }
 }
 
 /// Remove a product from the cart entirely
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/types.{type Cart}
+/// import shopping_cart/cart.{remove_item}
+///
+/// pub fn demonstrate(cart: Cart) {
+///   remove_item(cart, "apple")
+/// }
+/// ```
 pub fn remove_item(cart: Cart, product_id: String) -> Result(Cart, CartError) {
   case has_key(cart.items, product_id) {
     False -> Error(ProductNotFound)
@@ -57,7 +88,18 @@ pub fn remove_item(cart: Cart, product_id: String) -> Result(Cart, CartError) {
 }
 
 /// Update the quantity of a product in the cart
-pub fn update_quantity(
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/types.{type Cart}
+/// import shopping_cart/cart.{set_quantity}
+///
+/// pub fn demonstrate(cart: Cart) {
+///   set_quantity(cart, "apple", 3)
+/// }
+/// ```
+pub fn set_quantity(
   cart: Cart,
   product_id: String,
   quantity: Int,
@@ -66,40 +108,89 @@ pub fn update_quantity(
     0 -> remove_item(cart, product_id)
     q if q < 0 -> Error(InvalidQuantity)
     _ -> {
-      case get(cart.items, product_id) {
-        Error(_) -> Error(ProductNotFound)
-        Ok(item) -> {
-          let updated = CartItem(..item, quantity: quantity)
-          Ok(Cart(..cart, items: insert(cart.items, product_id, updated)))
-        }
-      }
+      set_item_quantity(cart, product_id, quantity)
     }
   }
 }
 
 /// Get a specific item from the cart
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/types.{type Cart}
+/// import shopping_cart/cart.{get_item}
+///
+/// pub fn demonstrate(cart: Cart) {
+///   get_item(cart, "apple")
+/// }
+/// ```
 pub fn get_item(cart: Cart, product_id: String) -> Option(CartItem) {
   case get(cart.items, product_id) {
     Ok(item) -> Some(item)
-    Error(_) -> None
+    Error(Nil) -> None
   }
 }
 
 /// Get all items in the cart
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/types.{type Cart}
+/// import shopping_cart/cart.{items}
+///
+/// pub fn demonstrate(cart: Cart) {
+///   items(cart)
+/// }
+/// ```
 pub fn items(cart: Cart) -> List(CartItem) {
   values(cart.items)
 }
 
 /// Get the total number of items in the cart (sum of quantities)
-pub fn item_count(cart: Cart) -> Int {
+///
+/// ## Example
+///
+/// ```gleam
+/// import shopping_cart/types.{type Cart}
+/// import shopping_cart/cart.{count_items}
+///
+/// pub fn demonstrate(cart: Cart) {
+///   count_items(cart)
+/// }
+/// ```
+pub fn count_items(cart: Cart) -> Int {
   cart.items
   |> values()
-  |> do_item_count(0)
+  |> count_cart_items(0)
 }
 
-fn do_item_count(items: List(CartItem), acc: Int) -> Int {
+fn count_cart_items(items: List(CartItem), collected: Int) -> Int {
   case items {
-    [] -> acc
-    [item, ..rest] -> do_item_count(rest, acc + item.quantity)
+    [] -> collected
+    [item, ..rest] -> count_cart_items(rest, collected + item.quantity)
+  }
+}
+
+fn add_units(cart: Cart, product: Product, quantity: Int) -> Cart {
+  let count = case get(cart.items, product.id) {
+    Ok(existing) -> existing.quantity + quantity
+    Error(Nil) -> quantity
+  }
+  Cart(..cart, items: insert(cart.items, product.id, CartItem(product, count)))
+}
+
+fn set_item_quantity(
+  cart: Cart,
+  product_id: String,
+  quantity: Int,
+) -> Result(Cart, CartError) {
+  case get(cart.items, product_id) {
+    Error(Nil) -> Error(ProductNotFound)
+    Ok(item) -> {
+      let updated = CartItem(..item, quantity: quantity)
+      Ok(Cart(..cart, items: insert(cart.items, product_id, updated)))
+    }
   }
 }

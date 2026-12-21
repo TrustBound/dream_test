@@ -2,7 +2,7 @@
 //// that the guide on reporters shows. The suite is `shop_tests`, so test
 //// discovery runs only `tests`, which checks the statuses.
 
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/reporters/summary.{count}
 import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe, group, it, pending, skip, with_tags}
@@ -10,20 +10,34 @@ import dream_test/unit.{describe, group, it, pending, skip, with_tags}
 pub fn shop_tests() {
   describe("Checkout", [
     it("totals the cart", fn() {
-      1000 + 250
+      // Act
+      let actual_value = 1000 + 250
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(1250)
-      |> or_fail_with("the total should be 1250")
+      |> match_equal(1250)
+      |> require_match("the total should be 1250")
     })
       |> with_tags(["smoke"]),
     it("adds the tax", fn() {
-      1250 * 120 / 100
+      // Act
+      let actual_value = 1250 * 120 / 100
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(1525)
-      |> or_fail_with("20% tax on 1250 should be 1525")
+      |> match_equal(1525)
+      |> require_match("20% tax on 1250 should be 1525")
     }),
     group("payment", [
-      skip("charges the card", fn() { Ok(succeed()) }),
+      skip("charges the card", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
       pending("refunds a cancelled order"),
     ]),
   ])
@@ -41,8 +55,8 @@ pub fn tests() {
       // Assert
       count(report).failed
       |> should
-      |> be_equal(1)
-      |> or_fail_with("only the tax test should fail")
+      |> match_equal(1)
+      |> require_match("only the tax test should fail")
     }),
   ])
 }

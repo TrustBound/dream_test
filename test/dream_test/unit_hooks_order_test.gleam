@@ -1,8 +1,8 @@
 import dream_test/context.{value}
 import dream_test/file.{error_to_string, read, write}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run}
-import dream_test/types.{AssertionOk, report_tests}
+import dream_test/types.{AssertionOk, get_tests}
 import dream_test/unit.{describe, it}
 import dream_test/unit_context.{
   after_each, before_all, before_each, describe as ctx_describe, group,
@@ -12,37 +12,56 @@ import dream_test/unit_context.{
 pub fn tests() {
   describe("hook ordering", [
     it("runs before_each outer→inner and after_each inner→outer", fn() {
+      // Arrange
       let log_path = "test/fixtures/file/temp/hook_order/order.txt"
 
       let suite =
         ctx_describe("root", value(Nil), [
-          before_all(fn(_ctx: Nil) { write_string(log_path, "") }),
+          before_all(fn(_context: Nil) { write_string(log_path, "") }),
 
           // Outer hooks
-          before_each(fn(_ctx: Nil) { append_line(log_path, "outer_before\n") }),
-          after_each(fn(_ctx: Nil) { append_line(log_path, "outer_after\n") }),
+          before_each(fn(_context: Nil) {
+            append_line(log_path, "outer_before\n")
+          }),
+          after_each(fn(_context: Nil) {
+            append_line(log_path, "outer_after\n")
+          }),
 
           group("inner", [
             // Inner hooks (declared in between; position shouldn't matter)
-            after_each(fn(_ctx: Nil) { append_line(log_path, "inner_after\n") }),
-            before_each(fn(_ctx: Nil) {
+            after_each(fn(_context: Nil) {
+              append_line(log_path, "inner_after\n")
+            }),
+            before_each(fn(_context: Nil) {
               append_line(log_path, "inner_before\n")
             }),
 
-            ctx_it("passes", fn(_ctx: Nil) { Ok(AssertionOk) }),
+            ctx_it("passes", fn(_context: Nil) {
+              // Act
+              let outcome = AssertionOk
+
+              // Assert
+              Ok(outcome)
+            }),
           ]),
         ])
 
       let results =
         new([suite])
         |> run()
-        |> report_tests
+        |> get_tests
       let assert [_r] = results
 
-      read(log_path)
+      // Act
+      let actual_value = read(log_path)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok("outer_before\ninner_before\ninner_after\nouter_after\n"))
-      |> or_fail_with("hook order should be deterministic")
+      |> match_equal(Ok(
+        "outer_before\ninner_before\ninner_after\nouter_after\n",
+      ))
+      |> require_match("hook order should be deterministic")
     }),
   ])
 }

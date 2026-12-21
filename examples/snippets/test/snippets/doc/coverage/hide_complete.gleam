@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig, hide_complete, new}
+import dream_test/coverage.{type CoverageConfig, new, omit_complete_files}
 
 pub fn hide_fully_covered_files() -> CoverageConfig {
   new()
-  |> hide_complete()
+  |> omit_complete_files()
 }

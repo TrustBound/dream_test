@@ -1,6 +1,7 @@
 import dream_test/reporters/bdd
 import dream_test/runner.{
-  allow_no_tests, exit_on_failure, filter_tests, results_reporters, run,
+  run, set_allow_no_tests, set_exit_on_failure, set_results_reporters,
+  set_test_filter,
 }
 import dream_test/types.{type TestInfo}
 import gleam/list.{contains}
@@ -16,9 +17,9 @@ pub fn without_integration(info: TestInfo) -> Bool {
 
 pub fn main() {
   runner.new([tests()])
-  |> filter_tests(only_smoke)
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_test_filter(only_smoke)
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -29,9 +30,9 @@ pub fn only_smoek(info: TestInfo) -> Bool {
 
 pub fn main_with_typo() {
   runner.new([tests()])
-  |> filter_tests(only_smoek)
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_test_filter(only_smoek)
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -43,9 +44,9 @@ pub fn only_migrations(info: TestInfo) -> Bool {
 
 pub fn main_allowing_no_tests() {
   runner.new([tests()])
-  |> filter_tests(only_migrations)
-  |> results_reporters([bdd.new()])
-  |> allow_no_tests()
-  |> exit_on_failure()
+  |> set_test_filter(only_migrations)
+  |> set_results_reporters([bdd.new()])
+  |> set_allow_no_tests()
+  |> set_exit_on_failure()
   |> run()
 }

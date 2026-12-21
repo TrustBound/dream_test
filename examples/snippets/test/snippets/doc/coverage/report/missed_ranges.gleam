@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{LineCoverage, file, missed_ranges}
+import dream_test/coverage_reports/report.{LineCoverage, file, get_missed_ranges}
 
 pub fn missed_ranges_of_file() -> List(#(Int, Int)) {
   file("src/a.gleam", [
@@ -7,6 +7,6 @@ pub fn missed_ranges_of_file() -> List(#(Int, Int)) {
     LineCoverage(line: 3, calls: 1),
     LineCoverage(line: 5, calls: 0),
   ])
-  |> missed_ranges()
+  |> get_missed_ranges()
   // -> [#(1, 2), #(5, 5)]
 }

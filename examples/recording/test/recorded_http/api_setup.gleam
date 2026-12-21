@@ -4,7 +4,7 @@
 import dream_http_client/client.{
   type ClientRequest, add_header, host, new, scheme,
 }
-import dream_http_client/recorder.{type Recorder}
+import dream_http_client/recorder.{type Recorder, format_recorder_error}
 import dream_http_client/recording.{
   type RecordedRequest, type RecordedResponse, BlockingResponse, RecordedRequest,
   StreamingResponse,
@@ -27,7 +27,7 @@ pub type Api {
 /// the tests play back, so CI needs no network.
 pub fn recorder_mode() -> Result(recorder.Mode, String) {
   case get("RECORDER_MODE") {
-    Ok(text) -> recorder.parse_mode(text)
+    Ok(text) -> recorder.parse_mode(text) |> map_error(format_recorder_error)
     Error(Nil) -> Ok(recorder.Playback)
   }
 }
@@ -50,9 +50,10 @@ pub fn start_api(
     recorder.new()
     |> recorder.directory("test/recordings/http")
     |> recorder.mode(mode)
-    |> recorder.request_transformer(drop_authorization)
-    |> recorder.response_transformer(drop_date)
-    |> recorder.start(),
+    |> recorder.set_request_transformer(drop_authorization)
+    |> recorder.set_response_transformer(drop_date)
+    |> recorder.start()
+    |> map_error(format_recorder_error),
   )
   let base =
     new()
@@ -65,7 +66,7 @@ pub fn start_api(
 }
 
 pub fn stop_api(api: Api) -> Result(Nil, String) {
-  let stopped = recorder.stop(api.recorder)
+  let stopped = recorder.stop(api.recorder) |> map_error(format_recorder_error)
   option.map(api.server, server.stop)
   stopped
 }

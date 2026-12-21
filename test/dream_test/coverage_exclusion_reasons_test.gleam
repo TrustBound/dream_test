@@ -5,20 +5,21 @@
 
 import dream_test/coverage.{
   type CoverageConfig, type CoverageError, ExcludeWithoutReason,
-  IgnoreMarkerWithoutReason, exclude, exclude_with_reason, merge_lcov, no_lcov,
-  require_exclusion_reasons, source_directory,
-}
-import dream_test/coverage/report.{
-  type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
-  add_excluded_files, add_ignored_ranges, excluded_file, excluded_files,
-  excluded_pattern, excluded_reason, excluded_source_path, files, ignored_range,
-  ignored_ranges, lines,
+  IgnoreMarkerWithoutReason, add_lcov_source, exclude, omit_lcov,
+  omit_with_reason, require_exclusion_reasons, set_source_directory,
 }
 import dream_test/coverage_project_support.{
   type MarkedProject, add_marked_module, add_project_file, from_project, measure,
   new_marked_project, to_project,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage_reports/report.{
+  type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
+  add_excluded_files, add_ignored_ranges, excluded_file, files,
+  get_excluded_files, get_excluded_pattern, get_excluded_reason,
+  get_excluded_source_path, get_ignored_ranges, get_source_path, ignored_range,
+  lines,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, group, it}
 import gleam/list.{each, find, map}
 import gleam/option.{None, Some}
@@ -28,14 +29,19 @@ pub fn tests() {
   describe("coverage exclusions in the report", [
     group("ignored ranges", [
       it("lists the ignored ranges of a measured file with their text", fn() {
-        ranges_of(
-          project_config,
-          marked_module(marked_body("%% coverage:ignore")),
-          [],
-          "src/marked.erl",
-        )
+        // Act
+        let actual_value =
+          ranges_of(
+            project_config,
+            marked_module(marked_body("%% coverage:ignore")),
+            [],
+            "src/marked.erl",
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             ignored_range(first_line: 7, last_line: 7, reason: None),
             ignored_range(
@@ -45,17 +51,22 @@ pub fn tests() {
             ),
           ]),
         )
-        |> or_fail_with("expected line 7 without a reason and 8-10 with one")
+        |> require_match("expected line 7 without a reason and 8-10 with one")
       }),
       it("lists the ignored ranges of a file only merged LCOV covers", fn() {
-        ranges_of(
-          merge_config,
-          marked_module(plain_body()),
-          outside_files("// coverage:ignore merged only"),
-          "lib/outside.gleam",
-        )
+        // Act
+        let actual_value =
+          ranges_of(
+            merge_config,
+            marked_module(plain_body()),
+            outside_files("// coverage:ignore merged only"),
+            "lib/outside.gleam",
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             ignored_range(
               first_line: 3,
@@ -64,20 +75,25 @@ pub fn tests() {
             ),
           ]),
         )
-        |> or_fail_with("expected line 3 of lib/outside.gleam with its reason")
+        |> require_match("expected line 3 of lib/outside.gleam with its reason")
       }),
     ]),
     group("excluded files", [
       it("lists an excluded file with its pattern and reason", fn() {
-        excluded_files_of(fn(project) {
-          project_config(project)
-          |> exclude_with_reason(
-            pattern: to_project(project, generated_pattern()),
-            reason: " generated code ",
-          )
-        })
+        // Act
+        let actual_value =
+          excluded_files_of(fn(project) {
+            project_config(project)
+            |> omit_with_reason(
+              pattern: to_project(project, generated_pattern()),
+              reason: " generated code ",
+            )
+          })
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             excluded_file(
               source_path: "src/generated.erl",
@@ -86,19 +102,24 @@ pub fn tests() {
             ),
           ]),
         )
-        |> or_fail_with("expected src/generated.erl with the trimmed reason")
+        |> require_match("expected src/generated.erl with the trimmed reason")
       }),
       it("keeps the first pattern that matches a file", fn() {
-        excluded_files_of(fn(project) {
-          project_config(project)
-          |> exclude(to_project(project, "src/generated.erl"))
-          |> exclude_with_reason(
-            pattern: to_project(project, generated_pattern()),
-            reason: "generated code",
-          )
-        })
+        // Act
+        let actual_value =
+          excluded_files_of(fn(project) {
+            project_config(project)
+            |> exclude(to_project(project, "src/generated.erl"))
+            |> omit_with_reason(
+              pattern: to_project(project, generated_pattern()),
+              reason: "generated code",
+            )
+          })
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             excluded_file(
               source_path: "src/generated.erl",
@@ -107,57 +128,72 @@ pub fn tests() {
             ),
           ]),
         )
-        |> or_fail_with("expected the first pattern, without a reason")
+        |> require_match("expected the first pattern, without a reason")
       }),
     ]),
     group("require_exclusion_reasons", [
       it("returns ExcludeWithoutReason for a pattern from exclude", fn() {
-        measure_error(
-          fn(project) {
-            project_config(project)
-            |> exclude(to_project(project, generated_pattern()))
-            |> require_exclusion_reasons()
-          },
-          marked_module(plain_body()),
-          generated_files(),
-        )
+        // Act
+        let actual_value =
+          measure_error(
+            fn(project) {
+              project_config(project)
+              |> exclude(to_project(project, generated_pattern()))
+              |> require_exclusion_reasons()
+            },
+            marked_module(plain_body()),
+            generated_files(),
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(ExcludeWithoutReason(pattern: generated_pattern())))
-        |> or_fail_with("expected ExcludeWithoutReason")
+        |> match_equal(Ok(ExcludeWithoutReason(pattern: generated_pattern())))
+        |> require_match("expected ExcludeWithoutReason")
       }),
       it("returns ExcludeWithoutReason for a blank reason", fn() {
-        measure_error(
-          fn(project) {
-            project_config(project)
-            |> exclude_with_reason(
-              pattern: to_project(project, generated_pattern()),
-              reason: "  ",
-            )
-            |> require_exclusion_reasons()
-          },
-          marked_module(plain_body()),
-          generated_files(),
-        )
+        // Act
+        let actual_value =
+          measure_error(
+            fn(project) {
+              project_config(project)
+              |> omit_with_reason(
+                pattern: to_project(project, generated_pattern()),
+                reason: "  ",
+              )
+              |> require_exclusion_reasons()
+            },
+            marked_module(plain_body()),
+            generated_files(),
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(Ok(ExcludeWithoutReason(pattern: generated_pattern())))
-        |> or_fail_with("expected a blank reason to count as no reason")
+        |> match_equal(Ok(ExcludeWithoutReason(pattern: generated_pattern())))
+        |> require_match("expected a blank reason to count as no reason")
       }),
       it("passes when every pattern and marker has a reason", fn() {
-        ranges_of(
-          fn(project) {
-            project_config(project)
-            |> exclude_with_reason(
-              pattern: to_project(project, generated_pattern()),
-              reason: "generated code",
-            )
-            |> require_exclusion_reasons()
-          },
-          marked_module(marked_body("%% coverage:ignore old callers")),
-          generated_files(),
-          "src/marked.erl",
-        )
+        // Act
+        let actual_value =
+          ranges_of(
+            fn(project) {
+              project_config(project)
+              |> omit_with_reason(
+                pattern: to_project(project, generated_pattern()),
+                reason: "generated code",
+              )
+              |> require_exclusion_reasons()
+            },
+            marked_module(marked_body("%% coverage:ignore old callers")),
+            generated_files(),
+            "src/marked.erl",
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok([
             ignored_range(
               first_line: 7,
@@ -171,39 +207,51 @@ pub fn tests() {
             ),
           ]),
         )
-        |> or_fail_with("expected the run to pass with every reason given")
+        |> require_match("expected the run to pass with every reason given")
       }),
       it("returns IgnoreMarkerWithoutReason for a measured file", fn() {
-        measure_error(
-          fn(project) { project_config(project) |> require_exclusion_reasons() },
-          marked_module(marked_body("%% coverage:ignore")),
-          [],
-        )
+        // Act
+        let actual_value =
+          measure_error(
+            fn(project) {
+              project_config(project) |> require_exclusion_reasons()
+            },
+            marked_module(marked_body("%% coverage:ignore")),
+            [],
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(IgnoreMarkerWithoutReason(
             source_path: "src/marked.erl",
             line_number: 6,
             marker: "coverage:ignore",
           )),
         )
-        |> or_fail_with("expected the marker on line 6")
+        |> require_match("expected the marker on line 6")
       }),
       it("returns IgnoreMarkerWithoutReason for a merged-only file", fn() {
-        measure_error(
-          fn(project) { merge_config(project) |> require_exclusion_reasons() },
-          marked_module(plain_body()),
-          outside_files("// coverage:ignore-function"),
-        )
+        // Act
+        let actual_value =
+          measure_error(
+            fn(project) { merge_config(project) |> require_exclusion_reasons() },
+            marked_module(plain_body()),
+            outside_files("// coverage:ignore-function"),
+          )
+
+        // Assert
+        actual_value
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(IgnoreMarkerWithoutReason(
             source_path: "lib/outside.gleam",
             line_number: 2,
             marker: "coverage:ignore-function",
           )),
         )
-        |> or_fail_with("expected the marker on line 2 of lib/outside.gleam")
+        |> require_match("expected the marker on line 2 of lib/outside.gleam")
       }),
     ]),
   ])
@@ -212,14 +260,14 @@ pub fn tests() {
 /// The settings for a project: its source directory, no LCOV file.
 fn project_config(project: MarkedProject) -> CoverageConfig {
   coverage.new()
-  |> source_directory(project.source_directory)
-  |> no_lcov()
+  |> set_source_directory(project.source_directory)
+  |> omit_lcov()
 }
 
 /// The project settings, merging the project's merge.info.
 fn merge_config(project: MarkedProject) -> CoverageConfig {
   project_config(project)
-  |> merge_lcov(project.root <> "/merge.info")
+  |> add_lcov_source(project.root <> "/merge.info")
 }
 
 fn generated_pattern() -> String {
@@ -297,7 +345,7 @@ fn report_from_project(
 ) -> CoverageReport {
   report.new(map(files(coverage_report), file_from_project(project, _)))
   |> add_excluded_files(
-    map(excluded_files(coverage_report), excluded_from_project(project, _)),
+    map(get_excluded_files(coverage_report), excluded_from_project(project, _)),
   )
 }
 
@@ -305,8 +353,8 @@ fn file_from_project(
   project: MarkedProject,
   file: FileCoverage,
 ) -> FileCoverage {
-  report.file(from_project(project, report.source_path(file)), lines(file))
-  |> add_ignored_ranges(ignored_ranges(file))
+  report.file(from_project(project, get_source_path(file)), lines(file))
+  |> add_ignored_ranges(get_ignored_ranges(file))
 }
 
 fn excluded_from_project(
@@ -314,9 +362,9 @@ fn excluded_from_project(
   file: ExcludedFile,
 ) -> ExcludedFile {
   excluded_file(
-    source_path: from_project(project, excluded_source_path(file)),
-    pattern: from_project(project, excluded_pattern(file)),
-    reason: excluded_reason(file),
+    source_path: from_project(project, get_excluded_source_path(file)),
+    pattern: from_project(project, get_excluded_pattern(file)),
+    reason: get_excluded_reason(file),
   )
 }
 
@@ -378,10 +426,10 @@ fn file_ranges(
 ) -> List(IgnoredRange) {
   case
     find(files(coverage_report), fn(file) {
-      report.source_path(file) == source_path
+      get_source_path(file) == source_path
     })
   {
-    Ok(file) -> ignored_ranges(file)
+    Ok(file) -> get_ignored_ranges(file)
     Error(Nil) -> []
   }
 }
@@ -392,7 +440,7 @@ fn excluded_files_of(
   case
     measured_report(settings, marked_module(plain_body()), generated_files())
   {
-    Ok(coverage_report) -> Ok(excluded_files(coverage_report))
+    Ok(coverage_report) -> Ok(get_excluded_files(coverage_report))
     Error(message) -> Error(message)
   }
 }

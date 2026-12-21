@@ -2,7 +2,7 @@
 //// snapshot files themselves are checked by the tests of
 //// `snapshot_receipt`, which compare them with the real receipt.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import snippets/guides/snapshot_changed.{changed_receipt_tests}
@@ -19,8 +19,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_snapshot_first"))
-      |> or_fail_with("expected test/outputs/guide_snapshot_first.txt")
+      |> match_equal(expected("guide_snapshot_first"))
+      |> require_match("expected test/outputs/guide_snapshot_first.txt")
     }),
     it("a changed receipt fails with a line diff", fn() {
       // Act
@@ -29,8 +29,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_snapshot_changed"))
-      |> or_fail_with("expected test/outputs/guide_snapshot_changed.txt")
+      |> match_equal(expected("guide_snapshot_changed"))
+      |> require_match("expected test/outputs/guide_snapshot_changed.txt")
     }),
     it("the snapshot checks pass", fn() {
       // Act
@@ -43,8 +43,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_snapshot_check"))
-      |> or_fail_with("expected test/outputs/guide_snapshot_check.txt")
+      |> match_equal(expected("guide_snapshot_check"))
+      |> require_match("expected test/outputs/guide_snapshot_check.txt")
     }),
   ])
 }

@@ -2,8 +2,10 @@
 //// the real reports of the suites in playback mode. The times differ from
 //// run to run, so the check leaves them out of both texts.
 
+import app/forecast_test
+import app/tasks_test
 import dream_test/file.{error_to_string}
-import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_substring, require_match, should}
 import dream_test/parallel.{type ParallelConfig, ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
@@ -21,64 +23,96 @@ import gleam/string.{
   split, split_once, starts_with,
 }
 import recorded_http/alerts_tests
-import recorded_http/forecast_tests
 import recorded_http/miss_tests as http_miss_tests
 import recorded_queries/miss_tests as query_miss_tests
-import recorded_queries/tasks_tests
 import simplifile.{describe_error, read_directory}
 
 pub fn tests() -> TestSuite {
   describe("The outputs in the guides", [
     it("shows the report of the HTTP suites", fn() {
-      new([forecast_tests.tests(), alerts_tests.tests()])
-      |> matches_output("http_playback")
+      // Act
+      let suite = new([forecast_test.tests(), alerts_tests.tests()])
+
+      // Assert
+      suite |> matches_output("http_playback")
     }),
     it("shows the report of a request with no recording", fn() {
-      new([http_miss_tests.tests()])
-      |> matches_output("http_miss")
+      // Act
+      let suite = new([http_miss_tests.tests()])
+
+      // Assert
+      suite |> matches_output("http_miss")
     }),
     it("shows the report of the task suite", fn() {
-      new([])
-      |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
-      |> matches_output("queries_playback")
+      // Act
+      let suite =
+        new([])
+        |> add_suites_with_config(one_at_a_time(), [tasks_test.tests()])
+
+      // Assert
+      suite |> matches_output("queries_playback")
     }),
     it("shows the report of a query with no recording", fn() {
-      new([query_miss_tests.tests()])
-      |> matches_output("queries_miss")
+      // Act
+      let suite = new([query_miss_tests.tests()])
+
+      // Assert
+      suite |> matches_output("queries_miss")
     }),
     it("keeps the token out of the HTTP recordings", fn() {
+      // Arrange
       use text <- try(all_http_recordings())
-      #(
+
+      // Act
+      let actual_value = #(
         contains(lowercase(text), "authorization"),
         contains(text, "test-token"),
       )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(False, False))
-      |> or_fail_with("no HTTP recording should hold the token")
+      |> match_equal(#(False, False))
+      |> require_match("no HTTP recording should hold the token")
     }),
     it("keeps the share tokens out of the query recording", fn() {
-      file.read("test/recordings/queries/tasks.json")
-      |> map_error(error_to_string)
-      |> unwrap("")
+      // Act
+      let actual_value =
+        file.read("test/recordings/queries/tasks.json")
+        |> map_error(error_to_string)
+        |> unwrap("")
+
+      // Assert
+      actual_value
       |> should
-      |> contain_string("{\"tuple\":[\"[hidden]\"]}")
-      |> or_fail_with("the recording should hold [hidden] for the token")
+      |> match_substring("{\"tuple\":[\"[hidden]\"]}")
+      |> require_match("the recording should hold [hidden] for the token")
     }),
     it("shows the recording of the Oslo forecast", fn() {
+      // Arrange
       // The recorder writes no newline at the end of the file
       use recording <- try(read_text(
         "test/recordings/http/GET_localhost__v1_forecast_oslo_e37e6826285e2b49.json",
       ))
       use expected <- try(read_text("test/outputs/http_oslo_recording.txt"))
-      recording
-      |> append("\n")
+
+      // Act
+      let actual_value =
+        recording
+        |> append("\n")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(expected)
-      |> or_fail_with("the output should be the recording file")
+      |> match_equal(expected)
+      |> require_match("the output should be the recording file")
     }),
     it("shows the report of the Forecast suite in playback", fn() {
-      new([forecast_tests.tests()])
-      |> matches_output("forecast_playback")
+      // Act
+      let suite = new([forecast_test.tests()])
+
+      // Assert
+      suite |> matches_output("forecast_playback")
     }),
   ])
 }
@@ -90,16 +124,21 @@ pub fn tests() -> TestSuite {
 pub fn live_tests() -> TestSuite {
   describe("The live run in the guides", [
     it("shows the report of the Forecast suite in a live run", fn() {
+      // Arrange
       let old_mode = get("RECORDER_MODE")
       set("RECORDER_MODE", "passthrough")
-      let builder = new([forecast_tests.tests()])
+      let builder = new([forecast_test.tests()])
       let report = report_text(builder)
       restore_mode(old_mode)
+
+      // Act
       use expected <- try(read_text("test/outputs/forecast_live.txt"))
+
+      // Assert
       report
       |> should
-      |> be_equal(without_times(expected))
-      |> or_fail_with("the report should match test/outputs/forecast_live.txt")
+      |> match_equal(without_times(expected))
+      |> require_match("the report should match test/outputs/forecast_live.txt")
     }),
   ])
 }
@@ -149,8 +188,8 @@ fn matches_output(builder: RunBuilder, name: String) {
   )
   report
   |> should
-  |> be_equal(without_times(expected))
-  |> or_fail_with("the report should match test/outputs/" <> name <> ".txt")
+  |> match_equal(without_times(expected))
+  |> require_match("the report should match test/outputs/" <> name <> ".txt")
 }
 
 fn render(report: RunReport) -> String {
@@ -172,27 +211,14 @@ fn line_without_time(line: String) -> String {
 fn without_test_time(line: String) -> String {
   case ends_with(line, ")") {
     False -> line
-    True ->
-      case split_once(reverse(line), "( ") {
-        Ok(#(reversed_time, reversed_rest)) ->
-          case is_time(reverse(drop_start(reversed_time, 1))) {
-            True -> reverse(reversed_rest)
-            False -> line
-          }
-        Error(Nil) -> line
-      }
+    True -> remove_time_suffix(line)
   }
 }
 
 /// A time as `timing.format_duration_ms` writes it: `12ms`, `1.2s`,
 /// `2m 5s` or `1h 3m`.
 fn is_time(text: String) -> Bool {
-  let starts_with_digit = case string.first(text) {
-    Ok(first) -> contains("0123456789", first)
-    Error(Nil) -> False
-  }
-  starts_with_digit
-  && { ends_with(text, "ms") || ends_with(text, "s") || ends_with(text, "m") }
+  starts_with_digit(text) && has_time_unit(text)
 }
 
 fn all_http_recordings() -> Result(String, String) {
@@ -207,4 +233,34 @@ fn all_http_recordings() -> Result(String, String) {
     |> map_error(describe_error)
   })
   |> result.map(concat)
+}
+
+fn remove_time_suffix(line: String) -> String {
+  case split_once(reverse(line), "( ") {
+    Ok(#(reversed_time, reversed_rest)) ->
+      trim_duration(line, reversed_time, reversed_rest)
+    Error(Nil) -> line
+  }
+}
+
+fn trim_duration(
+  line: String,
+  reversed_time: String,
+  reversed_rest: String,
+) -> String {
+  case is_time(reverse(drop_start(reversed_time, 1))) {
+    True -> reverse(reversed_rest)
+    False -> line
+  }
+}
+
+fn starts_with_digit(text: String) -> Bool {
+  case string.first(text) {
+    Ok(first) -> contains("0123456789", first)
+    Error(Nil) -> False
+  }
+}
+
+fn has_time_unit(text: String) -> Bool {
+  ends_with(text, "s") || ends_with(text, "m")
 }

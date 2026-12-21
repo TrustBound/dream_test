@@ -1,10 +1,10 @@
 //// Build Gherkin features inline in Gleam code.
 ////
 //// Use this module when you do not want to keep `.feature` files on disk.
-//// `feature` and `feature_with_background` make a `TestSuite` whose
-//// top-level group is the Feature, as `steps.feature_suite` does.
+//// `feature` and `build_with_background` make a `TestSuite` whose
+//// top-level group is the Feature, as `steps.build_feature_suite` does.
 ////
-//// To run a parsed `.feature` file, use `steps.feature_suite`. To load
+//// To run a parsed `.feature` file, use `steps.build_feature_suite`. To load
 //// `.feature` files by a pattern, use `gherkin/discover`.
 ////
 //// ## Example (inline DSL)
@@ -13,17 +13,42 @@
 ////
 //// ```gleam
 //// import dream_test/gherkin/feature.{
-////   and, background, feature_with_background, given, scenario, then, when,
-////   with_tags,
+////   and, background, build_with_background, given, scenario, set_tags, then, when,
 //// }
-//// import dream_test/gherkin/steps.{type StepContext, get_int}
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result.{try}
+//// import gleam/result.{map_error, try}
 ////
 //// pub type Cart {
 ////   Cart(server_running: Bool, items: Int)
+//// }
+////
+//// pub fn shopping_cart_feature() -> TestSuite {
+////   let steps =
+////     steps.new(initial: Cart(server_running: False, items: 0))
+////     |> steps.given("the server is running", step_server_running)
+////     |> steps.given("the cart is empty", step_empty_cart)
+////     |> steps.when("I add {int} items", step_add_items)
+////     |> steps.then("the cart should have {int} items", step_verify_count)
+////
+////   let bg = background([given("the server is running")])
+////
+////   build_with_background("Shopping Cart", steps, bg, [
+////     scenario("Adding items", [
+////       given("the cart is empty"),
+////       when("I add 3 items"),
+////       then("the cart should have 3 items"),
+////     ])
+////       |> set_tags(["smoke"]),
+////     scenario("Adding more items", [
+////       given("the cart is empty"),
+////       when("I add 2 items"),
+////       and("I add 3 items"),
+////       then("the cart should have 5 items"),
+////     ]),
+////   ])
 //// }
 ////
 //// fn step_server_running(
@@ -38,7 +63,7 @@
 //// }
 ////
 //// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-////   use added <- try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
 ////   Ok(Cart(..cart, items: cart.items + added))
 //// }
 ////
@@ -46,41 +71,17 @@
 ////   cart: Cart,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- try(get_int(context.captures, 0))
+////   use expected <- try(
+////     get_int(context.captures, 0) |> map_error(format_step_error),
+////   )
 ////   cart.items
 ////   |> should
-////   |> be_equal(expected)
-////   |> or_fail_with("Cart count mismatch")
-//// }
-////
-//// pub fn shopping_cart_feature() -> TestSuite {
-////   let steps =
-////     steps.new(initial: Cart(server_running: False, items: 0))
-////     |> steps.given("the server is running", step_server_running)
-////     |> steps.given("the cart is empty", step_empty_cart)
-////     |> steps.when("I add {int} items", step_add_items)
-////     |> steps.then("the cart should have {int} items", step_verify_count)
-////
-////   let bg = background([given("the server is running")])
-////
-////   feature_with_background("Shopping Cart", steps, bg, [
-////     scenario("Adding items", [
-////       given("the cart is empty"),
-////       when("I add 3 items"),
-////       then("the cart should have 3 items"),
-////     ])
-////       |> with_tags(["smoke"]),
-////     scenario("Adding more items", [
-////       given("the cart is empty"),
-////       when("I add 2 items"),
-////       and("I add 3 items"),
-////       then("the cart should have 5 items"),
-////     ]),
-////   ])
+////   |> match_equal(expected)
+////   |> require_match("Cart count mismatch")
 //// }
 //// ```
 
-import dream_test/gherkin/steps.{type StepRegistry, feature_suite}
+import dream_test/gherkin/steps.{type StepRegistry, build_feature_suite}
 import dream_test/gherkin/types.{
   type Scenario, type Step, type StepKeyword, And, Asterisk, Background, But,
   Feature, Given, KeywordScenario, Scenario, Step, Then, When,
@@ -98,6 +99,7 @@ import gleam/option.{None, Some}
 /// Used with the inline DSL to define scenarios in Gleam code.
 ///
 pub type InlineScenario {
+  /// Group the steps of a scenario written directly in Gleam.
   InlineScenario(
     /// Scenario name
     name: String,
@@ -128,6 +130,7 @@ pub type InlineScenario {
 /// ```
 ///
 pub type InlineStep {
+  /// Pair the step keyword with its text.
   InlineStep(
     /// The step keyword (Given, When, Then, And, But, *)
     keyword: StepKeyword,
@@ -161,31 +164,11 @@ pub type InlineStep {
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
-/// import dream_test/gherkin/steps.{type StepContext, get_int}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
-///
-/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
-///
-/// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- try(get_int(context.captures, 0))
-///   Ok(count + added)
-/// }
-///
-/// fn step_should_have(
-///   count: Int,
-///   context: StepContext,
-/// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
-///   count
-///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn shopping_cart_feature() -> TestSuite {
 ///   let steps =
@@ -202,6 +185,28 @@ pub type InlineStep {
 ///       but("I should have 5 items total"),
 ///     ]),
 ///   ])
+/// }
+///
+/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
+/// }
+///
+/// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
+///   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
+///   Ok(count + added)
+/// }
+///
+/// fn step_should_have(
+///   count: Int,
+///   context: StepContext,
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
+///   count
+///   |> should
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
 pub fn feature(
@@ -221,7 +226,7 @@ pub fn feature(
       rules: [],
     )
 
-  feature_suite(registry: registry, feature: parsed_feature)
+  build_feature_suite(registry: registry, feature: parsed_feature)
 }
 
 /// Define an inline scenario.
@@ -265,7 +270,7 @@ pub fn scenario(
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{
-///   type InlineScenario, given, scenario, then, when, with_tags,
+///   type InlineScenario, given, scenario, set_tags, then, when,
 /// }
 ///
 /// pub fn smoke_scenario() -> InlineScenario {
@@ -274,7 +279,7 @@ pub fn scenario(
 ///     when("I add 3 items"),
 ///     then("the cart should have 3 items"),
 ///   ])
-///   |> with_tags(["smoke"])
+///   |> set_tags(["smoke"])
 /// }
 /// ```
 ///
@@ -283,7 +288,7 @@ pub fn scenario(
 /// This function is for Gherkin scenarios. For unit tests (`it`), use
 /// `dream_test/unit.with_tags` instead.
 ///
-pub fn with_tags(
+pub fn set_tags(
   inline_scenario inline_scenario: InlineScenario,
   tags tags: List(String),
 ) -> InlineScenario {
@@ -401,28 +406,6 @@ pub fn asterisk(text text: String) -> InlineStep {
   InlineStep(keyword: Asterisk, text: text)
 }
 
-fn inline_to_parsed_scenario(inline: InlineScenario) -> Scenario {
-  let parsed_steps = map(inline.steps, inline_to_parsed_step)
-  Scenario(
-    keyword: KeywordScenario,
-    name: inline.name,
-    description: None,
-    tags: inline.tags,
-    steps: parsed_steps,
-    examples: [],
-  )
-}
-
-fn inline_to_parsed_step(inline: InlineStep) -> Step {
-  Step(
-    keyword: inline.keyword,
-    text: inline.text,
-    doc_string: None,
-    data_table: None,
-    line: None,
-  )
-}
-
 // ============================================================================
 // Background Support
 // ============================================================================
@@ -463,17 +446,42 @@ pub fn background(inline_steps inline_steps: List(InlineStep)) -> List(Step) {
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{
-///   and, background, feature_with_background, given, scenario, then, when,
-///   with_tags,
+///   and, background, build_with_background, given, scenario, set_tags, then, when,
 /// }
-/// import dream_test/gherkin/steps.{type StepContext, get_int}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
+/// import gleam/result.{map_error, try}
 ///
 /// pub type Cart {
 ///   Cart(server_running: Bool, items: Int)
+/// }
+///
+/// pub fn shopping_cart_feature() -> TestSuite {
+///   let steps =
+///     steps.new(initial: Cart(server_running: False, items: 0))
+///     |> steps.given("the server is running", step_server_running)
+///     |> steps.given("the cart is empty", step_empty_cart)
+///     |> steps.when("I add {int} items", step_add_items)
+///     |> steps.then("the cart should have {int} items", step_verify_count)
+///
+///   let bg = background([given("the server is running")])
+///
+///   build_with_background("Shopping Cart", steps, bg, [
+///     scenario("Adding items", [
+///       given("the cart is empty"),
+///       when("I add 3 items"),
+///       then("the cart should have 3 items"),
+///     ])
+///       |> set_tags(["smoke"]),
+///     scenario("Adding more items", [
+///       given("the cart is empty"),
+///       when("I add 2 items"),
+///       and("I add 3 items"),
+///       then("the cart should have 5 items"),
+///     ]),
+///   ])
 /// }
 ///
 /// fn step_server_running(
@@ -488,7 +496,7 @@ pub fn background(inline_steps inline_steps: List(InlineStep)) -> List(Step) {
 /// }
 ///
 /// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-///   use added <- try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
 ///   Ok(Cart(..cart, items: cart.items + added))
 /// }
 ///
@@ -496,40 +504,16 @@ pub fn background(inline_steps inline_steps: List(InlineStep)) -> List(Step) {
 ///   cart: Cart,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
 ///   cart.items
 ///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
-///
-/// pub fn shopping_cart_feature() -> TestSuite {
-///   let steps =
-///     steps.new(initial: Cart(server_running: False, items: 0))
-///     |> steps.given("the server is running", step_server_running)
-///     |> steps.given("the cart is empty", step_empty_cart)
-///     |> steps.when("I add {int} items", step_add_items)
-///     |> steps.then("the cart should have {int} items", step_verify_count)
-///
-///   let bg = background([given("the server is running")])
-///
-///   feature_with_background("Shopping Cart", steps, bg, [
-///     scenario("Adding items", [
-///       given("the cart is empty"),
-///       when("I add 3 items"),
-///       then("the cart should have 3 items"),
-///     ])
-///       |> with_tags(["smoke"]),
-///     scenario("Adding more items", [
-///       given("the cart is empty"),
-///       when("I add 2 items"),
-///       and("I add 3 items"),
-///       then("the cart should have 5 items"),
-///     ]),
-///   ])
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
-pub fn feature_with_background(
+pub fn build_with_background(
   name name: String,
   registry registry: StepRegistry(state),
   background_steps background_steps: List(Step),
@@ -551,5 +535,27 @@ pub fn feature_with_background(
       rules: [],
     )
 
-  feature_suite(registry: registry, feature: parsed_feature)
+  build_feature_suite(registry: registry, feature: parsed_feature)
+}
+
+fn inline_to_parsed_scenario(inline: InlineScenario) -> Scenario {
+  let parsed_steps = map(inline.steps, inline_to_parsed_step)
+  Scenario(
+    keyword: KeywordScenario,
+    name: inline.name,
+    description: None,
+    tags: inline.tags,
+    steps: parsed_steps,
+    examples: [],
+  )
+}
+
+fn inline_to_parsed_step(inline: InlineStep) -> Step {
+  Step(
+    keyword: inline.keyword,
+    text: inline.text,
+    doc_string: None,
+    data_table: None,
+    line: None,
+  )
 }

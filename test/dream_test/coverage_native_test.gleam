@@ -3,17 +3,20 @@
 //// code that runs before coverage starts is left alone.
 
 import dream_test/coverage.{type CoverageError, finish, start}
-import dream_test/coverage/report.{type CoverageReport, LineCoverage, file, new}
 import dream_test/coverage_project_support.{
   add_source, ask, call_answer, compile_source, is_alive, measure, project,
   project_config, start_server,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage_reports/report.{
+  type CoverageReport, LineCoverage, file, new,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("native line counters", [
     it("count from zero when a module is measured again", fn() {
+      // Arrange
       let source_directory = answer_project("again", "native_again")
       let config = project_config(source_directory)
       let _ =
@@ -21,10 +24,16 @@ pub fn tests() {
           call_answer("native_again")
           call_answer("native_again")
         })
-      measure(config, fn() { call_answer("native_again") })
-      |> report_of()
+
+      // Act
+      let actual_value =
+        measure(config, fn() { call_answer("native_again") })
+        |> report_of()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(
           new([
             file("test/../build/coverage/projects/again/src/native_again.erl", [
@@ -33,9 +42,10 @@ pub fn tests() {
           ]),
         ),
       )
-      |> or_fail_with("expected one call in the second run")
+      |> require_match("expected one call in the second run")
     }),
     it("count two runs at the same time apart", fn() {
+      // Arrange
       let first = answer_project("first_run", "native_first")
       let second = answer_project("second_run", "native_second")
       let assert Ok(first_session) = start(project_config(first))
@@ -44,10 +54,16 @@ pub fn tests() {
       call_answer("native_second")
       call_answer("native_second")
       let _ = finish(first_session)
-      finish(second_session)
-      |> report_of()
+
+      // Act
+      let actual_value =
+        finish(second_session)
+        |> report_of()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(
           new([
             file(
@@ -57,18 +73,25 @@ pub fn tests() {
           ]),
         ),
       )
-      |> or_fail_with("expected only the second run's two calls")
+      |> require_match("expected only the second run's two calls")
     }),
     it("do not count code that a process ran before the start", fn() {
+      // Arrange
       let source_directory = server_project("running", "native_running")
       let server = start_server("native_running")
-      measure(project_config(source_directory), fn() {
-        ask(server)
-        call_answer("native_running")
-      })
-      |> report_of()
+
+      // Act
+      let actual_value =
+        measure(project_config(source_directory), fn() {
+          ask(server)
+          call_answer("native_running")
+        })
+        |> report_of()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(
           new([
             file(
@@ -78,16 +101,22 @@ pub fn tests() {
           ]),
         ),
       )
-      |> or_fail_with("expected only the direct call to answer/0")
+      |> require_match("expected only the direct call to answer/0")
     }),
     it("keep a process that runs old code alive", fn() {
+      // Arrange
       let source_directory = server_project("still_running", "native_alive")
       let server = start_server("native_alive")
       let _ = measure(project_config(source_directory), fn() { ask(server) })
-      is_alive(server)
+
+      // Act
+      let actual_value = is_alive(server)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected the process to keep running")
+      |> match_equal(True)
+      |> require_match("expected the process to keep running")
     }),
   ])
 }

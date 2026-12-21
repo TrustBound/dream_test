@@ -39,18 +39,18 @@ In this guide, you will:
 
 You need a project with Dream Test and a test runner. [Write and run your first test](https://github.com/TrustBound/dream_test/blob/main/docs/guides/getting-started.md) sets both up. This guide also uses `unit_context.describe` with `context.setup`, which [Share a context between tests](https://github.com/TrustBound/dream_test/blob/main/docs/guides/context-aware-tests.md#step-3-get-the-context-from-a-setup) explains.
 
-The code of this guide is the project `examples/recording` in the Dream Test repository. Its tests run in CI on each change. `dream_http_client` and `dream_mock_server` are not on Hex yet, so the project gets them from GitHub. These lines of its `gleam.toml` add the client:
+The code of this guide is the project `examples/recording` in the Dream Test repository. Its tests run in CI on each change. The project pins the HTTP Client 7 release candidate and its mock server to Git commits for repeatable playback. These lines of its `gleam.toml` add the client:
 
-### The HTTP client <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/gleam.toml#L12-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The HTTP client <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/gleam.toml#L12-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```toml
 # Switched to a Hex version range once it is published.
-dream_http_client = { git = "https://github.com/TrustBound/dream_http_client.git", ref = "d1382f9660b980ee9c17d3ed097affb911ce42ff" }
+dream_http_client = { git = "https://github.com/TrustBound/dream_http_client.git", ref = "a84db9fb4cb67a678ef8914233eab9629a5bb314" }
 ```
 
 The tests also need the mock server for the record run, and `envoy` to read an environment variable. These lines are under `[dev-dependencies]`:
 
-### The test dependencies <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/gleam.toml#L20-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test dependencies <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/gleam.toml#L20-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```toml
 # Switched to a Hex version range once it is published.
@@ -76,26 +76,43 @@ The full API of the recorder is in the guide [Testing with recorded responses](h
 
 The code under test is a client for a weather API. `forecast` gets the forecast of a city from `GET /v1/forecast/<city>`:
 
-### The weather client <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L19-L55"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The weather client <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/src/app/forecast.gleam#L19-L60"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
+/// The weather data returned for a city.
 pub type Forecast {
+  /// The city's high and low temperatures with a short description.
   Forecast(city: String, high: Int, low: Int, summary: String)
 }
 
+/// Why the client could not provide a weather report.
 pub type ForecastError {
+  /// The weather service could not find this city.
   UnknownCity(city: String)
+  /// The request failed before a usable response arrived.
   RequestFailed(reason: String)
+  /// The response did not contain a decodable forecast or alert.
   BadBody(reason: String)
 }
 
 /// The forecast of a city, from `GET /v1/forecast/<city>`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_http_client/client.{type ClientRequest}
+/// import app/forecast.{forecast}
+///
+/// pub fn demonstrate(api: ClientRequest) {
+///   forecast(api, "oslo")
+/// }
+/// ```
 pub fn forecast(
   api: ClientRequest,
   city: String,
 ) -> Result(Forecast, ForecastError) {
   case api |> path("/v1/forecast/" <> city) |> send() {
-    Ok(response) -> decode_forecast(response.body)
+    Ok(response) -> parse_forecast(response.body)
     Error(ResponseError(response:)) if response.status == 404 ->
       Error(UnknownCity(city))
     Error(ResponseError(response:)) ->
@@ -103,18 +120,6 @@ pub fn forecast(
     Error(RequestError(error:)) ->
       Error(RequestFailed(transport_error_to_string(error)))
   }
-}
-
-fn decode_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
-  let decoder = {
-    use city <- field("city", decode.string)
-    use high <- field("high", decode.int)
-    use low <- field("low", decode.int)
-    use summary <- field("summary", decode.string)
-    success(Forecast(city:, high:, low:, summary:))
-  }
-  parse_bits(body, decoder)
-  |> map_error(fn(error) { BadBody(inspect(error)) })
 }
 ```
 
@@ -124,7 +129,7 @@ The first parameter is the base request of the API: the scheme, the host, the po
 
 You record on your machine, and CI plays back. So the mode comes from an environment variable, `RECORDER_MODE`. `recorder.parse_mode` turns the text into a `recorder.Mode`. It accepts `record`, `playback` and `passthrough`, and gives an `Error` that names any other text. With no variable, the tests play back:
 
-### The mode from the environment <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L19-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The mode from the environment <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L21-L33"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// What each HTTP test gets: the base request of the API, with a recorder.
@@ -136,7 +141,7 @@ pub type Api {
 /// the tests play back, so CI needs no network.
 pub fn recorder_mode() -> Result(recorder.Mode, String) {
   case get("RECORDER_MODE") {
-    Ok(text) -> recorder.parse_mode(text)
+    Ok(text) -> recorder.parse_mode(text) |> map_error(format_recorder_error)
     Error(Nil) -> Ok(recorder.Playback)
   }
 }
@@ -150,7 +155,7 @@ Playback is the default on purpose. A run that forgets the variable sends nothin
 
 A recorder is a process. Something must start it before the first test and stop it after the last test. In Dream Test, that is the `setup` and the `teardown` of `context.setup`, which `unit_context.describe` takes. The setup runs one time for the suite, and its value is the context of each test. The teardown gets the same value after the last test. `start_api` is the setup, and `stop_api` is the teardown:
 
-### Start and stop the recorder <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L33-L69"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Start and stop the recorder <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L35-L71"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Starts a recorder in `mode`. Only a run that sends requests starts the
@@ -171,12 +176,13 @@ pub fn start_api(
     recorder.new()
     |> recorder.directory("test/recordings/http")
     |> recorder.mode(mode)
-    |> recorder.request_transformer(drop_authorization)
-    |> recorder.response_transformer(drop_date)
-    |> recorder.start(),
+    |> recorder.set_request_transformer(drop_authorization)
+    |> recorder.set_response_transformer(drop_date)
+    |> recorder.start()
+    |> map_error(format_recorder_error),
   )
   let base =
-    client.new()
+    new()
     |> scheme(Http)
     |> host("localhost")
     |> client.port(port)
@@ -186,10 +192,9 @@ pub fn start_api(
 }
 
 pub fn stop_api(api: Api) -> Result(Nil, String) {
-  let stopped = recorder.stop(api.recorder)
+  let stopped = recorder.stop(api.recorder) |> map_error(format_recorder_error)
   option.map(api.server, server.stop)
   stopped
-}
 ```
 
 How it works:
@@ -206,28 +211,40 @@ Why not `before_all` and `after_all` of `dream_test/unit`? Those hooks return `O
 
 Each test gets the `Api` and passes `api.base` to the code under test:
 
-### A suite that plays back recorded HTTP calls <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/forecast_tests.gleam#L19-L45"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A suite that plays back recorded HTTP calls <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/forecast_test.gleam#L19-L57"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("Forecast", setup(start_weather_api, teardown: stop_api), [
     it("gives the forecast for Oslo", fn(api: Api) {
-      forecast(api.base, "oslo")
+      // Act
+      let actual_value = forecast(api.base, "oslo")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(Forecast("Oslo", high: 4, low: -2, summary: "Snow")))
-      |> or_fail_with("the forecast for Oslo should be snow")
+      |> match_equal(Ok(Forecast("Oslo", high: 4, low: -2, summary: "Snow")))
+      |> require_match("the forecast for Oslo should be snow")
     }),
     it("gives the forecast for Lisbon", fn(api: Api) {
-      forecast(api.base, "lisbon")
+      // Act
+      let actual_value = forecast(api.base, "lisbon")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(Forecast("Lisbon", high: 19, low: 12, summary: "Sun")))
-      |> or_fail_with("the forecast for Lisbon should be sun")
+      |> match_equal(Ok(Forecast("Lisbon", high: 19, low: 12, summary: "Sun")))
+      |> require_match("the forecast for Lisbon should be sun")
     }),
     it("reports a city that the API does not know", fn(api: Api) {
-      forecast(api.base, "atlantis")
+      // Act
+      let actual_value = forecast(api.base, "atlantis")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Error(UnknownCity("atlantis")))
-      |> or_fail_with("Atlantis should be unknown")
+      |> match_equal(Error(UnknownCity("atlantis")))
+      |> require_match("Atlantis should be unknown")
     }),
   ])
 }
@@ -242,7 +259,7 @@ The tests do not know the mode. The same three tests check the live API in a rec
 
 The mock server of the record run has one route for each city, and a 404 for the rest. `server.start_with_config` starts it with these routes only:
 
-### The mock weather API <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/forecast_tests.gleam#L47-L72"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The mock weather API <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/forecast_test.gleam#L59-L84"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// The mock server that stands in for the weather API in a record run.
@@ -275,26 +292,26 @@ fn start_mock_weather_api(port: Int) {
 
 The suite runs from the test `main` like any other suite:
 
-### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recording_test.gleam#L12-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test main <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recording_test.gleam#L13-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn main() {
-  runner.new([forecast_tests.tests(), alerts_tests.tests()])
-  |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
+  runner.new([forecast_test.tests(), alerts_tests.tests()])
+  |> add_suites_with_config(one_at_a_time(), [tasks_test.tests()])
   |> add_suites(output_checks())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 ```
 
-The tests of the HTTP calls can run in parallel: each request has its own file. `tasks_tests` is the suite of [Test database code with recorded queries](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-queries.md), and `output_checks` are the tests that compare the outputs of this page.
+The tests of the HTTP calls can run in parallel: each request has its own file. `tasks_test` is the suite of [Test database code with recorded queries](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-queries.md), and `output_checks` are the tests that compare the outputs of this page.
 
 ## Step 5: Record one time
 
 The project has a script that records again. It starts the database for the other guide, and runs the tests with `RECORDER_MODE=record`. It removes no files: a record run replaces the recording of each request that it records again, and keeps the files of the requests that it does not record. So a record run of one test keeps the recordings of the other tests.
 
-### Record the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/record.sh#L8-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Record the tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/scripts/record.sh#L8-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 docker compose up -d --wait postgres
@@ -304,7 +321,7 @@ RECORDER_MODE=record gleam test
 
 In your own project, the HTTP part is one line: `RECORDER_MODE=record gleam test`. The tests pass as they do in playback, and the recorder writes one file for each request. The name of a file starts with the method, the host and the path. A hash of the match key follows. The name does not depend on the response, so a request keeps its file name in each record run, and `git diff` shows only what changed. This is the file of the Oslo forecast, `GET_localhost__v1_forecast_oslo_e37e6826285e2b49.json`:
 
-### The recording of the Oslo forecast <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/http_oslo_recording.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The recording of the Oslo forecast <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/http_oslo_recording.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 {"version":"1.0","entries":[{"request":{"method":"GET","scheme":"http","host":"localhost","port":19801,"path":"/v1/forecast/oslo","query":null,"headers":[],"body":""},"response":{"mode":"blocking","status":200,"headers":[["content-type","text/plain; charset=utf-8"],["content-length","50"],["connection","keep-alive"]],"body":"{\"city\":\"Oslo\",\"high\":4,\"low\":-2,\"summary\":\"Snow\"}"}}]}
@@ -318,7 +335,7 @@ Read each new file before you commit it. A record run accepts whatever the API a
 
 Now run `gleam test` with no variable. Nothing listens on port 19801, and the tests pass from the files:
 
-### The report of a playback run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/http_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a playback run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/http_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Forecast
@@ -337,7 +354,7 @@ The playback recorder finds the file of each request by its match key. By defaul
 
 In playback mode, a request with no file is not sent. It fails with the transport error `NoRecording`. The error names the method and the URL, and the recordings nearest to the request. A nearest recording has the same method and path, and the error shows each part that differs. Here are two tests with no recording. The first asks for Bergen, a city that the record run did not ask for. The second asks for Oslo on another port:
 
-### Tests with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/miss_tests.gleam#L17-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests with no recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/miss_tests.gleam#L17-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
@@ -346,10 +363,18 @@ pub fn tests() -> TestSuite {
     setup(fn() { start_api(Playback, 19_801, start) }, teardown: stop_api),
     [
       it("gives the forecast for Bergen", fn(api: Api) {
-        forecast(api.base, "bergen") |> have_forecast
+        // Act
+        let actual_value = forecast(api.base, "bergen")
+
+        // Assert
+        actual_value |> have_forecast
       }),
       it("gives the forecast for Oslo on another port", fn(api: Api) {
-        forecast(api.base |> port(19_802), "oslo") |> have_forecast
+        // Act
+        let actual_value = forecast(api.base |> port(19_802), "oslo")
+
+        // Assert
+        actual_value |> have_forecast
       }),
     ],
   )
@@ -362,15 +387,15 @@ fn have_forecast(
 ) -> Result(AssertionResult, String) {
   case result {
     Ok(_forecast) -> Ok(succeed())
-    Error(RequestFailed(reason:)) -> Ok(fail_with(reason))
-    Error(error) -> Ok(fail_with(inspect(error)))
+    Error(RequestFailed(reason:)) -> Ok(build_failure(reason))
+    Error(error) -> Ok(build_failure(inspect(error)))
   }
 }
 ```
 
-`forecast` turns the transport error into text with `client.transport_error_to_string`. `have_forecast` gives that text to `fail_with`, so the report shows each line of the text. The two tests fail:
+`forecast` turns the transport error into text with `client.transport_error_to_string`. `have_forecast` gives that text to `build_failure`, so the report shows each line of the text. The two tests fail:
 
-### The report of requests with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/http_miss.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of requests with no recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/http_miss.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Forecast
@@ -420,12 +445,23 @@ The tests run in playback mode even in a record run, because their setup gives `
 
 The recorder also records streams, from `stream_yielder`, `start_stream` and `stream_to`. It keeps each chunk, and the time since the chunk before it. Here is a function that reads a feed of weather alerts, one JSON object for each line:
 
-### Read the messages of an alert feed <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/forecast.gleam#L57-L83"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Read the messages of an alert feed <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/src/app/forecast.gleam#L62-L111"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// The message of each alert in the feed at `GET /stream/json`, which
 /// sends one JSON object for each line, as the alerts happen.
-pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_http_client/client.{type ClientRequest}
+/// import app/forecast.{load_alert_messages}
+///
+/// pub fn demonstrate(api: ClientRequest) {
+///   load_alert_messages(api)
+/// }
+/// ```
+pub fn load_alert_messages(api: ClientRequest) -> Result(List(String), String) {
   use chunks <- try(
     api
     |> path("/stream/json")
@@ -450,25 +486,41 @@ pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
     |> map_error(inspect)
   })
 }
+
+fn parse_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
+  let decoder = {
+    use city <- field("city", decode.string)
+    use high <- field("high", decode.int)
+    use low <- field("low", decode.int)
+    use summary <- field("summary", decode.string)
+    success(Forecast(city:, high:, low:, summary:))
+  }
+  parse_bits(body, decoder)
+  |> map_error(fn(error) { BadBody(inspect(error)) })
+}
 ```
 
 The suite has the same form as the forecast suite. Its setup starts the built-in endpoints of the mock server in a record run, with `server.start`. The endpoint `/stream/json` sends five JSON lines, one every 200 ms:
 
-### A suite that plays back a stream <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/alerts_tests.gleam#L14-L35"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A suite that plays back a stream <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/alerts_tests.gleam#L14-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("Alert feed", setup(start_alert_feed, teardown: stop_api), [
     it("reads the message of each alert", fn(api: Api) {
-      alert_messages(api.base)
+      // Act
+      let actual_value = load_alert_messages(api.base)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok([
           "JSON event 1", "JSON event 2", "JSON event 3", "JSON event 4",
           "JSON event 5",
         ]),
       )
-      |> or_fail_with("the feed should give five alerts in order")
+      |> require_match("the feed should give five alerts in order")
     }),
   ])
 }
@@ -493,13 +545,9 @@ Know what playback of a stream does:
 
 You commit the recording files, so they must not hold a secret. The base request of Step 3 has an `Authorization` header with the API token. A request transformer removes it:
 
-### Remove the token from each request <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L71-L86"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Remove the token from each request <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L72-L83"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-// A record run against the real API needs a real token. Playback sends
-// nothing, so any text works.
-fn api_token() -> String {
-  get("WEATHER_API_TOKEN") |> unwrap("test-token")
 }
 
 /// Runs on each request before the recorder saves it or looks it up, so
@@ -518,7 +566,7 @@ The request transformer runs in each mode, before the recorder computes the key.
 
 A response transformer runs in record mode only, before the recorder writes the response. Use it for secrets in responses, such as a `set-cookie` header, and for data that changes on each run. The `date` header changes on each run, so each record run would change the file of a request whose response is the same. Without the header, the file stays the same:
 
-### Remove the date from each response <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_http/api_setup.gleam#L88-L105"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Remove the date from each response <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_http/api_setup.gleam#L85-L108"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs on each response in record mode only, before the recorder saves
@@ -536,6 +584,12 @@ pub fn drop_date(
   }
 }
 
+// A record run against the real API needs a real token. Playback sends
+// nothing, so any text works.
+fn api_token() -> String {
+  get("WEATHER_API_TOKEN") |> unwrap("test-token")
+}
+
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
   filter(headers, fn(header) { lowercase(header.0) != "date" })
 }
@@ -543,18 +597,24 @@ fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {
 
 A test makes sure that no file holds the token. It reads all the files, and fails if one of them holds `authorization` or the token:
 
-### Make sure that no recording holds the token <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs_tests.gleam#L49-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Make sure that no recording holds the token <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs_tests.gleam#L62-L77"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("keeps the token out of the HTTP recordings", fn() {
+      // Arrange
       use text <- try(all_http_recordings())
-      #(
+
+      // Act
+      let actual_value = #(
         contains(lowercase(text), "authorization"),
         contains(text, "test-token"),
       )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(False, False))
-      |> or_fail_with("no HTTP recording should hold the token")
+      |> match_equal(#(False, False))
+      |> require_match("no HTTP recording should hold the token")
     }),
 ```
 
@@ -562,7 +622,7 @@ A test makes sure that no file holds the token. It reads all the files, and fail
 
 CI runs the tests with no `RECORDER_MODE`, so they play back. It needs no network, no API token and no server. This is the CI job of the example project:
 
-### The CI job <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L172-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The CI job <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L172-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   recording:
@@ -592,7 +652,7 @@ CI runs the tests with no `RECORDER_MODE`, so they play back. It needs no networ
 
 The script runs the format check and the tests:
 
-### The playback script <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/playback.sh#L6-L7"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The playback script <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/scripts/playback.sh#L6-L7"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 gleam format --check

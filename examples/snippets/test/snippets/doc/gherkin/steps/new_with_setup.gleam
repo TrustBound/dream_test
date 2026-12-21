@@ -1,51 +1,56 @@
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, get_string, given, new_with_setup, then,
-  when,
+  type StepContext, type StepRegistry, create_with_setup, format_step_error,
+  get_string, given, then, when,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult}
-import gleam/result.{try}
+import gleam/result.{map_error, try}
 
-pub type Server {
-  Server(running: Bool, reply: String)
+pub type PingState {
+  PingState(running: Bool, reply: String)
 }
 
-pub fn server_steps() -> StepRegistry(Server) {
-  new_with_setup(setup: start_server, teardown: stop_server)
+pub fn server_steps() -> StepRegistry(PingState) {
+  create_with_setup(setup: start_server, teardown: stop_server)
   |> given("the server is running", step_server_running)
   |> when("I ping the server", step_ping)
   |> then("the reply is {string}", step_reply_is)
 }
 
-fn start_server() -> Result(Server, String) {
-  Ok(Server(running: True, reply: ""))
+fn start_server() -> Result(PingState, String) {
+  Ok(PingState(running: True, reply: ""))
 }
 
-fn stop_server(_server: Server) -> Result(Nil, String) {
+fn stop_server(_server: PingState) -> Result(Nil, String) {
   Ok(Nil)
 }
 
 fn step_server_running(
-  server: Server,
+  state: PingState,
   _context: StepContext,
-) -> Result(Server, String) {
-  case server.running {
-    True -> Ok(server)
+) -> Result(PingState, String) {
+  case state.running {
+    True -> Ok(state)
     False -> Error("the server is not running")
   }
 }
 
-fn step_ping(server: Server, _context: StepContext) -> Result(Server, String) {
-  Ok(Server(..server, reply: "pong"))
+fn step_ping(
+  state: PingState,
+  _context: StepContext,
+) -> Result(PingState, String) {
+  Ok(PingState(..state, reply: "pong"))
 }
 
 fn step_reply_is(
-  server: Server,
+  state: PingState,
   context: StepContext,
 ) -> Result(AssertionResult, String) {
-  use expected <- try(get_string(context.captures, 0))
-  server.reply
+  use expected <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
+  state.reply
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("unexpected reply")
+  |> match_equal(expected)
+  |> require_match("unexpected reply")
 }

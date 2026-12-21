@@ -2,17 +2,21 @@
 //// Test files may use it; library code under `src/` must not. The test
 //// run runs this suite.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 
 pub fn math_tests() -> TestSuite {
   describe("math", [
     it("adds numbers", fn() {
-      1 + 2
+      // Act
+      let actual_value = 1 + 2
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(3)
-      |> or_fail_with("1 + 2 should be 3")
+      |> match_equal(3)
+      |> require_match("1 + 2 should be 3")
     }),
   ])
 }

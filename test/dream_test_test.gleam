@@ -1,11 +1,13 @@
-import dream_test/coverage.{json_path, merge_lcov, minimum_percent, show_missing}
+import dream_test/coverage.{
+  add_lcov_source, set_json_path, set_minimum_percent, set_show_missing,
+}
 import dream_test/coverage_child_measure.{parts_directory, parts_pattern}
-import dream_test/discover.{from_path, to_suites}
+import dream_test/discover.{add_path, load_suites}
 import dream_test/file.{delete_files_matching}
 import dream_test/reporters/bdd.{color}
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 
 pub fn main() {
@@ -15,19 +17,19 @@ pub fn main() {
 
   let suites =
     discover.new()
-    |> from_path("dream_test/**_test.gleam")
-    |> to_suites()
+    |> add_path("dream_test/**_test.gleam")
+    |> load_suites()
 
   runner.new(suites)
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new() |> color()])
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new() |> color()])
   |> runner.coverage(
     coverage.new()
-    |> show_missing()
-    |> minimum_percent(100.0)
-    |> json_path("build/coverage/coverage.json")
-    |> merge_lcov(parts_pattern),
+    |> set_show_missing()
+    |> set_minimum_percent(100.0)
+    |> set_json_path("build/coverage/coverage.json")
+    |> add_lcov_source(parts_pattern),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
 }

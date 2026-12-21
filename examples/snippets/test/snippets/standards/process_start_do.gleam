@@ -1,7 +1,7 @@
 //// The "Do" example of the allowed process start closure of rule 2 of
 //// STANDARDS.md: the closure body is one call to a named function.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{
   type Pid, type Subject, new_subject, receive, send, spawn_unlinked,
@@ -34,8 +34,8 @@ pub fn tests() {
       // Assert
       message
       |> should
-      |> be_equal(Ok(TestCompleted(42)))
-      |> or_fail_with("the worker should send 42")
+      |> match_equal(Ok(TestCompleted(42)))
+      |> require_match("the worker should send 42")
     }),
   ])
 }

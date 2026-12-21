@@ -2,7 +2,7 @@
 //// STANDARDS.md: the closure holds the logic. It compiles and works, but
 //// the `case` is in an anonymous function.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{
   type Pid, type Subject, new_subject, receive, send, spawn_unlinked,
@@ -38,8 +38,8 @@ pub fn tests() {
       // Assert
       message
       |> should
-      |> be_equal(Ok(TestCompleted(42)))
-      |> or_fail_with("the worker should send 42")
+      |> match_equal(Ok(TestCompleted(42)))
+      |> require_match("the worker should send 42")
     }),
   ])
 }

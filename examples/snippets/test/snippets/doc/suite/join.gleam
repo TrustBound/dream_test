@@ -7,9 +7,25 @@ pub fn checkout_suite() -> TestSuite {
 }
 
 fn cart_suite() -> TestSuite {
-  describe("Cart", [it("starts empty", fn() { Ok(succeed()) })])
+  describe("Cart", [
+    it("starts empty", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }
 
 fn payment_suite() -> TestSuite {
-  describe("Payment", [it("takes a card", fn() { Ok(succeed()) })])
+  describe("Payment", [
+    it("takes a card", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }

@@ -8,7 +8,13 @@ import gleam/io.{print}
 
 pub fn tests() -> TestSuite {
   describe("Shopping Cart", [
-    it("adds items", fn() { Ok(succeed()) }),
+    it("adds items", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 

@@ -1,11 +1,11 @@
-import dream_test/gherkin/types.{Then, keyword_from_string}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/types.{Then, parse_keyword}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult} as _
 import gleam/option.{Some}
 
 pub fn then_text_reads_as_then() -> Result(AssertionResult, String) {
-  keyword_from_string("Then")
+  parse_keyword("Then")
   |> should
-  |> be_equal(Some(Then))
-  |> or_fail_with("expected Some(Then)")
+  |> match_equal(Some(Then))
+  |> require_match("expected Some(Then)")
 }

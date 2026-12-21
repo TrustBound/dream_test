@@ -5,16 +5,17 @@
 
 import coverage_external_fixtures/external_wrapper.{double_reference, quadruple}
 import dream_test/coverage.{
-  type CoverageConfig, type CoverageError, new, no_lcov, source_directory,
-}
-import dream_test/coverage/report.{
-  type CoverageReport, type FileCoverage, type LineCoverage, files, lines,
+  type CoverageConfig, type CoverageError, new, omit_lcov, set_source_directory,
 }
 import dream_test/coverage_project_support.{
   type MarkedProject, add_source, compile_outside_source, measure,
   new_marked_project, project_config,
 }
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage_reports/report.{
+  type CoverageReport, type FileCoverage, type LineCoverage, files,
+  get_source_path, lines,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/list.{filter, flat_map, map}
 import gleam/string.{append, drop_start, inspect, join, length, replace}
@@ -22,25 +23,34 @@ import gleam/string.{append, drop_start, inspect, join, length, replace}
 pub fn tests() {
   describe("coverage of @external functions", [
     it("leaves out the lines of Erlang external wrappers", fn() {
-      measure(fixture_config(), run_fixture)
-      |> line_numbers(fixture_path())
+      // Act
+      let actual_value =
+        measure(fixture_config(), run_fixture)
+        |> line_numbers(fixture_path())
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok([20, 24]))
-      |> or_fail_with("expected lines 7 and 12 to have no counter")
+      |> match_equal(Ok([17, 21]))
+      |> require_match("expected lines 7 and 12 to have no counter")
     }),
     it("counts a function on one line with the same code as a wrapper", fn() {
-      unformatted_line_numbers()
+      // Act
+      let actual_value = unformatted_line_numbers()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok([3, 4]))
-      |> or_fail_with("expected line 2 to have no counter, and 3 and 4 to")
+      |> match_equal(Ok([3, 4]))
+      |> require_match("expected line 2 to have no counter, and 3 and 4 to")
     }),
   ])
 }
 
 fn fixture_config() -> CoverageConfig {
   new()
-  |> source_directory("test/coverage_external_fixtures")
-  |> no_lcov()
+  |> set_source_directory("test/coverage_external_fixtures")
+  |> omit_lcov()
 }
 
 fn fixture_path() -> String {
@@ -70,7 +80,7 @@ fn file_line_numbers(
 }
 
 fn has_source_path(file: FileCoverage, source_path: String) -> Bool {
-  report.source_path(file) == source_path
+  get_source_path(file) == source_path
 }
 
 fn line_number(line: LineCoverage) -> Int {

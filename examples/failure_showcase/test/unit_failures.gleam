@@ -1,9 +1,10 @@
 //// Unit test failures for the failure showcase example.
 
 import dream_test/matchers.{
-  be_empty, be_equal, be_error, be_greater_than, be_less_than, be_none, be_ok,
-  be_some, be_true, contain, contain_string, end_with, have_length, match_regex,
-  match_snapshot, or_fail_with, should, start_with, succeed,
+  contain, match_empty, match_equal, match_error, match_greater_than,
+  match_length, match_less_than, match_none, match_ok, match_regex,
+  match_snapshot, match_some, match_substring, match_suffix, match_true,
+  require_match, should, start_with, succeed,
 }
 import dream_test/types.{
   type AssertionResult, type MatchResult, AssertionFailure, CustomMatcherFailure,
@@ -17,29 +18,48 @@ import gleam/option.{None, Some}
 pub fn tests() {
   describe("Failure Showcase (unit)", [
     it("assertion payload: equality mismatch", fn() {
-      1
+      // Act
+      let actual_value = 1
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(2)
-      |> or_fail_with("intentional equality failure: 1 should equal 2")
+      |> match_equal(2)
+      |> require_match("intentional equality failure: 1 should equal 2")
     }),
 
     it("assertion payload: boolean mismatch", fn() {
-      False
+      // Act
+      let actual_value = False
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("intentional boolean failure: expected True")
+      |> match_true()
+      |> require_match("intentional boolean failure: expected True")
     }),
 
     it("explicit Error(...) from test body", fn() {
-      Error("intentional Error(...) from test body")
+      // Act
+      let failure = "intentional Error(...) from test body"
+
+      // Assert
+      Error(failure)
     }),
 
     it("sandbox crash (panic)", fn() {
-      panic as "intentional crash for failure showcase"
+      // Act
+      let reason = "intentional crash for failure showcase"
+
+      // Assert
+      panic as reason
     }),
 
     it("timeout (default timeout is set low in the runner)", fn() {
+      // Act
       sleep(50)
+
+      // Assert
       Ok(succeed())
     }),
 
@@ -89,130 +109,210 @@ pub fn tests() {
     group("hook failure: before_all", [
       before_all(fn() { Error("intentional before_all failure") }),
       it("test 1 (will not run, should be marked failed)", fn() {
-        Ok(succeed())
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
       }),
       it("test 2 (will not run, should be marked failed)", fn() {
-        Ok(succeed())
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
       }),
     ]),
 
     group("hook failure: before_each", [
       before_each(fn() { Error("intentional before_each failure") }),
-      it("will not run, should be marked failed", fn() { Ok(succeed()) }),
+      it("will not run, should be marked failed", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ]),
 
     group("hook failure: after_each", [
       after_each(fn() { Error("intentional after_each failure") }),
-      it("runs but fails during teardown", fn() { Ok(succeed()) }),
+      it("runs but fails during teardown", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ]),
   ])
 }
 
 fn fail_option_be_some() -> Result(AssertionResult, String) {
-  None
+  // Act
+  let actual_value = None
+
+  // Assert
+  actual_value
   |> should
-  |> be_some()
-  |> or_fail_with("intentional OptionFailure: expected Some(_)")
+  |> match_some()
+  |> require_match("intentional OptionFailure: expected Some(_)")
 }
 
 fn fail_option_be_none() -> Result(AssertionResult, String) {
-  Some(1)
+  // Act
+  let actual_value = Some(1)
+
+  // Assert
+  actual_value
   |> should
-  |> be_none()
-  |> or_fail_with("intentional OptionFailure: expected None")
+  |> match_none()
+  |> require_match("intentional OptionFailure: expected None")
 }
 
 fn fail_result_be_ok() -> Result(AssertionResult, String) {
-  Error("nope")
+  // Act
+  let actual_value = Error("nope")
+
+  // Assert
+  actual_value
   |> should
-  |> be_ok()
-  |> or_fail_with("intentional ResultFailure: expected Ok(_)")
+  |> match_ok()
+  |> require_match("intentional ResultFailure: expected Ok(_)")
 }
 
 fn fail_result_be_error() -> Result(AssertionResult, String) {
-  Ok(1)
+  // Act
+  let actual_value = Ok(1)
+
+  // Assert
+  actual_value
   |> should
-  |> be_error()
-  |> or_fail_with("intentional ResultFailure: expected Error(_)")
+  |> match_error()
+  |> require_match("intentional ResultFailure: expected Error(_)")
 }
 
 fn fail_collection_contain() -> Result(AssertionResult, String) {
-  [1, 2]
+  // Act
+  let actual_value = [1, 2]
+
+  // Assert
+  actual_value
   |> should
   |> contain(3)
-  |> or_fail_with("intentional CollectionFailure: expected list to contain 3")
+  |> require_match("intentional CollectionFailure: expected list to contain 3")
 }
 
 fn fail_collection_have_length() -> Result(AssertionResult, String) {
-  [1, 2, 3]
+  // Act
+  let actual_value = [1, 2, 3]
+
+  // Assert
+  actual_value
   |> should
-  |> have_length(2)
-  |> or_fail_with("intentional CollectionFailure: expected length 2")
+  |> match_length(2)
+  |> require_match("intentional CollectionFailure: expected length 2")
 }
 
 fn fail_collection_be_empty() -> Result(AssertionResult, String) {
-  [1]
+  // Act
+  let actual_value = [1]
+
+  // Assert
+  actual_value
   |> should
-  |> be_empty()
-  |> or_fail_with("intentional CollectionFailure: expected empty list")
+  |> match_empty()
+  |> require_match("intentional CollectionFailure: expected empty list")
 }
 
 fn fail_comparison_greater_than() -> Result(AssertionResult, String) {
-  1
+  // Act
+  let actual_value = 1
+
+  // Assert
+  actual_value
   |> should
-  |> be_greater_than(2)
-  |> or_fail_with("intentional ComparisonFailure: expected > 2")
+  |> match_greater_than(2)
+  |> require_match("intentional ComparisonFailure: expected > 2")
 }
 
 fn fail_comparison_less_than() -> Result(AssertionResult, String) {
-  10
+  // Act
+  let actual_value = 10
+
+  // Assert
+  actual_value
   |> should
-  |> be_less_than(3)
-  |> or_fail_with("intentional ComparisonFailure: expected < 3")
+  |> match_less_than(3)
+  |> require_match("intentional ComparisonFailure: expected < 3")
 }
 
 fn fail_string_start_with() -> Result(AssertionResult, String) {
-  "hello"
+  // Act
+  let actual_value = "hello"
+
+  // Assert
+  actual_value
   |> should
   |> start_with("world")
-  |> or_fail_with("intentional StringMatchFailure: expected prefix world")
+  |> require_match("intentional StringMatchFailure: expected prefix world")
 }
 
 fn fail_string_end_with() -> Result(AssertionResult, String) {
-  "hello"
+  // Act
+  let actual_value = "hello"
+
+  // Assert
+  actual_value
   |> should
-  |> end_with(".gleam")
-  |> or_fail_with("intentional StringMatchFailure: expected suffix .gleam")
+  |> match_suffix(".gleam")
+  |> require_match("intentional StringMatchFailure: expected suffix .gleam")
 }
 
 fn fail_string_contain_string() -> Result(AssertionResult, String) {
-  "hello"
+  // Act
+  let actual_value = "hello"
+
+  // Assert
+  actual_value
   |> should
-  |> contain_string("world")
-  |> or_fail_with("intentional StringMatchFailure: expected substring world")
+  |> match_substring("world")
+  |> require_match("intentional StringMatchFailure: expected substring world")
 }
 
 fn fail_string_match_regex() -> Result(AssertionResult, String) {
-  "abc"
+  // Act
+  let actual_value = "abc"
+
+  // Assert
+  actual_value
   |> should
   |> match_regex("^\\d+$")
-  |> or_fail_with(
+  |> require_match(
     "intentional StringMatchFailure: expected digits-only regex match",
   )
 }
 
 fn fail_snapshot_mismatch() -> Result(AssertionResult, String) {
-  "actual snapshot content"
+  // Act
+  let actual_value = "actual snapshot content"
+
+  // Assert
+  actual_value
   |> should
   |> match_snapshot("./test/snapshots/intentional_snapshot_failure.snap")
-  |> or_fail_with("intentional SnapshotFailure: expected snapshot mismatch")
+  |> require_match("intentional SnapshotFailure: expected snapshot mismatch")
 }
 
 fn fail_custom_matcher() -> Result(AssertionResult, String) {
-  3
+  // Act
+  let actual_value = 3
+
+  // Assert
+  actual_value
   |> should
   |> be_even_int()
-  |> or_fail_with("intentional CustomMatcherFailure: expected even number")
+  |> require_match("intentional CustomMatcherFailure: expected even number")
 }
 
 fn be_even_int(value_or_result: MatchResult(Int)) -> MatchResult(Int) {

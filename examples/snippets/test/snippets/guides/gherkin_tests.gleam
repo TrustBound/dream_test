@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on Gherkin shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/gherkin.{format}
 import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
@@ -20,8 +20,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_gherkin_inline"))
-      |> or_fail_with("expected test/outputs/guide_gherkin_inline.txt")
+      |> match_equal(expected("guide_gherkin_inline"))
+      |> require_match("expected test/outputs/guide_gherkin_inline.txt")
     }),
     it("a failing check and an undefined step fail their scenarios", fn() {
       // Act
@@ -30,8 +30,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_gherkin_failures"))
-      |> or_fail_with("expected test/outputs/guide_gherkin_failures.txt")
+      |> match_equal(expected("guide_gherkin_failures"))
+      |> require_match("expected test/outputs/guide_gherkin_failures.txt")
     }),
     it("each failure of a feature file names its step and line", fn() {
       // Act
@@ -40,8 +40,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_gherkin_file_failures"))
-      |> or_fail_with("expected test/outputs/guide_gherkin_file_failures.txt")
+      |> match_equal(expected("guide_gherkin_file_failures"))
+      |> require_match("expected test/outputs/guide_gherkin_file_failures.txt")
     }),
     it("the step tests pass", fn() {
       // Act
@@ -50,8 +50,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_gherkin_check"))
-      |> or_fail_with("expected test/outputs/guide_gherkin_check.txt")
+      |> match_equal(expected("guide_gherkin_check"))
+      |> require_match("expected test/outputs/guide_gherkin_check.txt")
     }),
   ])
 }

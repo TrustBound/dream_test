@@ -2,15 +2,15 @@
 
 import dream_test/context
 import dream_test/gherkin/feature.{feature, given, scenario, then}
-import dream_test/gherkin/steps.{type StepContext, get_string}
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/gherkin/steps.{type StepContext, format_step_error, get_string}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/parallel.{default_config}
 import dream_test/runner.{
-  add_suites, add_suites_with_config, after_each_test, before_each_test,
-  max_concurrency, run, silent,
+  add_after_each_test, add_before_each_test, add_suites, add_suites_with_config,
+  run, set_max_concurrency, silent,
 }
 import dream_test/types.{
-  type Status, type TestInfo, type TestResult, Passed, full_name, report_tests,
+  type Status, type TestInfo, type TestResult, Passed, get_full_name, get_tests,
 }
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
@@ -21,61 +21,91 @@ import gleam/result
 pub fn tests() {
   describe("mixed suites", [
     it("runner.new runs a unit, a context and a feature suite", fn() {
-      runner.new([plain_suite(), number_suite(), word_feature()])
-      |> silent()
-      |> run()
-      |> report_tests
-      |> map(full_name_and_status)
+      // Act
+      let actual_value =
+        runner.new([plain_suite(), number_suite(), word_feature()])
+        |> silent()
+        |> run()
+        |> get_tests
+        |> map(full_name_and_status)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(all_passed())
-      |> or_fail_with("each suite should run with its own context")
+      |> match_equal(all_passed())
+      |> require_match("each suite should run with its own context")
     }),
 
     it("add_suites adds suites with another context type", fn() {
-      runner.new([plain_suite()])
-      |> add_suites([number_suite()])
-      |> add_suites_with_config(config: default_config(), suites: [
-        word_feature(),
-      ])
-      |> silent()
-      |> run()
-      |> report_tests
-      |> map(full_name_and_status)
+      // Act
+      let actual_value =
+        runner.new([plain_suite()])
+        |> add_suites([number_suite()])
+        |> add_suites_with_config(config: default_config(), suites: [
+          word_feature(),
+        ])
+        |> silent()
+        |> run()
+        |> get_tests
+        |> map(full_name_and_status)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(all_passed())
-      |> or_fail_with("added suites should keep their own context")
+      |> match_equal(all_passed())
+      |> require_match("added suites should keep their own context")
     }),
 
     it("before_each_test gets the TestInfo of a test of each suite", fn() {
+      // Arrange
       let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])
-      |> max_concurrency(1)
-      |> before_each_test(fn(info) { send_name(names, info) })
+      |> set_max_concurrency(1)
+      |> add_before_each_test(fn(info) { send_name(names, info) })
       |> silent()
       |> run()
-      receive_names(names, [])
+
+      // Act
+      let actual_value = receive_names(names, [])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(all_names())
-      |> or_fail_with("the hook should get each test")
+      |> match_equal(all_names())
+      |> require_match("the hook should get each test")
     }),
 
     it("after_each_test gets the TestInfo of a test of each suite", fn() {
+      // Arrange
       let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])
-      |> max_concurrency(1)
-      |> after_each_test(fn(info) { send_name(names, info) })
+      |> set_max_concurrency(1)
+      |> add_after_each_test(fn(info) { send_name(names, info) })
       |> silent()
       |> run()
-      receive_names(names, [])
+
+      // Act
+      let actual_value = receive_names(names, [])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(all_names())
-      |> or_fail_with("the hook should get each test")
+      |> match_equal(all_names())
+      |> require_match("the hook should get each test")
     }),
   ])
 }
 
 fn plain_suite() {
-  describe("plain", [it("passes", fn() { Ok(succeed()) })])
+  describe("plain", [
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }
 
 fn number_suite() {
@@ -85,10 +115,14 @@ fn number_suite() {
 }
 
 fn check_number(number: Int) {
-  number
+  // Act
+  let actual_value = number
+
+  // Assert
+  actual_value
   |> should
-  |> be_equal(41)
-  |> or_fail_with("the test should get 41")
+  |> match_equal(41)
+  |> require_match("the test should get 41")
 }
 
 fn word_feature() {
@@ -105,15 +139,17 @@ fn word_feature() {
 }
 
 fn set_word(_word: String, context: StepContext) {
-  get_string(context.captures, 0)
+  get_string(context.captures, 0) |> result.map_error(format_step_error)
 }
 
 fn check_word(word: String, context: StepContext) {
-  use expected <- result.try(get_string(context.captures, 0))
+  use expected <- result.try(
+    get_string(context.captures, 0) |> result.map_error(format_step_error),
+  )
   word
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("the scenario should keep the word")
+  |> match_equal(expected)
+  |> require_match("the scenario should keep the word")
 }
 
 fn all_passed() -> List(#(List(String), Status)) {
@@ -129,11 +165,11 @@ fn passed(name: List(String)) -> #(List(String), Status) {
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(full_name(result.groups, result.name), result.status)
+  #(get_full_name(result.groups, result.name), result.status)
 }
 
 fn send_name(names: Subject(List(String)), info: TestInfo) {
-  send(names, full_name(info.groups, info.name))
+  send(names, get_full_name(info.groups, info.name))
   Ok(Nil)
 }
 

@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/types.{type ResultsReporter, Bdd, Custom, Json} as _
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
@@ -15,10 +15,14 @@ pub fn reporter_name(reporter: ResultsReporter) -> String {
 pub fn tests() -> TestSuite {
   describe("ResultsReporter", [
     it("has the variant Custom", fn() {
-      reporter_name(Custom(render: render_nothing))
+      // Act
+      let actual_value = reporter_name(Custom(render: render_nothing))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("custom")
-      |> or_fail_with("expected the name of the Custom variant")
+      |> match_equal("custom")
+      |> require_match("expected the name of the Custom variant")
     }),
   ])
 }

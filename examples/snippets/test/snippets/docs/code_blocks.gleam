@@ -26,7 +26,7 @@
 //// checked.
 
 import dream_test/file.{error_to_string, read}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/parallel.{ParallelConfig, default_config}
 import dream_test/types.{type AssertionResult, NoInput, Test, Unit}
 import dream_test/unit.{type UnitNode, describe, group, it, skip}
@@ -37,7 +37,7 @@ import gleam/list.{
 }
 import gleam/option.{type Option, None, Some}
 import gleam/regexp.{Match, from_string, scan}
-import gleam/result.{replace_error, try, unwrap}
+import gleam/result.{map_error, try, unwrap}
 import gleam/string.{
   inspect, join, replace, split, split_once, starts_with, trim, trim_start,
 }
@@ -143,26 +143,69 @@ const run_by_other_projects = [
   "examples/recording/test/outputs_tests.gleam",
   "examples/recording/test/recorded_http/alerts_tests.gleam",
   "examples/recording/test/recorded_http/api_setup.gleam",
-  "examples/recording/test/recorded_http/forecast_tests.gleam",
+  "examples/recording/test/app/forecast_test.gleam",
   "examples/recording/test/recorded_http/miss_tests.gleam",
   "examples/recording/test/recorded_queries/database_setup.gleam",
   "examples/recording/test/recorded_queries/miss_tests.gleam",
-  "examples/recording/test/recorded_queries/tasks_tests.gleam",
+  "examples/recording/test/app/tasks_test.gleam",
   "examples/recording/test/recording_test.gleam",
 ]
 
 /// The tag of the 2.x code that the upgrade guide shows.
 const old_tag = "2.1.3"
 
+/// Which linked blocks a check compares.
+type Code {
+  /// Blocks with a "Tested snippet" badge: the current files.
+  CurrentCode
+  /// Blocks with a "Code at 2.1.3" badge: the files at the tag.
+  OldCode
+}
+
+// ---------------------------------------------------------------------------
+// Docs
+// ---------------------------------------------------------------------------
+
+/// A Markdown file: its path from the root and its lines.
+type Doc {
+  Doc(path: String, lines: List(String))
+}
+
+// ---------------------------------------------------------------------------
+// Linked blocks
+// ---------------------------------------------------------------------------
+
+/// A badge link: the version in the URL, the file, the line range and the
+/// alt text of the badge.
+type Link {
+  Link(version: String, path: String, range: Option(#(Int, Int)), alt: String)
+}
+
+/// A Gleam block, the line of its opening fence, and the link of the
+/// heading right above it.
+type LinkedBlock {
+  LinkedBlock(doc: String, line: Int, link: Link, text: String)
+}
+
 pub fn tests() {
   describe("Docs code blocks", [
     it("every opening code fence has a language", check_fences),
     it("every tested snippet block matches its snippet file", fn() {
-      check_blocks(CurrentCode)
+      // Act
+      let outcome = check_blocks(CurrentCode)
+
+      // Assert
+      outcome
     }),
     it(
       "every tested snippet file is run by discovery, by its shown main or by another example project",
-      fn() { check_snippets_run() },
+      fn() {
+        // Act
+        let outcome = check_snippets_run()
+
+        // Assert
+        outcome
+      },
     ),
     group(
       "every shown main of a snippet ends with the expected exit status and output lines",
@@ -178,33 +221,42 @@ fn old_code_test(tag: Result(String, Nil)) -> UnitNode {
   case tag {
     Ok(_) ->
       it("every 2.x block matches tag " <> old_tag, fn() {
-        check_blocks(OldCode)
+        // Act
+        let outcome = check_blocks(OldCode)
+
+        // Assert
+        outcome
       })
     Error(Nil) ->
       skip(
         "every 2.x block matches tag "
           <> old_tag
           <> " (not compared: git or the tag is not available)",
-        fn() { check_blocks(OldCode) },
+        fn() {
+          // Act
+          let outcome = check_blocks(OldCode)
+
+          // Assert
+          outcome
+        },
       )
   }
 }
 
-/// Which linked blocks a check compares.
-type Code {
-  /// Blocks with a "Tested snippet" badge: the current files.
-  CurrentCode
-  /// Blocks with a "Code at 2.1.3" badge: the files at the tag.
-  OldCode
-}
-
 fn check_fences() -> Result(AssertionResult, String) {
+  // Arrange
   use docs <- try(docs())
-  docs
-  |> flat_map(untagged_fences)
+
+  // Act
+  let actual_value =
+    docs
+    |> flat_map(untagged_fences)
+
+  // Assert
+  actual_value
   |> should
-  |> be_equal([])
-  |> or_fail_with("give each opening fence a language, such as ```text")
+  |> match_equal([])
+  |> require_match("give each opening fence a language, such as ```text")
 }
 
 fn check_blocks(code: Code) -> Result(AssertionResult, String) {
@@ -218,8 +270,8 @@ fn check_blocks(code: Code) -> Result(AssertionResult, String) {
   blocks
   |> filter_map(mismatch)
   |> should
-  |> be_equal([])
-  |> or_fail_with("copy each block from its snippet range, or fix the link")
+  |> match_equal([])
+  |> require_match("copy each block from its snippet range, or fix the link")
 }
 
 fn has_code(block: LinkedBlock, code: Code) -> Bool {
@@ -246,8 +298,8 @@ fn check_snippets_run() -> Result(AssertionResult, String) {
   |> unique
   |> filter(is_not_run(_, mains))
   |> should
-  |> be_equal([])
-  |> or_fail_with(
+  |> match_equal([])
+  |> require_match(
     "give each linked snippet module a pub fn tests(), show its pub fn main() in a block, or list the file in run_by_other_projects",
   )
 }
@@ -267,7 +319,7 @@ fn is_not_run(path: String, mains: List(String)) -> Bool {
     Ok(#("", module_path)) ->
       !exports_tests(module_name("snippets/" <> module_path))
       && !list.contains(mains, path)
-    _ -> !list.contains(run_by_other_projects, path)
+    Ok(_) | Error(Nil) -> !list.contains(run_by_other_projects, path)
   }
 }
 
@@ -303,7 +355,13 @@ fn main_tests(mains: Result(List(String), String)) -> List(UnitNode) {
   case mains {
     Ok(paths) -> map(paths, main_test)
     Error(message) -> [
-      it("the shown mains can be found", fn() { fail_with(message) }),
+      it("the shown mains can be found", fn() {
+        // Act
+        let reason = message
+
+        // Assert
+        fail_with(reason)
+      }),
     ]
   }
 }
@@ -356,8 +414,8 @@ fn check_main(path: String) -> Result(AssertionResult, String) {
   }
   end_problems(expected_end(path), status, output)
   |> should
-  |> be_equal([])
-  |> or_fail_with(path <> ": main ended with this output:\n" <> output)
+  |> match_equal([])
+  |> require_match(path <> ": main ended with this output:\n" <> output)
 }
 
 fn expected_end(path: String) -> MainEnd {
@@ -375,14 +433,8 @@ fn end_problems(
     EndsWithStatusZero -> status_problem(0, status)
     EndsWithStatusZeroAndLine(line: line) ->
       append(status_problem(0, status), line_problem(line, split(output, "\n")))
-    EndsWith(status: expected_status, line: line, last_line: last_line) -> {
-      let lines = split(output, "\n")
-      flatten([
-        status_problem(expected_status, status),
-        line_problem(line, lines),
-        last_line_problem(last_line, last_text_line(lines)),
-      ])
-    }
+    EndsWith(status: expected_status, line: line, last_line: last_line) ->
+      get_output_problems(output, status, expected_status, line, last_line)
   }
 }
 
@@ -427,15 +479,6 @@ fn last_text_line(lines: List(String)) -> String {
 
 fn is_not_blank(line: String) -> Bool {
   trim(line) != ""
-}
-
-// ---------------------------------------------------------------------------
-// Docs
-// ---------------------------------------------------------------------------
-
-/// A Markdown file: its path from the root and its lines.
-type Doc {
-  Doc(path: String, lines: List(String))
 }
 
 /// The docs, or an error when no doc is found or a doc cannot be read.
@@ -520,22 +563,6 @@ fn drop_backticks(text: String) -> String {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Linked blocks
-// ---------------------------------------------------------------------------
-
-/// A badge link: the version in the URL, the file, the line range and the
-/// alt text of the badge.
-type Link {
-  Link(version: String, path: String, range: Option(#(Int, Int)), alt: String)
-}
-
-/// A Gleam block, the line of its opening fence, and the link of the
-/// heading right above it.
-type LinkedBlock {
-  LinkedBlock(doc: String, line: Int, link: Link, text: String)
-}
-
 fn block_code(link: Link) -> Option(Code) {
   case link.version {
     "2.1.3" -> Some(OldCode)
@@ -558,17 +585,7 @@ fn scan_lines(
 ) -> List(LinkedBlock) {
   case lines {
     [] -> reverse(found_rev)
-    ["```gleam", ..rest] -> {
-      let #(body, after) = split_while(rest, is_not_closing_fence)
-      let text = join(body, "\n") <> "\n"
-      scan_lines(
-        path,
-        drop(after, 1),
-        index + length(body) + 2,
-        None,
-        add_linked_block(path, index, last, text, found_rev),
-      )
-    }
+    ["```gleam", ..rest] -> read_code_block(path, rest, index, last, found_rev)
     [line, ..rest] ->
       scan_lines(
         path,
@@ -652,7 +669,14 @@ fn parsed_range(
 
 /// The text of a mismatch, or `Error(Nil)` when the block matches.
 fn mismatch(block: LinkedBlock) -> Result(String, Nil) {
-  case matches(block, source(block.link)) {
+  case source(block.link) {
+    Error(reason) -> Ok(block.doc <> ": " <> reason)
+    Ok(text) -> get_mismatch(block, text)
+  }
+}
+
+fn get_mismatch(block: LinkedBlock, text: String) -> Result(String, Nil) {
+  case matches(block, text) {
     True -> Error(Nil)
     False ->
       Ok(
@@ -668,12 +692,10 @@ fn mismatch(block: LinkedBlock) -> Result(String, Nil) {
   }
 }
 
-fn matches(block: LinkedBlock, source: Result(String, Nil)) -> Bool {
-  case source, block.link.range {
-    Error(Nil), _ -> False
-    Ok(text), Some(#(first, last)) ->
-      lines_text(text, first, last) == block.text
-    Ok(text), None -> string.contains(text, block.text)
+fn matches(block: LinkedBlock, text: String) -> Bool {
+  case block.link.range {
+    Some(#(first, last)) -> lines_text(text, first, last) == block.text
+    None -> string.contains(text, block.text)
   }
 }
 
@@ -692,10 +714,14 @@ fn range_text(range: Option(#(Int, Int))) -> String {
   }
 }
 
-fn source(link: Link) -> Result(String, Nil) {
+fn source(link: Link) -> Result(String, String) {
   case link.version {
-    "2.1.3" -> git_show(root, old_tag <> ":" <> link.path)
-    _ -> read(root <> "/" <> link.path) |> replace_error(Nil)
+    "2.1.3" ->
+      git_show(root, old_tag <> ":" <> link.path)
+      |> map_error(fn(_missing) {
+        "cannot read " <> old_tag <> ":" <> link.path
+      })
+    _ -> read(root <> "/" <> link.path) |> map_error(error_to_string)
   }
 }
 
@@ -723,3 +749,36 @@ fn run_main_in_new_vm_with_coverage_lock(
 
 @external(erlang, "snippets_doc_blocks_ffi", "git_show")
 fn git_show(root: String, spec: String) -> Result(String, Nil)
+
+fn get_output_problems(
+  output: String,
+  status: Int,
+  expected_status: Int,
+  line: String,
+  last_line: String,
+) -> List(String) {
+  let lines = split(output, "\n")
+  flatten([
+    status_problem(expected_status, status),
+    line_problem(line, lines),
+    last_line_problem(last_line, last_text_line(lines)),
+  ])
+}
+
+fn read_code_block(
+  path: String,
+  rest: List(String),
+  index: Int,
+  last: Option(#(Link, Int)),
+  found_rev: List(LinkedBlock),
+) -> List(LinkedBlock) {
+  let #(body, after) = split_while(rest, is_not_closing_fence)
+  let text = join(body, "\n") <> "\n"
+  scan_lines(
+    path,
+    drop(after, 1),
+    index + length(body) + 2,
+    None,
+    add_linked_block(path, index, last, text, found_rev),
+  )
+}

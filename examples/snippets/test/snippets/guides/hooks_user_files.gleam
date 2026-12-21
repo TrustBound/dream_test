@@ -1,5 +1,5 @@
 import dream_test/file.{delete, error_to_string, read, write}
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/unit.{after_all, before_all, describe, it}
 import gleam/result.{map, map_error}
 import gleam/string.{uppercase}
@@ -12,19 +12,28 @@ pub fn tests() {
     before_all(write_alice),
     after_all(delete_alice),
     it("reads a user", fn() {
-      read(alice_file)
+      // Act
+      let actual_value = read(alice_file)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal("Alice")
-      |> or_fail_with("the file should hold Alice")
+      |> match_ok()
+      |> match_equal("Alice")
+      |> require_match("the file should hold Alice")
     }),
     it("reads the name in capitals", fn() {
-      read(alice_file)
-      |> map(uppercase)
+      // Act
+      let actual_value =
+        read(alice_file)
+        |> map(uppercase)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal("ALICE")
-      |> or_fail_with("the name should be ALICE in capitals")
+      |> match_ok()
+      |> match_equal("ALICE")
+      |> require_match("the name should be ALICE in capitals")
     }),
   ])
 }

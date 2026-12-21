@@ -1,12 +1,15 @@
 import dream_test/context
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, get_string, new_with_setup,
+  type StepContext, type StepRegistry, create_with_setup, format_step_error,
+  get_string,
 }
-import dream_test/matchers.{be_equal, be_false, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_false, require_match, should}
 import dream_test/reporters/bdd.{render}
 import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
-import dream_test/runner.{exit_on_failure, results_reporters, run, silent}
+import dream_test/runner.{
+  run, set_exit_on_failure, set_results_reporters, silent,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport, failed}
 import dream_test/unit
@@ -14,7 +17,7 @@ import dream_test/unit_context
 import gleam/erlang/process.{
   type Subject, call, new_subject, receive, receive_forever, send, spawn,
 }
-import gleam/result.{map, replace_error, try}
+import gleam/result.{map, map_error, replace_error, try}
 import snippets_outputs.{read, without_durations}
 
 // A small server: a process that answers each ping with "pong".
@@ -26,6 +29,94 @@ pub type Request {
 
 pub type ServerState {
   ServerState(server: Subject(Request), reply: String)
+}
+
+pub fn server_feature() -> TestSuite {
+  feature("Server", server_steps(), [
+    scenario("Ping the server", [
+      given("the server is running"),
+      when("I ping the server"),
+      then("the reply is \"pong\""),
+    ]),
+    scenario("Ping it again", [
+      given("the server is running"),
+      when("I ping the server"),
+      then("the reply is \"pong\""),
+    ]),
+  ])
+}
+
+// Suites whose trees have other contexts run in the same `runner.new`.
+
+pub fn math_suite() -> TestSuite {
+  unit.describe("Math", [
+    unit.it("adds", fn() {
+      // Act
+      let actual_value = 1 + 1
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(2)
+      |> require_match("1 + 1 should be 2")
+    }),
+  ])
+}
+
+pub fn counter_suite() -> TestSuite {
+  unit_context.describe("Counter", context.value(41), [
+    unit_context.it("starts at 41", fn(count: Int) {
+      // Act
+      let actual_value = count
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(41)
+      |> require_match("the counter should start at 41")
+    }),
+  ])
+}
+
+pub fn main() {
+  runner.new([server_feature(), math_suite(), counter_suite()])
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
+  |> run()
+}
+
+pub fn tests() {
+  unit.describe("A feature with a server, mixed with other suites", [
+    unit.it("runs every suite with its own context", fn() {
+      // Act
+      let actual_value =
+        runner.new([server_feature(), math_suite(), counter_suite()])
+        |> silent()
+        |> run()
+        |> failed
+
+      // Assert
+      actual_value
+      |> should
+      |> match_false()
+      |> require_match("every suite should pass")
+    }),
+    unit.it("prints the report that the guide shows", fn() {
+      // Act
+      let report =
+        runner.new([server_feature(), math_suite(), counter_suite()])
+        |> silent()
+        |> run()
+        |> without_durations()
+        |> render_as_bdd_new()
+
+      // Assert
+      Ok(report)
+      |> should
+      |> match_equal(read("gherkin_setup_report"))
+      |> require_match("expected test/outputs/gherkin_setup_report.txt")
+    }),
+  ])
 }
 
 fn start_server() -> Result(ServerState, String) {
@@ -66,7 +157,7 @@ fn answer(requests: Subject(Request)) -> Nil {
 // the last scenario.
 
 fn server_steps() -> StepRegistry(ServerState) {
-  new_with_setup(setup: start_server, teardown: stop_server)
+  create_with_setup(setup: start_server, teardown: stop_server)
   |> steps.given("the server is running", server_is_running)
   |> steps.when("I ping the server", ping)
   |> steps.then("the reply is {string}", reply_is)
@@ -85,86 +176,13 @@ fn ping(
 }
 
 fn reply_is(state: ServerState, context: StepContext) {
-  use expected <- try(get_string(context.captures, 0))
+  use expected <- try(
+    get_string(context.captures, 0) |> map_error(format_step_error),
+  )
   state.reply
   |> should
-  |> be_equal(expected)
-  |> or_fail_with("the server should answer")
-}
-
-pub fn server_feature() -> TestSuite {
-  feature("Server", server_steps(), [
-    scenario("Ping the server", [
-      given("the server is running"),
-      when("I ping the server"),
-      then("the reply is \"pong\""),
-    ]),
-    scenario("Ping it again", [
-      given("the server is running"),
-      when("I ping the server"),
-      then("the reply is \"pong\""),
-    ]),
-  ])
-}
-
-// Suites whose trees have other contexts run in the same `runner.new`.
-
-pub fn math_suite() -> TestSuite {
-  unit.describe("Math", [
-    unit.it("adds", fn() {
-      1 + 1
-      |> should
-      |> be_equal(2)
-      |> or_fail_with("1 + 1 should be 2")
-    }),
-  ])
-}
-
-pub fn counter_suite() -> TestSuite {
-  unit_context.describe("Counter", context.value(41), [
-    unit_context.it("starts at 41", fn(count: Int) {
-      count
-      |> should
-      |> be_equal(41)
-      |> or_fail_with("the counter should start at 41")
-    }),
-  ])
-}
-
-pub fn main() {
-  runner.new([server_feature(), math_suite(), counter_suite()])
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
-  |> run()
-}
-
-pub fn tests() {
-  unit.describe("A feature with a server, mixed with other suites", [
-    unit.it("runs every suite with its own context", fn() {
-      runner.new([server_feature(), math_suite(), counter_suite()])
-      |> silent()
-      |> run()
-      |> failed
-      |> should
-      |> be_false()
-      |> or_fail_with("every suite should pass")
-    }),
-    unit.it("prints the report that the guide shows", fn() {
-      // Act
-      let report =
-        runner.new([server_feature(), math_suite(), counter_suite()])
-        |> silent()
-        |> run()
-        |> without_durations()
-        |> render_as_bdd_new()
-
-      // Assert
-      Ok(report)
-      |> should
-      |> be_equal(read("gherkin_setup_report"))
-      |> or_fail_with("expected test/outputs/gherkin_setup_report.txt")
-    }),
-  ])
+  |> match_equal(expected)
+  |> require_match("the server should answer")
 }
 
 /// The report as `bdd.new()` prints it: with no colour, every test.

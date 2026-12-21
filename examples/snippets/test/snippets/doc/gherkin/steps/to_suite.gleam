@@ -1,5 +1,5 @@
 import dream_test/gherkin/steps.{
-  type StepRegistry, Feature, Group, Node, to_suite,
+  type StepRegistry, Feature, Group, Node, build_suite,
 }
 import dream_test/gherkin/types as gherkin_types
 import dream_test/matchers.{succeed}
@@ -12,7 +12,7 @@ pub fn shop_suite(
   cart cart: gherkin_types.Feature,
   invoice invoice: gherkin_types.Feature,
 ) -> TestSuite {
-  to_suite(registry: steps, name: "Shop", tags: [], tests: [
+  build_suite(registry: steps, name: "Shop", tags: [], tests: [
     Feature(cart),
     Group(name: "Billing", tags: ["billing"], tests: [
       Feature(invoice),
@@ -22,5 +22,9 @@ pub fn shop_suite(
 }
 
 fn answers(_count: Int) -> Result(AssertionResult, String) {
-  Ok(succeed())
+  // Act
+  let outcome = succeed()
+
+  // Assert
+  Ok(outcome)
 }

@@ -3,11 +3,32 @@
 
 import gleam/io.{println, println_error}
 
+/// Read the command line and print a greeting or a usage error.
+///
+/// ## Example
+///
+/// ```gleam
+/// import command_line.{main}
+///
+/// pub fn demonstrate() {
+///   main()
+/// }
+/// ```
 pub fn main() -> Nil {
   run(arguments())
 }
 
 /// Run one command.
+///
+/// ## Example
+///
+/// ```gleam
+/// import command_line.{run}
+///
+/// pub fn demonstrate() {
+///   run(["greet", "Ada"])
+/// }
+/// ```
 pub fn run(arguments: List(String)) -> Nil {
   case arguments {
     ["greet", name] -> println("Hello, " <> name <> "!")

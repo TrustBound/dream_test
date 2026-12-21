@@ -28,7 +28,7 @@ send_child_counts(ModuleName, Times, First, Last) ->
     Claimed = [Claim || {ClaimedModule, _Measurement} = Claim <- AllClaimed, ClaimedModule =:= Module],
     Counts = [{Module, [{Line, 1} || Line <- lists:seq(First, Last)]} || Claimed =/= []],
     Before = maps:get(memory, persistent_term:info()),
-    lists:foreach(fun(_) -> ok = dream_test_coverage_ffi:add_child_counts(Claimed, Counts) end, lists:seq(1, Times)),
+    repeat_counts(Times, Claimed, Counts),
     maps:get(memory, persistent_term:info()) - Before.
 
 %% The source of a fixture module named Module. Each function is on its own
@@ -93,3 +93,8 @@ ask_closed_port_to_stop() ->
     true = port_close(Port),
     ok = dream_test_vm_ffi:ask_to_stop(Port),
     nil.
+
+repeat_counts(0, _Claimed, _Counts) -> ok;
+repeat_counts(Times, Claimed, Counts) ->
+    ok = dream_test_coverage_ffi:add_child_counts(Claimed, Counts),
+    repeat_counts(Times - 1, Claimed, Counts).
