@@ -7,7 +7,7 @@ import matchers/prior_failure.{prior_failure}
 
 pub fn tests() {
   describe("dream_test/matcher/option", [
-    it("be_some passes for Some", fn() {
+    it("match_some passes for Some", fn() {
       // Act
       let actual_value = Some(123)
 
@@ -18,7 +18,7 @@ pub fn tests() {
       |> require_match("Some(123) should be some")
     }),
 
-    it("be_some unwraps the inner value", fn() {
+    it("match_some unwraps the inner value", fn() {
       // Act
       let actual_value = Some(123)
 
@@ -31,7 +31,7 @@ pub fn tests() {
       |> require_match("be_some should give the inner value")
     }),
 
-    it("be_some reports an OptionFailure for None", fn() {
+    it("match_some reports an OptionFailure for None", fn() {
       // Act
       let actual_value = None
 
@@ -50,7 +50,7 @@ pub fn tests() {
       |> require_match("be_some should fail for None")
     }),
 
-    it("be_some passes an earlier failure through", fn() {
+    it("match_some passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -63,7 +63,7 @@ pub fn tests() {
       |> require_match("be_some should keep the earlier failure")
     }),
 
-    it("be_none passes for None", fn() {
+    it("match_none passes for None", fn() {
       // Act
       let actual_value = None
 
@@ -74,7 +74,7 @@ pub fn tests() {
       |> require_match("None should be none")
     }),
 
-    it("be_none reports an OptionFailure for Some", fn() {
+    it("match_none reports an OptionFailure for Some", fn() {
       // Act
       let actual_value = Some("x")
 
@@ -96,7 +96,7 @@ pub fn tests() {
       |> require_match("be_none should fail for Some")
     }),
 
-    it("be_none passes an earlier failure through", fn() {
+    it("match_none passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

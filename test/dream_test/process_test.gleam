@@ -204,7 +204,7 @@ pub fn tests() {
       |> require_match("expected the documented polling defaults")
     }),
 
-    it("await_ready returns Ready(True) when the check succeeds", fn() {
+    it("run_until_ready returns Ready(True) when the check succeeds", fn() {
       // Arrange
       let config = PollConfig(timeout_ms: 10, interval_ms: 1)
 
@@ -218,7 +218,7 @@ pub fn tests() {
       |> require_match("expected the polling check to succeed")
     }),
 
-    it("await_ready times out with an interval of 0", fn() {
+    it("run_until_ready times out with an interval of 0", fn() {
       // Act
       let actual_value =
         run_until_ready(PollConfig(timeout_ms: 20, interval_ms: 0), fn() {
@@ -232,7 +232,7 @@ pub fn tests() {
       |> require_match("expected TimedOut with interval_ms: 0")
     }),
 
-    it("await_some times out with an interval of 0", fn() {
+    it("run_until_some times out with an interval of 0", fn() {
       // Act
       let actual_value =
         run_until_some(PollConfig(timeout_ms: 20, interval_ms: 0), fn() {
@@ -246,7 +246,7 @@ pub fn tests() {
       |> require_match("expected the last error with interval_ms: 0")
     }),
 
-    it("await_ready does not call the check with a timeout of 0", fn() {
+    it("run_until_ready does not call the check with a timeout of 0", fn() {
       // Act
       let actual_value =
         run_until_ready(PollConfig(timeout_ms: 0, interval_ms: 10), fn() {
@@ -260,7 +260,7 @@ pub fn tests() {
       |> require_match("expected TimedOut before any check")
     }),
 
-    it("await_ready returns TimedOut when the check never succeeds", fn() {
+    it("run_until_ready returns TimedOut when the check never succeeds", fn() {
       // Arrange
       let config = PollConfig(timeout_ms: 2, interval_ms: 1)
 
@@ -300,7 +300,7 @@ pub fn tests() {
       |> match_equal(Error(DeadlineReached(None)))
       |> require_match("there was no failed check")
     }),
-    it("await_some returns Ok(value) when the check returns Ok", fn() {
+    it("run_until_some returns Ok(value) when the check returns Ok", fn() {
       // Arrange
       let config = PollConfig(timeout_ms: 10, interval_ms: 1)
 
@@ -315,7 +315,7 @@ pub fn tests() {
     }),
 
     it(
-      "await_some returns the last failure when the check never returns Ok",
+      "run_until_some returns the last failure when the check never returns Ok",
       fn() {
         // Arrange
         let config = PollConfig(timeout_ms: 2, interval_ms: 1)

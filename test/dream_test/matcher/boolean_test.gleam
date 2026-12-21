@@ -7,7 +7,7 @@ import matchers/prior_failure.{prior_failure}
 
 pub fn tests() {
   describe("dream_test/matcher/boolean", [
-    it("be_true passes for True", fn() {
+    it("match_true passes for True", fn() {
       // Act
       let actual_value = True
 
@@ -18,7 +18,7 @@ pub fn tests() {
       |> require_match("True should be true")
     }),
 
-    it("be_true reports a BooleanFailure for False", fn() {
+    it("match_true reports a BooleanFailure for False", fn() {
       // Act
       let actual_value = False
 
@@ -37,7 +37,7 @@ pub fn tests() {
       |> require_match("be_true should fail for False")
     }),
 
-    it("be_true passes an earlier failure through", fn() {
+    it("match_true passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -50,7 +50,7 @@ pub fn tests() {
       |> require_match("be_true should keep the earlier failure")
     }),
 
-    it("be_false passes for False", fn() {
+    it("match_false passes for False", fn() {
       // Act
       let actual_value = False
 
@@ -61,7 +61,7 @@ pub fn tests() {
       |> require_match("False should be false")
     }),
 
-    it("be_false reports a BooleanFailure for True", fn() {
+    it("match_false reports a BooleanFailure for True", fn() {
       // Act
       let actual_value = True
 
@@ -80,7 +80,7 @@ pub fn tests() {
       |> require_match("be_false should fail for True")
     }),
 
-    it("be_false passes an earlier failure through", fn() {
+    it("match_false passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

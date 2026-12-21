@@ -244,37 +244,40 @@ pub fn tests() {
       |> require_match("a failing before_each should give SetupFailed")
     }),
 
-    it("a runner before_each_test failure gives SetupFailed in sequence", fn() {
-      // Act
-      let actual_value =
-        runner.new([
-          describe("root", [
-            it("a", fn() {
-              // Act
-              let outcome = AssertionOk
+    it(
+      "a runner add_before_each_test failure gives SetupFailed in sequence",
+      fn() {
+        // Act
+        let actual_value =
+          runner.new([
+            describe("root", [
+              it("a", fn() {
+                // Act
+                let outcome = AssertionOk
 
-              // Assert
-              Ok(outcome)
-            }),
+                // Assert
+                Ok(outcome)
+              }),
+            ]),
+          ])
+          |> set_max_concurrency(1)
+          |> add_before_each_test(fn(_info) { Error("no runner setup") })
+          |> silent()
+          |> run()
+          |> get_tests
+          |> summaries
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([
+          #(["root", "a"], SetupFailed, [
+            failure("before_each_test", "no runner setup"),
           ]),
         ])
-        |> set_max_concurrency(1)
-        |> add_before_each_test(fn(_info) { Error("no runner setup") })
-        |> silent()
-        |> run()
-        |> get_tests
-        |> summaries
-
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([
-        #(["root", "a"], SetupFailed, [
-          failure("before_each_test", "no runner setup"),
-        ]),
-      ])
-      |> require_match("a failing before_each_test should give SetupFailed")
-    }),
+        |> require_match("a failing before_each_test should give SetupFailed")
+      },
+    ),
 
     it("an after_each failure keeps the status of the test", fn() {
       // Act
@@ -538,43 +541,46 @@ pub fn tests() {
       |> require_match("a crashing after_each should be a teardown failure")
     }),
 
-    it("a runner before_each_test that runs too long gives SetupFailed", fn() {
-      // Act
-      let actual_value =
-        runner.new([
-          describe("root", [
-            it("a", fn() {
-              // Act
-              let outcome = AssertionOk
+    it(
+      "a runner add_before_each_test that runs too long gives SetupFailed",
+      fn() {
+        // Act
+        let actual_value =
+          runner.new([
+            describe("root", [
+              it("a", fn() {
+                // Act
+                let outcome = AssertionOk
 
-              // Assert
-              Ok(outcome)
-            }),
+                // Assert
+                Ok(outcome)
+              }),
+            ]),
+          ])
+          |> set_max_concurrency(1)
+          |> set_default_timeout_ms(50)
+          |> add_before_each_test(fn(_info) {
+            sleep_forever()
+            Ok(Nil)
+          })
+          |> silent()
+          |> run()
+          |> get_tests
+          |> summaries
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([
+          #(["root", "a"], SetupFailed, [
+            failure("before_each_test", "hook timed out in root"),
           ]),
         ])
-        |> set_max_concurrency(1)
-        |> set_default_timeout_ms(50)
-        |> add_before_each_test(fn(_info) {
-          sleep_forever()
-          Ok(Nil)
-        })
-        |> silent()
-        |> run()
-        |> get_tests
-        |> summaries
+        |> require_match("a slow before_each_test should give SetupFailed")
+      },
+    ),
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([
-        #(["root", "a"], SetupFailed, [
-          failure("before_each_test", "hook timed out in root"),
-        ]),
-      ])
-      |> require_match("a slow before_each_test should give SetupFailed")
-    }),
-
-    it("a runner before_each_test that crashes gives SetupFailed", fn() {
+    it("a runner add_before_each_test that crashes gives SetupFailed", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -637,7 +643,7 @@ pub fn tests() {
     }),
 
     it(
-      "a runner after_each_test that runs too long is a teardown failure",
+      "a runner add_after_each_test that runs too long is a teardown failure",
       fn() {
         // Act
         let actual_value =
@@ -676,7 +682,7 @@ pub fn tests() {
       },
     ),
 
-    it("a runner after_each_test that crashes is a teardown failure", fn() {
+    it("a runner add_after_each_test that crashes is a teardown failure", fn() {
       // Act
       let actual_value =
         runner.new([

@@ -55,7 +55,7 @@ pub fn tests() {
       assert_scenario(results)
     }),
 
-    it("with_tags adds scenario tags to the resulting test result", fn() {
+    it("set_tags adds scenario tags to the resulting test result", fn() {
       // Arrange
       let registry =
         steps.new(initial: Nil)
@@ -77,7 +77,7 @@ pub fn tests() {
       assert_scenario_tags(results)
     }),
 
-    it("feature_suite runs one test for each Examples row", fn() {
+    it("build_feature_suite runs one test for each Examples row", fn() {
       // Arrange
       let content =
         "Feature: F\n"
@@ -106,7 +106,7 @@ pub fn tests() {
       |> require_match("each examples row should run with its value")
     }),
 
-    it("feature_suite puts each Rule in a group named Rule: <name>", fn() {
+    it("build_feature_suite puts each Rule in a group named Rule: <name>", fn() {
       // Act
       let actual_value =
         run_parsed(rules_feature(), rules_registry())
@@ -123,20 +123,23 @@ pub fn tests() {
       |> require_match("expected one group for each Rule")
     }),
 
-    it("feature_suite gives a Rule scenario the Feature and Rule tags", fn() {
-      // Act
-      let actual_value =
-        run_parsed(rules_feature(), rules_registry())
-        |> map(result_tags)
+    it(
+      "build_feature_suite gives a Rule scenario the Feature and Rule tags",
+      fn() {
+        // Act
+        let actual_value =
+          run_parsed(rules_feature(), rules_registry())
+          |> map(result_tags)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([["f", "outside"], ["f", "r", "sell"], ["f"]])
-      |> require_match(
-        "expected Feature tags, then Rule tags, then scenario tags",
-      )
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([["f", "outside"], ["f", "r", "sell"], ["f"]])
+        |> require_match(
+          "expected Feature tags, then Rule tags, then scenario tags",
+        )
+      },
+    ),
 
     it("a tag filter sees the Rule tags on each test of the Rule", fn() {
       // Act
@@ -165,7 +168,7 @@ pub fn tests() {
     }),
 
     it(
-      "feature_suite runs the Feature Background, then the Rule Background",
+      "build_feature_suite runs the Feature Background, then the Rule Background",
       fn() {
         // Act
         let actual_value =
@@ -180,7 +183,7 @@ pub fn tests() {
       },
     ),
 
-    it("feature_suite gives the Rule scenario id the Rule group", fn() {
+    it("build_feature_suite gives the Rule scenario id the Rule group", fn() {
       // Act
       let actual_value =
         run_parsed(rules_feature(), rules_registry())
@@ -197,20 +200,23 @@ pub fn tests() {
       |> require_match("expected the Rule group in each id")
     }),
 
-    it("feature_suite gives a scenario in a Rule the Rule in its kind", fn() {
-      // Act
-      let actual_value =
-        run_parsed(rules_feature(), rules_registry())
-        |> map(scenario_rule)
+    it(
+      "build_feature_suite gives a scenario in a Rule the Rule in its kind",
+      fn() {
+        // Act
+        let actual_value =
+          run_parsed(rules_feature(), rules_registry())
+          |> map(scenario_rule)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([None, Some("Rule: Stock"), Some("Rule:")])
-      |> require_match(
-        "expected the Rule group in the kind of each Rule scenario",
-      )
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([None, Some("Rule: Stock"), Some("Rule:")])
+        |> require_match(
+          "expected the Rule group in the kind of each Rule scenario",
+        )
+      },
+    ),
 
     it("the Gherkin report prints a Rule and a scenario outside it", fn() {
       // Act
@@ -262,24 +268,27 @@ pub fn tests() {
       },
     ),
 
-    it("feature_suite names example rows after their Examples section", fn() {
-      // Act
-      let actual_value =
-        run_parsed(examples_feature(), examples_registry())
-        |> map(result_name)
+    it(
+      "build_feature_suite names example rows after their Examples section",
+      fn() {
+        // Act
+        let actual_value =
+          run_parsed(examples_feature(), examples_registry())
+          |> map(result_name)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([
-        "O (Small, Example 1)",
-        "O (Small, Example 2)",
-        "O (Example 3)",
-      ])
-      |> require_match("expected the Examples name and a running count")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([
+          "O (Small, Example 1)",
+          "O (Small, Example 2)",
+          "O (Example 3)",
+        ])
+        |> require_match("expected the Examples name and a running count")
+      },
+    ),
 
-    it("feature_suite gives example rows the Examples tags", fn() {
+    it("build_feature_suite gives example rows the Examples tags", fn() {
       // Act
       let actual_value =
         run_parsed(examples_feature(), examples_registry())
@@ -292,7 +301,7 @@ pub fn tests() {
       |> require_match("expected the scenario tags, then the Examples tags")
     }),
 
-    it("feature_suite runs no test for Examples without a table", fn() {
+    it("build_feature_suite runs no test for Examples without a table", fn() {
       // Act
       let actual_value =
         run_parsed(
@@ -307,72 +316,81 @@ pub fn tests() {
       |> require_match("expected no test")
     }),
 
-    it("feature_suite runs a scenario outline without Examples one time", fn() {
-      // Act
-      let actual_value =
-        run_parsed(
-          "Feature: F\n  Scenario Outline: O\n    Given the value is 1\n",
-          examples_registry(),
-        )
-        |> map(result_name)
+    it(
+      "build_feature_suite runs a scenario outline without Examples one time",
+      fn() {
+        // Act
+        let actual_value =
+          run_parsed(
+            "Feature: F\n  Scenario Outline: O\n    Given the value is 1\n",
+            examples_registry(),
+          )
+          |> map(result_name)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(["O"])
-      |> require_match("expected one test")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(["O"])
+        |> require_match("expected one test")
+      },
+    ),
 
-    it("feature_suite gives the DataTable and DocString to the handlers", fn() {
-      // Arrange
-      let content =
-        "Feature: F\n"
-        <> "Scenario: S\n"
-        <> "  Given a table\n"
-        <> "    | a | b |\n"
-        <> "  Then a doc string\n"
-        <> "\"\"\"\n"
-        <> "hello\n"
-        <> "\"\"\"\n"
-      let registry =
-        steps.new(initial: Nil)
-        |> steps.given("a table", expect_table)
-        |> steps.then("a doc string", expect_doc_string)
+    it(
+      "build_feature_suite gives the DataTable and DocString to the handlers",
+      fn() {
+        // Arrange
+        let content =
+          "Feature: F\n"
+          <> "Scenario: S\n"
+          <> "  Given a table\n"
+          <> "    | a | b |\n"
+          <> "  Then a doc string\n"
+          <> "\"\"\"\n"
+          <> "hello\n"
+          <> "\"\"\"\n"
+        let registry =
+          steps.new(initial: Nil)
+          |> steps.given("a table", expect_table)
+          |> steps.then("a doc string", expect_doc_string)
 
-      // Act
-      let actual_value =
-        run_parsed(content, registry)
-        |> map(fn(result) { result.failures })
+        // Act
+        let actual_value =
+          run_parsed(content, registry)
+          |> map(fn(result) { result.failures })
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([[]])
-      |> require_match("handlers should get the step arguments")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([[]])
+        |> require_match("handlers should get the step arguments")
+      },
+    ),
 
-    it("feature_suite gives a step both its DataTable and its DocString", fn() {
-      // Arrange
-      let registry =
-        steps.new(initial: Nil)
-        |> steps.given("a step with both arguments", expect_both_arguments)
+    it(
+      "build_feature_suite gives a step both its DataTable and its DocString",
+      fn() {
+        // Arrange
+        let registry =
+          steps.new(initial: Nil)
+          |> steps.given("a step with both arguments", expect_both_arguments)
 
-      // Act
-      let actual_value =
-        run_file(
-          conformance_directory <> "step_with_datatable_and_docstring.feature",
-          registry,
-        )
-        |> map(result_failures)
+        // Act
+        let actual_value =
+          run_file(
+            conformance_directory <> "step_with_datatable_and_docstring.feature",
+            registry,
+          )
+          |> map(result_failures)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([[], []])
-      |> require_match("expected the handler to get both arguments")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([[], []])
+        |> require_match("expected the handler to get both arguments")
+      },
+    ),
 
-    it("feature_suite puts the example values in the scenario name", fn() {
+    it("build_feature_suite puts the example values in the scenario name", fn() {
       // Act
       let actual_value =
         run_file(
@@ -388,7 +406,7 @@ pub fn tests() {
       |> require_match("expected the example values in the names")
     }),
 
-    it("feature_suite puts the example values in the DocString", fn() {
+    it("build_feature_suite puts the example values in the DocString", fn() {
       // Arrange
       let registry =
         steps.new(initial: Nil)
@@ -410,7 +428,7 @@ pub fn tests() {
     }),
 
     it(
-      "feature_suite puts the example values in a DocString with a media type",
+      "build_feature_suite puts the example values in a DocString with a media type",
       fn() {
         // Arrange
         let registry =
@@ -433,45 +451,51 @@ pub fn tests() {
       },
     ),
 
-    it("feature_suite puts the example values in the DataTable cells", fn() {
-      // Arrange
-      let registry =
-        steps.new(initial: Nil)
-        |> steps.given("the {}", fail_with_table)
+    it(
+      "build_feature_suite puts the example values in the DataTable cells",
+      fn() {
+        // Arrange
+        let registry =
+          steps.new(initial: Nil)
+          |> steps.given("the {}", fail_with_table)
 
-      // Act
-      let actual_value =
-        run_file(
-          conformance_directory <> "example_tokens_everywhere.feature",
-          registry,
-        )
-        |> map(result_failure_messages)
+        // Act
+        let actual_value =
+          run_file(
+            conformance_directory <> "example_tokens_everywhere.feature",
+            registry,
+          )
+          |> map(result_failure_messages)
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([["cinq"], ["cinco"]])
-      |> require_match("expected the example values in the DataTable")
-    }),
-
-    it("feature_suite uses the first column of a repeated example header", fn() {
-      // Act
-      let actual_value =
-        run_parsed(
-          "Feature: F\n  Scenario Outline: O\n    Given <x>\n    Examples:\n      | x | x |\n      | 1 | 2 |\n",
-          steps.new(initial: Nil),
-        )
-        |> map(result_failure_messages)
-
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([["Undefined step: Given 1"]])
-      |> require_match("expected the headers to replace in column order")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([["cinq"], ["cinco"]])
+        |> require_match("expected the example values in the DataTable")
+      },
+    ),
 
     it(
-      "feature_suite runs no Background steps for a scenario with no steps",
+      "build_feature_suite uses the first column of a repeated example header",
+      fn() {
+        // Act
+        let actual_value =
+          run_parsed(
+            "Feature: F\n  Scenario Outline: O\n    Given <x>\n    Examples:\n      | x | x |\n      | 1 | 2 |\n",
+            steps.new(initial: Nil),
+          )
+          |> map(result_failure_messages)
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([["Undefined step: Given 1"]])
+        |> require_match("expected the headers to replace in column order")
+      },
+    ),
+
+    it(
+      "build_feature_suite runs no Background steps for a scenario with no steps",
       fn() {
         // Act
         let actual_value =
@@ -490,7 +514,7 @@ pub fn tests() {
     ),
 
     it(
-      "feature_suite runs no Background steps for an example row with no steps",
+      "build_feature_suite runs no Background steps for an example row with no steps",
       fn() {
         // Act
         let actual_value =
@@ -754,7 +778,7 @@ pub fn tests() {
       |> require_match("a capture error should fail the scenario")
     }),
 
-    it("feature_with_background runs background and When/And/But steps", fn() {
+    it("build_with_background runs background and When/And/But steps", fn() {
       // Arrange
       let registry =
         steps.new(initial: Nil)

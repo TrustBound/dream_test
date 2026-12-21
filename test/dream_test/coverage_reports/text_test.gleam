@@ -33,7 +33,7 @@ pub fn tests() {
       |> match_equal("-")
       |> require_match("expected -")
     }),
-    it("line_counts writes hit/total", fn() {
+    it("format_line_counts writes hit/total", fn() {
       // Act
       let actual_value = format_line_counts(hit: 18, total: 20)
 
@@ -43,7 +43,7 @@ pub fn tests() {
       |> match_equal("18/20")
       |> require_match("expected 18/20")
     }),
-    it("file_count writes one file without an s", fn() {
+    it("format_file_count writes one file without an s", fn() {
       // Act
       let actual_value = format_file_count(1)
 
@@ -53,7 +53,7 @@ pub fn tests() {
       |> match_equal("1 file")
       |> require_match("expected 1 file")
     }),
-    it("file_count writes more files with an s", fn() {
+    it("format_file_count writes more files with an s", fn() {
       // Act
       let actual_value = format_file_count(2)
 
@@ -63,7 +63,7 @@ pub fn tests() {
       |> match_equal("2 files")
       |> require_match("expected 2 files")
     }),
-    it("line_range writes first-last", fn() {
+    it("format_line_range writes first-last", fn() {
       // Act
       let actual_value = format_line_range(first: 12, last: 13)
 
@@ -73,7 +73,7 @@ pub fn tests() {
       |> match_equal("12-13")
       |> require_match("expected 12-13")
     }),
-    it("line_range writes one number for one line", fn() {
+    it("format_line_range writes one number for one line", fn() {
       // Act
       let actual_value = format_line_range(first: 7, last: 7)
 
@@ -83,7 +83,7 @@ pub fn tests() {
       |> match_equal("7")
       |> require_match("expected 7")
     }),
-    it("missed_lines writes the missed ranges in line order", fn() {
+    it("format_missed_lines writes the missed ranges in line order", fn() {
       // Act
       let actual_value = format_missed_lines(missed_file())
 
@@ -93,7 +93,7 @@ pub fn tests() {
       |> match_equal(["12-13", "20"])
       |> require_match("expected 12-13 and 20")
     }),
-    it("ignored_range adds the reason in parentheses", fn() {
+    it("format_ignored_range adds the reason in parentheses", fn() {
       // Act
       let actual_value = format_ignored_range(debug_range())
 
@@ -103,7 +103,7 @@ pub fn tests() {
       |> match_equal("40-44 (debug only)")
       |> require_match("expected the range and the reason")
     }),
-    it("ignored_range writes only the range without a reason", fn() {
+    it("format_ignored_range writes only the range without a reason", fn() {
       // Act
       let actual_value = format_ignored_range(single_range())
 
@@ -113,7 +113,7 @@ pub fn tests() {
       |> match_equal("71")
       |> require_match("expected 71")
     }),
-    it("excluded_file names the pattern and the reason", fn() {
+    it("format_excluded_file names the pattern and the reason", fn() {
       // Act
       let actual_value = format_excluded_file(generated_file())
 
@@ -123,7 +123,7 @@ pub fn tests() {
       |> match_equal("excluded: matches src/app/generated/** (generated code)")
       |> require_match("expected the pattern and the reason")
     }),
-    it("excluded_file names only the pattern without a reason", fn() {
+    it("format_excluded_file names only the pattern without a reason", fn() {
       // Act
       let actual_value = format_excluded_file(ffi_file())
 
@@ -133,7 +133,7 @@ pub fn tests() {
       |> match_equal("excluded: matches src/**/*_ffi.erl")
       |> require_match("expected the pattern")
     }),
-    it("excluded_summary is None when nothing is left out", fn() {
+    it("format_excluded_summary is None when nothing is left out", fn() {
       // Act
       let actual_value = format_excluded_summary(new([missed_file()]))
 
@@ -143,7 +143,7 @@ pub fn tests() {
       |> match_equal(None)
       |> require_match("expected None")
     }),
-    it("excluded_summary counts excluded files only", fn() {
+    it("format_excluded_summary counts excluded files only", fn() {
       // Act
       let actual_value =
         new([missed_file()])
@@ -156,7 +156,7 @@ pub fn tests() {
       |> match_equal(Some("Excluded: 2 files"))
       |> require_match("expected 2 files")
     }),
-    it("excluded_summary counts ignored lines only", fn() {
+    it("format_excluded_summary counts ignored lines only", fn() {
       // Act
       let actual_value =
         new([ignored_file([single_range()])])
@@ -168,7 +168,7 @@ pub fn tests() {
       |> match_equal(Some("Excluded: 1 line in 1 file"))
       |> require_match("expected 1 line in 1 file")
     }),
-    it("excluded_summary counts files and lines", fn() {
+    it("format_excluded_summary counts files and lines", fn() {
       // Act
       let actual_value =
         new([ignored_file([debug_range(), single_range()])])
@@ -181,7 +181,7 @@ pub fn tests() {
       |> match_equal(Some("Excluded: 1 file, 6 lines in 1 file"))
       |> require_match("expected 1 file and 6 lines")
     }),
-    it("escape_markup escapes the five markup characters", fn() {
+    it("format_safe_markup escapes the five markup characters", fn() {
       // Act
       let actual_value = format_safe_markup("<a href=\"x\">Tom & Jerry's</a>")
 

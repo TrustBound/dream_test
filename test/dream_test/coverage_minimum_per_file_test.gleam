@@ -21,7 +21,7 @@ import gleam/option.{None, Some}
 import gleam/result
 
 pub fn tests() {
-  describe("coverage.minimum_percent_per_file", [
+  describe("coverage.set_minimum_percent_per_file", [
     group("settings", [
       it("new sets no per-file minimum", fn() {
         // Act
@@ -35,7 +35,7 @@ pub fn tests() {
         |> match_equal(None)
         |> require_match("expected no per-file minimum")
       }),
-      it("minimum_per_file returns the value given", fn() {
+      it("get_minimum_per_file returns the value given", fn() {
         // Act
         let actual_value =
           per_file_config(70.0)
@@ -89,7 +89,7 @@ pub fn tests() {
       }),
     ]),
     group("file_below_minimum", [
-      it("below_minimum_source_path returns the source path", fn() {
+      it("get_below_minimum_source_path returns the source path", fn() {
         // Act
         let actual_value =
           cart_below_minimum()
@@ -101,7 +101,7 @@ pub fn tests() {
         |> match_equal("src/app/cart.gleam")
         |> require_match("expected the source path")
       }),
-      it("below_minimum_hit returns the lines that ran", fn() {
+      it("get_below_minimum_hit returns the lines that ran", fn() {
         // Act
         let actual_value =
           cart_below_minimum()
@@ -113,7 +113,7 @@ pub fn tests() {
         |> match_equal(3)
         |> require_match("expected 3 lines that ran")
       }),
-      it("below_minimum_total returns the executable lines", fn() {
+      it("get_below_minimum_total returns the executable lines", fn() {
         // Act
         let actual_value =
           cart_below_minimum()
@@ -125,7 +125,7 @@ pub fn tests() {
         |> match_equal(10)
         |> require_match("expected 10 executable lines")
       }),
-      it("below_minimum_lines_needed returns the lines needed", fn() {
+      it("get_lines_needed returns the lines needed", fn() {
         // Act
         let actual_value =
           cart_below_minimum()
@@ -138,7 +138,7 @@ pub fn tests() {
         |> require_match("expected 5 lines needed")
       }),
     ]),
-    group("check_minimum_per_file", [
+    group("validate_minimum_per_file", [
       it("passes when no per-file minimum is set", fn() {
         // Act
         let actual_value =
@@ -359,7 +359,7 @@ pub fn tests() {
         },
       ),
     ]),
-    group("render_failure", [
+    group("format_failure", [
       it("describes InvalidMinimumPercentPerFile", fn() {
         // Act
         let actual_value =

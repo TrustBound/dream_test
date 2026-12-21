@@ -107,7 +107,7 @@ pub fn tests() {
       |> require_match("skip should give a Skipped result")
     }),
 
-    it("with_tags leaves a hook node as it is", fn(_context: Nil) {
+    it("set_tags leaves a hook node as it is", fn(_context: Nil) {
       // Arrange
       let hook = before_all(fn(n: Int) { Ok(n) })
 

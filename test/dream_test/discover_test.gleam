@@ -88,7 +88,7 @@ pub fn tests() {
       |> require_match("a module without tests() should not be discovered")
     }),
 
-    it("to_suites fails a run whose pattern matches no module", fn() {
+    it("load_suites fails a run whose pattern matches no module", fn() {
       // Act
       let actual_value =
         discover.new()
@@ -140,7 +140,7 @@ pub fn tests() {
       |> require_match("load should accept a suite with a context")
     }),
 
-    it("to_suites runs a context suite with its own context", fn() {
+    it("load_suites runs a context suite with its own context", fn() {
       // Act
       let actual_value =
         runner.new(
@@ -175,7 +175,7 @@ pub fn tests() {
       |> require_match("the source should stay the path of the .feature file")
     }),
 
-    it("to_suite runs each suite with its own context", fn() {
+    it("load_suite runs each suite with its own context", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -286,7 +286,7 @@ pub fn tests() {
       |> require_match("load should name the module and the value")
     }),
 
-    it("to_suites adds a failing test for each load error", fn() {
+    it("load_suites adds a failing test for each load error", fn() {
       // Act
       let actual_value =
         discover.new()
@@ -319,7 +319,7 @@ pub fn tests() {
       |> require_match("to_suites should add a failing discovery error test")
     }),
 
-    it("to_suite puts suites and load errors under one group", fn() {
+    it("load_suite puts suites and load errors under one group", fn() {
       // Act
       let actual_value =
         discover.new()

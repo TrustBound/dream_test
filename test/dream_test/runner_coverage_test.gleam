@@ -54,7 +54,7 @@ pub fn tests() {
       ))
       |> require_match("expected the server's lines in the table and exit 0")
     }),
-    it("fails below the minimum and exits 1 with exit_on_failure", fn() {
+    it("fails below the minimum and exits 1 with set_exit_on_failure", fn() {
       // Act
       let actual_value = run_main("below_minimum_with_exit_on_failure")
 
@@ -150,22 +150,25 @@ pub fn tests() {
       ))
       |> require_match("expected two failure blocks and exit status 1")
     }),
-    it("reports a minimum failure but exits 0 without exit_on_failure", fn() {
-      // Act
-      let actual_value = run_main("below_minimum_without_exit_on_failure")
+    it(
+      "reports a minimum failure but exits 0 without set_exit_on_failure",
+      fn() {
+        // Act
+        let actual_value = run_main("below_minimum_without_exit_on_failure")
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(#(
-        0,
-        table()
-          <> below_minimum()
-          <> "Tests: 1 passed. The exit status is not changed, because exit_on_failure is off.\n",
-      ))
-      |> require_match("expected the minimum failure and exit status 0")
-    }),
-    it("reports a coverage error and exits 1 with exit_on_failure", fn() {
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(#(
+          0,
+          table()
+            <> below_minimum()
+            <> "Tests: 1 passed. The exit status is not changed, because exit_on_failure is off.\n",
+        ))
+        |> require_match("expected the minimum failure and exit status 0")
+      },
+    ),
+    it("reports a coverage error and exits 1 with set_exit_on_failure", fn() {
       // Act
       let actual_value =
         run_main("missing_source_directory_with_exit_on_failure")
@@ -205,7 +208,7 @@ pub fn tests() {
       ))
       |> require_match("expected the table options and exit status 0")
     }),
-    it("prints the Excluded count line without show_excluded", fn() {
+    it("prints the Excluded count line without set_show_excluded", fn() {
       // Act
       let actual_value = run_main("excluded_summary_without_show_excluded")
 
@@ -267,7 +270,7 @@ pub fn tests() {
         |> require_match("expected Error(Nil)")
       }),
     ]),
-    group("runner.coverage_from_environment", [
+    group("runner.load_coverage_settings", [
       it("measures coverage when DREAM_TEST_COVERAGE is 1", fn() {
         // Act
         let actual_value = run_with_coverage_variable(Some("1"))
@@ -332,7 +335,7 @@ pub fn tests() {
         ))
         |> require_match("expected the invalid value failure and exit status 1")
       }),
-      it("fails an unknown value and exits 0 without exit_on_failure", fn() {
+      it("fails an unknown value and exits 0 without set_exit_on_failure", fn() {
         // Act
         let actual_value =
           run_measured_main_in_new_vm(

@@ -20,7 +20,7 @@ pub fn tests() {
       |> require_match("list should contain 2")
     }),
 
-    it("not_contain passes when the item does not exist", fn() {
+    it("match_absence passes when the item does not exist", fn() {
       // Act
       let actual_value = [1, 2, 3]
 
@@ -31,7 +31,7 @@ pub fn tests() {
       |> require_match("list should not contain 4")
     }),
 
-    it("have_length passes when the length matches", fn() {
+    it("match_length passes when the length matches", fn() {
       // Act
       let actual_value = [1, 2, 3]
 
@@ -42,7 +42,7 @@ pub fn tests() {
       |> require_match("list should have length 3")
     }),
 
-    it("be_empty passes for an empty list", fn() {
+    it("match_empty passes for an empty list", fn() {
       // Act
       let actual_value = []
 
@@ -89,7 +89,7 @@ pub fn tests() {
       |> require_match("contain should keep the earlier failure")
     }),
 
-    it("not_contain reports the list and the unwanted item", fn() {
+    it("match_absence reports the list and the unwanted item", fn() {
       // Act
       let actual_value = [1, 2, 3]
 
@@ -112,7 +112,7 @@ pub fn tests() {
       |> require_match("not_contain should report the failure")
     }),
 
-    it("not_contain passes an earlier failure through", fn() {
+    it("match_absence passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -125,7 +125,7 @@ pub fn tests() {
       |> require_match("not_contain should keep the earlier failure")
     }),
 
-    it("have_length reports both lengths when they differ", fn() {
+    it("match_length reports both lengths when they differ", fn() {
       // Act
       let actual_value = [1, 2, 3]
 
@@ -148,7 +148,7 @@ pub fn tests() {
       |> require_match("have_length should report the failure")
     }),
 
-    it("have_length passes an earlier failure through", fn() {
+    it("match_length passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -161,7 +161,7 @@ pub fn tests() {
       |> require_match("have_length should keep the earlier failure")
     }),
 
-    it("be_empty reports a list that has items", fn() {
+    it("match_empty reports a list that has items", fn() {
       // Act
       let actual_value = [1]
 
@@ -184,7 +184,7 @@ pub fn tests() {
       |> require_match("be_empty should report the failure")
     }),
 
-    it("be_empty passes an earlier failure through", fn() {
+    it("match_empty passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

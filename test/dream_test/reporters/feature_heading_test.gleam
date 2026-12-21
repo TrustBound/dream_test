@@ -63,7 +63,7 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
         |> require_match("Cart should be the Feature")
       }),
     ]),
-    group("steps.feature_suite", [
+    group("steps.build_feature_suite", [
       it("bdd labels the top-level group as the Feature", fn() {
         // Act
         let actual_value =

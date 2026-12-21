@@ -19,21 +19,27 @@ import gleam/option.{type Option, None, Some}
 
 pub fn tests() {
   describe("dream_test/suite", [
-    it("from_tree makes a suite with the name and tests of the tree", fn() {
-      // Arrange
-      let made = number_suite()
+    it(
+      "build_from_tree makes a suite with the name and tests of the tree",
+      fn() {
+        // Arrange
+        let made = number_suite()
 
-      // Act
-      let actual_value = #(suite.name(made), map(suite.tests(made), full_name))
+        // Act
+        let actual_value = #(
+          suite.name(made),
+          map(suite.tests(made), full_name),
+        )
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(#("number", [["number", "gets 41"]]))
-      |> require_match("the suite should hold the tree")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(#("number", [["number", "gets 41"]]))
+        |> require_match("the suite should hold the tree")
+      },
+    ),
 
-    it("from_tree gives each test the initial value of the tree", fn() {
+    it("build_from_tree gives each test the initial value of the tree", fn() {
       // Act
       let actual_value = run_all([number_suite()])
 
@@ -117,7 +123,7 @@ pub fn tests() {
       |> require_match("join should make one suite with the same tests")
     }),
 
-    it("with_source gives each test the source", fn() {
+    it("set_source gives each test the source", fn() {
       // Act
       let actual_value =
         group(name: "all", suites: [plain_suite(), number_suite()])
@@ -132,7 +138,7 @@ pub fn tests() {
       |> require_match("each test should have the source")
     }),
 
-    it("with_source keeps a source that a test already has", fn() {
+    it("set_source keeps a source that a test already has", fn() {
       // Arrange
       let sourced =
         set_source(suite: feature_file_suite(), source: "module_test")
@@ -158,7 +164,7 @@ pub fn tests() {
       |> require_match("only a test with no source should get the new source")
     }),
 
-    it("with_source keeps the source of an earlier with_source", fn() {
+    it("set_source keeps the source of an earlier set_source", fn() {
       // Act
       let actual_value =
         plain_suite()

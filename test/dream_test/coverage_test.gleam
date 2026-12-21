@@ -65,7 +65,7 @@ pub fn tests() {
         |> match_equal(False)
         |> require_match("expected exclusions to be listed only on request")
       }),
-      it("show_excluded turns the Excluded column on", fn() {
+      it("set_show_excluded turns the Excluded column on", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -78,7 +78,7 @@ pub fn tests() {
         |> match_equal(True)
         |> require_match("expected exclusions to be listed")
       }),
-      it("show_missing turns the Missing column on", fn() {
+      it("set_show_missing turns the Missing column on", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -153,7 +153,7 @@ pub fn tests() {
         |> match_equal(False)
         |> require_match("expected every file to be shown by default")
       }),
-      it("hide_complete turns hiding complete files on", fn() {
+      it("omit_complete_files turns hiding complete files on", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -178,7 +178,7 @@ pub fn tests() {
         |> match_equal(None)
         |> require_match("expected no minimum")
       }),
-      it("minimum returns the value given to minimum_percent", fn() {
+      it("minimum returns the value given to set_minimum_percent", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -203,7 +203,7 @@ pub fn tests() {
         |> match_equal(Some("build/coverage/lcov.info"))
         |> require_match("expected the default LCOV path")
       }),
-      it("lcov_path changes the LCOV file", fn() {
+      it("set_lcov_path changes the LCOV file", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -216,7 +216,7 @@ pub fn tests() {
         |> match_equal(Some("build/coverage/unit.lcov"))
         |> require_match("expected the new LCOV path")
       }),
-      it("no_lcov turns the LCOV file off", fn() {
+      it("omit_lcov turns the LCOV file off", fn() {
         // Act
         let actual_value =
           coverage.new()
@@ -738,7 +738,7 @@ pub fn tests() {
       ),
     ]),
 
-    group("check_minimum", [
+    group("validate_minimum", [
       it("passes when no minimum is set", fn() {
         // Act
         let actual_value =

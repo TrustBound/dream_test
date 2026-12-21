@@ -27,7 +27,7 @@ pub fn tests() {
       }
     }),
 
-    it("or_fail_with turns MatchOk into Ok(AssertionOk)", fn() {
+    it("require_match turns MatchOk into Ok(AssertionOk)", fn() {
       // Act
       let observed_value = 1
       // Assert
@@ -37,7 +37,7 @@ pub fn tests() {
       |> require_match("should be 1")
     }),
 
-    it("or_fail_with puts its message on a failure", fn() {
+    it("require_match puts its message on a failure", fn() {
       // Act
       let actual_value =
         should(1)
@@ -61,7 +61,7 @@ pub fn tests() {
       )
     }),
 
-    it("fail_with produces AssertionFailed with the message", fn() {
+    it("build_failure produces AssertionFailed with the message", fn() {
       // Act
       let actual_value = build_failure("nope")
 

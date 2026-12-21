@@ -64,7 +64,7 @@ pub fn tests() {
       |> require_match("no hook should run for a group with no test")
     }),
 
-    it("a suite with no test runs no before_each_suite", fn() {
+    it("a suite with no test runs no add_before_each_suite", fn() {
       // Arrange
       let calls = new_subject()
 
@@ -89,7 +89,7 @@ pub fn tests() {
       )
     }),
 
-    it("a run with no test runs no before_all_suites", fn() {
+    it("a run with no test runs no add_before_all_suites", fn() {
       // Arrange
       let calls = new_subject()
 
@@ -108,7 +108,7 @@ pub fn tests() {
       |> require_match("no run hook should run when no test runs")
     }),
 
-    it("a filter that keeps no test runs no before_all_suites", fn() {
+    it("a filter that keeps no test runs no add_before_all_suites", fn() {
       // Arrange
       let calls = new_subject()
 

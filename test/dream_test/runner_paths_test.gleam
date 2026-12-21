@@ -31,20 +31,23 @@ import gleam/string.{contains, inspect, split_once}
 
 pub fn tests() {
   describe("dream_test/runner paths", [
-    it("exit_on_failure stops with status 1 for a teardown failure only", fn() {
-      // Act
-      let actual_value =
-        run_main_in_new_vm(
-          "dream_test@coverage_runner_mains",
-          "teardown_failure_with_exit_on_failure",
-        ).0
+    it(
+      "set_exit_on_failure stops with status 1 for a teardown failure only",
+      fn() {
+        // Act
+        let actual_value =
+          run_main_in_new_vm(
+            "dream_test@coverage_runner_mains",
+            "teardown_failure_with_exit_on_failure",
+          ).0
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(1)
-      |> require_match("a teardown failure should give exit status 1")
-    })
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(1)
+        |> require_match("a teardown failure should give exit status 1")
+      },
+    )
       |> with_child_timeout,
 
     it(
@@ -104,7 +107,7 @@ pub fn tests() {
     })
       |> with_child_timeout,
 
-    it("exit_on_failure returns the results when every test passes", fn() {
+    it("set_exit_on_failure returns the results when every test passes", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -131,7 +134,7 @@ pub fn tests() {
       |> require_match("a passing run should return without halting")
     }),
 
-    it("filter_tests drops a suite that has no selected test", fn() {
+    it("set_test_filter drops a suite that has no selected test", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -167,7 +170,7 @@ pub fn tests() {
       |> require_match("only the kept suite should run")
     }),
 
-    it("filter_tests keeps a selected test in a nested group", fn() {
+    it("set_test_filter keeps a selected test in a nested group", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -203,7 +206,7 @@ pub fn tests() {
       |> require_match("only the kept test of the nested group should run")
     }),
 
-    it("filter_tests keeps the hooks of a selected group", fn() {
+    it("set_test_filter keeps the hooks of a selected group", fn() {
       // Arrange
       let suite =
         describe("root", [
@@ -245,7 +248,7 @@ pub fn tests() {
       |> require_match("the kept test should run with the group's hooks")
     }),
 
-    it("runs every before_all_suites hook in order", fn() {
+    it("runs every add_before_all_suites hook in order", fn() {
       // Arrange
       let calls = new_subject()
       let _ =
@@ -276,7 +279,7 @@ pub fn tests() {
       |> require_match("both before_all_suites hooks should run in order")
     }),
 
-    it("runs every after_all_suites hook in order", fn() {
+    it("runs every add_after_all_suites hook in order", fn() {
       // Arrange
       let calls = new_subject()
       let _ =
@@ -307,7 +310,7 @@ pub fn tests() {
       |> require_match("both after_all_suites hooks should run in order")
     }),
 
-    it("runs no before_each_suite for a suite without tests", fn() {
+    it("runs no add_before_each_suite for a suite without tests", fn() {
       // The hook records nothing, so the helper gives the empty list.
 
       // Act
@@ -364,42 +367,47 @@ pub fn tests() {
       |> require_match("a later test without a source gives no source")
     }),
 
-    it("reports a before_each_suite failure to the progress reporter", fn() {
-      // Arrange
-      let lines = new_subject()
-      let _ =
-        runner.new([
-          describe("root", [
-            it("passes", fn() {
-              // Act
-              let outcome = AssertionOk
+    it(
+      "reports an add_before_each_suite failure to the progress reporter",
+      fn() {
+        // Arrange
+        let lines = new_subject()
+        let _ =
+          runner.new([
+            describe("root", [
+              it("passes", fn() {
+                // Act
+                let outcome = AssertionOk
 
-              // Assert
-              Ok(outcome)
+                // Assert
+                Ok(outcome)
+              }),
+            ]),
+          ])
+          |> add_before_each_suite(fn(_info) { Error("no suite") })
+          |> set_progress_reporter(progress.new())
+          |> output(
+            Output(out: fn(text) { send(lines, text) }, error: fn(text) {
+              send(lines, text)
             }),
-          ]),
-        ])
-        |> add_before_each_suite(fn(_info) { Error("no suite") })
-        |> set_progress_reporter(progress.new())
-        |> output(
-          Output(out: fn(text) { send(lines, text) }, error: fn(text) {
-            send(lines, text)
-          }),
+          )
+          |> runner.run()
+          |> get_tests
+
+        // Act
+        let actual_value =
+          received(lines)
+          |> map(after_bar)
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(["0% ", "100% root › passes ", "100% done \n"])
+        |> require_match(
+          "the progress line of the failed test should be written",
         )
-        |> runner.run()
-        |> get_tests
-
-      // Act
-      let actual_value =
-        received(lines)
-        |> map(after_bar)
-
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(["0% ", "100% root › passes ", "100% done \n"])
-      |> require_match("the progress line of the failed test should be written")
-    }),
+      },
+    ),
 
     it("silent discards the progress output", fn() {
       // Act
@@ -512,7 +520,7 @@ pub fn tests() {
       |> require_match("the finish failure should be written")
     }),
 
-    it("coverage_from_environment runs without coverage when unset", fn() {
+    it("load_coverage_settings runs without coverage when unset", fn() {
       // Arrange
       let errors = new_subject()
 

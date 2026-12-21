@@ -16,18 +16,21 @@ import gleam/option.{None}
 
 pub fn tests() {
   describe("dream_test/types", [
-    it("to_assertion_result converts match results to assertion results", fn() {
-      // Act
-      let actual_value = build_assertion_result(MatchOk(1))
+    it(
+      "build_assertion_result converts match results to assertion results",
+      fn() {
+        // Act
+        let actual_value = build_assertion_result(MatchOk(1))
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(AssertionOk)
-      |> require_match("MatchOk should map to AssertionOk")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(AssertionOk)
+        |> require_match("MatchOk should map to AssertionOk")
+      },
+    ),
 
-    it("to_assertion_result preserves failures", fn() {
+    it("build_assertion_result preserves failures", fn() {
       // Arrange
       let failure =
         AssertionFailure(operator: "op", message: "msg", payload: None)
@@ -70,7 +73,7 @@ pub fn tests() {
       |> require_match("expected the name r, no tags and no tests")
     }),
 
-    it("full_name gives the group names, then the test name", fn() {
+    it("get_full_name gives the group names, then the test name", fn() {
       // Act
       let actual_value = get_full_name(["Cart", "totals"], "adds tax")
 
@@ -81,7 +84,7 @@ pub fn tests() {
       |> require_match("full_name should end with the test name")
     }),
 
-    it("full_name gives the test name alone for no groups", fn() {
+    it("get_full_name gives the test name alone for no groups", fn() {
       // Act
       let actual_value = get_full_name([], "adds tax")
 
@@ -92,7 +95,7 @@ pub fn tests() {
       |> require_match("full_name should hold only the test name")
     }),
 
-    it("status_from_failures returns Passed for empty failures", fn() {
+    it("get_status_from_failures returns Passed for empty failures", fn() {
       // Act
       let actual_value = get_status_from_failures([])
 
@@ -103,7 +106,7 @@ pub fn tests() {
       |> require_match("empty failures should be Passed")
     }),
 
-    it("status_from_failures returns Failed for non-empty failures", fn() {
+    it("get_status_from_failures returns Failed for non-empty failures", fn() {
       // Arrange
       let failure =
         AssertionFailure(operator: "op", message: "msg", payload: None)
@@ -267,7 +270,7 @@ pub fn tests() {
       |> require_match("only the three failure statuses should be failures")
     }),
 
-    it("teardown_hook_name gives the name of each teardown hook", fn() {
+    it("get_teardown_hook_name gives the name of each teardown hook", fn() {
       // Act
       let actual_value =
         [
@@ -290,7 +293,7 @@ pub fn tests() {
       |> require_match("each hook should have its builder name")
     }),
 
-    it("setup_hook_name gives the name of each setup hook of a scope", fn() {
+    it("get_setup_hook_name gives the name of each setup hook of a scope", fn() {
       // Act
       let actual_value =
         [

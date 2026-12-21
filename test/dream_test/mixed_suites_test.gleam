@@ -56,7 +56,7 @@ pub fn tests() {
       |> require_match("added suites should keep their own context")
     }),
 
-    it("before_each_test gets the TestInfo of a test of each suite", fn() {
+    it("add_before_each_test gets the TestInfo of a test of each suite", fn() {
       // Arrange
       let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])
@@ -75,7 +75,7 @@ pub fn tests() {
       |> require_match("the hook should get each test")
     }),
 
-    it("after_each_test gets the TestInfo of a test of each suite", fn() {
+    it("add_after_each_test gets the TestInfo of a test of each suite", fn() {
       // Arrange
       let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])

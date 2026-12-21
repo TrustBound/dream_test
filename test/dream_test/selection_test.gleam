@@ -289,7 +289,7 @@ pub fn tests() {
         |> match_equal([bergen, "Tasks/adds a task"])
         |> require_match("the tests of both paths should run")
       }),
-      it("runs only the tests that filter_tests keeps too", fn() {
+      it("runs only the tests that set_test_filter keeps too", fn() {
         // Act
         let actual_value =
           new([forecast_tests(), tasks_tests()])

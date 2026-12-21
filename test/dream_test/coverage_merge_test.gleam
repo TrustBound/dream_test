@@ -14,7 +14,7 @@ import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, group, it}
 
 pub fn tests() {
-  describe("coverage.merge_lcov", [
+  describe("coverage.add_lcov_source", [
     group("merging", [
       it("adds counts per file and line from every matching file", fn() {
         // Arrange

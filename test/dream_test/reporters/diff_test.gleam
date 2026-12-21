@@ -155,7 +155,7 @@ pub fn tests() {
         },
       ),
     ]),
-    group("should_diff", [
+    group("is_diff_useful", [
       it("is True when the expected text has more than one line", fn() {
         // Act
         let result = is_diff_useful(expected: "a\nb", actual: "a")

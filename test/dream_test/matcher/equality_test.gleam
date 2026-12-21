@@ -18,7 +18,7 @@ pub fn tests() {
       |> require_match("1 should equal 1")
     }),
 
-    it("be_equal reports both values when they differ", fn() {
+    it("match_equal reports both values when they differ", fn() {
       // Act
       let actual_value = "actual"
 
@@ -40,7 +40,7 @@ pub fn tests() {
       |> require_match("be_equal should fail with both inspected values")
     }),
 
-    it("be_equal passes an earlier failure through", fn() {
+    it("match_equal passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -53,7 +53,7 @@ pub fn tests() {
       |> require_match("be_equal should keep the earlier failure")
     }),
 
-    it("not_equal passes for different values", fn() {
+    it("match_unequal passes for different values", fn() {
       // Act
       let actual_value = 1
 
@@ -64,7 +64,7 @@ pub fn tests() {
       |> require_match("1 should not equal 2")
     }),
 
-    it("not_equal reports the value when both are equal", fn() {
+    it("match_unequal reports the value when both are equal", fn() {
       // Act
       let actual_value = [1, 2]
 
@@ -86,7 +86,7 @@ pub fn tests() {
       |> require_match("not_equal should fail for equal values")
     }),
 
-    it("not_equal passes an earlier failure through", fn() {
+    it("match_unequal passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

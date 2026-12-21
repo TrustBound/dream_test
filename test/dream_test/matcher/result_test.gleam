@@ -7,7 +7,7 @@ import matchers/prior_failure.{prior_failure}
 
 pub fn tests() {
   describe("dream_test/matcher/result", [
-    it("be_ok passes for Ok", fn() {
+    it("match_ok passes for Ok", fn() {
       // Act
       let actual_value = Ok(1)
 
@@ -18,7 +18,7 @@ pub fn tests() {
       |> require_match("Ok(1) should be ok")
     }),
 
-    it("be_ok unwraps the Ok value", fn() {
+    it("match_ok unwraps the Ok value", fn() {
       // Act
       let actual_value = Ok(1)
 
@@ -31,7 +31,7 @@ pub fn tests() {
       |> require_match("be_ok should give the Ok value")
     }),
 
-    it("be_ok reports a ResultFailure for Error", fn() {
+    it("match_ok reports a ResultFailure for Error", fn() {
       // Act
       let actual_value = Error("nope")
 
@@ -53,7 +53,7 @@ pub fn tests() {
       |> require_match("be_ok should fail for Error")
     }),
 
-    it("be_ok passes an earlier failure through", fn() {
+    it("match_ok passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -66,7 +66,7 @@ pub fn tests() {
       |> require_match("be_ok should keep the earlier failure")
     }),
 
-    it("be_error passes for Error", fn() {
+    it("match_error passes for Error", fn() {
       // Act
       let actual_value = Error("nope")
 
@@ -77,7 +77,7 @@ pub fn tests() {
       |> require_match("Error(\"nope\") should be error")
     }),
 
-    it("be_error reports a ResultFailure for Ok", fn() {
+    it("match_error reports a ResultFailure for Ok", fn() {
       // Act
       let actual_value = Ok(42)
 
@@ -96,7 +96,7 @@ pub fn tests() {
       |> require_match("be_error should fail for Ok")
     }),
 
-    it("be_error passes an earlier failure through", fn() {
+    it("match_error passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

@@ -80,7 +80,7 @@ pub fn tests() {
         )
         |> require_match("expected the table, then the warning")
       }),
-      it("leaves out the LCOV line with no_lcov", fn() {
+      it("leaves out the LCOV line with omit_lcov", fn() {
         // Act
         let actual_value =
           render(
@@ -241,7 +241,7 @@ pub fn tests() {
         )
         |> require_match("expected the lowest coverage first")
       }),
-      it("hide_complete leaves out files at 100.0% and counts them", fn() {
+      it("omit_complete_files leaves out files at 100.0% and counts them", fn() {
         // Act
         let actual_value =
           render(
@@ -269,48 +269,54 @@ pub fn tests() {
         )
         |> require_match("expected two hidden files")
       }),
-      it("hide_complete counts one hidden file before the LCOV line", fn() {
-        // Act
-        let actual_value =
-          render(
-            report: report.new([full_file(), half_file()]),
-            config: coverage.new() |> omit_complete_files(),
-          )
+      it(
+        "omit_complete_files counts one hidden file before the LCOV line",
+        fn() {
+          // Act
+          let actual_value =
+            render(
+              report: report.new([full_file(), half_file()]),
+              config: coverage.new() |> omit_complete_files(),
+            )
 
-        // Assert
-        actual_value
-        |> should
-        |> match_equal(
-          "\nCoverage\n"
-          <> "File              Lines  Cover\n"
-          <> "src/b_half.gleam  1/2    50.0%\n"
-          <> "Total             3/4    75.0%\n"
-          <> "Hidden: 1 file at 100.0%\n"
-          <> "LCOV: build/coverage/lcov.info\n",
-        )
-        |> require_match("expected one hidden file")
-      }),
-      it("hide_complete prints no Hidden line when no file is complete", fn() {
-        // Act
-        let actual_value =
-          render(
-            report: report.new([half_file()]),
-            config: coverage.new()
-              |> omit_lcov()
-              |> omit_complete_files(),
+          // Assert
+          actual_value
+          |> should
+          |> match_equal(
+            "\nCoverage\n"
+            <> "File              Lines  Cover\n"
+            <> "src/b_half.gleam  1/2    50.0%\n"
+            <> "Total             3/4    75.0%\n"
+            <> "Hidden: 1 file at 100.0%\n"
+            <> "LCOV: build/coverage/lcov.info\n",
           )
+          |> require_match("expected one hidden file")
+        },
+      ),
+      it(
+        "omit_complete_files prints no Hidden line when no file is complete",
+        fn() {
+          // Act
+          let actual_value =
+            render(
+              report: report.new([half_file()]),
+              config: coverage.new()
+                |> omit_lcov()
+                |> omit_complete_files(),
+            )
 
-        // Assert
-        actual_value
-        |> should
-        |> match_equal(
-          "\nCoverage\n"
-          <> "File              Lines  Cover\n"
-          <> "src/b_half.gleam  1/2    50.0%\n"
-          <> "Total             1/2    50.0%\n",
-        )
-        |> require_match("expected no Hidden line")
-      }),
+          // Assert
+          actual_value
+          |> should
+          |> match_equal(
+            "\nCoverage\n"
+            <> "File              Lines  Cover\n"
+            <> "src/b_half.gleam  1/2    50.0%\n"
+            <> "Total             1/2    50.0%\n",
+          )
+          |> require_match("expected no Hidden line")
+        },
+      ),
       it("rounds down so a file is 100.0% only when every line ran", fn() {
         // Act
         let actual_value =
@@ -336,7 +342,7 @@ pub fn tests() {
         )
         |> require_match("expected 99.9%, not 100.0%")
       }),
-      it("show_missing adds a Missing column with ranges that wrap", fn() {
+      it("set_show_missing adds a Missing column with ranges that wrap", fn() {
         // Act
         let actual_value =
           render(
@@ -375,31 +381,34 @@ pub fn tests() {
     ]),
 
     group("render excluded", [
-      it("show_excluded adds an Excluded column and excluded file rows", fn() {
-        // Act
-        let actual_value =
-          render(
-            report: excluded_report(),
-            config: coverage.new()
-              |> omit_lcov()
-              |> set_show_excluded(),
-          )
+      it(
+        "set_show_excluded adds an Excluded column and excluded file rows",
+        fn() {
+          // Act
+          let actual_value =
+            render(
+              report: excluded_report(),
+              config: coverage.new()
+                |> omit_lcov()
+                |> set_show_excluded(),
+            )
 
-        // Assert
-        actual_value
-        |> should
-        |> match_equal(
-          "\nCoverage\n"
-          <> "File                        Lines  Cover  Excluded\n"
-          <> "src/app/cart.gleam          2/5    40.0%  40-44 (debug only), 71\n"
-          <> "src/app/types.gleam         0/0    -\n"
-          <> "src/app/generated/db.gleam  excluded: matches src/app/generated/** (generated code)\n"
-          <> "Total                       2/5    40.0%\n"
-          <> "Excluded: 1 file, 6 lines in 1 file\n",
-        )
-        |> require_match("expected the Excluded column and the excluded file")
-      }),
-      it("prints the Excluded count line without show_excluded", fn() {
+          // Assert
+          actual_value
+          |> should
+          |> match_equal(
+            "\nCoverage\n"
+            <> "File                        Lines  Cover  Excluded\n"
+            <> "src/app/cart.gleam          2/5    40.0%  40-44 (debug only), 71\n"
+            <> "src/app/types.gleam         0/0    -\n"
+            <> "src/app/generated/db.gleam  excluded: matches src/app/generated/** (generated code)\n"
+            <> "Total                       2/5    40.0%\n"
+            <> "Excluded: 1 file, 6 lines in 1 file\n",
+          )
+          |> require_match("expected the Excluded column and the excluded file")
+        },
+      ),
+      it("prints the Excluded count line without set_show_excluded", fn() {
         // Act
         let actual_value =
           render(report: excluded_report(), config: coverage.new())
@@ -527,7 +536,7 @@ pub fn tests() {
       }),
     ]),
 
-    group("render_failure", [
+    group("format_failure", [
       it("describes SourceDirectoryNotFound", fn() {
         // Act
         let actual_value = render_failure_for(SourceDirectoryNotFound("lib"))
@@ -1629,7 +1638,7 @@ pub fn tests() {
         ))
         |> require_match("expected no tests ran as a cause")
       }),
-      it("says the exit status is unchanged without exit_on_failure", fn() {
+      it("says the exit status is unchanged without set_exit_on_failure", fn() {
         // Act
         let actual_value =
           format_failure(

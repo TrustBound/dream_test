@@ -11,7 +11,7 @@ import matchers/prior_failure.{prior_failure}
 
 pub fn tests() {
   describe("dream_test/matcher/comparison", [
-    it("be_greater_than passes for greater values", fn() {
+    it("match_greater_than passes for greater values", fn() {
       // Act
       let actual_value = 5
 
@@ -22,7 +22,7 @@ pub fn tests() {
       |> require_match("5 should be > 3")
     }),
 
-    it("be_less_than passes for lesser values", fn() {
+    it("match_less_than passes for lesser values", fn() {
       // Act
       let actual_value = 5
 
@@ -33,7 +33,7 @@ pub fn tests() {
       |> require_match("5 should be < 10")
     }),
 
-    it("be_at_least passes for equal values", fn() {
+    it("match_at_least passes for equal values", fn() {
       // Act
       let actual_value = 5
 
@@ -44,7 +44,7 @@ pub fn tests() {
       |> require_match("5 should be >= 5")
     }),
 
-    it("be_at_most passes for equal values", fn() {
+    it("match_at_most passes for equal values", fn() {
       // Act
       let actual_value = 5
 
@@ -55,7 +55,7 @@ pub fn tests() {
       |> require_match("5 should be <= 5")
     }),
 
-    it("be_between passes for values inside inclusive bounds", fn() {
+    it("match_between passes for values inside inclusive bounds", fn() {
       // Act
       let actual_value = 5
 
@@ -66,7 +66,7 @@ pub fn tests() {
       |> require_match("5 should be between 1 and 10")
     }),
 
-    it("be_in_range passes for values inside range", fn() {
+    it("match_in_range passes for values inside range", fn() {
       // Act
       let actual_value = 5
 
@@ -77,7 +77,7 @@ pub fn tests() {
       |> require_match("5 should be in range [5,6]")
     }),
 
-    it("be_greater_than_float passes for greater float values", fn() {
+    it("match_greater_than_float passes for greater float values", fn() {
       // Act
       let actual_value = 1.5
 
@@ -88,7 +88,7 @@ pub fn tests() {
       |> require_match("1.5 should be > 1.0")
     }),
 
-    it("be_less_than_float passes for lesser float values", fn() {
+    it("match_less_than_float passes for lesser float values", fn() {
       // Act
       let actual_value = 1.5
 
@@ -99,7 +99,7 @@ pub fn tests() {
       |> require_match("1.5 should be < 2.0")
     }),
 
-    it("be_greater_than reports a value that is not greater", fn() {
+    it("match_greater_than reports a value that is not greater", fn() {
       // Act
       let actual_value = 5
 
@@ -122,7 +122,7 @@ pub fn tests() {
       |> require_match("be_greater_than should report the failure")
     }),
 
-    it("be_greater_than passes an earlier failure through", fn() {
+    it("match_greater_than passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -135,7 +135,7 @@ pub fn tests() {
       |> require_match("be_greater_than should keep the earlier failure")
     }),
 
-    it("be_less_than reports a value that is not less", fn() {
+    it("match_less_than reports a value that is not less", fn() {
       // Act
       let actual_value = 5
 
@@ -158,7 +158,7 @@ pub fn tests() {
       |> require_match("be_less_than should report the failure")
     }),
 
-    it("be_less_than passes an earlier failure through", fn() {
+    it("match_less_than passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -171,7 +171,7 @@ pub fn tests() {
       |> require_match("be_less_than should keep the earlier failure")
     }),
 
-    it("be_at_least reports a value below the minimum", fn() {
+    it("match_at_least reports a value below the minimum", fn() {
       // Act
       let actual_value = 4
 
@@ -194,7 +194,7 @@ pub fn tests() {
       |> require_match("be_at_least should report the failure")
     }),
 
-    it("be_at_least passes an earlier failure through", fn() {
+    it("match_at_least passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -207,7 +207,7 @@ pub fn tests() {
       |> require_match("be_at_least should keep the earlier failure")
     }),
 
-    it("be_at_most reports a value above the maximum", fn() {
+    it("match_at_most reports a value above the maximum", fn() {
       // Act
       let actual_value = 6
 
@@ -230,7 +230,7 @@ pub fn tests() {
       |> require_match("be_at_most should report the failure")
     }),
 
-    it("be_at_most passes an earlier failure through", fn() {
+    it("match_at_most passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -243,7 +243,7 @@ pub fn tests() {
       |> require_match("be_at_most should keep the earlier failure")
     }),
 
-    it("be_between reports a value on the lower bound", fn() {
+    it("match_between reports a value on the lower bound", fn() {
       // Act
       let actual_value = 1
 
@@ -266,7 +266,7 @@ pub fn tests() {
       |> require_match("be_between should report the failure")
     }),
 
-    it("be_between passes an earlier failure through", fn() {
+    it("match_between passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -279,7 +279,7 @@ pub fn tests() {
       |> require_match("be_between should keep the earlier failure")
     }),
 
-    it("be_in_range reports a value above the range", fn() {
+    it("match_in_range reports a value above the range", fn() {
       // Act
       let actual_value = 11
 
@@ -302,7 +302,7 @@ pub fn tests() {
       |> require_match("be_in_range should report the failure")
     }),
 
-    it("be_in_range passes an earlier failure through", fn() {
+    it("match_in_range passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -315,7 +315,7 @@ pub fn tests() {
       |> require_match("be_in_range should keep the earlier failure")
     }),
 
-    it("be_greater_than_float reports a value that is not greater", fn() {
+    it("match_greater_than_float reports a value that is not greater", fn() {
       // Act
       let actual_value = 1.5
 
@@ -338,7 +338,7 @@ pub fn tests() {
       |> require_match("be_greater_than_float should report the failure")
     }),
 
-    it("be_greater_than_float passes an earlier failure through", fn() {
+    it("match_greater_than_float passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -351,7 +351,7 @@ pub fn tests() {
       |> require_match("be_greater_than_float should keep the earlier failure")
     }),
 
-    it("be_less_than_float reports a value that is not less", fn() {
+    it("match_less_than_float reports a value that is not less", fn() {
       // Act
       let actual_value = 1.5
 
@@ -374,7 +374,7 @@ pub fn tests() {
       |> require_match("be_less_than_float should report the failure")
     }),
 
-    it("be_less_than_float passes an earlier failure through", fn() {
+    it("match_less_than_float passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

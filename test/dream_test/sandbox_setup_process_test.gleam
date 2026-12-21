@@ -160,7 +160,7 @@ pub fn tests() {
       |> require_match("expected the table to be gone")
     }),
 
-    it("check_setup_process gives back a setup process that is alive", fn() {
+    it("validate_setup_process gives back a setup process that is alive", fn() {
       // Act
       let actual_value = check_running_setup()
 
@@ -192,7 +192,7 @@ pub fn tests() {
     ),
 
     it(
-      "a setup process that check_setup_process saw stop gives SetupProcessLost on the next call",
+      "a setup process that validate_setup_process saw stop gives SetupProcessLost on the next call",
       fn() {
         // Arrange
         let crash = new_name("dream_test_crash")
@@ -211,7 +211,7 @@ pub fn tests() {
     ),
 
     it(
-      "stop_setup_process returns for a setup process that check_setup_process saw stop",
+      "stop_setup_process returns for a setup process that validate_setup_process saw stop",
       fn() {
         // Act
         let actual_value =
@@ -232,7 +232,7 @@ pub fn tests() {
     ),
 
     it(
-      "check_setup_process in another process sees a setup process that stopped",
+      "validate_setup_process in another process sees a setup process that stopped",
       fn() {
         // Arrange
         let crash = new_name("dream_test_crash")
@@ -265,7 +265,7 @@ pub fn tests() {
     }),
 
     it(
-      "check_setup_process gives the exit reason of a setup process that stopped",
+      "validate_setup_process gives the exit reason of a setup process that stopped",
       fn() {
         // Arrange
         let crash = new_name("dream_test_crash")

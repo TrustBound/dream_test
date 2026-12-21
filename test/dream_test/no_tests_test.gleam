@@ -52,7 +52,7 @@ pub fn tests() {
       |> with_child_timeout,
 
     it(
-      "allow_no_tests keeps exit status 0 and the output of a passing run",
+      "set_allow_no_tests keeps exit status 0 and the output of a passing run",
       fn() {
         // Act
         let run =
@@ -88,26 +88,29 @@ pub fn tests() {
       |> require_match("the BDD report should end with the no tests line")
     }),
 
-    it("allow_no_tests gives the reporters the report of a passing run", fn() {
-      // Arrange
-      let lines = new_subject()
+    it(
+      "set_allow_no_tests gives the reporters the report of a passing run",
+      fn() {
+        // Arrange
+        let lines = new_subject()
 
-      // Act
-      let _ =
-        runner.new([])
-        |> set_results_reporters([bdd.new()])
-        |> runner.set_allow_no_tests()
-        |> output(capture_output(lines))
-        |> runner.run()
+        // Act
+        let _ =
+          runner.new([])
+          |> set_results_reporters([bdd.new()])
+          |> runner.set_allow_no_tests()
+          |> output(capture_output(lines))
+          |> runner.run()
 
-      // Assert
-      received(lines)
-      |> should
-      |> match_equal(["\n" <> empty_summary_line])
-      |> require_match("the BDD report should have no no tests line")
-    }),
+        // Assert
+        received(lines)
+        |> should
+        |> match_equal(["\n" <> empty_summary_line])
+        |> require_match("the BDD report should have no no tests line")
+      },
+    ),
 
-    it("allow_no_tests returns a report that has not failed", fn() {
+    it("set_allow_no_tests returns a report that has not failed", fn() {
       // Act
       let report =
         runner.new([])
@@ -122,7 +125,7 @@ pub fn tests() {
       |> require_match("an allowed empty run should not fail")
     }),
 
-    it("types.allow_no_tests makes a report with no test pass", fn() {
+    it("types.set_allow_no_tests makes a report with no test pass", fn() {
       // Arrange
       let report = report_of([]) |> types.set_allow_no_tests
 
@@ -136,7 +139,7 @@ pub fn tests() {
       |> require_match("an allowed empty report should not fail")
     }),
 
-    it("types.failed_with_no_tests is False for a report with a test", fn() {
+    it("types.has_failed_without_tests is False for a report with a test", fn() {
       // Arrange
       let report = report_of([make_test("passes", Passed)])
 
@@ -150,19 +153,22 @@ pub fn tests() {
       |> require_match("a report with a test did not fail with no tests")
     }),
 
-    it("types.failed_with_no_tests is False for an allowed empty report", fn() {
-      // Arrange
-      let report = report_of([]) |> types.set_allow_no_tests
+    it(
+      "types.has_failed_without_tests is False for an allowed empty report",
+      fn() {
+        // Arrange
+        let report = report_of([]) |> types.set_allow_no_tests
 
-      // Act
-      let failed = has_failed_without_tests(report)
+        // Act
+        let failed = has_failed_without_tests(report)
 
-      // Assert
-      failed
-      |> should
-      |> match_equal(False)
-      |> require_match("an allowed empty report did not fail with no tests")
-    }),
+        // Assert
+        failed
+        |> should
+        |> match_equal(False)
+        |> require_match("an allowed empty report did not fail with no tests")
+      },
+    ),
 
     it("summary.format of an allowed empty report has no line", fn() {
       // Act

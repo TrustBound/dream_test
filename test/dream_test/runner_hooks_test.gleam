@@ -72,7 +72,7 @@ pub fn tests() {
       |> require_match("runner hooks should wrap suite hooks")
     }),
 
-    it("runner before_each_test sees full_name, tags, and kind", fn() {
+    it("runner add_before_each_test sees the full name, tags, and kind", fn() {
       // Arrange
       let suite =
         describe("root", [
@@ -153,7 +153,7 @@ pub fn tests() {
       |> require_match("runner suite hooks should wrap suite hooks")
     }),
 
-    it("a before_all_suites failure gives SetupFailed to every test", fn() {
+    it("an add_before_all_suites failure gives SetupFailed to every test", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -191,7 +191,7 @@ pub fn tests() {
       |> require_match("every test should be SetupFailed")
     }),
 
-    it("after_all_suites runs after a before_all_suites failure", fn() {
+    it("add_after_all_suites runs after an add_before_all_suites failure", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -219,7 +219,7 @@ pub fn tests() {
       |> require_match("after_all_suites should run and its failure be kept")
     }),
 
-    it("an after_all_suites failure adds no test result", fn() {
+    it("an add_after_all_suites failure adds no test result", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -245,7 +245,7 @@ pub fn tests() {
       |> require_match("a failing after_all_suites should add no test result")
     }),
 
-    it("an after_all_suites failure does not stop the next one", fn() {
+    it("an add_after_all_suites failure does not stop the next one", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -274,45 +274,48 @@ pub fn tests() {
       |> require_match("every after_all_suites hook should run")
     }),
 
-    it("a before_each_suite failure gives SetupFailed to its suite only", fn() {
-      // Act
-      let actual_value =
-        runner.new([
-          describe("suite_one", [
-            it("boom", fn() {
-              // Act
-              let reason = "should not run"
+    it(
+      "an add_before_each_suite failure gives SetupFailed to its suite only",
+      fn() {
+        // Act
+        let actual_value =
+          runner.new([
+            describe("suite_one", [
+              it("boom", fn() {
+                // Act
+                let reason = "should not run"
 
-              // Assert
-              panic as reason
-            }),
-          ]),
-          describe("suite_two", [
-            it("ok", fn() {
-              // Act
-              let outcome = AssertionOk
+                // Assert
+                panic as reason
+              }),
+            ]),
+            describe("suite_two", [
+              it("ok", fn() {
+                // Act
+                let outcome = AssertionOk
 
-              // Assert
-              Ok(outcome)
-            }),
-          ]),
+                // Assert
+                Ok(outcome)
+              }),
+            ]),
+          ])
+          |> add_before_each_suite(fail_for_suite_one)
+          |> run()
+          |> get_tests
+          |> status_and_operators
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal([
+          #("boom", SetupFailed, ["before_each_suite"]),
+          #("ok", Passed, []),
         ])
-        |> add_before_each_suite(fail_for_suite_one)
-        |> run()
-        |> get_tests
-        |> status_and_operators
+        |> require_match("only the tests of suite_one should be SetupFailed")
+      },
+    ),
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal([
-        #("boom", SetupFailed, ["before_each_suite"]),
-        #("ok", Passed, []),
-      ])
-      |> require_match("only the tests of suite_one should be SetupFailed")
-    }),
-
-    it("after_each_suite runs after a before_each_suite failure", fn() {
+    it("add_after_each_suite runs after an add_before_each_suite failure", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -344,7 +347,7 @@ pub fn tests() {
       |> require_match("after_each_suite should run and its failure be kept")
     }),
 
-    it("an after_each_suite failure does not stop the next one", fn() {
+    it("an add_after_each_suite failure does not stop the next one", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -382,7 +385,7 @@ pub fn tests() {
     }),
 
     it(
-      "before_each_test failure yields SetupFailed under parallel execution",
+      "add_before_each_test failure yields SetupFailed under parallel execution",
       fn() {
         // Arrange
         let suite =
@@ -418,7 +421,7 @@ pub fn tests() {
       },
     ),
 
-    it("an after_each_test failure keeps the status of the test", fn() {
+    it("an add_after_each_test failure keeps the status of the test", fn() {
       // Act
       let actual_value =
         runner.new([
@@ -444,7 +447,7 @@ pub fn tests() {
       |> require_match("a failing after_each_test should not change the status")
     }),
 
-    it("after_each_test runs after a failing after_each_test", fn() {
+    it("add_after_each_test runs after a failing add_after_each_test", fn() {
       // Act
       let actual_value =
         runner.new([

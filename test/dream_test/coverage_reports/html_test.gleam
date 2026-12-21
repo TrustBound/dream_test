@@ -58,7 +58,7 @@ pub fn tests() {
         },
       ),
     ]),
-    group("source_page", [
+    group("format_source_page", [
       it("renders a complete document for a small file", fn() {
         // Act
         let actual_value =
@@ -174,7 +174,7 @@ pub fn tests() {
         |> require_match("expected the cart section")
       }),
     ]),
-    group("page_path", [
+    group("get_page_path", [
       it("keeps a plain source path", fn() {
         // Act
         let actual_value = get_page_path("src/app/cart.gleam")

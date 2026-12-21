@@ -106,7 +106,7 @@ pub fn tests() {
         |> require_match("color should change only a BDD reporter")
       }),
 
-      it("summary_only leaves a JSON reporter as it is", fn() {
+      it("set_summary_only leaves a JSON reporter as it is", fn() {
         // Act
         let actual_value = set_summary_only(json.new())
 
@@ -117,7 +117,7 @@ pub fn tests() {
         |> require_match("summary_only should change only a BDD reporter")
       }),
 
-      it("failures_only leaves a JSON reporter as it is", fn() {
+      it("set_failures_only leaves a JSON reporter as it is", fn() {
         // Act
         let actual_value = set_failures_only(json.new())
 
@@ -128,7 +128,7 @@ pub fn tests() {
         |> require_match("failures_only should change only a BDD reporter")
       }),
 
-      it("failures_only keeps the colour setting", fn() {
+      it("set_failures_only keeps the colour setting", fn() {
         // Act
         let actual_value =
           bdd.new()
@@ -316,7 +316,7 @@ pub fn tests() {
         |> require_match("every status should have its colour")
       }),
 
-      it("writes only the failures in failures_only mode", fn() {
+      it("writes only the failures in set_failures_only mode", fn() {
         // Act
         let actual_value =
           render(config(False, BddFailuresOnly), report_of(every_status()))
@@ -346,7 +346,7 @@ pub fn tests() {
         |> require_match("only failed, timed out and setup failed tests")
       }),
 
-      it("writes only the summary in summary_only mode", fn() {
+      it("writes only the summary in set_summary_only mode", fn() {
         // Act
         let actual_value =
           render(config(False, BddSummaryOnly), report_of(every_status()))
@@ -360,7 +360,7 @@ pub fn tests() {
         |> require_match("only the summary line")
       }),
 
-      it("writes the hook failures in summary_only mode", fn() {
+      it("writes the hook failures in set_summary_only mode", fn() {
         // Act
         let actual_value =
           render(

@@ -318,7 +318,7 @@ pub fn tests() {
       |> require_match("good teardown hooks should keep the test passing")
     }),
 
-    it("with_tags leaves a hook node as it is", fn() {
+    it("set_tags leaves a hook node as it is", fn() {
       // Arrange
       let hook = before_all(fn() { Ok(Nil) })
 

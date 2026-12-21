@@ -20,7 +20,7 @@ pub fn tests() {
       |> require_match("should start with hello")
     }),
 
-    it("end_with passes when the suffix matches", fn() {
+    it("match_suffix passes when the suffix matches", fn() {
       // Act
       let actual_value = "hello world"
 
@@ -31,7 +31,7 @@ pub fn tests() {
       |> require_match("should end with world")
     }),
 
-    it("contain_string passes when substring exists", fn() {
+    it("match_substring passes when substring exists", fn() {
       // Act
       let actual_value = "hello world"
 
@@ -78,7 +78,7 @@ pub fn tests() {
       |> require_match("start_with should keep the earlier failure")
     }),
 
-    it("end_with reports a missing suffix", fn() {
+    it("match_suffix reports a missing suffix", fn() {
       // Act
       let actual_value = "hello world"
 
@@ -101,7 +101,7 @@ pub fn tests() {
       |> require_match("end_with should report the failure")
     }),
 
-    it("end_with passes an earlier failure through", fn() {
+    it("match_suffix passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()
@@ -114,7 +114,7 @@ pub fn tests() {
       |> require_match("end_with should keep the earlier failure")
     }),
 
-    it("contain_string reports a missing substring", fn() {
+    it("match_substring reports a missing substring", fn() {
       // Act
       let actual_value = "hello world"
 
@@ -137,7 +137,7 @@ pub fn tests() {
       |> require_match("contain_string should report the failure")
     }),
 
-    it("contain_string passes an earlier failure through", fn() {
+    it("match_substring passes an earlier failure through", fn() {
       // Act
       let actual_value =
         prior_failure()

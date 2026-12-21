@@ -73,7 +73,7 @@ pub fn tests() {
       |> require_match("{name} is not a placeholder")
     }),
 
-    it("tokenize_step_text preserves quoted strings as a single token", fn() {
+    it("split_step_text preserves quoted strings as a single token", fn() {
       // Act
       let actual_value = split_step_text("I add \"Red Widget\" to cart")
 
@@ -84,7 +84,7 @@ pub fn tests() {
       |> require_match("quoted strings should be one token")
     }),
 
-    it("tokenize_step_text keeps a quote inside a word as a character", fn() {
+    it("split_step_text keeps a quote inside a word as a character", fn() {
       // Act
       let actual_value = [
         split_step_text("the input 5\" is valid"),
@@ -105,7 +105,7 @@ pub fn tests() {
       )
     }),
 
-    it("tokenize_step_text ends a quoted run before punctuation", fn() {
+    it("split_step_text ends a quoted run before punctuation", fn() {
       // Act
       let actual_value = [
         split_step_text("I add \"apple\", \"banana\""),
@@ -221,7 +221,7 @@ pub fn tests() {
       |> require_match("a quote inside a word should not join the next words")
     }),
 
-    it("tokenize_step_text does not split a word at digits", fn() {
+    it("split_step_text does not split a word at digits", fn() {
       // Act
       let actual_value = split_step_text("price is $99.99USD for user42")
 
@@ -551,7 +551,7 @@ pub fn tests() {
       |> require_match("a second definition in one phase should be an error")
     }),
 
-    it("tokenize_step_text ignores repeated spaces", fn() {
+    it("split_step_text ignores repeated spaces", fn() {
       // Act
       let actual_value = split_step_text("a  b")
 

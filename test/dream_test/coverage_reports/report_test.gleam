@@ -25,7 +25,7 @@ pub fn tests() {
       |> match_equal([types_file(), cart_file()])
       |> require_match("expected the files in the order given")
     }),
-    it("source_path returns the path given to file", fn() {
+    it("get_source_path returns the path given to file", fn() {
       // Act
       let actual_value = get_source_path(cart_file())
 
@@ -35,7 +35,7 @@ pub fn tests() {
       |> match_equal("src/app/cart.gleam")
       |> require_match("expected src/app/cart.gleam")
     }),
-    it("missed_ranges merges consecutive missed lines", fn() {
+    it("get_missed_ranges merges consecutive missed lines", fn() {
       // Act
       let actual_value =
         file("src/a.gleam", [
@@ -54,7 +54,7 @@ pub fn tests() {
       |> match_equal([#(1, 2), #(5, 5), #(7, 8)])
       |> require_match("expected 1-2, 5 and 7-8")
     }),
-    it("missed_ranges is empty when every line ran", fn() {
+    it("get_missed_ranges is empty when every line ran", fn() {
       // Act
       let actual_value = get_missed_ranges(types_file())
 
@@ -78,7 +78,7 @@ pub fn tests() {
       ])
       |> require_match("expected lines 3, 4, 9")
     }),
-    it("hit_line_count counts lines that ran at least once", fn() {
+    it("count_hit_lines counts lines that ran at least once", fn() {
       // Act
       let actual_value = count_hit_lines(cart_file())
 
@@ -88,7 +88,7 @@ pub fn tests() {
       |> match_equal(2)
       |> require_match("expected 2 hit lines")
     }),
-    it("executable_line_count counts every line", fn() {
+    it("count_executable_lines counts every line", fn() {
       // Act
       let actual_value = count_executable_lines(cart_file())
 
@@ -98,7 +98,7 @@ pub fn tests() {
       |> match_equal(3)
       |> require_match("expected 3 executable lines")
     }),
-    it("total_hit_line_count adds up every file", fn() {
+    it("count_total_hit_lines adds up every file", fn() {
       // Act
       let actual_value =
         new([cart_file(), types_file(), cart_file()])
@@ -110,7 +110,7 @@ pub fn tests() {
       |> match_equal(4)
       |> require_match("expected 4 hit lines in total")
     }),
-    it("total_executable_line_count adds up every file", fn() {
+    it("count_total_executable_lines adds up every file", fn() {
       // Act
       let actual_value =
         new([cart_file(), types_file(), cart_file()])
@@ -215,7 +215,7 @@ pub fn tests() {
       ])
       |> require_match("expected the cart file, then a, then b")
     }),
-    it("ignored_first_line returns the first line given", fn() {
+    it("get_ignored_first_line returns the first line given", fn() {
       // Act
       let actual_value = get_ignored_first_line(debug_range())
 
@@ -225,7 +225,7 @@ pub fn tests() {
       |> match_equal(40)
       |> require_match("expected first line 40")
     }),
-    it("ignored_last_line returns the last line given", fn() {
+    it("get_ignored_last_line returns the last line given", fn() {
       // Act
       let actual_value = get_ignored_last_line(debug_range())
 
@@ -235,7 +235,7 @@ pub fn tests() {
       |> match_equal(44)
       |> require_match("expected last line 44")
     }),
-    it("ignored_reason returns the reason given", fn() {
+    it("get_ignored_reason returns the reason given", fn() {
       // Act
       let actual_value = get_ignored_reason(debug_range())
 
@@ -245,7 +245,7 @@ pub fn tests() {
       |> match_equal(Some("debug only"))
       |> require_match("expected Some(\"debug only\")")
     }),
-    it("ignored_reason returns None for a marker with no text", fn() {
+    it("get_ignored_reason returns None for a marker with no text", fn() {
       // Act
       let actual_value = get_ignored_reason(single_range())
 
@@ -255,7 +255,7 @@ pub fn tests() {
       |> match_equal(None)
       |> require_match("expected None")
     }),
-    it("excluded_source_path returns the path given", fn() {
+    it("get_excluded_source_path returns the path given", fn() {
       // Act
       let actual_value = get_excluded_source_path(generated_file())
 
@@ -265,7 +265,7 @@ pub fn tests() {
       |> match_equal("src/app/generated/db.gleam")
       |> require_match("expected src/app/generated/db.gleam")
     }),
-    it("excluded_pattern returns the pattern given", fn() {
+    it("get_excluded_pattern returns the pattern given", fn() {
       // Act
       let actual_value = get_excluded_pattern(generated_file())
 
@@ -275,7 +275,7 @@ pub fn tests() {
       |> match_equal("src/app/generated/**")
       |> require_match("expected src/app/generated/**")
     }),
-    it("excluded_reason returns the reason given", fn() {
+    it("get_excluded_reason returns the reason given", fn() {
       // Act
       let actual_value = get_excluded_reason(generated_file())
 
@@ -285,7 +285,7 @@ pub fn tests() {
       |> match_equal(Some("generated code"))
       |> require_match("expected Some(\"generated code\")")
     }),
-    it("excluded_reason returns None for a pattern with no reason", fn() {
+    it("get_excluded_reason returns None for a pattern with no reason", fn() {
       // Act
       let actual_value = get_excluded_reason(ffi_file())
 

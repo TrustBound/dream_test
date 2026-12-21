@@ -48,7 +48,7 @@ pub fn tests() {
       |> require_match("expected the report to include this field")
     }),
 
-    it("report and report_pretty do not crash", fn() {
+    it("report and print_pretty do not crash", fn() {
       // Arrange
       let write = fn(_s: String) { Nil }
       json.report(report_of(sample_results()), write)

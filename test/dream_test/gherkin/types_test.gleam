@@ -13,7 +13,7 @@ import gleam/option.{None, Some}
 
 pub fn tests() {
   describe("dream_test/gherkin/types", [
-    it("keyword_to_string / keyword_from_string work", fn() {
+    it("keyword_to_string / parse_keyword work", fn() {
       // Act
       let actual_value =
         Given
@@ -49,7 +49,7 @@ pub fn tests() {
       |> require_match("expected the keyword texts")
     }),
 
-    it("keyword_from_string returns None for unknown keywords", fn() {
+    it("parse_keyword returns None for unknown keywords", fn() {
       // Act
       let actual_value = parse_keyword("Nope")
 
@@ -117,7 +117,7 @@ pub fn tests() {
       |> require_match("each keyword should have its name")
     }),
 
-    it("keyword_from_string reads every keyword", fn() {
+    it("parse_keyword reads every keyword", fn() {
       // Act
       let actual_value =
         ["Given", "When", "Then", "And", "But", "*"]
@@ -137,7 +137,7 @@ pub fn tests() {
       |> require_match("each name should give its keyword")
     }),
 
-    it("resolve_phase gives Given, When and Then their own phase", fn() {
+    it("find_phase gives Given, When and Then their own phase", fn() {
       // Act
       let actual_value =
         [Given, When, Then]
@@ -154,7 +154,7 @@ pub fn tests() {
       |> require_match("each primary keyword should give its own phase")
     }),
 
-    it("resolve_phase gives And, But and * the previous phase", fn() {
+    it("find_phase gives And, But and * the previous phase", fn() {
       // Act
       let actual_value =
         [And, But, Asterisk]
@@ -171,27 +171,24 @@ pub fn tests() {
       |> require_match("each conjunction should take the previous phase")
     }),
 
-    it(
-      "resolve_phase gives Given, When and Then a phase with no previous",
-      fn() {
-        // Act
-        let actual_value =
-          [Given, When, Then]
-          |> map(resolve_phase_first)
+    it("find_phase gives Given, When and Then a phase with no previous", fn() {
+      // Act
+      let actual_value =
+        [Given, When, Then]
+        |> map(resolve_phase_first)
 
-        // Assert
-        actual_value
-        |> should
-        |> match_equal([
-          Ok(GivenPhase),
-          Ok(WhenPhase),
-          Ok(ThenPhase),
-        ])
-        |> require_match("a primary keyword needs no previous phase")
-      },
-    ),
+      // Assert
+      actual_value
+      |> should
+      |> match_equal([
+        Ok(GivenPhase),
+        Ok(WhenPhase),
+        Ok(ThenPhase),
+      ])
+      |> require_match("a primary keyword needs no previous phase")
+    }),
 
-    it("resolve_phase gives And, But and * no phase with no previous", fn() {
+    it("find_phase gives And, But and * no phase with no previous", fn() {
       // Act
       let actual_value =
         [And, But, Asterisk]

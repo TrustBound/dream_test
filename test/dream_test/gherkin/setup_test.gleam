@@ -27,7 +27,7 @@ import gleam/option.{None}
 import gleam/result
 
 pub fn tests() {
-  describe("steps.new_with_setup", [
+  describe("steps.create_with_setup", [
     it("runs the setup once; each scenario starts from its value", fn() {
       // Arrange
       let events = new_subject()
@@ -105,7 +105,7 @@ pub fn tests() {
       |> require_match("no scenario should run and no teardown")
     }),
 
-    it("to_suite gives each test the state of a registry from new", fn() {
+    it("build_suite gives each test the state of a registry from new", fn() {
       // Act
       let actual_value =
         run([
@@ -125,7 +125,7 @@ pub fn tests() {
       |> require_match("the test should start from 7")
     }),
 
-    it("to_suite gives each test the value of the setup", fn() {
+    it("build_suite gives each test the value of the setup", fn() {
       // Arrange
       let events = new_subject()
       let report =
@@ -150,7 +150,7 @@ pub fn tests() {
       |> require_match("the test should start from the setup value")
     }),
 
-    it("to_suite runs every kind of child under one setup", fn() {
+    it("build_suite runs every kind of child under one setup", fn() {
       // Arrange
       // Feature, Scenarios, a Group with a tag that holds a
       // Feature, and Node with a unit_context.it and a
@@ -284,7 +284,7 @@ pub fn tests() {
       },
     ),
 
-    it("discover.to_suite runs the setup once for all files", fn() {
+    it("discover.load_feature_suite runs the setup once for all files", fn() {
       // Arrange
       let events = new_subject()
       write_counter_file("setup_a")
@@ -314,33 +314,36 @@ pub fn tests() {
       |> require_match("one setup should serve both files")
     }),
 
-    it("discover.to_suite runs a parse error test without the setup", fn() {
-      // Arrange
-      let events = new_subject()
-      write_counter_file("setup_good")
-      let _ = write("test/tmp/features/setup_bad.feature", "NOT\n")
-      let report =
-        runner.new([
-          features("test/tmp/features/setup_{good,bad}.feature")
-          |> set_registry(counter_steps(events, Ok(10)))
-          |> load_feature_suite("Features"),
-        ])
-        |> set_test_filter(is_unit)
-        |> silent()
-        |> runner.run()
+    it(
+      "discover.load_feature_suite runs a parse error test without the setup",
+      fn() {
+        // Arrange
+        let events = new_subject()
+        write_counter_file("setup_good")
+        let _ = write("test/tmp/features/setup_bad.feature", "NOT\n")
+        let report =
+          runner.new([
+            features("test/tmp/features/setup_{good,bad}.feature")
+            |> set_registry(counter_steps(events, Ok(10)))
+            |> load_feature_suite("Features"),
+          ])
+          |> set_test_filter(is_unit)
+          |> silent()
+          |> runner.run()
 
-      // Act
-      let actual_value = #(
-        map(statuses(report), status_of),
-        receive_all(events, []),
-      )
+        // Act
+        let actual_value = #(
+          map(statuses(report), status_of),
+          receive_all(events, []),
+        )
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(#([Failed], []))
-      |> require_match("the parse error should fail without the setup")
-    }),
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(#([Failed], []))
+        |> require_match("the parse error should fail without the setup")
+      },
+    ),
   ])
 }
 

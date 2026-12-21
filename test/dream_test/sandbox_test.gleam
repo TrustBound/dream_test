@@ -21,7 +21,7 @@ import gleam/string.{inspect}
 
 pub fn tests() {
   describe("dream_test/sandbox", [
-    it("kill_and_wait returns when the process is gone", fn() {
+    it("stop_and_wait returns when the process is gone", fn() {
       // Arrange
       let table = create("dream_test_kill_and_wait_table")
       let ready = new_subject()
@@ -38,7 +38,7 @@ pub fn tests() {
       |> match_equal(#(False, False))
       |> require_match("expected the process and its table to be gone")
     }),
-    it("kill_and_wait returns for a process that is gone already", fn() {
+    it("stop_and_wait returns for a process that is gone already", fn() {
       // Arrange
       let pid = spawn_unlinked(fn() { Nil })
       stop_and_wait(pid)
@@ -128,7 +128,7 @@ pub fn tests() {
       |> require_match("default_config should be 5000ms, quiet")
     }),
 
-    it("with_crash_reports turns crash reports on", fn() {
+    it("set_crash_reports turns crash reports on", fn() {
       // Act
       let actual_value = set_crash_reports(default_config())
 

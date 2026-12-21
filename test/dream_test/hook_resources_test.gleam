@@ -106,7 +106,7 @@ pub fn tests() {
       },
     ),
 
-    it("a pool that before_all_suites starts lives for the tests", fn() {
+    it("a pool that add_before_all_suites starts lives for the tests", fn() {
       // Arrange
       let pool_name = new_name("dream_test_suite_pool")
 
@@ -132,7 +132,7 @@ pub fn tests() {
       )
     }),
 
-    it("a before_all_suites hook that crashes gives SetupFailed", fn() {
+    it("an add_before_all_suites hook that crashes gives SetupFailed", fn() {
       // Act
       let actual_value =
         runner.new([describe("suite", [it("a", passing_test)])])
@@ -152,7 +152,7 @@ pub fn tests() {
       |> require_match("a crash in before_all_suites should fail the tests")
     }),
 
-    it("a before_each_suite hook that crashes gives SetupFailed", fn() {
+    it("an add_before_each_suite hook that crashes gives SetupFailed", fn() {
       // Act
       let actual_value =
         runner.new([describe("suite", [it("a", passing_test)])])
@@ -172,7 +172,7 @@ pub fn tests() {
       |> require_match("a crash in before_each_suite should fail the tests")
     }),
 
-    it("an after_each_suite hook that crashes is a teardown failure", fn() {
+    it("an add_after_each_suite hook that crashes is a teardown failure", fn() {
       // Act
       let actual_value =
         runner.new([describe("suite", [it("a", passing_test)])])
@@ -288,31 +288,34 @@ pub fn tests() {
       |> require_match("a hanging after_all should be a teardown failure")
     }),
 
-    it("a before_all_suites hook that never returns gives SetupFailed", fn() {
-      // Act
-      let actual_value =
-        runner.new([describe("suite", [it("a", passing_test)])])
-        |> add_before_all_suites(fn(_suites) { hang() })
-        |> run_builder_bounded
+    it(
+      "an add_before_all_suites hook that never returns gives SetupFailed",
+      fn() {
+        // Act
+        let actual_value =
+          runner.new([describe("suite", [it("a", passing_test)])])
+          |> add_before_all_suites(fn(_suites) { hang() })
+          |> run_builder_bounded
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(
-        SandboxCompleted(
-          RunSummary(
-            tests: [
-              #("a", SetupFailed, [#("before_all_suites", "hook timed out")]),
-            ],
-            hook_failures: [],
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(
+          SandboxCompleted(
+            RunSummary(
+              tests: [
+                #("a", SetupFailed, [#("before_all_suites", "hook timed out")]),
+              ],
+              hook_failures: [],
+            ),
           ),
-        ),
-      )
-      |> require_match("a hanging before_all_suites should time out")
-    }),
+        )
+        |> require_match("a hanging before_all_suites should time out")
+      },
+    ),
 
     it(
-      "an after_all_suites hook that never returns is a teardown failure",
+      "an add_after_all_suites hook that never returns is a teardown failure",
       fn() {
         // Act
         let actual_value =
@@ -340,33 +343,36 @@ pub fn tests() {
       },
     ),
 
-    it("a before_each_suite hook that never returns gives SetupFailed", fn() {
-      // Act
-      let actual_value =
-        runner.new([describe("suite", [it("a", passing_test)])])
-        |> add_before_each_suite(fn(_suite) { hang() })
-        |> run_builder_bounded
+    it(
+      "an add_before_each_suite hook that never returns gives SetupFailed",
+      fn() {
+        // Act
+        let actual_value =
+          runner.new([describe("suite", [it("a", passing_test)])])
+          |> add_before_each_suite(fn(_suite) { hang() })
+          |> run_builder_bounded
 
-      // Assert
-      actual_value
-      |> should
-      |> match_equal(
-        SandboxCompleted(
-          RunSummary(
-            tests: [
-              #("a", SetupFailed, [
-                #("before_each_suite", "hook timed out in suite"),
-              ]),
-            ],
-            hook_failures: [],
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(
+          SandboxCompleted(
+            RunSummary(
+              tests: [
+                #("a", SetupFailed, [
+                  #("before_each_suite", "hook timed out in suite"),
+                ]),
+              ],
+              hook_failures: [],
+            ),
           ),
-        ),
-      )
-      |> require_match("a hanging before_each_suite should time out")
-    }),
+        )
+        |> require_match("a hanging before_each_suite should time out")
+      },
+    ),
 
     it(
-      "an after_each_suite hook that never returns is a teardown failure",
+      "an add_after_each_suite hook that never returns is a teardown failure",
       fn() {
         // Act
         let actual_value =
@@ -979,7 +985,7 @@ pub fn tests() {
     }),
 
     it(
-      "a before_all_suites hook that kills its process stops the run setup",
+      "an add_before_all_suites hook that kills its process stops the run setup",
       fn() {
         // Arrange
         let reports = new_subject()
@@ -1026,7 +1032,7 @@ pub fn tests() {
     ),
 
     it(
-      "a before_each_suite hook that kills its process stops the setup of its suite",
+      "an add_before_each_suite hook that kills its process stops the setup of its suite",
       fn() {
         // Arrange
         let reports = new_subject()
@@ -1073,7 +1079,7 @@ pub fn tests() {
     ),
 
     it(
-      "an after_each_suite hook that kills its process is a teardown failure",
+      "an add_after_each_suite hook that kills its process is a teardown failure",
       fn() {
         // Act
         let actual_value =
@@ -1099,46 +1105,49 @@ pub fn tests() {
       },
     ),
 
-    it("a before_all_suites process that dies during the run is reported", fn() {
-      // Arrange
-      let crash = new_crash()
-      // Act
-      let observed_value =
-        runner.new([
-          describe("suite", [
-            it("a", fn() {
-              // Act
-              crash_setup_process(crash)
+    it(
+      "an add_before_all_suites process that dies during the run is reported",
+      fn() {
+        // Arrange
+        let crash = new_crash()
+        // Act
+        let observed_value =
+          runner.new([
+            describe("suite", [
+              it("a", fn() {
+                // Act
+                crash_setup_process(crash)
 
-              // Assert
-              Ok(AssertionOk)
-            }),
-          ]),
-        ])
-        |> add_before_all_suites(fn(_suites) {
-          start_linked_crash(crash)
-          Ok(Nil)
-        })
-        |> run_builder_bounded
-      // Assert
-      observed_value
-      |> should
-      |> match_equal(
-        SandboxCompleted(
-          RunSummary(tests: [#("a", Passed, [])], hook_failures: [
-            SetupStopped(
-              setup: BeforeAllSuitesHook,
-              path: [],
-              reason: "Boom",
-              not_run: [],
-            ),
-          ]),
-        ),
-      )
-      |> require_match(
-        "the death of the before_all_suites process should be reported",
-      )
-    }),
+                // Assert
+                Ok(AssertionOk)
+              }),
+            ]),
+          ])
+          |> add_before_all_suites(fn(_suites) {
+            start_linked_crash(crash)
+            Ok(Nil)
+          })
+          |> run_builder_bounded
+        // Assert
+        observed_value
+        |> should
+        |> match_equal(
+          SandboxCompleted(
+            RunSummary(tests: [#("a", Passed, [])], hook_failures: [
+              SetupStopped(
+                setup: BeforeAllSuitesHook,
+                path: [],
+                reason: "Boom",
+                not_run: [],
+              ),
+            ]),
+          ),
+        )
+        |> require_match(
+          "the death of the before_all_suites process should be reported",
+        )
+      },
+    ),
 
     it(
       "the suites that have not started after the run setup stopped are not run",
@@ -1211,7 +1220,7 @@ pub fn tests() {
       },
     ),
 
-    it("a suite's stopped setup without after_each_suite is reported", fn() {
+    it("a suite's stopped setup without add_after_each_suite is reported", fn() {
       // Arrange
       let crash = new_crash()
       // Act
@@ -1250,51 +1259,54 @@ pub fn tests() {
       |> require_match("a suite's stopped setup should be reported")
     }),
 
-    it("a suite's stopped setup runs after_each_suite in a new process", fn() {
-      // Arrange
-      let crash = new_crash()
-      let reports = new_subject()
-      // Act
-      let observed_value =
-        runner.new([
-          describe("suite", [
-            it("a", fn() {
-              // Act
-              crash_setup_process(crash)
+    it(
+      "a suite's stopped setup runs add_after_each_suite in a new process",
+      fn() {
+        // Arrange
+        let crash = new_crash()
+        let reports = new_subject()
+        // Act
+        let observed_value =
+          runner.new([
+            describe("suite", [
+              it("a", fn() {
+                // Act
+                crash_setup_process(crash)
 
-              // Assert
-              Ok(AssertionOk)
-            }),
-          ]),
-        ])
-        |> add_before_each_suite(fn(_suite) {
-          start_linked_crash(crash)
-          Ok(Nil)
-        })
-        |> add_after_each_suite(fn(_suite) {
-          send(reports, "after_each_suite ran")
-          Ok(Nil)
-        })
-        |> run_builder_bounded
-        |> result_and_report(reports)
-      // Assert
-      observed_value
-      |> should
-      |> match_equal(#(
-        SandboxCompleted(
-          RunSummary(tests: [#("a", Passed, [])], hook_failures: [
-            SetupStopped(
-              setup: BeforeEachSuiteHook,
-              path: ["suite"],
-              reason: "Boom",
-              not_run: [],
-            ),
-          ]),
-        ),
-        Ok("after_each_suite ran"),
-      ))
-      |> require_match("after_each_suite should run after the setup stopped")
-    }),
+                // Assert
+                Ok(AssertionOk)
+              }),
+            ]),
+          ])
+          |> add_before_each_suite(fn(_suite) {
+            start_linked_crash(crash)
+            Ok(Nil)
+          })
+          |> add_after_each_suite(fn(_suite) {
+            send(reports, "after_each_suite ran")
+            Ok(Nil)
+          })
+          |> run_builder_bounded
+          |> result_and_report(reports)
+        // Assert
+        observed_value
+        |> should
+        |> match_equal(#(
+          SandboxCompleted(
+            RunSummary(tests: [#("a", Passed, [])], hook_failures: [
+              SetupStopped(
+                setup: BeforeEachSuiteHook,
+                path: ["suite"],
+                reason: "Boom",
+                not_run: [],
+              ),
+            ]),
+          ),
+          Ok("after_each_suite ran"),
+        ))
+        |> require_match("after_each_suite should run after the setup stopped")
+      },
+    ),
 
     it(
       "the tests that have not started in the suite of a stopped run setup are not run",
@@ -1554,7 +1566,7 @@ pub fn tests() {
       |> require_match("b should fail with the loss of the run scope")
     }),
 
-    it("an after_all_suites hook that crashes is a teardown failure", fn() {
+    it("an add_after_all_suites hook that crashes is a teardown failure", fn() {
       // Act
       let actual_value =
         runner.new([describe("suite", [it("a", passing_test)])])

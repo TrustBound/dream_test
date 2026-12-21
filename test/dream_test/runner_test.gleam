@@ -41,7 +41,7 @@ pub fn tests() {
       |> require_match("test should pass")
     }),
 
-    it("filters which tests execute with filter_tests", fn() {
+    it("filters which tests execute with set_test_filter", fn() {
       // Arrange
       let suite =
         describe("s", [
@@ -142,7 +142,7 @@ pub fn tests() {
     }),
 
     it(
-      "per-suite max_concurrency override can mix sequential and parallel suites in one run",
+      "per-suite set_max_concurrency override can mix sequential and parallel suites in one run",
       fn() {
         // Arrange
         // A probe with a barrier of 4 lets no test go on until four tests

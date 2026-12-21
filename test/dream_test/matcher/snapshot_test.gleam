@@ -59,7 +59,7 @@ pub fn tests() {
       |> require_match("expected mismatch to fail with operator match_snapshot")
     }),
 
-    it("clear_snapshot is idempotent", fn() {
+    it("delete_snapshot is idempotent", fn() {
       // Arrange
       let path = "./test/tmp/snapshots/clear_snapshot_idempotent.snap"
       let _ = delete_snapshot(path)
@@ -75,7 +75,7 @@ pub fn tests() {
     }),
 
     it(
-      "clear_snapshots_in_directory deletes .snap files and keeps other files",
+      "delete_snapshots_in_directory deletes .snap files and keeps other files",
       fn() {
         // Arrange
         let dir = "./test/tmp/snapshots/clear_dir"
@@ -398,7 +398,7 @@ pub fn tests() {
       |> require_match("match_snapshot_inspect should keep the earlier failure")
     }),
 
-    it("clear_snapshot reports a path it cannot delete", fn() {
+    it("delete_snapshot reports a path it cannot delete", fn() {
       // Arrange
       let parent = "./test/tmp/snapshots/clear_snapshot_parent_file"
       let _ = write(parent, "a file, not a directory")
@@ -415,7 +415,7 @@ pub fn tests() {
       |> require_match("clear_snapshot should report the delete error")
     }),
 
-    it("clear_snapshots_in_directory reports a directory it cannot list", fn() {
+    it("delete_snapshots_in_directory reports a directory it cannot list", fn() {
       // Arrange
       let path = "./test/tmp/snapshots/clear_directory_is_a_file"
       let _ = write(path, "a file, not a directory")
