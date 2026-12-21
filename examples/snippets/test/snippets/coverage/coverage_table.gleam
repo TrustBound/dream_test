@@ -1,40 +1,55 @@
 import dream_test/coverage.{
-  color, hide_complete, hides_complete, new, show_missing, sort_by_coverage,
-  sorts_by_coverage, uses_color,
+  color, is_color_enabled, is_hiding_complete, is_sorted_by_coverage, new,
+  omit_complete_files, set_show_missing, sort_by_coverage,
 }
-import dream_test/matchers.{be_true, or_fail_with, should}
+import dream_test/matchers.{match_true, require_match, should}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Coverage table options", [
     it("prints in colour", fn() {
-      coverage_config()
-      |> uses_color()
+      // Act
+      let actual_value =
+        coverage_config()
+        |> is_color_enabled()
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("color should be on")
+      |> match_true()
+      |> require_match("color should be on")
     }),
     it("lists the lowest coverage first", fn() {
-      coverage_config()
-      |> sorts_by_coverage()
+      // Act
+      let actual_value =
+        coverage_config()
+        |> is_sorted_by_coverage()
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("sort_by_coverage should be on")
+      |> match_true()
+      |> require_match("sort_by_coverage should be on")
     }),
     it("hides complete files", fn() {
-      coverage_config()
-      |> hides_complete()
+      // Act
+      let actual_value =
+        coverage_config()
+        |> is_hiding_complete()
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("hide_complete should be on")
+      |> match_true()
+      |> require_match("hide_complete should be on")
     }),
   ])
 }
 
 fn coverage_config() {
   new()
-  |> show_missing()
+  |> set_show_missing()
   |> color()
   |> sort_by_coverage()
-  |> hide_complete()
+  |> omit_complete_files()
 }

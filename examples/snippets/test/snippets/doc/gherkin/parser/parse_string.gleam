@@ -1,5 +1,5 @@
 import dream_test/gherkin/parser.{parse_string}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult}
 
 pub fn minimal_feature_is_named_demo() -> Result(AssertionResult, String) {
@@ -14,6 +14,6 @@ pub fn minimal_feature_is_named_demo() -> Result(AssertionResult, String) {
 
   feature.name
   |> should
-  |> be_equal("Demo")
-  |> or_fail_with("expected feature name Demo")
+  |> match_equal("Demo")
+  |> require_match("expected feature name Demo")
 }

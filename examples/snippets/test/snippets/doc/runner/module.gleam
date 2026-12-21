@@ -1,10 +1,10 @@
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/parallel.{ParallelConfig}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  add_suites, add_suites_with_config, exit_on_failure, progress_reporter,
-  results_reporters, run,
+  add_suites, add_suites_with_config, run, set_exit_on_failure,
+  set_progress_reporter, set_results_reporters,
 }
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
@@ -13,28 +13,39 @@ import dream_test/unit.{describe, it}
 pub fn tests() -> TestSuite {
   describe("Example", [
     it("works", fn() {
-      1 + 1
+      // Act
+      let actual_value = 1 + 1
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(2)
-      |> or_fail_with("math should work")
+      |> match_equal(2)
+      |> require_match("math should work")
     }),
   ])
 }
 
-pub fn db_tests() -> TestSuite {
+pub fn database_tests() -> TestSuite {
   describe("Database", [
-    it("connects", fn() { Ok(succeed()) }),
+    it("connects", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn main() -> RunReport {
-  let db_config = ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
+  let database_config =
+    ParallelConfig(max_concurrency: 1, default_timeout_ms: 60_000)
 
   runner.new([])
   |> add_suites([tests()])
-  |> add_suites_with_config(db_config, [db_tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> add_suites_with_config(database_config, [database_tests()])
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

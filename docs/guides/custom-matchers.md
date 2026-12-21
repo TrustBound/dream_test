@@ -43,24 +43,24 @@ There's no special API for matchers. A matcher is a function that takes a `Match
 - `MatchOk(value)` means every matcher so far passed, and `value` is what the next one checks.
 - `MatchFailed(failure)` means a matcher failed. `failure` is an `AssertionFailure` with an `operator` (the matcher's name), a `message` and a `payload` with the details the reporters print.
 
-`should` turns your value into `MatchOk(value)`. Each matcher looks at what it gets: a failure passes through unchanged, and a value gets checked. `or_fail_with` ends the chain and puts its message into the failure. The built-in matchers in `dream_test/matchers` are written exactly this way.
+`should` turns your value into `MatchOk(value)`. Each matcher looks at what it gets: a failure passes through unchanged, and a value gets checked. `require_match` ends the chain and puts its message into the failure. The built-in matchers in `dream_test/matchers` are written exactly this way.
 
 ## Which kind of matcher to write
 
 | Your situation | Write | Returns |
 |:---|:---|:---|
 | Check something about the value, and keep checking the same value | A checking matcher, like `have_status` | `MatchResult(a)` for a `MatchResult(a)` |
-| Get a part of the value out, for the next matcher | An unwrapping matcher, like `have_body` or the built-in `be_ok` | `MatchResult(b)` for a `MatchResult(a)` |
-| A check you use once, in one test | No matcher. A `case` with `succeed()` and `fail_with(...)` | `Result(AssertionResult, String)` |
+| Get a part of the value out, for the next matcher | An unwrapping matcher, like `have_body` or the built-in `match_ok` | `MatchResult(b)` for a `MatchResult(a)` |
+| A check you use once, in one test | No matcher. A `case` with `succeed()` and `build_failure(...)` | `Result(AssertionResult, String)` |
 
 ## Step 1: Write a matcher that checks
 
 Here's the module of this guide: a `Response` type, the `handle` function under test, the two matchers, and the tests of `handle` itself. In your project, the matchers go in a helper module under `test/`, next to the tests that use them. Start with `have_status`:
 
-### A response type and its matchers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_response.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A response type and its matchers <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/custom_matchers_response.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
@@ -93,21 +93,6 @@ pub fn have_status(
   }
 }
 
-fn check_status(response: Response, expected: Int) -> MatchResult(Response) {
-  case response.status == expected {
-    True -> MatchOk(response)
-    False ->
-      MatchFailed(AssertionFailure(
-        operator: "have_status",
-        message: "",
-        payload: Some(CustomMatcherFailure(
-          actual: to_string(response.status),
-          description: "expected the status " <> to_string(expected),
-        )),
-      ))
-  }
-}
-
 /// Unwraps the body of the response. The next matcher gets the body.
 pub fn have_body(result: MatchResult(Response)) -> MatchResult(String) {
   case result {
@@ -125,8 +110,8 @@ pub fn tests() {
       // Assert
       response
       |> should
-      |> be_equal(Response(status: 200, body: "Hello, alice"))
-      |> or_fail_with("the handler should greet alice")
+      |> match_equal(Response(status: 200, body: "Hello, alice"))
+      |> require_match("the handler should greet alice")
     }),
     it("answers 404 for another path", fn() {
       // Act
@@ -135,10 +120,25 @@ pub fn tests() {
       // Assert
       response
       |> should
-      |> be_equal(Response(status: 404, body: "Not found"))
-      |> or_fail_with("the handler should not know /hello")
+      |> match_equal(Response(status: 404, body: "Not found"))
+      |> require_match("the handler should not know /hello")
     }),
   ])
+}
+
+fn check_status(response: Response, expected: Int) -> MatchResult(Response) {
+  case response.status == expected {
+    True -> MatchOk(response)
+    False ->
+      MatchFailed(AssertionFailure(
+        operator: "have_status",
+        message: "",
+        payload: Some(CustomMatcherFailure(
+          actual: to_string(response.status),
+          description: "expected the status " <> to_string(expected),
+        )),
+      ))
+  }
 }
 ```
 
@@ -147,11 +147,11 @@ Walk through `have_status`:
 - The first argument is the `MatchResult` from the chain, so the matcher fits in a pipe: `|> have_status(200)` calls `have_status(previous, 200)`.
 - `MatchFailed(failure) -> MatchFailed(failure)` passes an earlier failure through. The first failure in a chain is the one the report shows.
 - `check_status` does the real work. On success it returns `MatchOk(response)`, the same value, so another matcher can check the same response.
-- On failure it builds an `AssertionFailure`. The `operator` is the name the report prints under the test. Leave `message` empty: `or_fail_with` fills it in. The payload `CustomMatcherFailure(actual:, description:)` holds two texts, and the reporters print both.
+- On failure it builds an `AssertionFailure`. The `operator` is the name the report prints under the test. Leave `message` empty: `require_match` fills it in. The payload `CustomMatcherFailure(actual:, description:)` holds two texts, and the reporters print both.
 
 ## Step 2: Write a matcher that unwraps
 
-`have_body` in the same module changes the type. It takes a `MatchResult(Response)` and returns a `MatchResult(String)`. It never fails by itself: it only passes the body on, so the built-in string matchers can check it. That's how `be_ok` works too, from `Result(a, e)` to `a`.
+`have_body` in the same module changes the type. It takes a `MatchResult(Response)` and returns a `MatchResult(String)`. It never fails by itself: it only passes the body on, so the built-in string matchers can check it. That's how `match_ok` works too, from `Result(a, e)` to `a`.
 
 An unwrapping matcher that can fail, such as one that parses JSON from the body, returns `MatchFailed` with its own operator when the part isn't there.
 
@@ -159,22 +159,26 @@ An unwrapping matcher that can fail, such as one that parses JSON from the body,
 
 Import your matchers next to the built-in ones, and chain them:
 
-### Use the matchers in a test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L1-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Use the matchers in a test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L1-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{contain_string, or_fail_with, should}
+import dream_test/matchers.{match_substring, require_match, should}
 import dream_test/unit.{describe, it}
 import snippets/guides/custom_matchers_response.{handle, have_body, have_status}
 
 pub fn tests() {
   describe("handle", [
     it("greets a user by name", fn() {
-      handle("/hello/alice")
+      // Act
+      let actual_value = handle("/hello/alice")
+
+      // Assert
+      actual_value
       |> should
       |> have_status(200)
       |> have_body()
-      |> contain_string("alice")
-      |> or_fail_with("the greeting should name alice")
+      |> match_substring("alice")
+      |> require_match("the greeting should name alice")
     }),
   ])
 }
@@ -186,7 +190,7 @@ The chain reads as one sentence: "handling /hello/alice should have status 200, 
 
 Here's a test of a path the handler doesn't know. It fails at your matcher:
 
-### A test that fails at the custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L18-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test that fails at the custom matcher <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/custom_matchers_usage.gleam#L22-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// A test that fails at the custom matcher, for the report in the guide.
@@ -194,12 +198,16 @@ Here's a test of a path the handler doesn't know. It fails at your matcher:
 pub fn failing_tests() {
   describe("handle", [
     it("greets a user who is not there", fn() {
-      handle("/hello")
+      // Act
+      let actual_value = handle("/hello")
+
+      // Assert
+      actual_value
       |> should
       |> have_status(200)
       |> have_body()
-      |> contain_string("alice")
-      |> or_fail_with("the greeting should name alice")
+      |> match_substring("alice")
+      |> require_match("the greeting should name alice")
     }),
   ])
 }
@@ -207,7 +215,7 @@ pub fn failing_tests() {
 
 The report:
 
-### The failure of a custom matcher <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_custom_matchers_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The failure of a custom matcher <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_custom_matchers_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 handle
@@ -230,7 +238,7 @@ handle
 Summary: 1 run, 1 failed, 0 passed in 0ms
 ```
 
-The operator is `have_status`, the name you gave it. `Description` and `Actual` come from the `CustomMatcherFailure` payload. The chain stopped there, so `have_body` and `contain_string` never ran, and the report doesn't blame them.
+The operator is `have_status`, the name you gave it. `Description` and `Actual` come from the `CustomMatcherFailure` payload. The chain stopped there, so `have_body` and `match_substring` never ran, and the report doesn't blame them.
 
 Write the description so that it reads with the actual value: "expected the status 200", then `404`. When your type has no short text form, put the part that matters into `actual`, not the whole value.
 
@@ -238,10 +246,10 @@ Write the description so that it reads with the actual value: "expected the stat
 
 A matcher is code that every test trusts, so a bug in it hides bugs everywhere. A matcher is also a pure function, so its tests are plain: call it with a `MatchOk` or a `MatchFailed`, and compare the result with the exact value you expect. Test the three cases every matcher has: it passes, it fails, and it passes an earlier failure through.
 
-### Tests for the matchers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/custom_matchers_matcher_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests for the matchers <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/custom_matchers_matcher_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
@@ -264,8 +272,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchOk(response))
-        |> or_fail_with("a matching status should pass the response on")
+        |> match_equal(MatchOk(response))
+        |> require_match("a matching status should pass the response on")
       }),
       it("fails with the actual status when it differs", fn() {
         // Arrange
@@ -277,7 +285,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           MatchFailed(AssertionFailure(
             operator: "have_status",
             message: "",
@@ -287,7 +295,7 @@ pub fn tests() {
             )),
           )),
         )
-        |> or_fail_with("a different status should fail with both statuses")
+        |> require_match("a different status should fail with both statuses")
       }),
       it("keeps a failure from an earlier matcher", fn() {
         // Arrange
@@ -300,8 +308,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchFailed(earlier))
-        |> or_fail_with("an earlier failure should pass through unchanged")
+        |> match_equal(MatchFailed(earlier))
+        |> require_match("an earlier failure should pass through unchanged")
       }),
     ]),
     group("have_body", [
@@ -312,8 +320,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchOk("Hi"))
-        |> or_fail_with("the next matcher should get the body")
+        |> match_equal(MatchOk("Hi"))
+        |> require_match("the next matcher should get the body")
       }),
     ]),
   ])
@@ -322,7 +330,7 @@ pub fn tests() {
 
 The second test pins the whole failure: the operator, the empty message and the payload. If someone changes the description, the test fails and shows the new value. The report:
 
-### The report of the matcher tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_custom_matchers_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the matcher tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_custom_matchers_checks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Response matchers
@@ -340,11 +348,11 @@ Summary: 4 run, 0 failed, 4 passed in 0ms
 
 **A failure that doesn't pass through.** *Symptom:* a test fails at a later matcher, and the report blames the wrong check. *Fix:* start every matcher with `MatchFailed(failure) -> MatchFailed(failure)`, and test that case, as the third test does.
 
-**A message in the matcher.** *Symptom:* your text vanishes from the report. *Fix:* `or_fail_with` replaces the `message` of the failure. Put the details in the payload, and leave `message` empty.
+**A message in the matcher.** *Symptom:* your text vanishes from the report. *Fix:* `require_match` replaces the `message` of the failure. Put the details in the payload, and leave `message` empty.
 
 **An operator that doesn't match the function name.** *Symptom:* the report names a matcher nobody can find with a search. *Fix:* use the function name as the `operator`.
 
-**A matcher for a one-off check.** *Symptom:* a module of matchers that each serve one test. *Fix:* for a single test, a `case` with `succeed()` and `fail_with(...)` is shorter. Write a matcher when the check repeats.
+**A matcher for a one-off check.** *Symptom:* a module of matchers that each serve one test. *Fix:* for a single test, a `case` with `succeed()` and `build_failure(...)` is shorter. Write a matcher when the check repeats.
 
 ## Where to go next
 

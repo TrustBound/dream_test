@@ -8,7 +8,13 @@ import gleam/io.{print}
 
 pub fn example_suite() -> TestSuite {
   describe("Example Suite", [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 

@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
@@ -33,7 +33,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "Cart\n"
@@ -43,7 +43,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the bdd report of the cart suite")
+      |> require_match("expected the bdd report of the cart suite")
     }),
     it_runs_in_child_vm("color main prints the bdd report in colour", fn() {
       // Act
@@ -54,7 +54,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "\u{001b}[1m\u{001b}[36mCart\u{001b}[0m\u{001b}[0m\n"
@@ -64,7 +64,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the coloured bdd report of the cart suite")
+      |> require_match("expected the coloured bdd report of the cart suite")
     }),
     it_runs_in_child_vm("summary_only main prints only the summary line", fn() {
       // Act
@@ -75,14 +75,14 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "Summary: 2 run, 0 failed, 2 passed in <duration>\n",
           error_output: "",
         )),
       )
-      |> or_fail_with("expected only the summary line")
+      |> require_match("expected only the summary line")
     }),
     it_runs_in_child_vm("failures_only main prints only the failed test", fn() {
       // Act
@@ -93,7 +93,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "Cart\n"
@@ -108,7 +108,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected only the failed test and the summary")
+      |> require_match("expected only the failed test and the summary")
     }),
     it("summary_of_one_passed_test gives the summary line", fn() {
       // Act
@@ -117,8 +117,8 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal("Summary: 1 run, 0 failed, 1 passed in 3ms\n")
-      |> or_fail_with("expected the summary line of one passed test")
+      |> match_equal("Summary: 1 run, 0 failed, 1 passed in 3ms\n")
+      |> require_match("expected the summary line of one passed test")
     }),
     it("report_lists_the_passing_test passes", fn() {
       // Act
@@ -127,8 +127,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected report_lists_the_passing_test to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected report_lists_the_passing_test to pass")
     }),
     it("report_writes_the_text passes", fn() {
       // Act
@@ -137,8 +137,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected report_writes_the_text to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected report_writes_the_text to pass")
     }),
     it("new_path_is_the_describe_path passes", fn() {
       // Act
@@ -147,8 +147,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected new_path_is_the_describe_path to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected new_path_is_the_describe_path to pass")
     }),
     it("first_result_prints_its_group passes", fn() {
       // Act
@@ -157,8 +157,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected first_result_prints_its_group to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected first_result_prints_its_group to pass")
     }),
     it("parts_hold_the_header_and_the_test_line passes", fn() {
       // Act
@@ -167,8 +167,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected parts_hold_the_header_and_the_test_line to pass",
       )
     }),
@@ -179,8 +179,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected summary_counts_the_passing_test to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected summary_counts_the_passing_test to pass")
     }),
   ])
 }

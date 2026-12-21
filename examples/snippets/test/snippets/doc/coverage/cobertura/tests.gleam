@@ -1,5 +1,5 @@
-import dream_test/coverage.{cobertura_path, new}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{new, set_cobertura_path}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/string.{join}
 import snippets/doc/coverage/cobertura/module.{write_cobertura_xml}
@@ -15,11 +15,11 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         new()
-        |> cobertura_path("build/coverage/cobertura.xml"),
+        |> set_cobertura_path("build/coverage/cobertura.xml"),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected write_cobertura_xml to give the documented result",
       )
     }),
@@ -30,7 +30,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         join(
           [
             "<?xml version=\"1.0\" ?>",
@@ -47,7 +47,9 @@ pub fn tests() {
         )
         <> "\n",
       )
-      |> or_fail_with("expected empty_report_xml to give the documented result")
+      |> require_match(
+        "expected empty_report_xml to give the documented result",
+      )
     }),
     it("half_covered_xml gives the documented result", fn() {
       // Act
@@ -56,7 +58,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         join(
           [
             "<?xml version=\"1.0\" ?>",
@@ -84,7 +86,9 @@ pub fn tests() {
         )
         <> "\n",
       )
-      |> or_fail_with("expected half_covered_xml to give the documented result")
+      |> require_match(
+        "expected half_covered_xml to give the documented result",
+      )
     }),
   ])
 }

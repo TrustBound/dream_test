@@ -16,23 +16,40 @@ import gleam/result.{all, map_error, replace_error, try}
 import gleam/string.{inspect, split}
 import gleam/yielder.{to_list}
 
+/// The weather data returned for a city.
 pub type Forecast {
+  /// The city's high and low temperatures with a short description.
   Forecast(city: String, high: Int, low: Int, summary: String)
 }
 
+/// Why the client could not provide a weather report.
 pub type ForecastError {
+  /// The weather service could not find this city.
   UnknownCity(city: String)
+  /// The request failed before a usable response arrived.
   RequestFailed(reason: String)
+  /// The response did not contain a decodable forecast or alert.
   BadBody(reason: String)
 }
 
 /// The forecast of a city, from `GET /v1/forecast/<city>`.
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_http_client/client.{type ClientRequest}
+/// import app/forecast.{forecast}
+///
+/// pub fn demonstrate(api: ClientRequest) {
+///   forecast(api, "oslo")
+/// }
+/// ```
 pub fn forecast(
   api: ClientRequest,
   city: String,
 ) -> Result(Forecast, ForecastError) {
   case api |> path("/v1/forecast/" <> city) |> send() {
-    Ok(response) -> decode_forecast(response.body)
+    Ok(response) -> parse_forecast(response.body)
     Error(ResponseError(response:)) if response.status == 404 ->
       Error(UnknownCity(city))
     Error(ResponseError(response:)) ->
@@ -42,21 +59,20 @@ pub fn forecast(
   }
 }
 
-fn decode_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
-  let decoder = {
-    use city <- field("city", decode.string)
-    use high <- field("high", decode.int)
-    use low <- field("low", decode.int)
-    use summary <- field("summary", decode.string)
-    success(Forecast(city:, high:, low:, summary:))
-  }
-  parse_bits(body, decoder)
-  |> map_error(fn(error) { BadBody(inspect(error)) })
-}
-
 /// The message of each alert in the feed at `GET /stream/json`, which
 /// sends one JSON object for each line, as the alerts happen.
-pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_http_client/client.{type ClientRequest}
+/// import app/forecast.{load_alert_messages}
+///
+/// pub fn demonstrate(api: ClientRequest) {
+///   load_alert_messages(api)
+/// }
+/// ```
+pub fn load_alert_messages(api: ClientRequest) -> Result(List(String), String) {
   use chunks <- try(
     api
     |> path("/stream/json")
@@ -80,4 +96,16 @@ pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
     parse(line, at(["message"], decode.string))
     |> map_error(inspect)
   })
+}
+
+fn parse_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
+  let decoder = {
+    use city <- field("city", decode.string)
+    use high <- field("high", decode.int)
+    use low <- field("low", decode.int)
+    use summary <- field("summary", decode.string)
+    success(Forecast(city:, high:, low:, summary:))
+  }
+  parse_bits(body, decoder)
+  |> map_error(fn(error) { BadBody(inspect(error)) })
 }

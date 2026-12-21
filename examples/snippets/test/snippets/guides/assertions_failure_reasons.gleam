@@ -1,7 +1,7 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/types.{
-  type AssertionFailure, type RunReport, type TestResult, report_tests,
+  type AssertionFailure, type RunReport, type TestResult, get_tests,
 }
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
@@ -19,7 +19,7 @@ pub fn tests() {
       // Assert
       failed_operators(report)
       |> should
-      |> be_equal([
+      |> match_equal([
         #("a different value", ["be_equal"]),
         #("an Error where an Ok was expected", ["be_ok"]),
         #("a None where a Some was expected", ["be_some"]),
@@ -28,14 +28,14 @@ pub fn tests() {
         #("a failure from your own logic", ["fail_with"]),
         #("an Error from the test body", ["error"]),
       ])
-      |> or_fail_with("each test should fail at its own matcher")
+      |> require_match("each test should fail at its own matcher")
     }),
   ])
 }
 
 /// The name of each test, with the operator of each of its failures.
 fn failed_operators(report: RunReport) -> List(#(String, List(String))) {
-  report_tests(report)
+  get_tests(report)
   |> map(name_and_operators)
 }
 

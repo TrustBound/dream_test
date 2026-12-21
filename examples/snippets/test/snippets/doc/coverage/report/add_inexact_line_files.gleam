@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{
+import dream_test/coverage_reports/report.{
   type CoverageReport, LineCoverage, add_inexact_line_files, file, new,
 }
 

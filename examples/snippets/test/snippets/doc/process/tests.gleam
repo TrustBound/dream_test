@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/process/await_ready.{ready_when_check_is_true}
@@ -23,8 +23,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected two_increments_count_two to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected two_increments_count_two to pass")
     }),
     it("messages_set_the_count passes", fn() {
       // Act
@@ -33,8 +33,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected messages_set_the_count to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected messages_set_the_count to pass")
     }),
     it("decrement_from_ten_gives_nine passes", fn() {
       // Act
@@ -43,8 +43,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected decrement_from_ten_gives_nine to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected decrement_from_ten_gives_nine to pass")
     }),
     it("one_increment_counts_one passes", fn() {
       // Act
@@ -53,8 +53,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected one_increment_counts_one to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected one_increment_counts_one to pass")
     }),
     it("set_count_sets_forty_two passes", fn() {
       // Act
@@ -63,8 +63,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected set_count_sets_forty_two to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected set_count_sets_forty_two to pass")
     }),
     it("port_holds_its_number passes", fn() {
       // Act
@@ -73,8 +73,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected port_holds_its_number to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected port_holds_its_number to pass")
     }),
     it("unique_port_is_in_the_safe_range passes", fn() {
       // Act
@@ -83,8 +83,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected unique_port_is_in_the_safe_range to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected unique_port_is_in_the_safe_range to pass")
     }),
     it("todos_keep_insertion_order passes", fn() {
       // Act
@@ -93,8 +93,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected todos_keep_insertion_order to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected todos_keep_insertion_order to pass")
     }),
     it("default_waits_five_seconds passes", fn() {
       // Act
@@ -103,8 +103,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected default_waits_five_seconds to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected default_waits_five_seconds to pass")
     }),
     it("quick_waits_one_second passes", fn() {
       // Act
@@ -113,8 +113,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected quick_waits_one_second to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected quick_waits_one_second to pass")
     }),
     it("ready_when_check_is_true passes", fn() {
       // Act
@@ -123,8 +123,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ready_when_check_is_true to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ready_when_check_is_true to pass")
     }),
     it("ready_with_the_ok_value passes", fn() {
       // Act
@@ -133,8 +133,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ready_with_the_ok_value to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ready_with_the_ok_value to pass")
     }),
   ])
 }

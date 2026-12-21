@@ -20,15 +20,15 @@
 ////
 //// ## Example
 ////
-//// ### Write a context suite and run it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write a context suite and run it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/context
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
 //// import dream_test/runner.{
-////   exit_on_failure, progress_reporter, results_reporters, run,
+////   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 //// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
@@ -38,33 +38,37 @@
 ////   Context(counter: Int)
 //// }
 ////
-//// fn increment_counter(context: Context) -> Result(Context, String) {
-////   Ok(Context(counter: context.counter + 1))
-//// }
-////
 //// pub fn suite() -> TestSuite {
 ////   describe("Context-aware suite", context.value(Context(counter: 0)), [
 ////     before_each(increment_counter),
 ////     it("receives the updated context", fn(context: Context) {
-////       context.counter
+////       // Act
+////       let actual_value = context.counter
+////
+////       // Assert
+////       actual_value
 ////       |> should
-////       |> be_equal(1)
-////       |> or_fail_with("expected counter to be 1 after before_each")
+////       |> match_equal(1)
+////       |> require_match("expected counter to be 1 after before_each")
 ////     }),
 ////   ])
 //// }
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([suite()])
-////   |> progress_reporter(progress.new())
-////   |> results_reporters([bdd.new()])
-////   |> exit_on_failure()
+////   |> set_progress_reporter(progress.new())
+////   |> set_results_reporters([bdd.new()])
+////   |> set_exit_on_failure()
 ////   |> run()
+//// }
+////
+//// fn increment_counter(context: Context) -> Result(Context, String) {
+////   Ok(Context(counter: context.counter + 1))
 //// }
 //// ```
 
-import dream_test/context.{type Context}
-import dream_test/suite.{type TestSuite}
+import dream_test/context.{type Context, to_suite_context}
+import dream_test/suite.{type TestSuite, new}
 import dream_test/types.{
   type AssertionResult, type Node, AfterAll, AfterEach, AssertionPending,
   AssertionSkipped, BeforeAll, BeforeEach, Group, NoInput, Test, Unit, WithInput,
@@ -98,15 +102,15 @@ pub type ContextNode(context) =
 ///
 /// ## Example
 ///
-/// ### Write a context suite and run it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a context suite and run it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -116,28 +120,32 @@ pub type ContextNode(context) =
 ///   Context(counter: Int)
 /// }
 ///
-/// fn increment_counter(context: Context) -> Result(Context, String) {
-///   Ok(Context(counter: context.counter + 1))
-/// }
-///
 /// pub fn suite() -> TestSuite {
 ///   describe("Context-aware suite", context.value(Context(counter: 0)), [
 ///     before_each(increment_counter),
 ///     it("receives the updated context", fn(context: Context) {
-///       context.counter
+///       // Act
+///       let actual_value = context.counter
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(1)
-///       |> or_fail_with("expected counter to be 1 after before_each")
+///       |> match_equal(1)
+///       |> require_match("expected counter to be 1 after before_each")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
+/// }
+///
+/// fn increment_counter(context: Context) -> Result(Context, String) {
+///   Ok(Context(counter: context.counter + 1))
 /// }
 /// ```
 pub fn describe(
@@ -145,12 +153,7 @@ pub fn describe(
   context start: Context(context),
   tests tests: List(ContextNode(context)),
 ) -> TestSuite {
-  suite.new(
-    name: name,
-    tags: [],
-    tests: tests,
-    context: context.to_suite_context(start),
-  )
+  new(name: name, tags: [], tests: tests, context: to_suite_context(start))
 }
 
 /// Create a nested group inside a context-aware suite.
@@ -166,15 +169,15 @@ pub fn describe(
 ///
 /// ## Example
 ///
-/// ### Group tests that share a context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Group tests that share a context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -182,10 +185,6 @@ pub fn describe(
 ///
 /// pub type Context {
 ///   Context(counter: Int)
-/// }
-///
-/// fn increment_counter(context: Context) -> Result(Context, String) {
-///   Ok(Context(counter: context.counter + 1))
 /// }
 ///
 /// pub fn suite() -> TestSuite {
@@ -196,27 +195,39 @@ pub fn describe(
 ///       // This hook only applies to tests inside this group.
 ///       before_each(increment_counter),
 ///       it("sees both outer + inner hooks", fn(context: Context) {
-///         context.counter
+///         // Act
+///         let actual_value = context.counter
+///
+///         // Assert
+///         actual_value
 ///         |> should
-///         |> be_equal(2)
-///         |> or_fail_with("expected counter to be 2 (outer + inner before_each)")
+///         |> match_equal(2)
+///         |> require_match("expected counter to be 2 (outer + inner before_each)")
 ///       }),
 ///     ]),
 ///     it("sees only outer hook", fn(context: Context) {
-///       context.counter
+///       // Act
+///       let actual_value = context.counter
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(1)
-///       |> or_fail_with("expected counter to be 1 (outer before_each only)")
+///       |> match_equal(1)
+///       |> require_match("expected counter to be 1 (outer before_each only)")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
+/// }
+///
+/// fn increment_counter(context: Context) -> Result(Context, String) {
+///   Ok(Context(counter: context.counter + 1))
 /// }
 /// ```
 pub fn group(
@@ -242,15 +253,15 @@ pub fn group(
 ///
 /// ## Example
 ///
-/// ### Write a test that gets the context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a test that gets the context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -260,28 +271,32 @@ pub fn group(
 ///   Context(counter: Int)
 /// }
 ///
-/// fn increment_counter(context: Context) -> Result(Context, String) {
-///   Ok(Context(counter: context.counter + 1))
-/// }
-///
 /// pub fn suite() -> TestSuite {
 ///   describe("Context-aware suite", context.value(Context(counter: 0)), [
 ///     before_each(increment_counter),
 ///     it("receives the updated context", fn(context: Context) {
-///       context.counter
+///       // Act
+///       let actual_value = context.counter
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(1)
-///       |> or_fail_with("expected counter to be 1 after before_each")
+///       |> match_equal(1)
+///       |> require_match("expected counter to be 1 after before_each")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
+/// }
+///
+/// fn increment_counter(context: Context) -> Result(Context, String) {
+///   Ok(Context(counter: context.counter + 1))
 /// }
 /// ```
 pub fn it(
@@ -317,15 +332,15 @@ pub fn it(
 ///
 /// ## Example
 ///
-/// ### Skip a context test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/skip.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Skip a context test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/skip.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context
-/// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+/// import dream_test/matchers.{match_equal, require_match, should, succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -339,22 +354,30 @@ pub fn it(
 ///   describe("Skipping context-aware tests", context.value(Context(counter: 0)), [
 ///     skip("this test is skipped", fn(_context: Context) {
 ///       // This would pass if it ran, but Dream Test will mark it skipped.
-///       Ok(succeed())
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
 ///     }),
 ///     it("normal tests still run", fn(context: Context) {
-///       context.counter
+///       // Act
+///       let actual_value = context.counter
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(0)
-///       |> or_fail_with("expected counter to start at 0")
+///       |> match_equal(0)
+///       |> require_match("expected counter to start at 0")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -366,7 +389,7 @@ pub fn skip(
     name: name,
     tags: [],
     kind: Unit,
-    run: WithInput(skipped_test_run),
+    run: WithInput(get_skipped_test_run),
     timeout_ms: None,
     source: None,
   )
@@ -382,11 +405,11 @@ pub fn skip(
 ///
 /// ## Example
 ///
-/// ### Load the context once for all tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load the context once for all tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit_context.{before_all, describe, it}
 ///
@@ -394,10 +417,14 @@ pub fn skip(
 ///   describe("Price list", value([]), [
 ///     before_all(fn(_prices) { Ok([10, 20, 30]) }),
 ///     it("has three prices", fn(prices: List(Int)) {
-///       prices
+///       // Act
+///       let actual_value = prices
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal([10, 20, 30])
-///       |> or_fail_with("expected the prices that before_all loaded")
+///       |> match_equal([10, 20, 30])
+///       |> require_match("expected the prices that before_all loaded")
 ///     }),
 ///   ])
 /// }
@@ -412,11 +439,11 @@ pub fn before_all(
 ///
 /// ## Example
 ///
-/// ### Give each test a new context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/before_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Give each test a new context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/before_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/unit_context.{before_each, describe, it}
 ///
@@ -424,16 +451,24 @@ pub fn before_all(
 ///   describe("Counter", value(0), [
 ///     before_each(fn(count) { Ok(count + 1) }),
 ///     it("starts at one", fn(count: Int) {
-///       count
+///       // Act
+///       let actual_value = count
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(1)
-///       |> or_fail_with("expected before_each to add one")
+///       |> match_equal(1)
+///       |> require_match("expected before_each to add one")
 ///     }),
 ///     it("starts at one again", fn(count: Int) {
-///       count
+///       // Act
+///       let actual_value = count
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(1)
-///       |> or_fail_with("expected a new count for each test")
+///       |> match_equal(1)
+///       |> require_match("expected a new count for each test")
 ///     }),
 ///   ])
 /// }
@@ -454,7 +489,7 @@ pub fn before_each(
 ///
 /// ## Example
 ///
-/// ### Clean up after each test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/after_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Clean up after each test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/after_each.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
@@ -468,7 +503,13 @@ pub fn before_each(
 ///   new([
 ///     describe("Session", value("session-1"), [
 ///       after_each(close_session),
-///       it("is open", fn(_session: String) { Ok(succeed()) }),
+///       it("is open", fn(_session: String) {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ]),
 ///   ])
 ///   |> run()
@@ -495,7 +536,7 @@ pub fn after_each(
 ///
 /// ## Example
 ///
-/// ### Clean up once after all tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/after_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Clean up once after all tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/after_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
@@ -509,8 +550,20 @@ pub fn after_each(
 ///   new([
 ///     describe("Pool", value("pool-1"), [
 ///       after_all(stop_pool),
-///       it("lends a connection", fn(_pool: String) { Ok(succeed()) }),
-///       it("takes it back", fn(_pool: String) { Ok(succeed()) }),
+///       it("lends a connection", fn(_pool: String) {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
+///       it("takes it back", fn(_pool: String) {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ]),
 ///   ])
 ///   |> run()
@@ -530,7 +583,7 @@ pub fn after_all(
 /// Attach tags to a node.
 ///
 /// Tags can be used by runners and reporters for filtering and display.
-/// Prefer piping: `node |> with_tags(["tag"])`.
+/// Prefer piping: `node |> set_tags(["tag"])`.
 ///
 /// ## Parameters
 ///
@@ -543,7 +596,7 @@ pub fn after_all(
 ///
 /// ## Example
 ///
-/// ### Tag context tests and groups <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Tag context tests and groups <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
@@ -551,7 +604,7 @@ pub fn after_all(
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -564,20 +617,38 @@ pub fn after_all(
 /// pub fn suite() -> TestSuite {
 ///   describe("Tagging context-aware tests", value(Context(counter: 0)), [
 ///     group("group tagged slow", [
-///       it("inherits the group tag", fn(_context: Context) { Ok(succeed()) }),
+///       it("inherits the group tag", fn(_context: Context) {
+///         // Act
+///         let outcome = succeed()
+///
+///         // Assert
+///         Ok(outcome)
+///       }),
 ///     ])
 ///       |> with_tags(["slow"]),
-///     it("can tag an individual test", fn(_context: Context) { Ok(succeed()) })
+///     it("can tag an individual test", fn(_context: Context) {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     })
 ///       |> with_tags(["unit_context", "fast"]),
-///     it("untagged tests still work", fn(_context: Context) { Ok(succeed()) }),
+///     it("untagged tests still work", fn(_context: Context) {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([suite()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -600,10 +671,6 @@ pub fn with_tags(
   }
 }
 
-fn skipped_test_run(_context: a) -> Result(AssertionResult, String) {
-  Ok(AssertionSkipped)
-}
-
 /// Define a pending test: a test with a name and no body yet.
 ///
 /// Use it to write the skeleton of a suite first and fill in the tests
@@ -621,7 +688,7 @@ fn skipped_test_run(_context: a) -> Result(AssertionResult, String) {
 ///
 /// ## Example
 ///
-/// ### Add pending tests to a context suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit_context/pending.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Add pending tests to a context suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit_context/pending.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
@@ -630,16 +697,20 @@ fn skipped_test_run(_context: a) -> Result(AssertionResult, String) {
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit_context.{describe, it, pending}
 ///
-/// fn adds_an_item(_items: List(String)) -> Result(AssertionResult, String) {
-///   Ok(succeed())
-/// }
-///
 /// pub fn cart_suite() -> TestSuite {
 ///   describe("Cart", value([]), [
 ///     it("adds an item", adds_an_item),
 ///     pending("removes an item"),
 ///     pending("empties the cart"),
 ///   ])
+/// }
+///
+/// fn adds_an_item(_items: List(String)) -> Result(AssertionResult, String) {
+///   // Act
+///   let outcome = succeed()
+///
+///   // Assert
+///   Ok(outcome)
 /// }
 /// ```
 pub fn pending(name name: String) -> ContextNode(context) {
@@ -651,6 +722,10 @@ pub fn pending(name name: String) -> ContextNode(context) {
     timeout_ms: None,
     source: None,
   )
+}
+
+fn get_skipped_test_run(_context: a) -> Result(AssertionResult, String) {
+  Ok(AssertionSkipped)
 }
 
 fn pending_test_run() -> Result(AssertionResult, String) {

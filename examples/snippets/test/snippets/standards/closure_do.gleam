@@ -1,9 +1,9 @@
 //// The "Do" example of rule 2 of STANDARDS.md: the limit is a parameter.
 
-import dream_test/matchers.{be_true, or_fail_with, should}
+import dream_test/matchers.{match_true, require_match, should}
 import dream_test/unit.{describe, it}
 
-pub fn is_less_than(limit, value) {
+pub fn is_less_than(limit: Int, value: Int) -> Bool {
   value < limit
 }
 
@@ -16,8 +16,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_true()
-      |> or_fail_with("3 should be below the limit 5")
+      |> match_true()
+      |> require_match("3 should be below the limit 5")
     }),
   ])
 }

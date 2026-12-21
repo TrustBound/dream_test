@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/gherkin/types/data_table.{data_table_holds_rows}
@@ -33,8 +33,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected given_reads_as_given to give the documented result",
       )
     }),
@@ -45,8 +45,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected and_after_given_is_a_given_step to give the documented result",
       )
     }),
@@ -57,8 +57,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected doc_string_holds_json to give the documented result",
       )
     }),
@@ -69,8 +69,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected data_table_holds_rows to give the documented result",
       )
     }),
@@ -81,8 +81,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected step_holds_its_text to give the documented result",
       )
     }),
@@ -93,8 +93,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected empty_background_has_no_steps to give the documented result",
       )
     }),
@@ -105,8 +105,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected examples_table_holds_rows to give the documented result",
       )
     }),
@@ -117,8 +117,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected examples_hold_a_table to give the documented result",
       )
     }),
@@ -129,8 +129,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected scenario_outline_reads_as_scenario_outline to give the documented result",
       )
     }),
@@ -141,8 +141,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected scenario_holds_its_name to give the documented result",
       )
     }),
@@ -153,8 +153,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected rule_holds_its_name to give the documented result",
       )
     }),
@@ -165,8 +165,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected feature_holds_its_name to give the documented result",
       )
     }),
@@ -177,8 +177,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected example_reads_as_example to give the documented result",
       )
     }),
@@ -189,8 +189,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected then_text_reads_as_then to give the documented result",
       )
     }),
@@ -201,8 +201,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected when_phase_reads_as_when to give the documented result",
       )
     }),
@@ -213,8 +213,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected empty_examples_have_no_rows to give the documented result",
       )
     }),

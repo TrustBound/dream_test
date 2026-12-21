@@ -1,11 +1,13 @@
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
-import dream_test/gherkin/steps.{type StepContext, type StepRegistry, get_int}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/steps.{
+  type StepContext, type StepRegistry, format_step_error, get_int,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/summary.{count}
 import dream_test/runner.{run, silent}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
-import gleam/result.{try}
+import gleam/result.{map_error, try}
 
 /// The steps of the shopping cart. The state of a scenario is the number
 /// of items in the cart, and each scenario starts from 0.
@@ -17,20 +19,12 @@ pub fn cart_steps() -> StepRegistry(Int) {
 }
 
 pub fn have_items(_cart: Int, context: StepContext) -> Result(Int, String) {
-  get_int(context.captures, 0)
+  get_int(context.captures, 0) |> map_error(format_step_error)
 }
 
 pub fn add_items(cart: Int, context: StepContext) -> Result(Int, String) {
-  use added <- try(get_int(context.captures, 0))
+  use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
   Ok(cart + added)
-}
-
-fn should_have_items(cart: Int, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("the cart should hold the expected number of items")
 }
 
 /// A feature with a scenario that fails at a check, and one with a step
@@ -63,8 +57,18 @@ pub fn tests() {
       // Assert
       count(report).failed
       |> should
-      |> be_equal(2)
-      |> or_fail_with("a failing check and an undefined step should fail")
+      |> match_equal(2)
+      |> require_match("a failing check and an undefined step should fail")
     }),
   ])
+}
+
+fn should_have_items(cart: Int, context: StepContext) {
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  cart
+  |> should
+  |> match_equal(expected)
+  |> require_match("the cart should hold the expected number of items")
 }

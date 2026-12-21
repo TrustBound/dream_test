@@ -1,9 +1,9 @@
 //// The streaming suite of the guide "Test HTTP calls with recordings".
 
-import app/forecast.{alert_messages}
+import app/forecast.{load_alert_messages}
 import dream_mock_server/server.{start}
 import dream_test/context.{setup}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit_context.{describe, it}
 import gleam/result.{try}
@@ -14,15 +14,19 @@ const alerts_port = 19_802
 pub fn tests() -> TestSuite {
   describe("Alert feed", setup(start_alert_feed, teardown: stop_api), [
     it("reads the message of each alert", fn(api: Api) {
-      alert_messages(api.base)
+      // Act
+      let actual_value = load_alert_messages(api.base)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok([
           "JSON event 1", "JSON event 2", "JSON event 3", "JSON event 4",
           "JSON event 5",
         ]),
       )
-      |> or_fail_with("the feed should give five alerts in order")
+      |> require_match("the feed should give five alerts in order")
     }),
   ])
 }

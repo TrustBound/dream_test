@@ -1,12 +1,17 @@
 import dream_test/coverage.{
   BelowMinimumPercent, FilesBelowMinimumPercent, SourceDirectoryNotFound,
+  add_lcov_source, get_below_minimum_hit, get_below_minimum_source_path,
+  get_below_minimum_total, get_lcov_file, get_lines_needed, get_minimum_per_file,
+  is_color_enabled, is_hiding_complete, is_showing_excluded, is_showing_missing,
+  is_sorted_by_coverage, omit_with_reason, set_cobertura_path, set_html_file,
+  set_html_path, set_json_path, set_markdown_path, set_source_directory,
 }
-import dream_test/coverage/report.{
-  type FileCoverage, type LineCoverage, LineCoverage, executable_line_count,
-  files, hit_line_count, source_path,
+import dream_test/coverage_reports/report.{
+  type FileCoverage, type LineCoverage, LineCoverage, count_executable_lines,
+  count_hit_lines, files, get_source_path,
 }
 import dream_test/file
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/bool
 import gleam/int.{range}
@@ -87,7 +92,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 1,
             output: "\nSummary: 0 run, 0 failed, 0 passed in <duration>\n"
@@ -101,7 +106,7 @@ pub fn tests() {
               <> "\nTests: 0 passed. Exit status 1, because no tests ran and coverage is below the minimum.\n",
           )),
         )
-        |> or_fail_with("expected module_with_runner to fail below 80%")
+        |> require_match("expected module_with_runner to fail below 80%")
       },
     ),
     it_runs_in_child_vm_with_coverage_lock(
@@ -118,7 +123,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Tests passed: True\n\n"
@@ -127,7 +132,7 @@ pub fn tests() {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the coverage table of the cart test")
+        |> require_match("expected the coverage table of the cart test")
       },
     ),
     it_runs_in_child_vm("log and dump print their values", fn() {
@@ -139,14 +144,14 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "coverage markers\n",
           error_output: "test/snippets/doc/coverage/module_ignore_markers.gleam:11\n42\n",
         )),
       )
-      |> or_fail_with("expected log to print its message and dump its value")
+      |> require_match("expected log to print its message and dump its value")
     }),
     it("log returns Nil", fn() {
       // Act
@@ -155,8 +160,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Nil)
-      |> or_fail_with("expected log to return Nil")
+      |> match_equal(Nil)
+      |> require_match("expected log to return Nil")
     }),
     it("convert_legacy replaces semicolons with commas", fn() {
       // Act
@@ -165,8 +170,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("a,b,c")
-      |> or_fail_with("expected convert_legacy to give a,b,c")
+      |> match_equal("a,b,c")
+      |> require_match("expected convert_legacy to give a,b,c")
     }),
     it("dump returns its value", fn() {
       // Act
@@ -175,18 +180,18 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(42)
-      |> or_fail_with("expected dump to return 42")
+      |> match_equal(42)
+      |> require_match("expected dump to return 42")
     }),
     it("write_every_format returns the settings it describes", fn() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.json_path("build/coverage/coverage.json")
-        |> coverage.cobertura_path("build/coverage/cobertura.xml")
-        |> coverage.markdown_path("build/coverage/coverage.md")
-        |> coverage.html_path("build/coverage/html")
-        |> coverage.html_file("build/coverage/all.html")
+        |> set_json_path("build/coverage/coverage.json")
+        |> set_cobertura_path("build/coverage/cobertura.xml")
+        |> set_markdown_path("build/coverage/coverage.md")
+        |> set_html_path("build/coverage/html")
+        |> set_html_file("build/coverage/all.html")
 
       // Act
       let result = write_every_format()
@@ -194,8 +199,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_every_format to return the settings it describes",
       )
     }),
@@ -213,14 +218,14 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Cart total: 30\nCart total: 5\n" <> server_lcov_file,
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the cart totals and the server LCOV file")
+        |> require_match("expected the cart totals and the server LCOV file")
       },
     ),
     it_runs_in_child_vm_with_coverage_lock(
@@ -237,7 +242,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "",
@@ -248,7 +253,7 @@ pub fn tests() {
               <> "\nTests: 1 passed. The exit status is not changed, because exit_on_failure is off.\n",
           )),
         )
-        |> or_fail_with(
+        |> require_match(
           "expected the test to pass and the merge to find no server file",
         )
       },
@@ -260,8 +265,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(coverage.new())
-      |> or_fail_with("expected the default settings")
+      |> match_equal(coverage.new())
+      |> require_match("expected the default settings")
     }),
     it_runs_in_child_vm_with_coverage_lock(
       "run_tests_with_default_coverage prints the table and writes the LCOV file",
@@ -277,7 +282,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "\n"
@@ -287,14 +292,14 @@ pub fn tests() {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the default coverage table and LCOV file")
+        |> require_match("expected the default coverage table and LCOV file")
       },
     ),
     it("measure_the_app_folder returns the settings it describes", fn() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.source_directory("src/app")
+        |> set_source_directory("src/app")
 
       // Act
       let result = measure_the_app_folder()
@@ -302,8 +307,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected measure_the_app_folder to return the settings it describes",
       )
     }),
@@ -311,19 +316,19 @@ pub fn tests() {
       // Act
       let result =
         write_lcov_to_unit_file()
-        |> coverage.lcov_file()
+        |> get_lcov_file()
 
       // Assert
       result
       |> should
-      |> be_equal(Some("build/coverage/unit.lcov"))
-      |> or_fail_with("expected build/coverage/unit.lcov")
+      |> match_equal(Some("build/coverage/unit.lcov"))
+      |> require_match("expected build/coverage/unit.lcov")
     }),
     it("write_json_summary returns the settings it describes", fn() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.json_path("build/coverage/coverage.json")
+        |> set_json_path("build/coverage/coverage.json")
 
       // Act
       let result = write_json_summary()
@@ -331,8 +336,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_json_summary to return the settings it describes",
       )
     }),
@@ -340,7 +345,7 @@ pub fn tests() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.cobertura_path("build/coverage/cobertura.xml")
+        |> set_cobertura_path("build/coverage/cobertura.xml")
 
       // Act
       let result = write_cobertura_xml()
@@ -348,8 +353,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_cobertura_xml to return the settings it describes",
       )
     }),
@@ -357,7 +362,7 @@ pub fn tests() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.markdown_path("build/coverage/coverage.md")
+        |> set_markdown_path("build/coverage/coverage.md")
 
       // Act
       let result = write_markdown_table()
@@ -365,8 +370,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_markdown_table to return the settings it describes",
       )
     }),
@@ -374,7 +379,7 @@ pub fn tests() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.html_path("build/coverage/html")
+        |> set_html_path("build/coverage/html")
 
       // Act
       let result = write_html_pages()
@@ -382,8 +387,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_html_pages to return the settings it describes",
       )
     }),
@@ -391,7 +396,7 @@ pub fn tests() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.html_file("build/coverage/all.html")
+        |> set_html_file("build/coverage/all.html")
 
       // Act
       let result = write_one_html_page()
@@ -399,8 +404,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected write_one_html_page to return the settings it describes",
       )
     }),
@@ -408,25 +413,25 @@ pub fn tests() {
       // Act
       let result =
         skip_the_lcov_file()
-        |> coverage.lcov_file()
+        |> get_lcov_file()
 
       // Assert
       result
       |> should
-      |> be_equal(None)
-      |> or_fail_with("expected no LCOV file")
+      |> match_equal(None)
+      |> require_match("expected no LCOV file")
     }),
     it("list_missing_lines turns on the Missing column", fn() {
       // Act
       let result =
         list_missing_lines()
-        |> coverage.shows_missing()
+        |> is_showing_missing()
 
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected show_missing to be on")
+      |> match_equal(True)
+      |> require_match("expected show_missing to be on")
     }),
     it("require_eighty_percent sets the minimum", fn() {
       // Act
@@ -437,28 +442,25 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some(80.0))
-      |> or_fail_with("expected a minimum of 80.0")
+      |> match_equal(Some(80.0))
+      |> require_match("expected a minimum of 80.0")
     }),
     it("require_seventy_percent_in_each_file sets both minimums", fn() {
       // Act
       let config = require_seventy_percent_in_each_file()
-      let result = #(
-        coverage.minimum(config),
-        coverage.minimum_per_file(config),
-      )
+      let result = #(coverage.minimum(config), get_minimum_per_file(config))
 
       // Assert
       result
       |> should
-      |> be_equal(#(Some(90.0), Some(70.0)))
-      |> or_fail_with("expected minimums of 90.0 and 70.0")
+      |> match_equal(#(Some(90.0), Some(70.0)))
+      |> require_match("expected minimums of 90.0 and 70.0")
     }),
     it("merge_server_coverage returns the settings it describes", fn() {
       // Arrange
       let expected =
         coverage.new()
-        |> coverage.merge_lcov("build/coverage/servers/*.info")
+        |> add_lcov_source("build/coverage/servers/*.info")
 
       // Act
       let result = merge_server_coverage()
@@ -466,8 +468,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with(
+      |> match_equal(expected)
+      |> require_match(
         "expected merge_server_coverage to return the settings it describes",
       )
     }),
@@ -486,8 +488,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(expected)
-        |> or_fail_with(
+        |> match_equal(expected)
+        |> require_match(
           "expected exclude_generated_and_ffi_files to return the settings it describes",
         )
       },
@@ -498,7 +500,7 @@ pub fn tests() {
         // Arrange
         let expected =
           coverage.new()
-          |> coverage.exclude_with_reason(
+          |> omit_with_reason(
             pattern: "src/app/generated/**",
             reason: "generated from the database schema",
           )
@@ -509,8 +511,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(expected)
-        |> or_fail_with(
+        |> match_equal(expected)
+        |> require_match(
           "expected exclude_generated_code_with_reason to return the settings it describes",
         )
       },
@@ -519,13 +521,13 @@ pub fn tests() {
       // Act
       let result =
         list_excluded_files_and_lines()
-        |> coverage.shows_excluded()
+        |> is_showing_excluded()
 
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected show_excluded to be on")
+      |> match_equal(True)
+      |> require_match("expected show_excluded to be on")
     }),
     it(
       "require_a_reason_for_each_exclusion returns the settings it describes",
@@ -533,7 +535,7 @@ pub fn tests() {
         // Arrange
         let expected =
           coverage.new()
-          |> coverage.exclude_with_reason(
+          |> omit_with_reason(
             pattern: "src/app/generated/**",
             reason: "generated code",
           )
@@ -545,8 +547,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(expected)
-        |> or_fail_with(
+        |> match_equal(expected)
+        |> require_match(
           "expected require_a_reason_for_each_exclusion to return the settings it describes",
         )
       },
@@ -556,41 +558,38 @@ pub fn tests() {
       fn() {
         // Act
         let config = print_missing_lines_in_colour()
-        let result = #(
-          coverage.uses_color(config),
-          coverage.shows_missing(config),
-        )
+        let result = #(is_color_enabled(config), is_showing_missing(config))
 
         // Assert
         result
         |> should
-        |> be_equal(#(True, True))
-        |> or_fail_with("expected colour and show_missing to be on")
+        |> match_equal(#(True, True))
+        |> require_match("expected colour and show_missing to be on")
       },
     ),
     it("list_lowest_coverage_first turns on the sort", fn() {
       // Act
       let result =
         list_lowest_coverage_first()
-        |> coverage.sorts_by_coverage()
+        |> is_sorted_by_coverage()
 
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected sort_by_coverage to be on")
+      |> match_equal(True)
+      |> require_match("expected sort_by_coverage to be on")
     }),
     it("hide_fully_covered_files turns on hide_complete", fn() {
       // Act
       let result =
         hide_fully_covered_files()
-        |> coverage.hides_complete()
+        |> is_hiding_complete()
 
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected hide_complete to be on")
+      |> match_equal(True)
+      |> require_match("expected hide_complete to be on")
     }),
     it("show_missing_is_on returns True", fn() {
       // Act
@@ -599,8 +598,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected show_missing_is_on to return True")
+      |> match_equal(True)
+      |> require_match("expected show_missing_is_on to return True")
     }),
     it("show_excluded_is_on returns True", fn() {
       // Act
@@ -609,8 +608,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected show_excluded_is_on to return True")
+      |> match_equal(True)
+      |> require_match("expected show_excluded_is_on to return True")
     }),
     it("color_is_on returns True", fn() {
       // Act
@@ -619,8 +618,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected color_is_on to return True")
+      |> match_equal(True)
+      |> require_match("expected color_is_on to return True")
     }),
     it("sort_by_coverage_is_on returns True", fn() {
       // Act
@@ -629,8 +628,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected sort_by_coverage_is_on to return True")
+      |> match_equal(True)
+      |> require_match("expected sort_by_coverage_is_on to return True")
     }),
     it("hide_complete_is_on returns True", fn() {
       // Act
@@ -639,8 +638,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected hide_complete_is_on to return True")
+      |> match_equal(True)
+      |> require_match("expected hide_complete_is_on to return True")
     }),
     it("minimum_is_eighty returns Some(80.0)", fn() {
       // Act
@@ -649,8 +648,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some(80.0))
-      |> or_fail_with("expected minimum_is_eighty to return Some(80.0)")
+      |> match_equal(Some(80.0))
+      |> require_match("expected minimum_is_eighty to return Some(80.0)")
     }),
     it("minimum_per_file_is_seventy returns Some(70.0)", fn() {
       // Act
@@ -659,8 +658,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some(70.0))
-      |> or_fail_with(
+      |> match_equal(Some(70.0))
+      |> require_match(
         "expected minimum_per_file_is_seventy to return Some(70.0)",
       )
     }),
@@ -671,8 +670,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some("build/coverage/lcov.info"))
-      |> or_fail_with(
+      |> match_equal(Some("build/coverage/lcov.info"))
+      |> require_match(
         "expected default_lcov_file to return Some(build/coverage/lcov.info)",
       )
     }),
@@ -683,8 +682,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Error(SourceDirectoryNotFound("src/does_not_exist")))
-      |> or_fail_with("expected SourceDirectoryNotFound")
+      |> match_equal(Error(SourceDirectoryNotFound("src/does_not_exist")))
+      |> require_match("expected SourceDirectoryNotFound")
     }),
     it_runs_in_child_vm_with_coverage_lock(
       "measure_my_tests gives the test result and the measured lines",
@@ -700,7 +699,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Tests passed: True\n"
@@ -711,7 +710,7 @@ pub fn tests() {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the cart lines to be measured as run")
+        |> require_match("expected the cart lines to be measured as run")
       },
     ),
     it("check_total_against_eighty_percent reports the lines needed", fn() {
@@ -727,7 +726,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Error(BelowMinimumPercent(
           hit: 1567,
           total: 2230,
@@ -735,7 +734,7 @@ pub fn tests() {
           lines_needed: 1784,
         )),
       )
-      |> or_fail_with("expected 1784 of 2230 lines needed")
+      |> require_match("expected 1784 of 2230 lines needed")
     }),
     it("check_each_file_against_fifty_percent lists the cart file", fn() {
       // Arrange
@@ -750,7 +749,7 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Error(
           FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
             coverage.file_below_minimum(
@@ -762,7 +761,7 @@ pub fn tests() {
           ]),
         ),
       )
-      |> or_fail_with("expected the cart file below 50.0")
+      |> require_match("expected the cart file below 50.0")
     }),
     it("cart_below_minimum holds the given counts", fn() {
       // Arrange
@@ -771,17 +770,17 @@ pub fn tests() {
 
       // Act
       let result = #(
-        coverage.below_minimum_source_path(file),
-        coverage.below_minimum_hit(file),
-        coverage.below_minimum_total(file),
-        coverage.below_minimum_lines_needed(file),
+        get_below_minimum_source_path(file),
+        get_below_minimum_hit(file),
+        get_below_minimum_total(file),
+        get_lines_needed(file),
       )
 
       // Assert
       result
       |> should
-      |> be_equal(expected)
-      |> or_fail_with("expected the cart file with 3 of 10 lines and 5 needed")
+      |> match_equal(expected)
+      |> require_match("expected the cart file with 3 of 10 lines and 5 needed")
     }),
     it("cart_source_path returns src/app/cart.gleam", fn() {
       // Act
@@ -790,8 +789,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("src/app/cart.gleam")
-      |> or_fail_with("expected cart_source_path to return src/app/cart.gleam")
+      |> match_equal("src/app/cart.gleam")
+      |> require_match("expected cart_source_path to return src/app/cart.gleam")
     }),
     it("cart_hit_lines returns 3", fn() {
       // Act
@@ -800,8 +799,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(3)
-      |> or_fail_with("expected cart_hit_lines to return 3")
+      |> match_equal(3)
+      |> require_match("expected cart_hit_lines to return 3")
     }),
     it("cart_total_lines returns 10", fn() {
       // Act
@@ -810,8 +809,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(10)
-      |> or_fail_with("expected cart_total_lines to return 10")
+      |> match_equal(10)
+      |> require_match("expected cart_total_lines to return 10")
     }),
     it("cart_lines_needed returns 5", fn() {
       // Act
@@ -820,41 +819,21 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(5)
-      |> or_fail_with("expected cart_lines_needed to return 5")
+      |> match_equal(5)
+      |> require_match("expected cart_lines_needed to return 5")
     }),
   ])
 }
-
-/// The lines of a file where the first `hit` lines ran once and the rest
-/// did not run.
-fn lines_with_hits(hit hit: Int, total total: Int) -> List(LineCoverage) {
-  range(from: total, to: 0, with: [], run: fn(lines, line) {
-    [LineCoverage(line: line, calls: calls_of(line, hit)), ..lines]
-  })
-}
-
-fn calls_of(line: Int, hit: Int) -> Int {
-  case line <= hit {
-    True -> 1
-    False -> 0
-  }
-}
-
-/// `module_ignore_markers.convert_legacy`, called through its Erlang name.
-/// It is deprecated, so a Gleam call gives a compiler warning.
-@external(erlang, "snippets@doc@coverage@module_ignore_markers", "convert_legacy")
-fn convert_legacy_without_warning(record: String) -> String
 
 /// The coverage table of the snippets project when no line ran, with the
 /// missing lines.
 const missing_lines_table =
   "Coverage\n"
   <> "File                          Lines  Cover  Missing\n"
-  <> "src/app/cart.gleam            0/3    0.0%   6-8\n"
-  <> "src/app/generated/db.gleam    0/1    0.0%   6\n"
-  <> "src/app/internal/debug.gleam  0/1    0.0%   6\n"
-  <> "src/snippets.gleam            0/4    0.0%   3, 8-10\n"
+  <> "src/app/cart.gleam            0/3    0.0%   16-18\n"
+  <> "src/app/generated/db.gleam    0/1    0.0%   16\n"
+  <> "src/app/internal/debug.gleam  0/1    0.0%   16\n"
+  <> "src/snippets.gleam            0/4    0.0%   15, 30-32\n"
   <> "Total                         0/9    0.0%\n"
 
 /// The coverage table of the snippets project when no line ran.
@@ -889,30 +868,30 @@ const lcov_source_lines =
 const server_lcov_file =
   "TN:\n"
   <> "SF:src/app/cart.gleam\n"
-  <> "DA:6,5\n"
-  <> "DA:7,2\n"
-  <> "DA:8,3\n"
+  <> "DA:16,5\n"
+  <> "DA:17,2\n"
+  <> "DA:18,3\n"
   <> "LF:3\n"
   <> "LH:3\n"
   <> "end_of_record\n"
   <> "TN:\n"
   <> "SF:src/app/generated/db.gleam\n"
-  <> "DA:6,0\n"
+  <> "DA:16,0\n"
   <> "LF:1\n"
   <> "LH:0\n"
   <> "end_of_record\n"
   <> "TN:\n"
   <> "SF:src/app/internal/debug.gleam\n"
-  <> "DA:6,0\n"
+  <> "DA:16,0\n"
   <> "LF:1\n"
   <> "LH:0\n"
   <> "end_of_record\n"
   <> "TN:\n"
   <> "SF:src/snippets.gleam\n"
-  <> "DA:3,0\n"
-  <> "DA:8,0\n"
-  <> "DA:9,0\n"
-  <> "DA:10,0\n"
+  <> "DA:15,0\n"
+  <> "DA:30,0\n"
+  <> "DA:31,0\n"
+  <> "DA:32,0\n"
   <> "LF:4\n"
   <> "LH:0\n"
   <> "end_of_record\n"
@@ -949,13 +928,33 @@ pub fn measure_my_tests_and_print_the_result() -> Nil {
   each(files(coverage_report), print_file_lines)
 }
 
+/// The lines of a file where the first `hit` lines ran once and the rest
+/// did not run.
+fn lines_with_hits(hit hit: Int, total total: Int) -> List(LineCoverage) {
+  range(from: total, to: 0, with: [], run: fn(lines, line) {
+    [LineCoverage(line: line, calls: calls_of(line, hit)), ..lines]
+  })
+}
+
+fn calls_of(line: Int, hit: Int) -> Int {
+  case line <= hit {
+    True -> 1
+    False -> 0
+  }
+}
+
+/// `module_ignore_markers.convert_legacy`, called through its Erlang name.
+/// It is deprecated, so a Gleam call gives a compiler warning.
+@external(erlang, "snippets@doc@coverage@module_ignore_markers", "convert_legacy")
+fn convert_legacy_without_warning(record: String) -> String
+
 fn print_file_lines(file_coverage: FileCoverage) -> Nil {
   println(
-    source_path(file_coverage)
+    get_source_path(file_coverage)
     <> ": "
-    <> int.to_string(hit_line_count(file_coverage))
+    <> int.to_string(count_hit_lines(file_coverage))
     <> "/"
-    <> int.to_string(executable_line_count(file_coverage)),
+    <> int.to_string(count_executable_lines(file_coverage)),
   )
 }
 

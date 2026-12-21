@@ -6,7 +6,7 @@
 import dream_test/reporters/bdd.{color}
 import dream_test/reporters/progress
 import dream_test/runner.{
-  default_timeout_ms, progress_reporter, results_reporters, run,
+  run, set_default_timeout_ms, set_progress_reporter, set_results_reporters,
 }
 import gherkin_failures
 import gleam/io.{println}
@@ -19,8 +19,8 @@ pub fn main() {
   println("")
 
   runner.new([unit_failures.tests(), gherkin_failures.tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new() |> color()])
-  |> default_timeout_ms(10)
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new() |> color()])
+  |> set_default_timeout_ms(10)
   |> run()
 }

@@ -1,6 +1,6 @@
-# Upgrade from Dream Test 2.x to 3.0.0
+# Upgrade from Dream Test 2.x to 4.0.0
 
-Dream Test 3.0.0 has breaking changes. Gherkin steps share a typed state in place of `world`, suites have one type whatever their context, `runner.run` returns a report, and hook failures have their own place in that report. Most projects need only a few of these changes, and the compiler finds most of them for you. This guide takes you through the upgrade in the order that works best: update the dependency, let the compiler list what broke, then fix one area at a time, each with the 2.x code next to the 3.0.0 code.
+Dream Test 4.0.0 has breaking changes. Gherkin steps share a typed state in place of `world`, suites have one type whatever their context, `runner.run` returns a report, and hook failures have their own place in that report. Most projects need only a few of these changes, and the compiler finds most of them for you. This guide takes you through the upgrade in the order that works best: update the dependency, let the compiler list what broke, then fix one area at a time, each with the 2.x code next to the 4.0.0 code.
 
 ## Table of Contents
 
@@ -26,20 +26,20 @@ Dream Test 3.0.0 has breaking changes. Gherkin steps share a typed state in plac
 
 By the end of this guide, your project:
 
-- Depends on Dream Test 3.0.0 and compiles.
+- Depends on Dream Test 4.0.0 and compiles.
 - Has Gherkin steps that pass a typed state in place of `world`.
 - Reads the run report, the hook failures and the new statuses where it used to read a list of results.
-- Has tools and tests that expect the 3.0.0 JSON, the new test names of Gherkin examples, and the new error texts.
+- Has tools and tests that expect the 4.0.0 JSON, the new test names of Gherkin examples, and the new error texts.
 
 ## Before you start
 
 You need a project that uses Dream Test 2.x, and its tests passing on 2.x, so every failure after the upgrade is about the upgrade. Commit first, so you can compare.
 
-Each 2.x example on this page has the label **Code at 2.1.3**: the code is a copy of a file at the 2.1.3 tag, and the link opens that file at the shown lines. The docs check compares each 2.x example with that file at the tag. Where no file at the 2.1.3 tag shows the old usage, the example shows the 2.1.3 source that makes the old behavior, and the text says so. Each 3.0.0 example is a tested snippet: the snippet tests compile it and run it.
+Each 2.x example on this page has the label **Code at 2.1.3**: the code is a copy of a file at the 2.1.3 tag, and the link opens that file at the shown lines. The docs check compares each 2.x example with that file at the tag. Where no file at the 2.1.3 tag shows the old usage, the example shows the 2.1.3 source that makes the old behavior, and the text says so. Each 4.0.0 example is a tested snippet: the snippet tests compile it and run it.
 
 ## Which steps you need
 
-Code that uses only `unit` and the runner with its default reporters compiles without changes, except for these items:
+Start by renaming your matchers and runner options using the [4.0 migration table](https://github.com/TrustBound/dream_test/blob/4.0.0/releases/release-4.0.0.md#renamed-exports). Then check for these items:
 
 - the Gherkin step definitions
 - `TestSuite` type annotations
@@ -54,14 +54,14 @@ Most projects need only Steps 1 to 4. Do the steps in order. The first ones affe
 
 | Your code uses | What changed | Step |
 |:---|:---|:---|
-| Gherkin steps | Each step gets the scenario state and returns it. `world` is removed. `steps.when_` and `steps.then_` are now `steps.when` and `steps.then`. `feature.to_test_suite` and `FeatureConfig` are removed: use `steps.feature_suite`. | [Step 3](#step-3-port-the-gherkin-step-definitions) |
-| Suites, the runner, `parallel` | A suite has the type `TestSuite` from `dream_test/suite`, with no type parameter. The runner test hooks get only the `TestInfo`. `runner.run` returns a `types.RunReport`. `runner.has_failures` is now `types.failed`. `runner.exit_on_failure` exits with status 1 in more cases, also for a run with no test (`runner.allow_no_tests()` allows one). `runner.silent` still writes errors. `types.Root` is now `types.Tree`. The `parallel` names say "tree", and their label `suite:` is now `tree:`. `RunTreeParallelWithReporterConfig` has the new field `outer_setups`. `unit_context.describe` takes a `context.value(value)` in place of the start value. The label `children` of `describe` and `group` and the field `children` of `types.Group` are now `tests`, and `types.Tree` has `initial` in place of `seed`. `AssertionResult` has the new variant `AssertionPending`. The discovery errors have new texts. | [Step 4](#step-4-update-suites-and-the-run-report) |
+| Gherkin steps | Each step gets the scenario state and returns it. `world` is removed. `steps.when_` and `steps.then_` are now `steps.when` and `steps.then`. `feature.to_test_suite` and `FeatureConfig` are removed: use `steps.build_feature_suite`. | [Step 3](#step-3-port-the-gherkin-step-definitions) |
+| Suites, the runner, `parallel` | A suite has the type `TestSuite` from `dream_test/suite`, with no type parameter. The runner test hooks get only the `TestInfo`. `runner.run` returns a `types.RunReport`. `runner.has_failures` is now `types.failed`. `runner.set_exit_on_failure` exits with status 1 in more cases, also for a run with no test (`runner.set_allow_no_tests()` allows one). `runner.silent` still writes errors. `types.Root` is now `types.Tree`. The `parallel` names say "tree", and their label `suite:` is now `tree:`. `RunTreeParallelWithReporterConfig` has the new field `outer_setups`. `unit_context.describe` takes a `context.value(value)` in place of the start value. The label `children` of `describe` and `group` and the field `children` of `types.Group` are now `tests`, and `types.Tree` has `initial` in place of `seed`. `AssertionResult` has the new variant `AssertionPending`. The discovery errors have new texts. | [Step 4](#step-4-update-suites-and-the-run-report) |
 | Hooks | A failed setup hook gives `SetupFailed`. A failed teardown hook goes into the run report, not into the test results. | [Step 5](#step-5-check-the-hook-failures) |
 | Reporters | The functions that format a whole run take a `RunReport`. `GherkinScenario` has the fields `scenario_id`, `feature` and `rule`. The progress event API is removed. `ResultsReporter` has the new variant `Custom`, and `FailurePayload` the new variant `StepFailure`. | [Step 6](#step-6-update-the-reporters) |
 | The JSON report | The JSON report has schema version `2.0`. | [Step 7](#step-7-update-the-tools-that-read-the-json-report) |
 | The Gherkin parser and syntax tree, `.feature` files | The parser follows the official Gherkin grammar, and parse errors are typed. | [Step 8](#step-8-update-parser-code-and-feature-files) |
 | `sandbox` | `sandbox.run_isolated` takes the function and its input. | [Step 9](#step-9-update-sandbox-calls) |
-| `process.await_ready`, `process.await_some` | No code change. They can time out sooner. | [Step 10](#step-10-check-the-polling-helpers) |
+| `process.await_ready`, `process.await_some` | Rename the helpers and handle the last polling error. | [Step 10](#step-10-check-the-polling-helpers) |
 | Removed items | Each one has a replacement, or needs none. | [Step 11](#step-11-replace-the-removed-items) |
 
 ## Step 1: Update the dependency
@@ -70,7 +70,7 @@ Change the Dream Test line in the `[dev-dependencies]` of your `gleam.toml`:
 
 ```toml
 [dev-dependencies]
-dream_test = ">= 3.1.0 and < 4.0.0"
+dream_test = ">= 4.0.0 and < 5.0.0"
 ```
 
 Then download it:
@@ -85,14 +85,14 @@ Run `gleam test`. The compiler stops before any test runs, and lists what no lon
 
 For a 2.x step that imports `dream_test/gherkin/world` and calls `put(context.world, "cart", 3)`, the compiler says:
 
-### The compiler error of a step that uses world <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_world_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The compiler error of a step that uses world <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_upgrading_world_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 warning: Unused function argument
-  ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:8:24
-  │
-8 │ pub fn step_have_items(context: StepContext) {
-  │                        ^^^^^^^ This argument is never used
+   ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:20:24
+   │
+20 │ pub fn step_have_items(context: StepContext) {
+   │                        ^^^^^^^ This argument is never used
 
 Hint: You can ignore it with an underscore: `_context`.
 
@@ -105,18 +105,18 @@ error: Unknown module
 No module has been found with the name `dream_test/gherkin/world`.
 
 error: Unknown variable
-  ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:9:3
-  │
-9 │   put(context.world, "cart", 3)
-  │   ^^^
+   ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:21:3
+   │
+21 │   put(context.world, "cart", 3)
+   │   ^^^
 
 The name `put` is not in scope here.
 
 error: Unknown record field
-  ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:9:15
-  │
-9 │   put(context.world, "cart", 3)
-  │               ^^^^^ This field does not exist
+   ┌─ build/compile_errors/upgrade_world/src/upgrade_world.gleam:21:15
+   │
+21 │   put(context.world, "cart", 3)
+   │               ^^^^^ This field does not exist
 
 The value being accessed has this type:
 
@@ -135,7 +135,7 @@ The module is gone, so `put` is unknown, and `StepContext` has no `world` field.
 
 For a 2.x suite function with the return type `TestSuite(Nil)`, imported from `dream_test/types`, the compiler says:
 
-### The compiler error of the old TestSuite type <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_suite_type_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The compiler error of the old TestSuite type <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_upgrading_suite_type_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 warning: Unused imported module
@@ -155,10 +155,10 @@ error: Unknown module type
 The module `dream_test/types` does not have a `TestSuite` type.
 
 error: Unknown type
-  ┌─ build/compile_errors/upgrade_suite_type/src/upgrade_suite_type.gleam:9:19
-  │
-9 │ pub fn tests() -> TestSuite(Nil) {
-  │                   ^^^^^^^^^^^^^^
+   ┌─ build/compile_errors/upgrade_suite_type/src/upgrade_suite_type.gleam:20:19
+   │
+20 │ pub fn tests() -> TestSuite(Nil) {
+   │                   ^^^^^^^^^^^^^^
 
 The type `TestSuite` is not defined or imported in this module.
 
@@ -168,7 +168,7 @@ The type `TestSuite` is not defined or imported in this module.
 
 ## Step 3: Port the Gherkin step definitions
 
-In 2.x, steps shared data through `world`, a key/value store in an ETS table. Each scenario made one atom that the BEAM never freed. In 3.0.0, each scenario has one typed state value. A `given` or `when` step gets the state and returns the new state. A `then` step gets the state and returns an assertion. A `then` step cannot change the state.
+In 2.x, steps shared data through `world`, a key/value store in an ETS table. Each scenario made one atom that the BEAM never freed. In 4.0.0, each scenario has one typed state value. A `given` or `when` step gets the state and returns the new state. A `then` step gets the state and returns an assertion. A `then` step cannot change the state.
 
 ### Steps get and return the state
 
@@ -233,35 +233,18 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L51"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: steps that use a typed state <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_steps.gleam#L1-L55"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
-import dream_test/gherkin/steps.{type StepContext, get_int}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
-import gleam/result.{try}
-
-fn step_have_items(_cart: Int, context: StepContext) {
-  get_int(context.captures, 0)
-}
-
-fn step_add_items(cart: Int, context: StepContext) {
-  use to_add <- try(get_int(context.captures, 0))
-  Ok(cart + to_add)
-}
-
-fn step_should_have(cart: Int, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart count mismatch")
-}
+import gleam/result.{map_error, try}
 
 pub fn tests() {
   let steps =
@@ -282,10 +265,31 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn step_have_items(_cart: Int, context: StepContext) {
+  get_int(context.captures, 0) |> map_error(format_step_error)
+}
+
+fn step_add_items(cart: Int, context: StepContext) {
+  use to_add <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  Ok(cart + to_add)
+}
+
+fn step_should_have(cart: Int, context: StepContext) {
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  cart
+  |> should
+  |> match_equal(expected)
+  |> require_match("Cart count mismatch")
 }
 ```
 
@@ -298,7 +302,7 @@ Look for these in your code:
 - `steps.step`, `steps.when_` and `steps.then_`: use `steps.given`, `steps.when` or `steps.then`.
 - `result.unwrap` on a capture: use `result.try`. Then a wrong capture fails the scenario with a clear message.
 
-If `world` held a resource for all scenarios, for example a server or a connection pool, make the registry with `steps.new_with_setup`. Its setup runs one time, and each scenario starts from its value. To share one setup between several Features, give them to `steps.to_suite` as `steps.SuiteTest` values. See [A setup for all scenarios](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md#step-6-start-a-server-once-for-all-scenarios).
+If `world` held a resource for all scenarios, for example a server or a connection pool, make the registry with `steps.create_with_setup`. Its setup runs one time, and each scenario starts from its value. To share one setup between several Features, give them to `steps.build_suite` as `steps.SuiteTest` values. See [A setup for all scenarios](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md#step-6-start-a-server-once-for-all-scenarios).
 
 ### A record for more than one value
 
@@ -330,52 +334,18 @@ fn step_try_add_product(
 }
 ```
 
-#### 3.0.0: a step that changes two record fields <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L11-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a step that changes two record fields <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L12-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type Shop {
   Shop(cart: Dict(String, Int), last_error: String, order_id: String)
-}
-
-fn empty_shop() -> Shop {
-  Shop(cart: dict.new(), last_error: "", order_id: "")
-}
-
-fn add_item(
-  cart: Dict(String, Int),
-  product: String,
-  quantity: Int,
-) -> Result(Dict(String, Int), String) {
-  case quantity > 0 {
-    True ->
-      Ok(
-        upsert(cart, product, fn(current) {
-          option.unwrap(current, 0) + quantity
-        }),
-      )
-    False -> Error("invalid quantity")
-  }
-}
-
-fn step_try_add_product(
-  shop: Shop,
-  context: StepContext,
-) -> Result(Shop, String) {
-  use quantity <- try(get_int(context.captures, 0))
-  use product <- try(get_word(context.captures, 1))
-
-  case add_item(shop.cart, product, quantity) {
-    Ok(updated) -> Ok(Shop(..shop, cart: updated, last_error: ""))
-    Error(message) -> Ok(Shop(..shop, last_error: message))
-  }
-}
 ```
 
 ### The scenario id
 
 `StepContext` has a `scenario_id` field. It replaces `world.scenario_id(context.world)`.
 
-The id is different. In 2.x it was the name path, for example `"Shopping Cart::Adding items"`, and two scenarios with the same name had the same id. In 3.0.0 it ends with `#` and a number, for example `"Shopping Cart::Adding items#12"`, so it is unique in the run. The number changes between runs, so do not use the id to key data that you keep between runs. The JSON report writes the same id in `"kind": "gherkin:<id>"`. A check that compares the whole id must now compare only the start.
+The id is different. In 2.x it was the name path, for example `"Shopping Cart::Adding items"`, and two scenarios with the same name had the same id. In 4.0.0 it ends with `#` and a number, for example `"Shopping Cart::Adding items#12"`, so it is unique in the run. The number changes between runs, so do not use the id to key data that you keep between runs. The JSON report writes the same id in `"kind": "gherkin:<id>"`. A check that compares the whole id must now compare only the start.
 
 No step at the 2.1.3 tag reads the id. The 2.1.3 snippet below makes a world by hand and reads its id with the same function.
 
@@ -392,11 +362,9 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: read the scenario id from the context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L48-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: read the scenario id from the context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L14-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn step_place_order(shop: Shop, context: StepContext) -> Result(Shop, String) {
-  Ok(Shop(..shop, order_id: context.scenario_id))
 }
 ```
 
@@ -417,7 +385,7 @@ pub fn register(registry: StepRegistry) -> StepRegistry {
 }
 ```
 
-#### 3.0.0: a register function with one phase for each pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L52-L61"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a register function with one phase for each pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_shop.gleam#L16-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn register(registry: StepRegistry(Shop)) -> StepRegistry(Shop) {
@@ -429,10 +397,9 @@ pub fn register(registry: StepRegistry(Shop)) -> StepRegistry(Shop) {
   |> steps.then("the cart has {int} {word}", step_cart_has)
   |> steps.then("the error is {string}", step_error_is)
   |> steps.then("the order id starts with {string}", step_order_id_starts)
-}
 ```
 
-In 2.x, a second definition of a pattern replaced the first with no message. In 3.0.0, a pattern registered two times in one phase is an error. The first definition stays. Each scenario that uses the registry fails with `Duplicate step definition: ...`. Call `steps.validate(registry)` to find each duplicate. The same pattern in two phases is not a duplicate.
+In 2.x, a second definition of a pattern replaced the first with no message. In 4.0.0, a pattern registered two times in one phase is an error. The first definition stays. Each scenario that uses the registry fails with `Duplicate step definition: ...`. Call `steps.validate(registry)` to find each duplicate. The same pattern in two phases is not a duplicate.
 
 ### Code that looks up steps
 
@@ -454,24 +421,33 @@ In 2.x, a second definition of a pattern replaced the first with no message. In 
     }),
 ```
 
-#### 3.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L15-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: find a step by its phase <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L13-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
   describe("Step lookup", [
     it("can extract an int capture", fn() {
+      // Arrange
       let registry =
         steps.new(initial: 0) |> given("I have {int} items", step_count)
 
-      use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
-      use count <- try(get_int(matched.captures, 0))
+      // Act
+      use matched <- try(
+        find_step(registry, GivenPhase, "I have 3 items")
+        |> map_error(format_step_error),
+      )
+      use count <- try(
+        get_int(matched.captures, 0) |> map_error(format_step_error),
+      )
 
+      // Assert
       count
       |> should
-      |> be_equal(3)
-      |> or_fail_with("expected captured int to be 3")
+      |> match_equal(3)
+      |> require_match("expected captured int to be 3")
     }),
     it("lookup finds the most specific pattern and captures typed values", fn() {
+      // Arrange
       use trie <- try(
 ```
 
@@ -510,7 +486,7 @@ pub fn tests() {
     }),
 ```
 
-#### 3.0.0: a step trie with phases <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L31-L63"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a step trie with phases <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L38-L90"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
         step_trie.new()
@@ -518,68 +494,99 @@ pub fn tests() {
           phase: GivenPhase,
           pattern: "I have an empty cart",
           handler: "empty",
-        ),
+        )
+        |> map_error(format_definition_error),
       )
-      use trie <- try(insert(
-        trie,
-        phase: GivenPhase,
-        pattern: "I have {int} items",
-        handler: "count",
-      ))
-      use trie <- try(insert(
-        trie,
-        phase: ThenPhase,
-        pattern: "the total is ${float}USD",
-        handler: "total_usd",
-      ))
+      use trie <- try(
+        insert(
+          trie,
+          phase: GivenPhase,
+          pattern: "I have {int} items",
+          handler: "count",
+        )
+        |> map_error(format_definition_error),
+      )
+      use trie <- try(
+        insert(
+          trie,
+          phase: ThenPhase,
+          pattern: "the total is ${float}USD",
+          handler: "total_usd",
+        )
+        |> map_error(format_definition_error),
+      )
 
-      lookup(trie, ThenPhase, "the total is $19.99USD")
+      // Act
+      let actual_value = lookup(trie, ThenPhase, "the total is $19.99USD")
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Some(
           StepMatch(handler: "total_usd", captures: [
             CapturedFloat(19.99),
           ]),
         ),
       )
-      |> or_fail_with("expected float capture for $19.99USD")
+      |> require_match("expected float capture for $19.99USD")
     }),
     it("validate reports a pattern defined twice in one phase", fn() {
-      steps.new(initial: 0)
+      // Act
+      let actual_value =
+        steps.new(initial: 0)
+        |> given("I have {int} items", step_count)
+        |> given("I have {int} items", step_count)
+        |> validate
+        |> map_error(format_step_error)
+
+      // Assert
+      actual_value
 ```
 
-#### 3.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L64-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_lookup.gleam#L81-L102"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-      |> given("I have {int} items", step_count)
-      |> given("I have {int} items", step_count)
-      |> validate
+      // Act
+      let actual_value =
+        steps.new(initial: 0)
+        |> given("I have {int} items", step_count)
+        |> given("I have {int} items", step_count)
+        |> validate
+        |> map_error(format_step_error)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Error(
+      |> match_equal(Error(
         "Duplicate step definition: Given \"I have {int} items\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
       ))
-      |> or_fail_with("expected a duplicate step definition error")
+      |> require_match("expected a duplicate step definition error")
     }),
   ])
+}
+
+fn step_count(_count: Int, context: StepContext) {
+  get_int(context.captures, 0) |> map_error(format_step_error)
 }
 ```
 
 ### Other Gherkin step changes
 
-| 2.x | 3.0.0 |
+| 2.x | 4.0.0 |
 |---|---|
 | `StepHandler` type | `StepDefinition(state)`: `Action` for `given` and `when`, `Check` for `then` |
 | `InlineStep(keyword: "When", text: "I add 3")` | `InlineStep(keyword: gherkin_types.When, text: "I add 3")`. The `given`, `when`, `then`, `and` and `but` helpers do not change. |
-| `let d: FeatureDiscovery = discover.with_registry(found, steps)` | `let d: RunnableDiscovery(Int) = discover.with_registry(found, steps)` |
-| `discover.to_suite` on a `FeatureDiscovery` | Call `discover.with_registry` first. `to_suite` takes only a `RunnableDiscovery`. |
-| `FeatureConfig` | Removed. Use `steps.feature_suite(registry:, feature:)`. |
+| `let d: FeatureDiscovery = discover.set_registry(found, steps)` | `let d: RunnableDiscovery(Int) = discover.set_registry(found, steps)` |
+| `discover.load_feature_suite` on a `FeatureDiscovery` | Call `discover.set_registry` first. `to_suite` takes only a `RunnableDiscovery`. |
+| `FeatureConfig` | Removed. Use `steps.build_feature_suite(registry:, feature:)`. |
 | A `discover.features` pattern that matched no files gave an empty suite, and the run passed. | `to_suite` gives one failing test, `No feature files match the pattern "<pattern>"`, tagged `no-feature-files`. `load` gives the error `parser.NoMatchingFeatureFiles(pattern)`. Fix the pattern. |
 | A `discover.features` pattern that cannot be searched, for example `features/{a.feature`, crashed the test run. | `to_suite` gives one failing test, `Cannot search for feature files with the pattern "<pattern>": <reason>`, tagged `invalid-feature-pattern`. `load` gives the error `parser.InvalidFeatureFilePattern(pattern, reason)`. Fix the pattern. |
 | `steps.given(registry, pattern, handler: f)` | `steps.given` and `steps.when` take `action: f`, and `steps.then` takes `check: f`. Code that does not write the label does not change. |
 
-The usual chain `discover.features(...) |> discover.with_registry(steps) |> discover.to_suite(...)` does not change.
+The usual chain `discover.features(...) |> discover.set_registry(steps) |> discover.load_feature_suite(...)` does not change.
 
-### `discover.list_files` returns a `Result`
+### `discover.find_files` returns a `Result`
 
 `discover.list_files` returns `Result(List(String), parser.FeatureFileError)`. A pattern that cannot be searched, for example `features/{a.feature`, gives `Error(parser.InvalidFeatureFilePattern(pattern, reason))`. A pattern that matches no files gives `Ok([])`. In 2.x, it returned `List(String)`, and a pattern that cannot be searched stopped the test run with a crash.
 
@@ -595,16 +602,21 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
     }),
 ```
 
-#### 3.0.0: `list_files` returns a `Result` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/discover_loading.gleam#L7-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `find_files` returns a `Result` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/gherkin/discover_loading.gleam#L9-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("list_files returns matching .feature file paths", fn() {
-      features("test/*.feature")
-      |> list_files()
+      // Act
+      let actual_value =
+        features("test/*.feature")
+        |> find_files()
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
+      |> match_ok()
       |> contain("test/cart.feature")
-      |> or_fail_with("expected list_files to include test/cart.feature")
+      |> require_match("expected list_files to include test/cart.feature")
     }),
 ```
 
@@ -623,21 +635,21 @@ The usual chain `discover.features(...) |> discover.with_registry(steps) |> disc
   to_test_suite(config)
 ```
 
-#### 3.0.0: a suite from `steps.feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L45-L49"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a suite from `steps.build_feature_suite` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/gherkin/gherkin_file.gleam#L26-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
   // Parse the .feature file
   let assert Ok(feature) = parse_file("test/cart.feature")
 
   // Make a suite from the Feature
-  feature_suite(registry: steps, feature: feature)
+  build_feature_suite(registry: steps, feature: feature)
 ```
 
 ### How step text matches a pattern
 
-In 3.0.0, step text and step patterns are split into words in the same way: at spaces, with a double-quoted run kept in one word. A quoted run starts at a double quote at the start of a word, also after `(` or `[`. It ends at a double quote before a space, the end of the text, or one of `,` `.` `)` `]` `;` `:` `!` `?`. So `"apple", "banana"` is two words, and the quote in `O"Brien` or `5"` is an ordinary character. A pattern without placeholders always matches its own text. In 2.x, the step text was also split where digits meet other characters, but the pattern was not.
+In 4.0.0, step text and step patterns are split into words in the same way: at spaces, with a double-quoted run kept in one word. A quoted run starts at a double quote at the start of a word, also after `(` or `[`. It ends at a double quote before a space, the end of the text, or one of `,` `.` `)` `]` `;` `:` `!` `?`. So `"apple", "banana"` is two words, and the quote in `O"Brien` or `5"` is an ordinary character. A pattern without placeholders always matches its own text. In 2.x, the step text was also split where digits meet other characters, but the pattern was not.
 
-| 2.x | 3.0.0 | What to do |
+| 2.x | 4.0.0 | What to do |
 |---|---|---|
 | `the user is {word}` did not match `the user is user42`. | It matches and captures `user42`. | Nothing. |
 | A pattern without placeholders, such as `I enable 2FA` or `I click "Save changes"`, did not match its own text. | It matches. | Nothing. |
@@ -648,7 +660,7 @@ In 3.0.0, step text and step patterns are split into words in the same way: at s
 
 ## Step 4: Update suites and the run report
 
-`runner.run` returns a `types.RunReport`, not `List(TestResult)`. The report holds the test results, the hook failures and the results reporters that crashed. Use `types.report_tests(report)` to get the test results. Use `types.failed(report)` to find out if the run failed.
+`runner.run` returns a `types.RunReport`, not `List(TestResult)`. The report holds the test results, the hook failures and the results reporters that crashed. Use `types.get_tests(report)` to get the test results. Use `types.failed(report)` to find out if the run failed.
 
 ### Suites have one type, whatever their context
 
@@ -668,11 +680,11 @@ pub fn suite() -> TestSuite(Nil) {
 }
 ```
 
-#### 3.0.0: suites with the type `TestSuite`, in one run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/suite_type.gleam#L1-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: suites with the type `TestSuite`, in one run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/suite_type.gleam#L1-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/context.{value}
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -680,17 +692,27 @@ import dream_test/unit_context
 
 pub fn suite() -> TestSuite {
   describe("suite", [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn context_suite() -> TestSuite {
   unit_context.describe("context suite", value(41), [
     unit_context.it("gets 41", fn(number: Int) {
-      number
+      // Act
+      let actual_value = number
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(41)
-      |> or_fail_with("expected 41")
+      |> match_equal(41)
+      |> require_match("expected 41")
     }),
   ])
 }
@@ -740,10 +762,10 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: check a run with `types.failed` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/run_report.gleam#L1-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: check a run with `types.failed` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/run_report.gleam#L1-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run}
 import dream_test/types.{failed}
 import dream_test/unit.{describe, it}
@@ -751,13 +773,19 @@ import dream_test/unit.{describe, it}
 pub fn tests() {
   describe("types.failed", [
     it("is True after a failed test", fn() {
+      // Arrange
       let report = new([failing_suite()]) |> run()
 
-      report
-      |> failed()
+      // Act
+      let actual_value =
+        report
+        |> failed()
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected failures to be present")
+      |> match_equal(True)
+      |> require_match("expected failures to be present")
     }),
   ])
 }
@@ -765,18 +793,22 @@ pub fn tests() {
 fn failing_suite() {
   describe("failing suite", [
     it("fails", fn() {
-      1
+      // Act
+      let actual_value = 1
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(2)
-      |> or_fail_with("intentional failure for the types.failed example")
+      |> match_equal(2)
+      |> require_match("intentional failure for the types.failed example")
     }),
   ])
 }
 ```
 
-### `exit_on_failure` exits with status 1 in more cases
+### `set_exit_on_failure` exits with status 1 in more cases
 
-In 2.x, `runner.exit_on_failure` looked only at the test results. In 3.0.0, it also gives exit status 1 in these cases, also when every test passed:
+In 2.x, `runner.exit_on_failure` looked only at the test results. In 4.0.0, it also gives exit status 1 in these cases, also when every test passed:
 
 - a teardown hook failed
 - a setup stopped (`SetupStopped`)
@@ -784,21 +816,21 @@ In 2.x, `runner.exit_on_failure` looked only at the test results. In 3.0.0, it a
 - the run ran no test, for example a filter that keeps nothing or `runner.new([])`
 - coverage failed
 
-A run with no test passed in 2.x. In 3.0.0, it fails, and the report ends with a `No tests ran` line. A skipped or pending test is a test that ran. If a runner of yours is empty on purpose, pipe it through `runner.allow_no_tests()` before `runner.run()`, as [When a filter keeps nothing](https://github.com/TrustBound/dream_test/blob/main/docs/guides/writing-tests.md#when-a-filter-keeps-nothing) shows.
+A run with no test passed in 2.x. In 4.0.0, it fails, and the report ends with a `No tests ran` line. A skipped or pending test is a test that ran. If a runner of yours is empty on purpose, pipe it through `runner.set_allow_no_tests()` before `runner.run()`, as [When a filter keeps nothing](https://github.com/TrustBound/dream_test/blob/main/docs/guides/writing-tests.md#when-a-filter-keeps-nothing) shows.
 
-`types.failed` is `True` for a report with no test result, also one from `types.run_report(tests: [], ...)`. `types.allow_no_tests(report)` makes such a report pass in a custom runner.
+`types.failed` is `True` for a report with no test result, also one from `types.run_report(tests: [], ...)`. `types.set_allow_no_tests(report)` makes such a report pass in a custom runner.
 
 [Exit status](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md#step-6-decide-the-exit-status) lists every case.
 
 ### `runner.silent` still writes errors
 
-In 2.x, `runner.silent` dropped all output. In 3.0.0, it drops the normal output only: progress, results reports and the coverage report. It still writes three kinds of error to the standard error stream: the error of a `--only` path that selects no test, the `Results reporter failed` error of a `reporter_types.Custom` reporter that crashed, and a coverage error, for example a total below `coverage.minimum_percent`.
+In 2.x, `runner.silent` dropped all output. In 4.0.0, it drops the normal output only: progress, results reports and the coverage report. It still writes three kinds of error to the standard error stream: the error of a `--only` path that selects no test, the `Results reporter failed` error of a `reporter_types.Custom` reporter that crashed, and a coverage error, for example a total below `coverage.set_minimum_percent`.
 
 ### Runner test hooks: only the `TestInfo`, with `groups`
 
 A `before_each_test` or `after_each_test` hook gets only the `TestInfo` of the test: `fn(TestInfo) -> Result(Nil, String)`. It does not get the context, and it cannot change the context, because the suites of one run can have different context types. Remove the context argument, and return `Ok(Nil)`.
 
-`TestResult` and `TestInfo` hold `groups`, the names of the groups around the test. The `full_name` field is removed. `types.full_name(groups, name)` gives the old list. The JSON report still writes `full_name` as the full list.
+`TestResult` and `TestInfo` hold `groups`, the names of the groups around the test. The `full_name` field is removed. `types.get_full_name(groups, name)` gives the old list. The JSON report still writes `full_name` as the full list.
 
 #### 2.x: a runner hook that reads `info.full_name` <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/runner/runner_hooks.gleam#L36-L39"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
 
@@ -809,7 +841,7 @@ fn before_each_test_hook(info: TestInfo, ctx: Nil) -> Result(Nil, String) {
 }
 ```
 
-#### 3.0.0: a runner hook that reads `info.groups` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/test_names.gleam#L33-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a runner hook that reads `info.groups` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/test_names.gleam#L38-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn before_each_test_hook(info: TestInfo) -> Result(Nil, String) {
@@ -818,7 +850,7 @@ fn before_each_test_hook(info: TestInfo) -> Result(Nil, String) {
 }
 
 fn test_label(info: TestInfo) -> String {
-  full_name(info.groups, info.name)
+  get_full_name(info.groups, info.name)
   |> join(" > ")
 }
 ```
@@ -845,7 +877,7 @@ This change affects only code that uses `types.Root` or `dream_test/parallel` di
     )
 ```
 
-#### 3.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a tree from `types.tree` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L5-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 }
@@ -859,10 +891,9 @@ import dream_test/types.{
 import dream_test/unit.{describe, it}
 ```
 
-#### 3.0.0: the tree with the label `tree:` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L25-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: the tree with the label `tree:` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L32-L44"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-
   let reporter = new()
   let write = fn(_s: String) { Nil }
 
@@ -896,14 +927,19 @@ This change affects only code that uses `dream_test/parallel` directly. The name
       |> or_fail_with("expected two results")
 ```
 
-#### 3.0.0: a call to `run_tree_parallel` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L15-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a call to `run_tree_parallel` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L28-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-      run_tree_parallel(default_config(), tree)
-      |> report_tests
+      // Act
+      let actual_value =
+        run_tree_parallel(default_config(), tree)
+        |> get_tests
+
+      // Assert
+      actual_value
       |> should
-      |> have_length(2)
-      |> or_fail_with("expected two results")
+      |> match_length(2)
+      |> require_match("expected two results")
 ```
 
 ### Running a suite with `parallel`
@@ -935,28 +971,46 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: `run_tree_parallel` returns a report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L1-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `run_tree_parallel` returns a report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/parallel_direct.gleam#L1-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{have_length, or_fail_with, should, succeed}
+import dream_test/matchers.{match_length, require_match, should, succeed}
 import dream_test/parallel.{default_config, run_tree_parallel}
-import dream_test/types.{report_tests}
+import dream_test/types.{get_tests}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Parallel executor", [
     it("can run a tree and return a report of the results", fn() {
+      // Arrange
       let tree =
         types.tree("Suite", Nil, [
-          it("a", fn() { Ok(succeed()) }),
-          it("b", fn() { Ok(succeed()) }),
+          it("a", fn() {
+            // Act
+            let outcome = succeed()
+
+            // Assert
+            Ok(outcome)
+          }),
+          it("b", fn() {
+            // Act
+            let outcome = succeed()
+
+            // Assert
+            Ok(outcome)
+          }),
         ])
 
-      run_tree_parallel(default_config(), tree)
-      |> report_tests
+      // Act
+      let actual_value =
+        run_tree_parallel(default_config(), tree)
+        |> get_tests
+
+      // Assert
+      actual_value
       |> should
-      |> have_length(2)
-      |> or_fail_with("expected two results")
+      |> match_length(2)
+      |> require_match("expected two results")
     }),
   ])
 }
@@ -1033,10 +1087,10 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: a run with a progress reporter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L1-L69"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a run with a progress reporter <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/parallel_with_reporter.gleam#L1-L75"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/parallel.{
   RunTreeParallelWithReporterConfig, RunTreeParallelWithReporterResult,
   default_config, run_tree_parallel_with_reporter,
@@ -1053,7 +1107,13 @@ import gleam/option.{Some}
 
 pub fn tree() -> Tree(Nil) {
   types.tree("suite", Nil, [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
@@ -1109,7 +1169,7 @@ pub fn main() {
 
 ### Suites built by hand
 
-This change affects only code that builds `types.Root` or `types.Node` values directly, for example a generator of table tests. `Root` is now `Tree` (see [`types.Root` is now `types.Tree`](#typesroot-is-now-typestree)). `Tree` holds the fields of its top-level group: `Tree(initial:, name:, tags:, tests:)`. The `run` field of `Test`, `BeforeAll`, `BeforeEach`, `AfterEach` and `AfterAll` is a `types.Callback`. Use `NoInput(f)` for a function with no argument. Use `WithInput(f)` for a function that takes the context. Give the `Tree` to `suite.from_tree` to get a `TestSuite` for the runner.
+This change affects only code that builds `types.Root` or `types.Node` values directly, for example a generator of table tests. `Root` is now `Tree` (see [`types.Root` is now `types.Tree`](#typesroot-is-now-typestree)). `Tree` holds the fields of its top-level group: `Tree(initial:, name:, tags:, tests:)`. The `run` field of `Test`, `BeforeAll`, `BeforeEach`, `AfterEach` and `AfterAll` is a `types.Callback`. Use `NoInput(f)` for a function with no argument. Use `WithInput(f)` for a function that takes the context. Give the `Tree` to `suite.build_from_tree` to get a `TestSuite` for the runner.
 
 No file at the 2.1.3 tag builds a table of tests by hand. The 2.1.3 source of `unit.describe` and `unit.it` builds the same values: a `Root` with `seed` and `tree`, and a `Test` whose `run` takes the context.
 
@@ -1142,17 +1202,26 @@ pub fn it(
 }
 ```
 
-#### 3.0.0: a table of tests built by hand <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hand_built_suite.gleam#L1-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a table of tests built by hand <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/hand_built_suite.gleam#L1-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/suite.{type TestSuite, from_tree}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/suite.{type TestSuite, build_from_tree}
 import dream_test/types.{
   type Node, BeforeAll, NoInput, Test, Tree, Unit, WithInput,
 }
 import gleam/int.{to_string}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None}
+
+pub fn tests() -> TestSuite {
+  build_from_tree(
+    Tree(initial: Nil, name: "doubling", tags: [], tests: [
+      BeforeAll(NoInput(check_tables)),
+      ..map(doubling_cases(), doubling_test)
+    ]),
+  )
+}
 
 fn doubling_cases() -> List(#(Int, Int)) {
   [#(1, 2), #(2, 4), #(21, 42)]
@@ -1171,20 +1240,11 @@ fn doubling_test(pair: #(Int, Int)) -> Node(Nil) {
     run: WithInput(fn(_context: Nil) {
       input * 2
       |> should
-      |> be_equal(expected)
-      |> or_fail_with("wrong double")
+      |> match_equal(expected)
+      |> require_match("wrong double")
     }),
     timeout_ms: None,
     source: None,
-  )
-}
-
-pub fn tests() -> TestSuite {
-  from_tree(
-    Tree(initial: Nil, name: "doubling", tags: [], tests: [
-      BeforeAll(NoInput(check_tables)),
-      ..list.map(doubling_cases(), doubling_test)
-    ]),
   )
 }
 ```
@@ -1193,7 +1253,7 @@ pub fn tests() -> TestSuite {
 
 `unit_context.describe` takes a `dream_test/context.Context` in place of the start value. Put the start value in `context.value`: `unit_context.describe("counter", 0, [...])` is now `unit_context.describe("counter", context.value(0), [...])`, with `import dream_test/context`. With labels, `describe(name:, seed:, children:)` is now `describe(name:, context:, tests:)`. A start value that a setup makes and a teardown stops goes in `context.setup(setup, teardown:)` (see [Share a context between tests](https://github.com/TrustBound/dream_test/blob/main/docs/guides/context-aware-tests.md#step-3-get-the-context-from-a-setup)).
 
-The label `children` is now `tests` in `unit.describe`, `unit.group`, `unit_context.describe`, `unit_context.group`, `suite.new`, `types.tree`, `steps.to_suite` and `steps.Group`. The field `children` of `types.Group` is now `tests` too, so a pattern or a record update with the label `children:` changes in the same way. A call without labels, such as `unit.describe("math", [...])`, does not change. Change only the label.
+The label `children` is now `tests` in `unit.describe`, `unit.group`, `unit_context.describe`, `unit_context.group`, `suite.new`, `types.tree`, `steps.build_suite` and `steps.Group`. The field `children` of `types.Group` is now `tests` too, so a pattern or a record update with the label `children:` changes in the same way. A call without labels, such as `unit.describe("math", [...])`, does not change. Change only the label.
 
 The start value of `types.tree` and the field of `types.Tree` have the label `initial` in place of `seed`, as in `steps.new(initial:)`: `types.tree(name:, initial:, tests:)`.
 
@@ -1209,16 +1269,20 @@ pub fn describe(
 }
 ```
 
-#### 3.0.0: `unit_context.describe` with a context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/describe_context.gleam#L6-L15"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `unit_context.describe` with a context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/describe_context.gleam#L6-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe(name: "a counter", context: value(41), tests: [
     it("starts from the value of the context", fn(count: Int) {
-      count
+      // Act
+      let actual_value = count
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(41)
-      |> or_fail_with("expected the start value 41")
+      |> match_equal(41)
+      |> require_match("expected the start value 41")
     }),
   ])
 }
@@ -1253,7 +1317,7 @@ fn assertion_to_status_and_failures(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `AssertionPending` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/assertion_pending.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `case` with a branch for `AssertionPending` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/assertion_pending.gleam#L9-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn status_of(result: AssertionResult) -> Status {
@@ -1268,7 +1332,7 @@ pub fn status_of(result: AssertionResult) -> Status {
 
 ### Discovery errors
 
-`discover.load` and `discover.to_suites` give a new error text for a test module that does not load. Code that compares the text must change:
+`discover.load` and `discover.load_suites` give a new error text for a test module that does not load. Code that compares the text must change:
 
 - A `tests()` function that crashes gives `tests() crashed: <class>:<reason>`, for example `tests() crashed: error:...`. In 2.x the text was `call_tests_failed`.
 - A `tests()` function whose value is not a test suite gives `tests() did not return a test suite: <value>`. In 2.x the run crashed.
@@ -1282,16 +1346,16 @@ Module discovery loads a test module whose `tests()` returns a suite with a cont
 
 ## Step 5: Check the hook failures
 
-3.0.0 has one rule for every hook failure:
+4.0.0 has one rule for every hook failure:
 
 - A failed setup hook gives `SetupFailed` to each test that it serves.
-- A failed teardown hook does not change the status of a test. The other teardown hooks still run. The failure goes into the hook failures of the run report, and the run fails. With `runner.exit_on_failure`, the exit status is 1 (see [Exit status](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md#step-6-decide-the-exit-status)).
+- A failed teardown hook does not change the status of a test. The other teardown hooks still run. The failure goes into the hook failures of the run report, and the run fails. With `runner.set_exit_on_failure`, the exit status is 1 (see [Exit status](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md#step-6-decide-the-exit-status)).
 
 A setup hook and its teardown hook run only when at least one of the tests that they serve runs. In 2.x, the `before_all` and `after_all` hooks of a group with no test, and the suite hooks of a suite with no test, still ran. Do not use an empty group or suite only to run a hook: put the hook in a group that has tests. For a resource that all the tests of a tree share, use `context.setup` in `unit_context.describe`, or `steps.new_with_setup` for Gherkin. To run suites with different contexts together, use `suite.group` or `suite.join`.
 
 ### A setup whose process stops
 
-A `before_all`, `before_each_suite` or `before_all_suites` hook, or a context setup (from `context.setup` or `steps.new_with_setup`), runs in a process that lives while its tests run. When that process stops, for example because a process linked to it crashed, the run report gets a `types.SetupStopped(setup, path, reason, not_run)`. `SetupStopped` is the second variant of `types.HookFailure`. A `case` on a `HookFailure` needs a branch for it.
+A `before_all`, `before_each_suite` or `before_all_suites` hook, or a context setup (from `context.setup` or `steps.create_with_setup`), runs in a process that lives while its tests run. When that process stops, for example because a process linked to it crashed, the run report gets a `types.SetupStopped(setup, path, reason, not_run)`. `SetupStopped` is the second variant of `types.HookFailure`. A `case` on a `HookFailure` needs a branch for it.
 
 - Each test that had not started is `SetupFailed`, with a failure such as `not run: the setup from before_all in "Database" stopped (killed)`. `not_run` lists the full names of these tests.
 - The teardown hooks still run, in a new process.
@@ -1300,7 +1364,7 @@ A `before_all`, `before_each_suite` or `before_all_suites` hook, or a context se
 
 ### A failed `after_all` hook
 
-In 2.x, a failed `after_all`, `after_each_suite` or `after_all_suites` hook added a fake test to the results, with a name such as `<after_all>`. The test count grew by one, and the later hooks of the same kind did not run. In 3.0.0, every hook runs. `types.report_hook_failures(report)` has one `HookFailure` for each failure.
+In 2.x, a failed `after_all`, `after_each_suite` or `after_all_suites` hook added a fake test to the results, with a name such as `<after_all>`. The test count grew by one, and the later hooks of the same kind did not run. In 4.0.0, every hook runs. `types.get_hook_failures(report)` has one `HookFailure` for each failure.
 
 No file at the 2.1.3 tag looks for the fake test. The 2.1.3 runner code below makes it. At the first failed hook, it adds a `Failed` result with the name `<after_all>`, and it does not run the rest of the hooks.
 
@@ -1329,7 +1393,7 @@ No file at the 2.1.3 tag looks for the fake test. The 2.1.3 runner code below ma
   }
 ```
 
-#### 3.0.0: read the hook failures of the report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L10-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: read the hook failures of the report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L47-L72"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn stop_database() -> Result(Nil, String) {
@@ -1339,12 +1403,18 @@ fn stop_database() -> Result(Nil, String) {
 fn database_suite() {
   describe("Database", [
     after_all(stop_database),
-    it("reads a row", fn() { Ok(succeed()) }),
+    it("reads a row", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 fn after_all_failed(report: RunReport) -> Bool {
-  report_hook_failures(report)
+  get_hook_failures(report)
   |> any(fn(failure) {
     case failure {
       TeardownFailed(hook: AfterAllHook, ..) -> True
@@ -1354,11 +1424,11 @@ fn after_all_failed(report: RunReport) -> Bool {
 }
 ```
 
-A failed `after_each` or `after_each_test` hook also keeps the status of its test. In 2.x, the test became `Failed`, also when it was `TimedOut`, `Skipped` or `SetupFailed`. In 3.0.0, the report has `TeardownFailed(hook: AfterEachHook, ..)` with the full test name in `path`.
+A failed `after_each` or `after_each_test` hook also keeps the status of its test. In 2.x, the test became `Failed`, also when it was `TimedOut`, `Skipped` or `SetupFailed`. In 4.0.0, the report has `TeardownFailed(hook: AfterEachHook, ..)` with the full test name in `path`.
 
 ### A failed setup hook, and a timeout
 
-In 2.x, the tests of a failed `before_all`, `before_each_suite` or `before_all_suites` hook were `Failed`. In 3.0.0, they are `SetupFailed`. A test body that runs past its timeout is `TimedOut`, with the failure `timeout: test timed out`. In 2.x, a sequential run gave `Failed` for a timeout. Code that counts or matches statuses must handle `SetupFailed` and `TimedOut`.
+In 2.x, the tests of a failed `before_all`, `before_each_suite` or `before_all_suites` hook were `Failed`. In 4.0.0, they are `SetupFailed`. A test body that runs past its timeout is `TimedOut`, with the failure `timeout: test timed out`. In 2.x, a sequential run gave `Failed` for a timeout. Code that counts or matches statuses must handle `SetupFailed` and `TimedOut`.
 
 No file at the 2.1.3 tag counts the broken tests. The 2.1.3 runner code below gives the status `Failed` to each test of a failed `before_all` hook, so code that counted `Failed` results counted these tests too.
 
@@ -1399,7 +1469,7 @@ fn fail_test_nodes(
 }
 ```
 
-#### 3.0.0: count the broken tests by every failed status <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L31-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: count the broken tests by every failed status <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/hook_failures.gleam#L74-L105"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn start_database() -> Result(Nil, String) {
@@ -1409,13 +1479,25 @@ fn start_database() -> Result(Nil, String) {
 fn broken_database_suite() {
   describe("Broken database", [
     before_all(start_database),
-    it("reads a row", fn() { Ok(succeed()) }),
-    it("writes a row", fn() { Ok(succeed()) }),
+    it("reads a row", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+    it("writes a row", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 fn count_broken(report: RunReport) -> Int {
-  count(report_tests(report), fn(result) {
+  count(get_tests(report), fn(result) {
     case result.status {
       Failed | SetupFailed | TimedOut -> True
       Passed | Skipped | Pending -> False
@@ -1426,9 +1508,9 @@ fn count_broken(report: RunReport) -> Int {
 
 ### Hooks share a process with their scope
 
-In 2.x, each hook and each test body ran in its own process. A process, a subject or an ETS table that a hook made stopped before the test body ran. In 3.0.0, a test runs its hooks and its body in one process. The `before_all` and `after_all` hooks of a group run in one setup process of that group. You do not have to change code for this. But a hook can now make a subject, and the test body can receive from it. The same code compiled in 2.x, but the test failed.
+In 2.x, each hook and each test body ran in its own process. A process, a subject or an ETS table that a hook made stopped before the test body ran. In 4.0.0, a test runs its hooks and its body in one process. The `before_all` and `after_all` hooks of a group run in one setup process of that group. You do not have to change code for this. But a hook can now make a subject, and the test body can receive from it. The same code compiled in 2.x, but the test failed.
 
-#### 3.0.0: a test receives a message that its hook sent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/hook_process.gleam#L10-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a test receives a message that its hook sent <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/hook_process.gleam#L10-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub type Context {
@@ -1443,10 +1525,14 @@ pub fn suite() {
       Ok(Context(inbox: inbox))
     }),
     it("gets the message that its hook sent", fn(context: Context) {
-      receive(context.inbox, 100)
+      // Act
+      let actual_value = receive(context.inbox, 100)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok("welcome"))
-      |> or_fail_with("expected the message from the before_each hook")
+      |> match_equal(Ok("welcome"))
+      |> require_match("expected the message from the before_each hook")
     }),
   ])
 }
@@ -1460,7 +1546,7 @@ When a test ends, its process exits with reason `shutdown`. A process that the t
 
 ### Reporter functions take a `RunReport`
 
-These functions take a `types.RunReport` in place of `List(TestResult)`: `bdd.render`, `bdd.format`, `bdd.report`, `bdd.format_summary_only`, `json.render`, `json.format`, `json.format_pretty`, `json.report`, `json.report_pretty`, `gherkin.format` and `gherkin.report`. The `report` functions return the report. To format a list of results that you made, use `types.run_report(tests: results, hook_failures: [], reporter_crashes: [])`.
+These functions take a `types.RunReport` in place of `List(TestResult)`: `bdd.render`, `bdd.format`, `bdd.report`, `bdd.format_summary_only`, `json.render`, `json.format`, `json.format_pretty`, `json.report`, `json.print_pretty`, `gherkin.format` and `gherkin.report`. The `report` functions return the report. To format a list of results that you made, use `types.run_report(tests: results, hook_failures: [], reporter_crashes: [])`.
 
 #### 2.x: format a list of results <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/reporters/bdd_formatting.gleam#L1-L31"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
 
@@ -1498,13 +1584,35 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: format a run report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/bdd_formatting.gleam#L1-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: format a run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/bdd_formatting.gleam#L1-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{match_snapshot, or_fail_with, should}
+import dream_test/matchers.{match_snapshot, require_match, should}
 import dream_test/reporters/bdd.{format}
 import dream_test/types.{type TestResult, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
+
+pub fn tests() {
+  describe("BDD formatting", [
+    it("format returns a report string", fn() {
+      // Act
+      let report =
+        format(
+          run_report(
+            tests: sample_results(),
+            hook_failures: [],
+            reporter_crashes: [],
+          ),
+        )
+
+      // Assert
+      report
+      |> should
+      |> match_snapshot("./test/snapshots/bdd_format_report.snap")
+      |> require_match("expected formatted report snapshot match")
+    }),
+  ])
+}
 
 fn sample_results() -> List(TestResult) {
   [
@@ -1519,37 +1627,17 @@ fn sample_results() -> List(TestResult) {
     ),
   ]
 }
-
-pub fn tests() {
-  describe("BDD formatting", [
-    it("format returns a report string", fn() {
-      let report =
-        format(
-          run_report(
-            tests: sample_results(),
-            hook_failures: [],
-            reporter_crashes: [],
-          ),
-        )
-
-      report
-      |> should
-      |> match_snapshot("./test/snapshots/bdd_format_report.snap")
-      |> or_fail_with("expected formatted report snapshot match")
-    }),
-  ])
-}
 ```
 
 ### A Gherkin result kind has the Feature and the Rule
 
 `types.GherkinScenario` has three labelled fields: `GherkinScenario(scenario_id:, feature:, rule:)`. `feature` is the name of the Feature, for example `Some("Cart")`, for a scenario in the group of its Feature, and `None` for a scenario of `steps.Scenarios`, which is in no Feature group. `rule` is the name of the Rule group, for example `Some("Rule: Stock")`, for a scenario inside a Rule, and `None` for a scenario outside a Rule. Code that builds a result gives both. A pattern that matches the kind uses `GherkinScenario(..)` or names the fields.
 
-The BDD and Gherkin reporters read the Feature and the Rule from the kind, not from the place of a group or from a group name that starts with `Rule:`. In 2.x, both reporters printed `Feature:` on the first group, so a suite name above the Feature was printed as the Feature. In 3.0.0 both reporters print `Feature: <feature>` on the group of the Feature. For a scenario with `feature: None`, the Gherkin reporter prints its groups, joined with ` > `, as the heading.
+The BDD and Gherkin reporters read the Feature and the Rule from the kind, not from the place of a group or from a group name that starts with `Rule:`. In 2.x, both reporters printed `Feature:` on the first group, so a suite name above the Feature was printed as the Feature. In 4.0.0 both reporters print `Feature: <feature>` on the group of the Feature. For a scenario with `feature: None`, the Gherkin reporter prints its groups, joined with ` > `, as the heading.
 
 The Gherkin reporter also heads other results by their groups:
 
-| Result | 2.x heading | 3.0.0 heading |
+| Result | 2.x heading | 4.0.0 heading |
 |---|---|---|
 | A unit test `sums` in the groups `math` and `add`, given to `gherkin.format` | `Feature: math` | `math > add` |
 | A result with no groups and no Feature, for example a result built by hand | `Feature: <test name>` | no heading line: the scenario line prints alone, for example `Scenario: alone ✓` |
@@ -1572,7 +1660,7 @@ fn sample_results() -> List(types.TestResult) {
 }
 ```
 
-#### 3.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L9-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a Gherkin result with the id, the Feature and the Rule <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/reporters/gherkin_formatting.gleam#L31-L47"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn sample_results() -> List(TestResult) {
@@ -1645,46 +1733,51 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: `progress.line` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/progress_line.gleam#L1-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `progress.line` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/progress_line.gleam#L1-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{error_to_string, read, write}
-import dream_test/matchers.{match_regex, or_fail_with, should}
+import dream_test/matchers.{match_regex, require_match, should}
 import dream_test/reporters/progress.{RunStartedProgress, line, new}
 import dream_test/unit.{describe, it}
-import gleam/result.{map_error, try, unwrap}
-
-fn write_progress_line_to_file(text: String) {
-  write("test/tmp/progress_line.txt", text)
-  |> unwrap(Nil)
-}
+import gleam/result.{map_error, try}
 
 pub fn tests() {
   describe("Progress reporter: line", [
     it("writes an in-place line (including carriage return)", fn() {
+      // Arrange
       let reporter = new()
-      line(reporter, RunStartedProgress(total: 10))
-      |> write_progress_line_to_file
+      use Nil <- try(
+        line(reporter, RunStartedProgress(total: 10))
+        |> write_progress_line_to_file,
+      )
 
+      // Act
       use text <- try(
         read("test/tmp/progress_line.txt")
         |> map_error(error_to_string),
       )
 
+      // Assert
       text
       |> should
       |> match_regex("\\r0/10 \\[[^\\]]+\\] 0%")
-      |> or_fail_with(
+      |> require_match(
         "expected progress output to include carriage-returned 0/10 0% line",
       )
     }),
   ])
 }
+
+fn write_progress_line_to_file(text: String) {
+  write("test/tmp/progress_line.txt", text)
+  |> map_error(error_to_string)
+}
 ```
 
 ### Custom reports
 
-In 2.x, `runner.results_reporters` took only the built-in reporters. A custom report or a Gherkin report had to print after `runner.run()`, and `runner.exit_on_failure()` ended the program before it printed. In 3.0.0, give your formatter to the runner as `reporter_types.Custom(render)`, with `render` a `fn(RunReport) -> String`. The report prints at the end of the run, and `runner.exit_on_failure()` then gives exit status 1 when the run fails. The runner calls `render` in the process of the run, so `render` must return. See [Custom post-run reporter](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reporters.md#step-4-write-a-reporter-of-your-own).
+In 2.x, `runner.results_reporters` took only the built-in reporters. A custom report or a Gherkin report had to print after `runner.run()`, and `runner.exit_on_failure()` ended the program before it printed. In 4.0.0, give your formatter to the runner as `reporter_types.Custom(render)`, with `render` a `fn(RunReport) -> String`. The report prints at the end of the run, and `runner.set_exit_on_failure()` then gives exit status 1 when the run fails. The runner calls `render` in the process of the run, so `render` must return. See [Custom post-run reporter](https://github.com/TrustBound/dream_test/blob/main/docs/guides/reporters.md#step-4-write-a-reporter-of-your-own).
 
 ### `ResultsReporter` has the variant `Custom`
 
@@ -1704,7 +1797,7 @@ fn render_results_reporter(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `Custom` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/results_reporter_case.gleam#L7-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `case` with a branch for `Custom` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/results_reporter_case.gleam#L7-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn reporter_name(reporter: ResultsReporter) -> String {
@@ -1773,7 +1866,7 @@ fn build_payload_fields(
 }
 ```
 
-#### 3.0.0: a `case` with a branch for `StepFailure` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/failure_payload_case.gleam#L8-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `case` with a branch for `StepFailure` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/failure_payload_case.gleam#L8-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn expected_value(payload: Option(FailurePayload)) -> Option(String) {
@@ -1813,15 +1906,9 @@ pub fn main() {
 }
 ```
 
-#### 3.0.0: JSON from a run report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/json_format.gleam#L7-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: JSON from a run report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/json_format.gleam#L7-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn example_suite() {
-  describe("Example Suite", [
-    it("passes", fn() { Ok(succeed()) }),
-  ])
-}
-
 pub fn main() {
   let report = new([example_suite()]) |> run()
   format(report)
@@ -1839,7 +1926,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
 - `Background` holds `name` and `description`.
 - `Feature` has a new field, `rules`.
 - `StepKeyword` has a new variant, `Asterisk`. A `case` on `StepKeyword` needs a branch for it.
-- `resolve_keyword` is removed. Use `resolve_phase`.
+- `resolve_keyword` is removed. Use `find_phase`.
 
 #### 2.x: `resolve_keyword` <a href="https://github.com/TrustBound/dream_test/blob/2.1.3/examples/snippets/test/snippets/gherkin/gherkin_types.gleam#L24-L29"><img align="right" alt="Code at 2.1.3" src="https://img.shields.io/badge/%F0%9F%93%9C_code_at-2.1.3-lightgrey.svg?style=flat-square"></a>
 
@@ -1852,14 +1939,18 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: `resolve_phase` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L13-L18"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `find_phase` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L13-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("resolve_phase turns And into the phase of the step before it", fn() {
-      resolve_phase(keyword: And, previous: Some(GivenPhase))
+      // Act
+      let actual_value = find_phase(keyword: And, previous: Some(GivenPhase))
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(GivenPhase))
-      |> or_fail_with("expected And after Given to resolve to GivenPhase")
+      |> match_equal(Ok(GivenPhase))
+      |> require_match("expected And after Given to resolve to GivenPhase")
     }),
 ```
 
@@ -1874,26 +1965,31 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Step` with `doc_string`, `data_table` and `line` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L19-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `Step` with `doc_string`, `data_table` and `line` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L23-L45"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("Step can be constructed", fn() {
-      Step(
-        keyword: Given,
-        text: "I have 1 item",
-        doc_string: None,
-        data_table: None,
-        line: None,
-      )
+      // Act
+      let actual_value =
+        Step(
+          keyword: Given,
+          text: "I have 1 item",
+          doc_string: None,
+          data_table: None,
+          line: None,
+        )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Step(
+      |> match_equal(Step(
         keyword: Given,
         text: "I have 1 item",
         doc_string: None,
         data_table: None,
         line: None,
       ))
-      |> or_fail_with("expected Step to be constructible")
+      |> require_match("expected Step to be constructible")
     }),
 ```
 
@@ -1927,10 +2023,11 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Feature` with `rules` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L37-L78"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `Feature` with `rules` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L46-L93"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("Feature can be constructed", fn() {
+      // Arrange
       let step =
         Step(
           keyword: Given,
@@ -1949,17 +2046,22 @@ This change affects only code that builds or reads `gherkin/types` values direct
           examples: [],
         )
 
-      Feature(
-        name: "Example feature",
-        source: None,
-        description: None,
-        tags: [],
-        background: None,
-        scenarios: [scenario],
-        rules: [],
-      )
+      // Act
+      let actual_value =
+        Feature(
+          name: "Example feature",
+          source: None,
+          description: None,
+          tags: [],
+          background: None,
+          scenarios: [scenario],
+          rules: [],
+        )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Feature(
           name: "Example feature",
           source: None,
@@ -1970,7 +2072,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
           rules: [],
         ),
       )
-      |> or_fail_with("expected Feature to be constructible")
+      |> require_match("expected Feature to be constructible")
     }),
 ```
 
@@ -1998,10 +2100,11 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: a `Scenario` with `Examples` <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L79-L116"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: a `Scenario` with `Examples` <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L94-L137"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("a Scenario Outline is a Scenario with Examples", fn() {
+      // Arrange
       let step =
         Step(
           keyword: Given,
@@ -2018,16 +2121,21 @@ This change affects only code that builds or reads `gherkin/types` values direct
           table: Some(ExamplesTable(headers: ["count"], rows: [["1"], ["5"]])),
         )
 
-      Scenario(
-        keyword: KeywordScenarioOutline,
-        name: "Example outline",
-        description: None,
-        tags: [],
-        steps: [step],
-        examples: [examples],
-      )
+      // Act
+      let actual_value =
+        Scenario(
+          keyword: KeywordScenarioOutline,
+          name: "Example outline",
+          description: None,
+          tags: [],
+          steps: [step],
+          examples: [examples],
+        )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(
+      |> match_equal(
         Scenario(
           keyword: KeywordScenarioOutline,
           name: "Example outline",
@@ -2037,7 +2145,7 @@ This change affects only code that builds or reads `gherkin/types` values direct
           examples: [examples],
         ),
       )
-      |> or_fail_with("expected a Scenario with Examples to be constructible")
+      |> require_match("expected a Scenario with Examples to be constructible")
     }),
 ```
 
@@ -2065,10 +2173,11 @@ This change affects only code that builds or reads `gherkin/types` values direct
     }),
 ```
 
-#### 3.0.0: turn a `ParseError` into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L117-L134"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: turn a `ParseError` into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L138-L158"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("parse_string parses a minimal feature", fn() {
+      // Arrange
       let content =
         "@smoke\n"
         <> "Feature: Demo\n"
@@ -2076,38 +2185,45 @@ This change affects only code that builds or reads `gherkin/types` values direct
         <> "  Scenario: One\n"
         <> "    Given a thing\n"
 
+      // Act
       use feature <- try(
         parse_string(content)
         |> map_error(parse_error_to_string),
       )
 
+      // Assert
       feature.name
       |> should
-      |> be_equal("Demo")
-      |> or_fail_with("expected feature name Demo")
+      |> match_equal("Demo")
+      |> require_match("expected feature name Demo")
     }),
 ```
 
-#### 3.0.0: the text of a parse error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L135-L144"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: the text of a parse error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/gherkin_syntax_tree.gleam#L159-L173"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
     it("a parse error names its line", fn() {
-      parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
-      |> map(fn(feature) { feature.name })
-      |> map_error(parse_error_to_string)
+      // Act
+      let actual_value =
+        parse_string("Feature: Demo\n  Scenario: One\n    And a thing\n")
+        |> map(fn(feature) { feature.name })
+        |> map_error(parse_error_to_string)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Error(
+      |> match_equal(Error(
         "line 3: \"And a thing\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.",
       ))
-      |> or_fail_with("expected a parse error on line 3")
+      |> require_match("expected a parse error on line 3")
     }),
 ```
 
 ### `.feature` files
 
-The parser follows the official Gherkin grammar. A `.feature` file that 2.x read can be an error in 3.0.0. Run your tests, then fix each file that the error names.
+The parser follows the official Gherkin grammar. A `.feature` file that 2.x read can be an error in 4.0.0. Run your tests, then fix each file that the error names.
 
-| 2.x | 3.0.0 | What to do |
+| 2.x | 4.0.0 | What to do |
 |---|---|---|
 | Text after the steps of a scenario, a Background after a scenario, or a step after an `Examples` table was ignored. | An `UnexpectedLine` error that names the line. | Move or remove the line. |
 | `And`, `But` or `*` as the first step of a Background ran as a Given step. | A parse error, for example `line 3: "And a" has no step before it. ...`. In an inline feature, each scenario fails. | Change the first step to `Given`, `When` or `Then`. |
@@ -2179,14 +2295,67 @@ pub fn tests() {
 }
 ```
 
-#### 3.0.0: `run_isolated` with a function and its input <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/upgrading/sandbox.gleam#L1-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: `run_isolated` with a function and its input <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/upgrading/sandbox.gleam#L1-L70"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/sandbox.{
   SandboxCompleted, SandboxConfig, SandboxCrashed, SandboxTimedOut, run_isolated,
 }
 import dream_test/unit.{describe, it}
+
+pub fn tests() {
+  describe("Sandboxing", [
+    it("run_isolated returns SandboxCompleted(value) on success", fn() {
+      // Arrange
+      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
+
+      // Act
+      let result = run_isolated(config, double, 61)
+
+      // Assert
+      result
+      |> should
+      |> match_equal(SandboxCompleted(122))
+      |> require_match("expected SandboxCompleted(122)")
+    }),
+
+    it(
+      "run_isolated returns SandboxTimedOut when the function is too slow",
+      fn() {
+        // Arrange
+        let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
+
+        // Act
+        let result = run_isolated(config, loop_forever, Nil)
+
+        // Assert
+        result
+        |> should
+        |> match_equal(SandboxTimedOut)
+        |> require_match("expected SandboxTimedOut")
+      },
+    ),
+
+    it("run_isolated returns SandboxCrashed when the function panics", fn() {
+      // Arrange
+      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
+      let result = run_isolated(config, crash, "boom")
+
+      // Act
+      let did_crash = case result {
+        SandboxCrashed(_) -> True
+        _ -> False
+      }
+
+      // Assert
+      did_crash
+      |> should
+      |> match_equal(True)
+      |> require_match("expected SandboxCrashed(...)")
+    }),
+  ])
+}
 
 fn double(number: Int) -> Int {
   number * 2
@@ -2199,53 +2368,11 @@ fn loop_forever(_input: Nil) -> Nil {
 fn crash(message: String) -> Int {
   panic as message
 }
-
-pub fn tests() {
-  describe("Sandboxing", [
-    it("run_isolated returns SandboxCompleted(value) on success", fn() {
-      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
-      let result = run_isolated(config, double, 61)
-
-      result
-      |> should
-      |> be_equal(SandboxCompleted(122))
-      |> or_fail_with("expected SandboxCompleted(122)")
-    }),
-
-    it(
-      "run_isolated returns SandboxTimedOut when the function is too slow",
-      fn() {
-        let config = SandboxConfig(timeout_ms: 10, show_crash_reports: False)
-        let result = run_isolated(config, loop_forever, Nil)
-
-        result
-        |> should
-        |> be_equal(SandboxTimedOut)
-        |> or_fail_with("expected SandboxTimedOut")
-      },
-    ),
-
-    it("run_isolated returns SandboxCrashed when the function panics", fn() {
-      let config = SandboxConfig(timeout_ms: 60_000, show_crash_reports: False)
-      let result = run_isolated(config, crash, "boom")
-
-      let did_crash = case result {
-        SandboxCrashed(_) -> True
-        _ -> False
-      }
-
-      did_crash
-      |> should
-      |> be_equal(True)
-      |> or_fail_with("expected SandboxCrashed(...)")
-    }),
-  ])
-}
 ```
 
 ## Step 10: Check the polling helpers
 
-`process.await_ready` and `process.await_some` measure `timeout_ms` on the monotonic clock. The time that the check takes counts, and `interval_ms: 0` still times out. In 2.x, each loop took `interval_ms` off the timeout, so `interval_ms: 0` waited forever and a slow check waited longer than `timeout_ms`. You do not have to change code, but a slow check can now time out sooner.
+`process.await_ready` and `process.await_some` measure `timeout_ms` on the monotonic clock. The time that the check takes counts, and `interval_ms: 0` still times out. In 2.x, each loop took `interval_ms` off the timeout, so `interval_ms: 0` waited forever and a slow check waited longer than `timeout_ms`. Use `run_until_ready` for a Boolean check. For a fallible check, `run_until_some` returns `Ok(value)` or `Error(DeadlineReached(last_error))`. The error contains `None` when there was no attempt or `Some(reason)` from the last failed attempt.
 
 ## Step 11: Replace the removed items
 
@@ -2273,26 +2400,44 @@ pub type TestKind {
 }
 ```
 
-#### 3.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/unit/tagging.gleam#L9-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: tag the integration tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/unit/tagging.gleam#L9-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
   describe("Tagged tests", [
     // Tag a whole group (all tests inside inherit these tags)
     group("integration", [
-      it("slow path", fn() { Ok(succeed()) }),
-      it("another slow path", fn() { Ok(succeed()) }),
+      it("slow path", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
+      it("another slow path", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ])
       |> with_tags(["integration", "slow"]),
 
     // Or tag a single test
-    it("smoke", fn() { Ok(succeed()) })
+    it("smoke", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    })
       |> with_tags(["smoke"]),
   ])
 }
 ```
 
-#### 3.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L25-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### 4.0.0: run only the tests with a tag <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/filter_tests.gleam#L35-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn only_smoke(info: TestInfo) -> Bool {
@@ -2301,10 +2446,10 @@ pub fn only_smoke(info: TestInfo) -> Bool {
 
 pub fn main() {
   runner.new([tests()])
-  |> filter_tests(only_smoke)
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_test_filter(only_smoke)
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 ```
@@ -2350,18 +2495,18 @@ pub fn tests() {
 }
 ```
 
-| Removed in 3.0.0 | Use in its place |
+| Removed in 4.0.0 | Use in its place |
 |---|---|
 | `dream_test/gherkin/world` (`put`, `get`, `get_or`, `has`, `delete`, `scenario_id`, `new_world`, `cleanup`) | The scenario state. See [Gherkin step definitions](#step-3-port-the-gherkin-step-definitions). |
 | `gherkin/steps.step` | `steps.given`, `steps.when` or `steps.then` |
 | `gherkin/steps.when_`, `gherkin/steps.then_` | `steps.when`, `steps.then` |
 | `gherkin/steps.StepHandler` | `steps.StepDefinition(state)` |
-| `gherkin/types.resolve_keyword` | `gherkin/types.resolve_phase` |
+| `gherkin/types.resolve_keyword` | `gherkin/types.find_phase` |
 | `gherkin/types.StepArgument` | The `doc_string` and `data_table` fields of `Step` |
 | `gherkin/types.ScenarioOutline` | `Scenario` with `examples` |
 | `runner.has_failures` | `types.failed` |
 | `reporters/types.ReporterEvent`, `HookKind`, `HookOutcome`, `progress.handle_event` | `progress.ProgressEvent` and `progress.line` |
-| `types.TestKind.Integration` | A tag, for example `unit.with_tags(["integration"])`, and `runner.filter_tests` |
+| `types.TestKind.Integration` | A tag, for example `unit.with_tags(["integration"])`, and `runner.set_test_filter` |
 | `types.TestSuiteItem` | `types.Node` |
 | `dream_test/context` (`TestContext`, `new`, `failures`, `add_failure`) | Nothing. The runner never used it. |
 | `types.ModuleCoverage`, `types.CoverageSummary` | `dream_test/coverage`. Nothing in 2.x filled these types. See the Coverage section of the [main README](https://github.com/TrustBound/dream_test/blob/main/README.md#coverage). |
@@ -2370,48 +2515,54 @@ pub fn tests() {
 
 After the upgrade, a test can change its name without failing: an Examples row of a Gherkin scenario is now its own test, named `Adding items (Example 1)` or `Adding items (Bulk, Example 1)`. A filter, a CI dashboard or a tool that matched the old names silently stops matching. Pin the names that matter with a test. This one parses a feature with Rules and two Examples sections, runs it, and checks the full name of each test:
 
-### Check the test names of a feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check the test names of a feature <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/gherkin/gherkin_rule_names.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/gherkin/parser.{parse_file}
-import dream_test/gherkin/steps.{feature_suite}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/steps.{build_feature_suite}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{run}
-import dream_test/types.{type TestResult, report_tests}
+import dream_test/types.{type TestResult, get_full_name, get_tests}
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
 import gleam/string.{join}
 
-fn full_name(result: TestResult) -> String {
-  join(types.full_name(result.groups, result.name), " > ")
-}
-
 pub fn tests() {
   describe("Gherkin Rules and Examples", [
     it("names each test after its Rule and its Examples section", fn() {
+      // Arrange
       let assert Ok(feature) = parse_file("test/features/stock.feature")
       let suite =
-        feature_suite(registry: steps.new(initial: Nil), feature: feature)
+        build_feature_suite(registry: steps.new(initial: Nil), feature: feature)
 
-      runner.new([suite])
-      |> run()
-      |> report_tests
-      |> map(full_name)
+      // Act
+      let actual_value =
+        runner.new([suite])
+        |> run()
+        |> get_tests
+        |> map(full_name)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal([
+      |> match_equal([
         "Stock control > Rule: An item can be sold only when it is in stock > Sell from stock",
         "Stock control > Rule: An item can be sold only when it is in stock > Sell different amounts (Small orders, Example 1)",
         "Stock control > Rule: An item can be sold only when it is in stock > Sell different amounts (Small orders, Example 2)",
         "Stock control > Rule: An item can be sold only when it is in stock > Sell different amounts (Large orders, Example 3)",
         "Stock control > Rule: A sold-out shop sells nothing > Nothing to sell",
       ])
-      |> or_fail_with("expected the Rule group and the Examples name")
+      |> require_match("expected the Rule group and the Examples name")
     }),
   ])
 }
+
+fn full_name(result: TestResult) -> String {
+  join(get_full_name(result.groups, result.name), " > ")
+}
 ```
 
-### The report of the name check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_upgrading_names.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the name check <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_upgrading_names.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Gherkin Rules and Examples
@@ -2424,20 +2575,20 @@ Do the same for the counts that matter to you. `summary.count(report)` from `dre
 
 ## Common pitfalls
 
-**A count of failed tests that misses some.** *Symptom:* a tool reports fewer broken tests than the summary. *Fix:* 3.0.0 has `SetupFailed` and `TimedOut` statuses that 2.x reported as `Failed`. Count every status for which `types.is_failure` is `True`.
+**A count of failed tests that misses some.** *Symptom:* a tool reports fewer broken tests than the summary. *Fix:* 4.0.0 has `SetupFailed` and `TimedOut` statuses that 2.x reported as `Failed`. Count every status for which `types.is_failure` is `True`.
 
-**A green run with a failed cleanup.** *Symptom:* every test passes, and CI is red. *Fix:* a failed teardown hook now fails the run, and is in `types.report_hook_failures(report)`. Fix the hook, or read the `Setup and teardown failures:` section of the report.
+**A green run with a failed cleanup.** *Symptom:* every test passes, and CI is red. *Fix:* a failed teardown hook now fails the run, and is in `types.get_hook_failures(report)`. Fix the hook, or read the `Setup and teardown failures:` section of the report.
 
-**Name filters that match nothing.** *Symptom:* a filtered run fails with `0 run` and `No tests ran`. *Fix:* test names of Gherkin examples changed, and `full_name` is now `groups` plus `name`. Use `types.full_name(info.groups, info.name)`, and test your filters.
+**Name filters that match nothing.** *Symptom:* a filtered run fails with `0 run` and `No tests ran`. *Fix:* test names of Gherkin examples changed, and `full_name` is now `groups` plus `name`. Use `types.get_full_name(info.groups, info.name)`, and test your filters.
 
-**A discovery pattern that used to pass silently.** *Symptom:* `no test module matches the pattern` after the upgrade. *Fix:* 2.x passed when a pattern found nothing. 3.0.0 fails, on purpose. Fix the pattern.
+**A discovery pattern that used to pass silently.** *Symptom:* `no test module matches the pattern` after the upgrade. *Fix:* 2.x passed when a pattern found nothing. 4.0.0 fails, on purpose. Fix the pattern.
 
 **Feature files that 2.x read.** *Symptom:* a parse error that names a line which 2.x ignored. *Fix:* the parser follows the official grammar now. Fix the line, as the table in [Step 8](#step-8-update-parser-code-and-feature-files) shows.
 
 ## Where to go next
 
-- [Write Gherkin features](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md): the 3.0.0 way to write steps, with a typed state.
+- [Write Gherkin features](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md): the 4.0.0 way to write steps, with a typed state.
 - [Run a large suite fast and predictably](https://github.com/TrustBound/dream_test/blob/main/docs/guides/runner-and-execution.md#step-6-decide-the-exit-status): every case that gives exit status 1.
 - [Set up and tear down around tests](https://github.com/TrustBound/dream_test/blob/main/docs/guides/lifecycle-hooks.md): how hooks fail and which process runs them.
 - [The changelog](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md): the full list of changes.
-- [API reference on HexDocs](https://hexdocs.pm/dream_test/): every module of 3.0.0.
+- [API reference on HexDocs](https://hexdocs.pm/dream_test/): every module of 4.0.0.

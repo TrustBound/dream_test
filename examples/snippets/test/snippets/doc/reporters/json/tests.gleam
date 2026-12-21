@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
@@ -10,6 +10,136 @@ import snippets/doc/reporters/json/render.{render_compact_json}
 import snippets_child_vm.{
   type ChildRun, ChildRun, it_runs_in_child_vm, progress_done_line, replace,
   without_progress_and_durations_in,
+}
+
+pub fn tests() -> TestSuite {
+  describe("Doc examples: reporters/json", [
+    it_runs_in_child_vm("new main prints the JSON of the cart suite", fn() {
+      // Act
+      let result =
+        snippets_child_vm.run("snippets/doc/reporters/json/new", "main")
+        |> result.map(without_run_values_in)
+
+      // Assert
+      result
+      |> should
+      |> match_equal(
+        Ok(ChildRun(status: 0, output: cart_suite_json, error_output: "")),
+      )
+      |> require_match("expected the JSON of the cart suite")
+    }),
+    it_runs_in_child_vm(
+      "pretty main prints the pretty JSON of the cart suite",
+      fn() {
+        // Act
+        let result =
+          snippets_child_vm.run("snippets/doc/reporters/json/pretty", "main")
+          |> result.map(without_run_values_in)
+
+        // Assert
+        result
+        |> should
+        |> match_equal(
+          Ok(ChildRun(
+            status: 0,
+            output: cart_suite_pretty_json,
+            error_output: "",
+          )),
+        )
+        |> require_match("expected the pretty JSON of the cart suite")
+      },
+    ),
+    it("render_compact_json gives the JSON of the report", fn() {
+      // Act
+      let text = render_compact_json(cart_report())
+
+      // Assert
+      without_run_values(text)
+      |> should
+      |> match_equal(cart_suite_json)
+      |> require_match("expected the compact JSON of the cart report")
+    }),
+    it_runs_in_child_vm("the module example main prints the JSON report", fn() {
+      // Act
+      let result =
+        snippets_child_vm.run("snippets/doc/reporters/json/module", "main")
+        |> result.map(without_progress_and_durations_in)
+        |> result.map(without_run_values_in)
+
+      // Assert
+      result
+      |> should
+      |> match_equal(
+        Ok(ChildRun(
+          status: 0,
+          output: progress_done_line(2) <> module_example_json,
+          error_output: "",
+        )),
+      )
+      |> require_match("expected the progress line and the JSON of both tests")
+    }),
+    it("format main gives the JSON of the example suite", fn() {
+      // Act
+      let text = format.main()
+
+      // Assert
+      without_run_values(text)
+      |> should
+      |> match_equal(example_suite_json)
+      |> require_match("expected the JSON of the example suite")
+    }),
+    it("format_pretty main gives the pretty JSON of the example suite", fn() {
+      // Act
+      let text = format_pretty.main()
+
+      // Assert
+      without_run_values(text)
+      |> should
+      |> match_equal(example_suite_pretty_json)
+      |> require_match("expected the pretty JSON of the example suite")
+    }),
+    it_runs_in_child_vm(
+      "report main prints the JSON of the example suite",
+      fn() {
+        // Act
+        let result =
+          snippets_child_vm.run("snippets/doc/reporters/json/report", "main")
+          |> result.map(without_run_values_in)
+
+        // Assert
+        result
+        |> should
+        |> match_equal(
+          Ok(ChildRun(status: 0, output: example_suite_json, error_output: "")),
+        )
+        |> require_match("expected the JSON of the example suite")
+      },
+    ),
+    it_runs_in_child_vm(
+      "report_pretty main prints the pretty JSON of the example suite",
+      fn() {
+        // Act
+        let result =
+          snippets_child_vm.run(
+            "snippets/doc/reporters/json/report_pretty",
+            "main",
+          )
+          |> result.map(without_run_values_in)
+
+        // Assert
+        result
+        |> should
+        |> match_equal(
+          Ok(ChildRun(
+            status: 0,
+            output: example_suite_pretty_json,
+            error_output: "",
+          )),
+        )
+        |> require_match("expected the pretty JSON of the example suite")
+      },
+    ),
+  ])
 }
 
 /// The JSON of the example suite of `format` and `report`, with the values
@@ -167,134 +297,4 @@ fn cart_report() -> RunReport {
     hook_failures: [],
     reporter_crashes: [],
   )
-}
-
-pub fn tests() -> TestSuite {
-  describe("Doc examples: reporters/json", [
-    it_runs_in_child_vm("new main prints the JSON of the cart suite", fn() {
-      // Act
-      let result =
-        snippets_child_vm.run("snippets/doc/reporters/json/new", "main")
-        |> result.map(without_run_values_in)
-
-      // Assert
-      result
-      |> should
-      |> be_equal(
-        Ok(ChildRun(status: 0, output: cart_suite_json, error_output: "")),
-      )
-      |> or_fail_with("expected the JSON of the cart suite")
-    }),
-    it_runs_in_child_vm(
-      "pretty main prints the pretty JSON of the cart suite",
-      fn() {
-        // Act
-        let result =
-          snippets_child_vm.run("snippets/doc/reporters/json/pretty", "main")
-          |> result.map(without_run_values_in)
-
-        // Assert
-        result
-        |> should
-        |> be_equal(
-          Ok(ChildRun(
-            status: 0,
-            output: cart_suite_pretty_json,
-            error_output: "",
-          )),
-        )
-        |> or_fail_with("expected the pretty JSON of the cart suite")
-      },
-    ),
-    it("render_compact_json gives the JSON of the report", fn() {
-      // Act
-      let text = render_compact_json(cart_report())
-
-      // Assert
-      without_run_values(text)
-      |> should
-      |> be_equal(cart_suite_json)
-      |> or_fail_with("expected the compact JSON of the cart report")
-    }),
-    it_runs_in_child_vm("the module example main prints the JSON report", fn() {
-      // Act
-      let result =
-        snippets_child_vm.run("snippets/doc/reporters/json/module", "main")
-        |> result.map(without_progress_and_durations_in)
-        |> result.map(without_run_values_in)
-
-      // Assert
-      result
-      |> should
-      |> be_equal(
-        Ok(ChildRun(
-          status: 0,
-          output: progress_done_line(2) <> module_example_json,
-          error_output: "",
-        )),
-      )
-      |> or_fail_with("expected the progress line and the JSON of both tests")
-    }),
-    it("format main gives the JSON of the example suite", fn() {
-      // Act
-      let text = format.main()
-
-      // Assert
-      without_run_values(text)
-      |> should
-      |> be_equal(example_suite_json)
-      |> or_fail_with("expected the JSON of the example suite")
-    }),
-    it("format_pretty main gives the pretty JSON of the example suite", fn() {
-      // Act
-      let text = format_pretty.main()
-
-      // Assert
-      without_run_values(text)
-      |> should
-      |> be_equal(example_suite_pretty_json)
-      |> or_fail_with("expected the pretty JSON of the example suite")
-    }),
-    it_runs_in_child_vm(
-      "report main prints the JSON of the example suite",
-      fn() {
-        // Act
-        let result =
-          snippets_child_vm.run("snippets/doc/reporters/json/report", "main")
-          |> result.map(without_run_values_in)
-
-        // Assert
-        result
-        |> should
-        |> be_equal(
-          Ok(ChildRun(status: 0, output: example_suite_json, error_output: "")),
-        )
-        |> or_fail_with("expected the JSON of the example suite")
-      },
-    ),
-    it_runs_in_child_vm(
-      "report_pretty main prints the pretty JSON of the example suite",
-      fn() {
-        // Act
-        let result =
-          snippets_child_vm.run(
-            "snippets/doc/reporters/json/report_pretty",
-            "main",
-          )
-          |> result.map(without_run_values_in)
-
-        // Assert
-        result
-        |> should
-        |> be_equal(
-          Ok(ChildRun(
-            status: 0,
-            output: example_suite_pretty_json,
-            error_output: "",
-          )),
-        )
-        |> or_fail_with("expected the pretty JSON of the example suite")
-      },
-    ),
-  ])
 }

@@ -1,8 +1,8 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it, skip}
 import snippets.{add}
@@ -10,31 +10,44 @@ import snippets.{add}
 pub fn tests() {
   describe("Skipping tests", [
     it("runs normally", fn() {
-      add(2, 3)
+      // Act
+      let actual_value = add(2, 3)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(5)
-      |> or_fail_with("2 + 3 should equal 5")
+      |> match_equal(5)
+      |> require_match("2 + 3 should equal 5")
     }),
     skip("not implemented yet", fn() {
       // This test is skipped - the body is preserved but not executed
-      add(100, 200)
+
+      // Act
+      let actual_value = add(100, 200)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(300)
-      |> or_fail_with("Should add large numbers")
+      |> match_equal(300)
+      |> require_match("Should add large numbers")
     }),
     it("also runs normally", fn() {
-      add(0, 0)
+      // Act
+      let actual_value = add(0, 0)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(0)
-      |> or_fail_with("0 + 0 should equal 0")
+      |> match_equal(0)
+      |> require_match("0 + 0 should equal 0")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

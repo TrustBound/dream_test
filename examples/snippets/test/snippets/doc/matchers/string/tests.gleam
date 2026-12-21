@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/matchers/string/contain_string.{greeting_contains_world}
@@ -15,8 +15,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected greeting_starts_with_hello to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected greeting_starts_with_hello to pass")
     }),
     it("file_name_ends_with_gleam passes", fn() {
       // Act
@@ -25,8 +25,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected file_name_ends_with_gleam to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected file_name_ends_with_gleam to pass")
     }),
     it("greeting_contains_world passes", fn() {
       // Act
@@ -35,8 +35,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected greeting_contains_world to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected greeting_contains_world to pass")
     }),
     it("identifier_matches_pattern passes", fn() {
       // Act
@@ -45,8 +45,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected identifier_matches_pattern to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected identifier_matches_pattern to pass")
     }),
   ])
 }

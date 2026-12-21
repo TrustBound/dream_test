@@ -12,7 +12,11 @@ now uses Gleam 1.17.0, whose Hex client sends a single `content-type` header.
 If you were waiting on 2.1.2, this is it — plus the tooling fixes that let it
 leave the building.
 
-## Highlights
+## Key Highlights
+
+This release delivers the standard library compatibility change from the 2.1.2 tag.
+
+## What's New
 
 ### ✅ gleam_stdlib 1.x support (from the unpublished 2.1.2)
 
@@ -48,3 +52,19 @@ The JSON reporter snippet snapshot now normalizes both `gleam_version` and
 - `CONTRIBUTING.md`
 - `COMPATIBILITY.md`
 - `examples/snippets/test/snippets/reporters/json_formatting.gleam`
+
+## Testing
+
+Resolve 2.1.3 with gleam_stdlib 1.x and run the existing suite.
+
+## Upgrading
+
+Use 2.1.3 for the wider dependency range. Version 2.1.2 was tagged but was never published to Hex.
+
+## Documentation
+
+[Browse the source and examples for 2.1.3](https://github.com/TrustBound/dream_test/tree/2.1.3).
+
+## Community
+
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd.{
   FormatIncrementalResult, format_incremental_with_test_indent,
 }
@@ -25,6 +25,6 @@ pub fn first_result_prints_its_group() -> Result(AssertionResult, String) {
 
   text
   |> should
-  |> be_equal("Example Suite\n  ✓ passes\n")
-  |> or_fail_with("expected the incremental output")
+  |> match_equal("Example Suite\n  ✓ passes\n")
+  |> require_match("expected the incremental output")
 }

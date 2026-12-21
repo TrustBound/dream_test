@@ -1,8 +1,8 @@
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 import snippets.{add, divide}
@@ -10,25 +10,33 @@ import snippets.{add, divide}
 pub fn tests() {
   describe("Calculator", [
     it("adds two numbers", fn() {
-      add(2, 3)
+      // Act
+      let actual_value = add(2, 3)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(5)
-      |> or_fail_with("2 + 3 should be 5")
+      |> match_equal(5)
+      |> require_match("2 + 3 should be 5")
     }),
     it("divides two numbers", fn() {
-      divide(10, 2)
+      // Act
+      let actual_value = divide(10, 2)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal(5)
-      |> or_fail_with("10 / 2 should be 5")
+      |> match_ok()
+      |> match_equal(5)
+      |> require_match("10 / 2 should be 5")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

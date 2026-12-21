@@ -1,29 +1,12 @@
 import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
-import dream_test/gherkin/steps.{type StepContext, get_int}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  exit_on_failure, progress_reporter, results_reporters, run,
+  run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 }
-import gleam/result.{try}
-
-fn step_have_items(_cart: Int, context: StepContext) {
-  get_int(context.captures, 0)
-}
-
-fn step_add_items(cart: Int, context: StepContext) {
-  use to_add <- try(get_int(context.captures, 0))
-  Ok(cart + to_add)
-}
-
-fn step_should_have(cart: Int, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart count mismatch")
-}
+import gleam/result.{map_error, try}
 
 pub fn tests() {
   let steps =
@@ -44,8 +27,29 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn step_have_items(_cart: Int, context: StepContext) {
+  get_int(context.captures, 0) |> map_error(format_step_error)
+}
+
+fn step_add_items(cart: Int, context: StepContext) {
+  use to_add <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  Ok(cart + to_add)
+}
+
+fn step_should_have(cart: Int, context: StepContext) {
+  use expected <- try(
+    get_int(context.captures, 0) |> map_error(format_step_error),
+  )
+  cart
+  |> should
+  |> match_equal(expected)
+  |> require_match("Cart count mismatch")
 }

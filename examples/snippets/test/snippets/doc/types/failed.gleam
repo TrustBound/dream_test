@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   type AssertionResult, AfterAllSuitesHook, TeardownFailed, failed, run_report,
 }
@@ -17,6 +17,6 @@ pub fn teardown_failure_fails_the_run() -> Result(AssertionResult, String) {
   )
   |> failed
   |> should
-  |> be_equal(True)
-  |> or_fail_with("a teardown failure should fail the run")
+  |> match_equal(True)
+  |> require_match("a teardown failure should fail the run")
 }

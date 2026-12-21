@@ -1,10 +1,10 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type RunReport, type Status, type TestResult, Passed, report_tests,
+  type RunReport, type Status, type TestResult, Passed, get_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/result
 import snippets/doc/coverage/tests.{uncovered_table}
 import snippets/doc/runner/add_suites.{run_unit_and_integration_suites}
@@ -14,15 +14,6 @@ import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, it_runs_in_child_vm_with_coverage_lock,
   progress_done_line, run, run_with_coverage_lock,
   without_progress_and_durations_in,
-}
-
-fn name_and_status(result: TestResult) -> #(String, Status) {
-  #(result.name, result.status)
-}
-
-fn names_and_statuses(report: RunReport) -> List(#(String, Status)) {
-  report_tests(report)
-  |> list.map(name_and_status)
 }
 
 pub fn tests() -> TestSuite {
@@ -38,14 +29,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: progress_done_line(1) <> "",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the progress line to end with a full bar")
+        |> require_match("expected the progress line to end with a full bar")
       },
     ),
     it_runs_in_child_vm(
@@ -59,7 +50,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Cart\n"
@@ -70,7 +61,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the full report, then the summary line")
+        |> require_match("expected the full report, then the summary line")
       },
     ),
     it_runs_in_child_vm(
@@ -84,14 +75,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "\nSummary: 0 run, 0 failed, 0 passed in <duration>\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected an empty run that passes")
+        |> require_match("expected an empty run that passes")
       },
     ),
     it_runs_in_child_vm("silent main prints what the example shows", fn() {
@@ -103,8 +94,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(ChildRun(status: 0, output: "", error_output: "")))
-      |> or_fail_with("expected no output from a silent run")
+      |> match_equal(Ok(ChildRun(status: 0, output: "", error_output: "")))
+      |> require_match("expected no output from a silent run")
     }),
     it_runs_in_child_vm(
       "after_each_test main prints what the example shows",
@@ -117,14 +108,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "finished starts empty\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the hook to log the finished test")
+        |> require_match("expected the hook to log the finished test")
       },
     ),
     it_runs_in_child_vm(
@@ -138,14 +129,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "starting suite Cart\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the hook to log the suite before it runs")
+        |> require_match("expected the hook to log the suite before it runs")
       },
     ),
     it_runs_in_child_vm(
@@ -159,14 +150,14 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "finished suite Cart\n",
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the hook to log the suite after it ran")
+        |> require_match("expected the hook to log the suite after it ran")
       },
     ),
     it_runs_in_child_vm(
@@ -180,10 +171,10 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(status: 0, output: "running 2 suites\n", error_output: "")),
         )
-        |> or_fail_with("expected the hook to count the suites before the run")
+        |> require_match("expected the hook to count the suites before the run")
       },
     ),
     it_runs_in_child_vm(
@@ -197,10 +188,10 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(status: 0, output: "ran 2 suites\n", error_output: "")),
         )
-        |> or_fail_with("expected the hook to count the suites after the run")
+        |> require_match("expected the hook to count the suites after the run")
       },
     ),
     it_runs_in_child_vm("the module example main runs both suites", fn() {
@@ -212,7 +203,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2)
@@ -221,7 +212,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the module example main to print its report")
+      |> require_match("expected the module example main to print its report")
     }),
     it_runs_in_child_vm("the minimal runner main passes its test", fn() {
       // Act
@@ -232,7 +223,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(1)
@@ -241,7 +232,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the minimal runner main to print its report")
+      |> require_match("expected the minimal runner main to print its report")
     }),
     it("run_unit_and_integration_suites runs both suites", fn() {
       // Act
@@ -250,8 +241,8 @@ pub fn tests() -> TestSuite {
       // Assert
       names_and_statuses(report)
       |> should
-      |> be_equal([#("adds", Passed), #("connects", Passed)])
-      |> or_fail_with("expected both added suites to pass")
+      |> match_equal([#("adds", Passed), #("connects", Passed)])
+      |> require_match("expected both added suites to pass")
     }),
     it("run_database_suite_alone runs both suites", fn() {
       // Act
@@ -260,8 +251,8 @@ pub fn tests() -> TestSuite {
       // Assert
       names_and_statuses(report)
       |> should
-      |> be_equal([#("adds", Passed), #("connects", Passed)])
-      |> or_fail_with("expected the unit and database suites to pass")
+      |> match_equal([#("adds", Passed), #("connects", Passed)])
+      |> require_match("expected the unit and database suites to pass")
     }),
     it_runs_in_child_vm("the sequential runner main passes both tests", fn() {
       // Act
@@ -272,7 +263,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2)
@@ -281,7 +272,9 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the sequential runner main to print its report")
+      |> require_match(
+        "expected the sequential runner main to print its report",
+      )
     }),
     it_runs_in_child_vm("the runner config main passes its test", fn() {
       // Act
@@ -292,7 +285,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(1)
@@ -301,7 +294,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the runner config main to print its report")
+      |> require_match("expected the runner config main to print its report")
     }),
     it("the output example runs its suite", fn() {
       // Act
@@ -310,8 +303,8 @@ pub fn tests() -> TestSuite {
       // Assert
       names_and_statuses(report)
       |> should
-      |> be_equal([#("works", Passed)])
-      |> or_fail_with("expected the output example test to pass")
+      |> match_equal([#("works", Passed)])
+      |> require_match("expected the output example test to pass")
     }),
     it_runs_in_child_vm_with_coverage_lock(
       "the coverage main prints the report and the coverage table",
@@ -324,7 +317,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Example\n  ✓ works\n\n"
@@ -334,7 +327,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the main to print its report")
+        |> require_match("expected the main to print its report")
       },
     ),
     it_runs_in_child_vm_with_coverage_lock(
@@ -352,7 +345,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Example\n  ✓ works\n\n"
@@ -360,7 +353,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the main to print its report")
+        |> require_match("expected the main to print its report")
       },
     ),
     it_runs_in_child_vm_with_coverage_lock(
@@ -378,7 +371,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "Example\n  ✓ works\n\n"
@@ -388,7 +381,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the main to print its report")
+        |> require_match("expected the main to print its report")
       },
     ),
     it_runs_in_child_vm("the filter_tests main runs only the smoke test", fn() {
@@ -400,7 +393,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(1)
@@ -409,7 +402,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the filter_tests main to print its report")
+      |> require_match("expected the filter_tests main to print its report")
     }),
     it_runs_in_child_vm(
       "the before_each_test main logs the test before it runs",
@@ -422,17 +415,26 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "starting Example > works\n",
             error_output: "",
           )),
         )
-        |> or_fail_with(
+        |> require_match(
           "expected the before_each_test main to print its report",
         )
       },
     ),
   ])
+}
+
+fn name_and_status(result: TestResult) -> #(String, Status) {
+  #(result.name, result.status)
+}
+
+fn names_and_statuses(report: RunReport) -> List(#(String, Status)) {
+  get_tests(report)
+  |> map(name_and_status)
 }

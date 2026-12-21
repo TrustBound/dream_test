@@ -16,8 +16,12 @@
 //// BEAM with `init:stop(1)` (`runner.exit_on_failure` with a failure) is
 //// measured to its last line, the same as a main that returns.
 
-import dream_test/coverage
-import gleam/int
+import dream_test/coverage.{
+  type CoverageSession, new, set_lcov_path, set_source_directory, start,
+}
+import gleam/int.{to_string}
+
+type Charlist
 
 /// The directory of the LCOV parts.
 pub const parts_directory = "build/coverage/parts"
@@ -31,10 +35,10 @@ pub const parts_pattern = "build/coverage/parts/*.info"
 /// exit status.
 pub fn run_measured(module: String, function: String) -> Nil {
   let assert Ok(session) =
-    coverage.new()
-    |> coverage.source_directory("src")
-    |> coverage.lcov_path(part_path())
-    |> coverage.start()
+    new()
+    |> set_source_directory("src")
+    |> set_lcov_path(part_path())
+    |> start()
   hold_until_stop(session)
   call_main(module, function)
 }
@@ -43,20 +47,20 @@ pub fn run_measured(module: String, function: String) -> Nil {
 /// test/dream_test_coverage_part_application.erl calls it when the BEAM
 /// stops. A failure is written to the output of the process, so the test
 /// that started it sees the failure.
-pub fn finish(session: coverage.CoverageSession) -> Nil {
+pub fn finish(session: CoverageSession) -> Nil {
   let assert Ok(_) = coverage.finish(session)
   Nil
 }
 
 @external(erlang, "dream_test_coverage_part_application", "hold_until_stop")
-fn hold_until_stop(session: coverage.CoverageSession) -> Nil
+fn hold_until_stop(session: CoverageSession) -> Nil
 
 fn part_path() -> String {
   parts_directory
   <> "/child_"
   <> os_process_id()
   <> "_"
-  <> int.to_string(unique_integer())
+  <> to_string(unique_integer())
   <> ".info"
 }
 
@@ -65,8 +69,6 @@ fn call_main(module: String, function: String) -> Nil
 
 @external(erlang, "os", "getpid")
 fn os_process_id_charlist() -> Charlist
-
-type Charlist
 
 @external(erlang, "unicode", "characters_to_binary")
 fn charlist_to_string(charlist: Charlist) -> String

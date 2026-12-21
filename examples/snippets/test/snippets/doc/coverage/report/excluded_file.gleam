@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{type ExcludedFile, excluded_file}
+import dream_test/coverage_reports/report.{type ExcludedFile, excluded_file}
 import gleam/option.{Some}
 
 pub fn generated_database_file() -> ExcludedFile {

@@ -3,6 +3,12 @@ import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("unit DSL", [
-    it("receives no context", fn() { Ok(succeed()) }),
+    it("receives no context", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }

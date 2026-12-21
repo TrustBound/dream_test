@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{call, send}
 import gleam/result.{try}
@@ -18,8 +18,8 @@ pub fn tests() {
       // Assert
       found
       |> should
-      |> be_equal(Ok("Grace"))
-      |> or_fail_with("the new store should give back user 7")
+      |> match_equal(Ok("Grace"))
+      |> require_match("the new store should give back user 7")
     }),
     it("stops the store in the teardown", fn() {
       // Arrange
@@ -31,9 +31,9 @@ pub fn tests() {
       // Assert
       stopped
       |> should
-      |> be_ok()
-      |> be_equal(Nil)
-      |> or_fail_with("the teardown should succeed")
+      |> match_ok()
+      |> match_equal(Nil)
+      |> require_match("the teardown should succeed")
     }),
   ])
 }

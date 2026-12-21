@@ -5,8 +5,8 @@
 
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type Node, Group, Test}
-import dream_test/unit
-import gleam/list
+import dream_test/unit.{describe}
+import gleam/list.{map}
 import gleam/option.{Some}
 
 /// 60 seconds.
@@ -15,7 +15,7 @@ pub const child_timeout_ms = 60_000
 /// Give every test in `node` the timeout `child_timeout_ms`.
 pub fn with_child_timeout(node: Node(context)) -> Node(context) {
   case node {
-    Group(..) -> Group(..node, tests: list.map(node.tests, with_child_timeout))
+    Group(..) -> Group(..node, tests: map(node.tests, with_child_timeout))
     Test(..) -> Test(..node, timeout_ms: Some(child_timeout_ms))
     other -> other
   }
@@ -27,5 +27,5 @@ pub fn describe_with_child_timeout(
   name: String,
   tests: List(Node(Nil)),
 ) -> TestSuite {
-  unit.describe(name, list.map(tests, with_child_timeout))
+  describe(name, map(tests, with_child_timeout))
 }

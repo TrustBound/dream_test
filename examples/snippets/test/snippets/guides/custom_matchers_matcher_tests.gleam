@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
@@ -21,8 +21,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchOk(response))
-        |> or_fail_with("a matching status should pass the response on")
+        |> match_equal(MatchOk(response))
+        |> require_match("a matching status should pass the response on")
       }),
       it("fails with the actual status when it differs", fn() {
         // Arrange
@@ -34,7 +34,7 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           MatchFailed(AssertionFailure(
             operator: "have_status",
             message: "",
@@ -44,7 +44,7 @@ pub fn tests() {
             )),
           )),
         )
-        |> or_fail_with("a different status should fail with both statuses")
+        |> require_match("a different status should fail with both statuses")
       }),
       it("keeps a failure from an earlier matcher", fn() {
         // Arrange
@@ -57,8 +57,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchFailed(earlier))
-        |> or_fail_with("an earlier failure should pass through unchanged")
+        |> match_equal(MatchFailed(earlier))
+        |> require_match("an earlier failure should pass through unchanged")
       }),
     ]),
     group("have_body", [
@@ -69,8 +69,8 @@ pub fn tests() {
         // Assert
         result
         |> should
-        |> be_equal(MatchOk("Hi"))
-        |> or_fail_with("the next matcher should get the body")
+        |> match_equal(MatchOk("Hi"))
+        |> require_match("the next matcher should get the body")
       }),
     ]),
   ])

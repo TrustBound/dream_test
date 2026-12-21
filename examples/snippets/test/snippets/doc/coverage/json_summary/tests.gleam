@@ -1,7 +1,7 @@
-import dream_test/coverage.{json_path}
-import dream_test/coverage/json_summary
-import dream_test/coverage/report.{LineCoverage, file}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{set_json_path}
+import dream_test/coverage_reports/json_summary
+import dream_test/coverage_reports/report.{LineCoverage, file}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import snippets/doc/coverage/json_summary/minimum_percent.{
   total_minimum_of_eighty,
@@ -25,8 +25,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(coverage.new() |> json_path("build/coverage/coverage.json"))
-      |> or_fail_with(
+      |> match_equal(
+        coverage.new() |> set_json_path("build/coverage/coverage.json"),
+      )
+      |> require_match(
         "expected write_json_summary to give the documented result",
       )
     }),
@@ -40,10 +42,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "{\"version\":1,\"files\":[],\"excluded_files\":[],\"total\":{\"lines_hit\":0,\"lines_total\":0,\"percent\":null},\"minimum_percent\":80.0,\"minimum_percent_per_file\":null}\n",
       )
-      |> or_fail_with("expected eighty_percent_minimum in the JSON")
+      |> require_match("expected eighty_percent_minimum in the JSON")
     }),
     it("render_without_minimums gives the documented result", fn() {
       // Act
@@ -60,10 +62,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "{\"version\":1,\"files\":[{\"path\":\"src/a.gleam\",\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0,\"missing\":[{\"first\":2,\"last\":2}],\"ignored\":[]}],\"excluded_files\":[],\"total\":{\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0},\"minimum_percent\":null,\"minimum_percent_per_file\":null}\n",
       )
-      |> or_fail_with(
+      |> require_match(
         "expected render_without_minimums to give the documented result",
       )
     }),
@@ -77,10 +79,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "{\"version\":1,\"files\":[],\"excluded_files\":[],\"total\":{\"lines_hit\":0,\"lines_total\":0,\"percent\":null},\"minimum_percent\":80.0,\"minimum_percent_per_file\":null}\n",
       )
-      |> or_fail_with("expected total_minimum_of_eighty in the JSON")
+      |> require_match("expected total_minimum_of_eighty in the JSON")
     }),
     it("file_minimum_of_fifty shows in the rendered JSON", fn() {
       // Arrange
@@ -92,10 +94,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "{\"version\":1,\"files\":[],\"excluded_files\":[],\"total\":{\"lines_hit\":0,\"lines_total\":0,\"percent\":null},\"minimum_percent\":null,\"minimum_percent_per_file\":50.0}\n",
       )
-      |> or_fail_with("expected file_minimum_of_fifty in the JSON")
+      |> require_match("expected file_minimum_of_fifty in the JSON")
     }),
     it("half_covered_json gives the documented result", fn() {
       // Act
@@ -104,10 +106,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "{\"version\":1,\"files\":[{\"path\":\"src/a.gleam\",\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0,\"missing\":[{\"first\":2,\"last\":2}],\"ignored\":[]}],\"excluded_files\":[],\"total\":{\"lines_hit\":1,\"lines_total\":2,\"percent\":50.0},\"minimum_percent\":null,\"minimum_percent_per_file\":null}\n",
       )
-      |> or_fail_with(
+      |> require_match(
         "expected half_covered_json to give the documented result",
       )
     }),

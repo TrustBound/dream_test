@@ -1,6 +1,6 @@
 import dream_test/gherkin/parser.{parse_error_to_string, parse_string}
 import dream_test/gherkin/types.{type Feature}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/result.{map, map_error}
 import snippets_outputs.{expected}
@@ -28,11 +28,11 @@ pub fn tests() {
       // Assert
       Ok(parsed)
       |> should
-      |> be_equal(
+      |> match_equal(
         expected("guide_gherkin_parse_error")
         |> map(Error),
       )
-      |> or_fail_with("expected test/outputs/guide_gherkin_parse_error.txt")
+      |> require_match("expected test/outputs/guide_gherkin_parse_error.txt")
     }),
   ])
 }

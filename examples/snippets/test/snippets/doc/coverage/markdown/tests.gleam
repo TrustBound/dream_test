@@ -1,5 +1,5 @@
-import dream_test/coverage.{markdown_path, new}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{new, set_markdown_path}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import snippets/doc/coverage/markdown/module.{write_job_summary}
 import snippets/doc/coverage/markdown/module_import_style.{empty_table}
@@ -14,8 +14,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(new() |> markdown_path("build/coverage/summary.md"))
-      |> or_fail_with(
+      |> match_equal(new() |> set_markdown_path("build/coverage/summary.md"))
+      |> require_match(
         "expected write_job_summary to give the documented result",
       )
     }),
@@ -26,10 +26,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "## Coverage\n\n| File | Lines | Cover | Missing | Excluded |\n| --- | ---: | ---: | --- | --- |\n| Total | 0/0 | - |  |  |\n",
       )
-      |> or_fail_with("expected empty_table to give the documented result")
+      |> require_match("expected empty_table to give the documented result")
     }),
     it("half_covered_table gives the documented result", fn() {
       // Act
@@ -38,10 +38,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         "## Coverage\n\n| File | Lines | Cover | Missing | Excluded |\n| --- | ---: | ---: | --- | --- |\n| src/a.gleam | 1/2 | 50.0% | 2 |  |\n| Total | 1/2 | 50.0% |  |  |\n",
       )
-      |> or_fail_with(
+      |> require_match(
         "expected half_covered_table to give the documented result",
       )
     }),

@@ -1,35 +1,43 @@
 import app/cart.{total}
-import dream_test/coverage.{show_missing, source_directory}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{set_show_missing, set_source_directory}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
-import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Cart", [
     it("totals an empty cart", fn() {
-      total([])
+      // Act
+      let actual_value = total([])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(0)
-      |> or_fail_with("an empty cart should cost nothing")
+      |> match_equal(0)
+      |> require_match("an empty cart should cost nothing")
     }),
     it("totals two prices", fn() {
-      total([250, 1000])
+      // Act
+      let actual_value = total([250, 1000])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(1250)
-      |> or_fail_with("the total should be the sum of the prices")
+      |> match_equal(1250)
+      |> require_match("the total should be the sum of the prices")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
+  |> set_results_reporters([bdd.new()])
   |> runner.coverage(
     coverage.new()
-    |> source_directory("src/app")
-    |> show_missing(),
+    |> set_source_directory("src/app")
+    |> set_show_missing(),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
 }

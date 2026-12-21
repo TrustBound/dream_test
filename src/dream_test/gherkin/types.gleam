@@ -8,22 +8,22 @@
 ////
 //// Use this when building BDD suites (e.g. in a snippet `tests()` function).
 ////
-//// ### Turn a step keyword into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Turn a step keyword into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/types.{Given, keyword_to_string}
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/types.{type AssertionResult} as _
 ////
 //// pub fn given_reads_as_given() -> Result(AssertionResult, String) {
 ////   keyword_to_string(Given)
 ////   |> should
-////   |> be_equal("Given")
-////   |> or_fail_with("expected Given")
+////   |> match_equal("Given")
+////   |> require_match("expected Given")
 //// }
 //// ```
 
-import gleam/option.{type Option}
+import gleam/option.{type Option, None, Some, to_result}
 
 // ============================================================================
 // Step Types
@@ -40,13 +40,18 @@ import gleam/option.{type Option}
 ///
 /// When matching step definitions, `And`, `But` and `*` take the phase of the
 /// step before them (e.g., `And` after `Given` is matched as a Given step).
-/// See `StepPhase` and `resolve_phase`.
+/// See `StepPhase` and `find_phase`.
 ///
 pub type StepKeyword {
+  /// Set the starting state for a scenario.
   Given
+  /// Perform the action under test.
   When
+  /// Check the outcome of an action.
   Then
+  /// Continue the phase of the preceding step.
   And
+  /// Introduce a contrast in the preceding step's phase.
   But
   /// The `*` keyword. It takes the phase of the step before it.
   Asterisk
@@ -57,23 +62,23 @@ pub type StepKeyword {
 /// Given, When and Then map to Arrange, Act and Assert. Every step definition
 /// belongs to exactly one phase, and a step matches only the definitions of
 /// its phase. `And`, `But` and `*` steps have no phase of their own: they take
-/// the phase of the step before them (see `resolve_phase`).
+/// the phase of the step before them (see `find_phase`).
 ///
 /// ## Example
 ///
-/// ### Resolve the phase of an And step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/resolve_phase.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Resolve the phase of an And step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/resolve_phase.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/types.{And, GivenPhase, resolve_phase}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/types.{And, GivenPhase, find_phase}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
 /// pub fn and_after_given_is_a_given_step() -> Result(AssertionResult, String) {
-///   resolve_phase(keyword: And, previous: Some(GivenPhase))
+///   find_phase(keyword: And, previous: Some(GivenPhase))
 ///   |> should
-///   |> be_equal(Ok(GivenPhase))
-///   |> or_fail_with("expected And after Given to be a Given step")
+///   |> match_equal(Ok(GivenPhase))
+///   |> require_match("expected And after Given to be a Given step")
 /// }
 /// ```
 ///
@@ -94,26 +99,27 @@ pub type StepPhase {
 ///
 /// ## Example
 ///
-/// ### Build a DocString <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/doc_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a DocString <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/doc_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{DocString}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
 /// pub fn doc_string_holds_json() -> Result(AssertionResult, String) {
 ///   DocString(content: "{\"name\":\"example\"}", content_type: Some("json"))
 ///   |> should
-///   |> be_equal(DocString(
+///   |> match_equal(DocString(
 ///     content: "{\"name\":\"example\"}",
 ///     content_type: Some("json"),
 ///   ))
-///   |> or_fail_with("expected DocString to be constructible")
+///   |> require_match("expected DocString to be constructible")
 /// }
 /// ```
 ///
 pub type DocString {
+  /// A multiline argument attached to a step.
   DocString(content: String, content_type: Option(String))
 }
 
@@ -123,22 +129,25 @@ pub type DocString {
 ///
 /// ## Example
 ///
-/// ### Build a DataTable <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/data_table.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a DataTable <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/data_table.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{DataTable}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn data_table_holds_rows() -> Result(AssertionResult, String) {
 ///   DataTable(rows: [["name", "email"], ["Alice", "alice@test.com"]])
 ///   |> should
-///   |> be_equal(DataTable(rows: [["name", "email"], ["Alice", "alice@test.com"]]))
-///   |> or_fail_with("expected DataTable to be constructible")
+///   |> match_equal(
+///     DataTable(rows: [["name", "email"], ["Alice", "alice@test.com"]]),
+///   )
+///   |> require_match("expected DataTable to be constructible")
 /// }
 /// ```
 ///
 pub type DataTable {
+  /// Rows of cells attached to a step.
   DataTable(rows: List(List(String)))
 }
 
@@ -157,11 +166,11 @@ pub type DataTable {
 ///
 /// ## Example
 ///
-/// ### Build a step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, Step}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
@@ -174,18 +183,19 @@ pub type DataTable {
 ///     line: None,
 ///   )
 ///   |> should
-///   |> be_equal(Step(
+///   |> match_equal(Step(
 ///     keyword: Given,
 ///     text: "I have 1 item",
 ///     doc_string: None,
 ///     data_table: None,
 ///     line: None,
 ///   ))
-///   |> or_fail_with("expected Step to be constructible")
+///   |> require_match("expected Step to be constructible")
 /// }
 /// ```
 ///
 pub type Step {
+  /// A parsed instruction and its optional argument.
   Step(
     /// The step keyword (Given, When, Then, And, But, *)
     keyword: StepKeyword,
@@ -214,23 +224,24 @@ pub type Step {
 ///
 /// ## Example
 ///
-/// ### Make an empty background <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/empty_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make an empty background <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/empty_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Background, empty_background}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
 /// pub fn empty_background_has_no_steps() -> Result(AssertionResult, String) {
 ///   empty_background()
 ///   |> should
-///   |> be_equal(Background(name: "", description: None, steps: []))
-///   |> or_fail_with("expected empty background")
+///   |> match_equal(Background(name: "", description: None, steps: []))
+///   |> require_match("expected empty background")
 /// }
 /// ```
 ///
 pub type Background {
+  /// Steps to run before each scenario in scope.
   Background(
     /// The text after `Background:`. It is `""` when the line has no name.
     name: String,
@@ -252,21 +263,22 @@ pub type Background {
 ///
 /// ## Example
 ///
-/// ### Build an examples table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/examples_table.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build an examples table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/examples_table.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{ExamplesTable}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn examples_table_holds_rows() -> Result(AssertionResult, String) {
 ///   ExamplesTable(headers: ["quantity"], rows: [["1"], ["5"]])
 ///   |> should
-///   |> be_equal(ExamplesTable(headers: ["quantity"], rows: [["1"], ["5"]]))
-///   |> or_fail_with("expected ExamplesTable to be constructible")
+///   |> match_equal(ExamplesTable(headers: ["quantity"], rows: [["1"], ["5"]]))
+///   |> require_match("expected ExamplesTable to be constructible")
 /// }
 /// ```
 pub type ExamplesTable {
+  /// Bind each example row to its column headings.
   ExamplesTable(
     /// Column headers (e.g., ["quantity", "product"])
     headers: List(String),
@@ -283,11 +295,11 @@ pub type ExamplesTable {
 ///
 /// ## Example
 ///
-/// ### Build an Examples section <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/examples.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build an Examples section <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/examples.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Examples, ExamplesTable}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None, Some}
 ///
@@ -296,17 +308,18 @@ pub type ExamplesTable {
 ///
 ///   Examples(name: "Small", description: None, tags: ["fast"], table: Some(table))
 ///   |> should
-///   |> be_equal(Examples(
+///   |> match_equal(Examples(
 ///     name: "Small",
 ///     description: None,
 ///     tags: ["fast"],
 ///     table: Some(table),
 ///   ))
-///   |> or_fail_with("expected Examples to be constructible")
+///   |> require_match("expected Examples to be constructible")
 /// }
 /// ```
 ///
 pub type Examples {
+  /// A named set of rows for a scenario outline.
   Examples(
     /// The text after `Examples:`. It is `""` when the line has no name.
     name: String,
@@ -332,13 +345,13 @@ pub type Examples {
 ///
 /// ## Example
 ///
-/// ### Turn a Scenario Outline keyword into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/scenario_keyword.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Turn a Scenario Outline keyword into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/scenario_keyword.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{
 ///   KeywordScenarioOutline, scenario_keyword_to_string,
 /// }
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn scenario_outline_reads_as_scenario_outline() -> Result(
@@ -347,8 +360,8 @@ pub type Examples {
 /// ) {
 ///   scenario_keyword_to_string(KeywordScenarioOutline)
 ///   |> should
-///   |> be_equal("Scenario Outline")
-///   |> or_fail_with("expected Scenario Outline")
+///   |> match_equal("Scenario Outline")
+///   |> require_match("expected Scenario Outline")
 /// }
 /// ```
 ///
@@ -371,11 +384,11 @@ pub type ScenarioKeyword {
 ///
 /// ## Example
 ///
-/// ### Build a scenario <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/scenario.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a scenario <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/scenario.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, KeywordScenario, Scenario, Step}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
@@ -400,12 +413,13 @@ pub type ScenarioKeyword {
 ///
 ///   scenario.name
 ///   |> should
-///   |> be_equal("Example scenario")
-///   |> or_fail_with("expected Scenario to be constructible")
+///   |> match_equal("Example scenario")
+///   |> require_match("expected Scenario to be constructible")
 /// }
 /// ```
 ///
 pub type Scenario {
+  /// The scenario steps and any example sections.
   Scenario(
     /// The keyword that started the scenario
     keyword: ScenarioKeyword,
@@ -433,11 +447,11 @@ pub type Scenario {
 ///
 /// ## Example
 ///
-/// ### Build a rule <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/rule.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a rule <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/rule.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Rule}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
@@ -450,7 +464,7 @@ pub type Scenario {
 ///     scenarios: [],
 ///   )
 ///   |> should
-///   |> be_equal(
+///   |> match_equal(
 ///     Rule(
 ///       name: "Stock",
 ///       description: None,
@@ -459,11 +473,12 @@ pub type Scenario {
 ///       scenarios: [],
 ///     ),
 ///   )
-///   |> or_fail_with("expected Rule to be constructible")
+///   |> require_match("expected Rule to be constructible")
 /// }
 /// ```
 ///
 pub type Rule {
+  /// Group related scenarios under a business rule.
   Rule(
     /// The text after `Rule:`. It is `""` when the line has no name.
     name: String,
@@ -495,11 +510,11 @@ pub type Rule {
 ///
 /// ## Example
 ///
-/// ### Build a feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/feature.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a feature <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/feature.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Feature, Given, KeywordScenario, Scenario, Step}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
@@ -535,12 +550,13 @@ pub type Rule {
 ///
 ///   feature.name
 ///   |> should
-///   |> be_equal("Example feature")
-///   |> or_fail_with("expected Feature to be constructible")
+///   |> match_equal("Example feature")
+///   |> require_match("expected Feature to be constructible")
 /// }
 /// ```
 ///
 pub type Feature {
+  /// A feature with its background, scenarios and rules.
   Feature(
     /// The feature name (from the Feature: line)
     name: String,
@@ -560,6 +576,12 @@ pub type Feature {
   )
 }
 
+/// A continuation must follow a step with a definite phase.
+pub type PhaseError {
+  /// This keyword had no preceding Given, When or Then step.
+  MissingPhase(keyword: StepKeyword)
+}
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -568,18 +590,18 @@ pub type Feature {
 ///
 /// ## Example
 ///
-/// ### Turn an Example keyword into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/scenario_keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Turn an Example keyword into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/scenario_keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{KeywordExample, scenario_keyword_to_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn example_reads_as_example() -> Result(AssertionResult, String) {
 ///   scenario_keyword_to_string(KeywordExample)
 ///   |> should
-///   |> be_equal("Example")
-///   |> or_fail_with("expected Example")
+///   |> match_equal("Example")
+///   |> require_match("expected Example")
 /// }
 /// ```
 ///
@@ -596,18 +618,18 @@ pub fn scenario_keyword_to_string(keyword keyword: ScenarioKeyword) -> String {
 ///
 /// ## Example
 ///
-/// ### Turn a step keyword into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Turn a step keyword into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Given, keyword_to_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn given_reads_as_given() -> Result(AssertionResult, String) {
 ///   keyword_to_string(Given)
 ///   |> should
-///   |> be_equal("Given")
-///   |> or_fail_with("expected Given")
+///   |> match_equal("Given")
+///   |> require_match("expected Given")
 /// }
 /// ```
 ///
@@ -628,31 +650,31 @@ pub fn keyword_to_string(keyword keyword: StepKeyword) -> String {
 ///
 /// ## Example
 ///
-/// ### Read a step keyword from text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_from_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a step keyword from text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/keyword_from_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/types.{Then, keyword_from_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/types.{Then, parse_keyword}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
 /// pub fn then_text_reads_as_then() -> Result(AssertionResult, String) {
-///   keyword_from_string("Then")
+///   parse_keyword("Then")
 ///   |> should
-///   |> be_equal(Some(Then))
-///   |> or_fail_with("expected Some(Then)")
+///   |> match_equal(Some(Then))
+///   |> require_match("expected Some(Then)")
 /// }
 /// ```
 ///
-pub fn keyword_from_string(text text: String) -> Option(StepKeyword) {
+pub fn parse_keyword(text text: String) -> Option(StepKeyword) {
   case text {
-    "Given" -> option.Some(Given)
-    "When" -> option.Some(When)
-    "Then" -> option.Some(Then)
-    "And" -> option.Some(And)
-    "But" -> option.Some(But)
-    "*" -> option.Some(Asterisk)
-    _ -> option.None
+    "Given" -> Some(Given)
+    "When" -> Some(When)
+    "Then" -> Some(Then)
+    "And" -> Some(And)
+    "But" -> Some(But)
+    "*" -> Some(Asterisk)
+    _ -> None
   }
 }
 
@@ -661,38 +683,38 @@ pub fn keyword_from_string(text text: String) -> Option(StepKeyword) {
 ///
 /// `Given`, `When` and `Then` give their own phase. `And`, `But` and `*` give
 /// the phase of the step before them, so they need a previous phase. With no
-/// previous phase (`None`), they give `Error(Nil)`: a scenario cannot start
+/// previous phase (`None`), they give `Error(MissingPhase(keyword))`: a scenario cannot start
 /// with `And`, `But` or `*` unless a Background step comes before it.
 ///
 /// ## Example
 ///
-/// ### Resolve the phase of an And step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/resolve_phase.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Resolve the phase of an And step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/resolve_phase.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/types.{And, GivenPhase, resolve_phase}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/types.{And, GivenPhase, find_phase}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{Some}
 ///
 /// pub fn and_after_given_is_a_given_step() -> Result(AssertionResult, String) {
-///   resolve_phase(keyword: And, previous: Some(GivenPhase))
+///   find_phase(keyword: And, previous: Some(GivenPhase))
 ///   |> should
-///   |> be_equal(Ok(GivenPhase))
-///   |> or_fail_with("expected And after Given to be a Given step")
+///   |> match_equal(Ok(GivenPhase))
+///   |> require_match("expected And after Given to be a Given step")
 /// }
 /// ```
 ///
-pub fn resolve_phase(
+pub fn find_phase(
   keyword keyword: StepKeyword,
   previous previous: Option(StepPhase),
-) -> Result(StepPhase, Nil) {
+) -> Result(StepPhase, PhaseError) {
   case keyword {
     Given -> Ok(GivenPhase)
     When -> Ok(WhenPhase)
     Then -> Ok(ThenPhase)
-    And -> option.to_result(previous, Nil)
-    But -> option.to_result(previous, Nil)
-    Asterisk -> option.to_result(previous, Nil)
+    And -> to_result(previous, MissingPhase(keyword))
+    But -> to_result(previous, MissingPhase(keyword))
+    Asterisk -> to_result(previous, MissingPhase(keyword))
   }
 }
 
@@ -700,18 +722,18 @@ pub fn resolve_phase(
 ///
 /// ## Example
 ///
-/// ### Turn a phase into text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/phase_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Turn a phase into text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/phase_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{WhenPhase, phase_to_string}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn when_phase_reads_as_when() -> Result(AssertionResult, String) {
 ///   phase_to_string(WhenPhase)
 ///   |> should
-///   |> be_equal("When")
-///   |> or_fail_with("expected When")
+///   |> match_equal("When")
+///   |> require_match("expected When")
 /// }
 /// ```
 ///
@@ -729,18 +751,18 @@ pub fn phase_to_string(phase phase: StepPhase) -> String {
 ///
 /// ## Example
 ///
-/// ### Make an empty examples table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/empty_examples.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make an empty examples table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/empty_examples.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{ExamplesTable, empty_examples}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 ///
 /// pub fn empty_examples_have_no_rows() -> Result(AssertionResult, String) {
 ///   empty_examples()
 ///   |> should
-///   |> be_equal(ExamplesTable(headers: [], rows: []))
-///   |> or_fail_with("expected empty examples table")
+///   |> match_equal(ExamplesTable(headers: [], rows: []))
+///   |> require_match("expected empty examples table")
 /// }
 /// ```
 ///
@@ -754,22 +776,22 @@ pub fn empty_examples() -> ExamplesTable {
 ///
 /// ## Example
 ///
-/// ### Make an empty background <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/types/empty_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make an empty background <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/types/empty_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/types.{Background, empty_background}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
 /// import gleam/option.{None}
 ///
 /// pub fn empty_background_has_no_steps() -> Result(AssertionResult, String) {
 ///   empty_background()
 ///   |> should
-///   |> be_equal(Background(name: "", description: None, steps: []))
-///   |> or_fail_with("expected empty background")
+///   |> match_equal(Background(name: "", description: None, steps: []))
+///   |> require_match("expected empty background")
 /// }
 /// ```
 ///
 pub fn empty_background() -> Background {
-  Background(name: "", description: option.None, steps: [])
+  Background(name: "", description: None, steps: [])
 }

@@ -128,6 +128,12 @@ pub fn without_colors_in_error_output(run: ChildRun) -> ChildRun {
   ChildRun(..run, error_output: replace(run.error_output, color_pattern, ""))
 }
 
+/// Replace each match of `pattern` in `text` with `replacement`.
+pub fn replace(text: String, pattern: String, replacement: String) -> String {
+  let assert Ok(compiled) = from_string(pattern)
+  regexp.replace(each: compiled, in: text, with: replacement)
+}
+
 /// An ANSI colour code, such as `\u{001b}[90m`.
 const color_pattern = "\u{001b}\\[[0-9;]*m"
 
@@ -159,12 +165,6 @@ fn last_carriage_return_part(first_line: String, rest: String) -> String {
 fn last_part(parts: List(String)) -> String {
   last(parts)
   |> result.unwrap("")
-}
-
-/// Replace each match of `pattern` in `text` with `replacement`.
-pub fn replace(text: String, pattern: String, replacement: String) -> String {
-  let assert Ok(compiled) = from_string(pattern)
-  regexp.replace(each: compiled, in: text, with: replacement)
 }
 
 fn test_with_timeout(

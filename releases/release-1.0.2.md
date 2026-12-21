@@ -4,6 +4,10 @@
 
 Dream Test 1.0.2 adds test skipping support and proper exit code handling for CI integration.
 
+## Key Highlights
+
+Test authors can skip a case and use the runner exit code in CI.
+
 ## What's New
 
 ### Test Skipping with `skip`
@@ -103,3 +107,11 @@ This release is fully backward compatible. All existing code continues to work w
 ---
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
+
+## Testing
+
+Check that skipped cases stay out of the failed count and a failing case sets an unsuccessful exit code.
+
+## Community
+
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

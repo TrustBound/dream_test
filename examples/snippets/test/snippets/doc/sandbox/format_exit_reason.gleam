@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/sandbox.{format_exit_reason}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -8,11 +8,16 @@ import gleam/erlang/process.{Abnormal}
 pub fn tests() -> TestSuite {
   describe("Exit reasons", [
     it("format_exit_reason shows an abnormal reason as Gleam text", fn() {
-      Abnormal(string("boom"))
-      |> format_exit_reason
+      // Act
+      let actual_value =
+        Abnormal(string("boom"))
+        |> format_exit_reason
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal("\"boom\"")
-      |> or_fail_with("expected the quoted reason")
+      |> match_equal("\"boom\"")
+      |> require_match("expected the quoted reason")
     }),
   ])
 }

@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/matchers/snapshot/clear_snapshot.{
@@ -21,8 +21,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected hello_matches_snapshot to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected hello_matches_snapshot to pass")
     }),
     it("some_one_matches_snapshot passes", fn() {
       // Act
@@ -31,8 +31,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected some_one_matches_snapshot to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected some_one_matches_snapshot to pass")
     }),
     it("clear_snapshot_deletes_file passes", fn() {
       // Act
@@ -41,8 +41,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected clear_snapshot_deletes_file to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected clear_snapshot_deletes_file to pass")
     }),
     it("clear_two_snapshots passes", fn() {
       // Act
@@ -51,8 +51,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected clear_two_snapshots to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected clear_two_snapshots to pass")
     }),
   ])
 }

@@ -16,7 +16,7 @@ import gleam/string.{inspect, starts_with}
 /// What each database test gets: the connection, and the recorder that
 /// made it.
 pub type Database {
-  Database(db: Connection, recorder: recorder.Recorder)
+  Database(connection: Connection, recorder: recorder.Recorder)
 }
 
 /// The database of `make db-up`. Only a record run connects to it.
@@ -50,29 +50,15 @@ pub fn start_database(
     |> result.map_error(inspect),
   )
   // In playback mode, nothing connects to the database
-  use db <- result.try(
+  use database <- result.try(
     recorder.connect(recorder, config) |> result.map_error(inspect),
   )
-  use Nil <- result.try(create_schema(db))
-  Ok(Database(db:, recorder:))
+  use Nil <- result.try(create_schema(database))
+  Ok(Database(connection: database, recorder:))
 }
 
 pub fn stop_database(database: Database) -> Result(Nil, String) {
   recorder.stop(database.recorder)
-}
-
-// The schema queries go through the recorder too, so playback answers
-// them from the file.
-fn create_schema(db: Connection) -> Result(Nil, String) {
-  [
-    "DROP TABLE IF EXISTS tasks",
-    "CREATE TABLE tasks (id serial PRIMARY KEY, title text NOT NULL, done boolean NOT NULL DEFAULT false, share_token text NOT NULL DEFAULT md5(random()::text))",
-  ]
-  |> try_each(fn(sql) {
-    dream_postgres_client.query(sql)
-    |> execute(db)
-    |> result.map_error(describe_query_error)
-  })
 }
 
 /// The text of the `RecorderError` of a query that the recorder failed,
@@ -82,6 +68,20 @@ pub fn describe_query_error(error: QueryError) -> String {
     Ok(recorder_error) -> recorder.describe_error(recorder_error)
     Error(Nil) -> inspect(error)
   }
+}
+
+// The schema queries go through the recorder too, so playback answers
+// them from the file.
+fn create_schema(connection: Connection) -> Result(Nil, String) {
+  [
+    "DROP TABLE IF EXISTS tasks",
+    "CREATE TABLE tasks (id serial PRIMARY KEY, title text NOT NULL, done boolean NOT NULL DEFAULT false, share_token text NOT NULL DEFAULT md5(random()::text))",
+  ]
+  |> try_each(fn(sql) {
+    dream_postgres_client.query(sql)
+    |> execute(connection)
+    |> result.map_error(describe_query_error)
+  })
 }
 
 /// Runs in record mode only, before the recorder writes a result: the

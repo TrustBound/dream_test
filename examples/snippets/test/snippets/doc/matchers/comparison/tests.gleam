@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/matchers/comparison/be_at_least.{ten_is_at_least_ten}
@@ -29,8 +29,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ten_is_greater_than_zero to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ten_is_greater_than_zero to pass")
     }),
     it("ten_is_less_than_one_hundred passes", fn() {
       // Act
@@ -39,8 +39,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ten_is_less_than_one_hundred to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ten_is_less_than_one_hundred to pass")
     }),
     it("ten_is_at_least_ten passes", fn() {
       // Act
@@ -49,8 +49,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ten_is_at_least_ten to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ten_is_at_least_ten to pass")
     }),
     it("ten_is_at_most_ten passes", fn() {
       // Act
@@ -59,8 +59,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ten_is_at_most_ten to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ten_is_at_most_ten to pass")
     }),
     it("five_is_between_one_and_ten passes", fn() {
       // Act
@@ -69,8 +69,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected five_is_between_one_and_ten to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected five_is_between_one_and_ten to pass")
     }),
     it("ten_is_in_range_zero_to_one_hundred passes", fn() {
       // Act
@@ -79,8 +79,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected ten_is_in_range_zero_to_one_hundred to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected ten_is_in_range_zero_to_one_hundred to pass")
     }),
     it("half_is_greater_than_zero passes", fn() {
       // Act
@@ -89,8 +89,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected half_is_greater_than_zero to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected half_is_greater_than_zero to pass")
     }),
     it("half_is_less_than_one passes", fn() {
       // Act
@@ -99,8 +99,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected half_is_less_than_one to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected half_is_less_than_one to pass")
     }),
   ])
 }

@@ -1,5 +1,5 @@
 import dream_test/matchers.{succeed}
-import dream_test/reporters/json.{report_pretty}
+import dream_test/reporters/json.{print_pretty}
 import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type RunReport}
@@ -8,11 +8,17 @@ import gleam/io.{print}
 
 pub fn example_suite() -> TestSuite {
   describe("Example Suite", [
-    it("passes", fn() { Ok(succeed()) }),
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn main() -> RunReport {
   let report = new([example_suite()]) |> run()
-  report |> report_pretty(print)
+  report |> print_pretty(print)
 }

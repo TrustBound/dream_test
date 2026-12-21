@@ -1,24 +1,19 @@
-import dream_test/coverage.{minimum_percent, show_missing, source_directory}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{
+  set_minimum_percent, set_show_missing, set_source_directory,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
-import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 import dream_test/unit.{describe, it}
 import gleam/option.{Some}
 import snippets/coverage/guide_coverage_first
 
 pub fn main() {
   runner.new([guide_coverage_first.tests()])
-  |> results_reporters([bdd.new()])
+  |> set_results_reporters([bdd.new()])
   |> runner.coverage(coverage_config())
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
-}
-
-fn coverage_config() {
-  coverage.new()
-  |> source_directory("src/app")
-  |> show_missing()
-  |> minimum_percent(90.0)
 }
 
 pub fn tests() {
@@ -30,8 +25,15 @@ pub fn tests() {
       // Assert
       minimum
       |> should
-      |> be_equal(Some(90.0))
-      |> or_fail_with("the minimum should be 90.0")
+      |> match_equal(Some(90.0))
+      |> require_match("the minimum should be 90.0")
     }),
   ])
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_source_directory("src/app")
+  |> set_show_missing()
+  |> set_minimum_percent(90.0)
 }

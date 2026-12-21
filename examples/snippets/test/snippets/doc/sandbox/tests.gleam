@@ -1,8 +1,8 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/sandbox.{SandboxConfig}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type Status, Passed, full_name, report_tests}
+import dream_test/types.{type Status, Passed, get_full_name, get_tests}
 import dream_test/unit.{describe, it}
 import gleam/list.{map}
 import snippets/doc/sandbox/check_setup_process as check_setup_process_example
@@ -16,14 +16,6 @@ import snippets/doc/sandbox/sandbox_config.{one_second_config}
 import snippets/doc/sandbox/stop_setup_process as stop_setup_process_example
 import snippets/doc/sandbox/with_crash_reports.{debugging_config}
 
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  new([suite])
-  |> silent()
-  |> run()
-  |> report_tests
-  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: sandbox", [
     it("config_for_most_tests gives a 5 second timeout", fn() {
@@ -33,8 +25,8 @@ pub fn tests() -> TestSuite {
       // Assert
       config
       |> should
-      |> be_equal(SandboxConfig(timeout_ms: 5000, show_crash_reports: False))
-      |> or_fail_with("expected 5000 ms and no crash reports")
+      |> match_equal(SandboxConfig(timeout_ms: 5000, show_crash_reports: False))
+      |> require_match("expected 5000 ms and no crash reports")
     }),
     it("run_isolated.tests passes all three tests", fn() {
       // Act
@@ -43,7 +35,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           [
             "Sandboxing",
@@ -66,7 +58,7 @@ pub fn tests() -> TestSuite {
           Passed,
         ),
       ])
-      |> or_fail_with("expected the three sandbox tests to pass")
+      |> require_match("expected the three sandbox tests to pass")
     }),
     it("sandbox_config.one_second_config gives a one second timeout", fn() {
       // Act
@@ -75,8 +67,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(SandboxConfig(timeout_ms: 1000, show_crash_reports: False))
-      |> or_fail_with("expected a one second timeout and no crash reports")
+      |> match_equal(SandboxConfig(timeout_ms: 1000, show_crash_reports: False))
+      |> require_match("expected a one second timeout and no crash reports")
     }),
     it("with_crash_reports.debugging_config shows crash reports", fn() {
       // Act
@@ -85,8 +77,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(SandboxConfig(timeout_ms: 5000, show_crash_reports: True))
-      |> or_fail_with("expected the default timeout with crash reports")
+      |> match_equal(SandboxConfig(timeout_ms: 5000, show_crash_reports: True))
+      |> require_match("expected the default timeout with crash reports")
     }),
     it("run_catching.tests passes", fn() {
       // Act
@@ -95,13 +87,13 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           ["run_catching", "returns the value of a function that returns"],
           Passed,
         ),
       ])
-      |> or_fail_with("expected the run_catching test to pass")
+      |> require_match("expected the run_catching test to pass")
     }),
     it("format_exit_reason.tests passes", fn() {
       // Act
@@ -110,7 +102,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           [
             "Exit reasons",
@@ -119,7 +111,7 @@ pub fn tests() -> TestSuite {
           Passed,
         ),
       ])
-      |> or_fail_with("expected the exit reason test to pass")
+      |> require_match("expected the exit reason test to pass")
     }),
     it("kill_and_wait.tests passes", fn() {
       // Act
@@ -128,10 +120,10 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["kill_and_wait", "returns when the process is gone"], Passed),
       ])
-      |> or_fail_with("expected the kill_and_wait test to pass")
+      |> require_match("expected the kill_and_wait test to pass")
     }),
     it("run_in_setup_process.tests passes", fn() {
       // Act
@@ -140,7 +132,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           [
             "Setup processes",
@@ -149,7 +141,7 @@ pub fn tests() -> TestSuite {
           Passed,
         ),
       ])
-      |> or_fail_with("expected the run_in_setup_process test to pass")
+      |> require_match("expected the run_in_setup_process test to pass")
     }),
     it("check_setup_process.tests passes", fn() {
       // Act
@@ -158,7 +150,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           [
             "Setup processes",
@@ -167,7 +159,7 @@ pub fn tests() -> TestSuite {
           Passed,
         ),
       ])
-      |> or_fail_with("expected the check_setup_process test to pass")
+      |> require_match("expected the check_setup_process test to pass")
     }),
     it("stop_setup_process.tests passes", fn() {
       // Act
@@ -176,13 +168,23 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(
           ["Setup processes", "stop_setup_process stops a setup process"],
           Passed,
         ),
       ])
-      |> or_fail_with("expected the stop_setup_process test to pass")
+      |> require_match("expected the stop_setup_process test to pass")
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  new([suite])
+  |> silent()
+  |> run()
+  |> get_tests
+  |> map(fn(result) {
+    #(get_full_name(result.groups, result.name), result.status)
+  })
 }

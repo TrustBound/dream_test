@@ -1,7 +1,7 @@
 // ✅ Good: Explicit type import
 import dream_test/types.{type Status, type TestResult, Passed, TestResult, Unit}
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 
 pub fn status_of(result: TestResult) -> Status {
@@ -17,8 +17,8 @@ pub fn tests() {
       // Assert
       status
       |> should
-      |> be_equal(Passed)
-      |> or_fail_with("the result should have passed")
+      |> match_equal(Passed)
+      |> require_match("the result should have passed")
     }),
   ])
 }

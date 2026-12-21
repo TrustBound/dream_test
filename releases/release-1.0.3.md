@@ -4,6 +4,10 @@
 
 Dream Test 1.0.3 improves pipeline composability by having `report` return results.
 
+## Key Highlights
+
+Reporting returns the results so the pipeline can inspect them after printing.
+
 ## What's New
 
 ### Cleaner Test Pipelines
@@ -69,11 +73,10 @@ This release is fully backward compatible. All existing code continues to work w
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
 
+## Testing
 
+Pass results through the reporter and compare its return value with the original results.
 
+## Community
 
-
-
-
-
-
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

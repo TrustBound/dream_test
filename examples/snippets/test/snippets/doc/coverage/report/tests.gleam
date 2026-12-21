@@ -1,5 +1,8 @@
-import dream_test/coverage/report.{LineCoverage}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage_reports/report.{
+  LineCoverage, get_excluded_files, get_excluded_reason, get_ignored_first_line,
+  get_ignored_ranges, get_ignored_reason, get_inexact_line_files,
+}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
 import snippets/doc/coverage/report/add_excluded_files.{
@@ -62,14 +65,14 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: "src/app/cart.gleam: 2/3\nsrc/app/order.gleam: 0/1\n",
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the lines that ran in each file")
+      |> require_match("expected the lines that ran in each file")
     }),
     it("cart_report gives the documented result", fn() {
       // Act
@@ -78,38 +81,38 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         report.new([
           report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
         ]),
       )
-      |> or_fail_with("expected cart_report to give the documented result")
+      |> require_match("expected cart_report to give the documented result")
     }),
     it("debug_only_range keeps the first line", fn() {
       // Arrange
       let range = debug_only_range()
 
       // Act
-      let result = report.ignored_first_line(range)
+      let result = get_ignored_first_line(range)
 
       // Assert
       result
       |> should
-      |> be_equal(40)
-      |> or_fail_with("expected debug_only_range to start at line 40")
+      |> match_equal(40)
+      |> require_match("expected debug_only_range to start at line 40")
     }),
     it("debug_only_range keeps the reason", fn() {
       // Arrange
       let range = debug_only_range()
 
       // Act
-      let result = report.ignored_reason(range)
+      let result = get_ignored_reason(range)
 
       // Assert
       result
       |> should
-      |> be_equal(Some("debug only"))
-      |> or_fail_with("expected debug_only_range to keep its reason")
+      |> match_equal(Some("debug only"))
+      |> require_match("expected debug_only_range to keep its reason")
     }),
     it("range_starts_at_line_forty gives the documented result", fn() {
       // Act
@@ -118,8 +121,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(40)
-      |> or_fail_with(
+      |> match_equal(40)
+      |> require_match(
         "expected range_starts_at_line_forty to give the documented result",
       )
     }),
@@ -130,8 +133,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(44)
-      |> or_fail_with(
+      |> match_equal(44)
+      |> require_match(
         "expected range_ends_at_line_forty_four to give the documented result",
       )
     }),
@@ -142,8 +145,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some("debug only"))
-      |> or_fail_with(
+      |> match_equal(Some("debug only"))
+      |> require_match(
         "expected range_reason_is_debug_only to give the documented result",
       )
     }),
@@ -152,13 +155,13 @@ pub fn tests() {
       let value = generated_database_file()
 
       // Act
-      let result = report.excluded_reason(value)
+      let result = get_excluded_reason(value)
 
       // Assert
       result
       |> should
-      |> be_equal(Some("generated code"))
-      |> or_fail_with(
+      |> match_equal(Some("generated code"))
+      |> require_match(
         "expected generated_database_file to hold the expected value",
       )
     }),
@@ -169,8 +172,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("src/app/generated/db.gleam")
-      |> or_fail_with(
+      |> match_equal("src/app/generated/db.gleam")
+      |> require_match(
         "expected excluded_path_is_generated_database to give the documented result",
       )
     }),
@@ -181,8 +184,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("src/app/generated/**")
-      |> or_fail_with(
+      |> match_equal("src/app/generated/**")
+      |> require_match(
         "expected excluded_pattern_is_generated_folder to give the documented result",
       )
     }),
@@ -193,8 +196,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Some("generated code"))
-      |> or_fail_with(
+      |> match_equal(Some("generated code"))
+      |> require_match(
         "expected excluded_reason_is_generated_code to give the documented result",
       )
     }),
@@ -208,10 +211,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected report_with_one_file to hold the expected value",
       )
     }),
@@ -225,11 +228,11 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         LineCoverage(line: 3, calls: 2),
         LineCoverage(line: 4, calls: 0),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected cart_file_with_sorted_lines to hold the expected value",
       )
     }),
@@ -238,19 +241,19 @@ pub fn tests() {
       let value = cart_file_with_debug_lines_ignored()
 
       // Act
-      let result = report.ignored_ranges(value)
+      let result = get_ignored_ranges(value)
 
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.ignored_range(
           first_line: 40,
           last_line: 44,
           reason: Some("debug only"),
         ),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected cart_file_with_debug_lines_ignored to hold the expected value",
       )
     }),
@@ -261,10 +264,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.ignored_range(first_line: 71, last_line: 71, reason: None),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected ignored_ranges_of_cart_file to give the documented result",
       )
     }),
@@ -273,19 +276,19 @@ pub fn tests() {
       let value = report_with_generated_file_excluded()
 
       // Act
-      let result = report.excluded_files(value)
+      let result = get_excluded_files(value)
 
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.excluded_file(
           source_path: "src/app/generated/db.gleam",
           pattern: "src/app/generated/**",
           reason: Some("generated code"),
         ),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected report_with_generated_file_excluded to hold the expected value",
       )
     }),
@@ -296,14 +299,14 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.excluded_file(
           source_path: "src/app/generated/db.gleam",
           pattern: "src/app/generated/**",
           reason: None,
         ),
       ])
-      |> or_fail_with(
+      |> require_match(
         "expected excluded_files_of_report to give the documented result",
       )
     }),
@@ -312,13 +315,13 @@ pub fn tests() {
       let value = report_with_inexact_cart_lines()
 
       // Act
-      let result = report.inexact_line_files(value)
+      let result = get_inexact_line_files(value)
 
       // Assert
       result
       |> should
-      |> be_equal(["src/app/cart.gleam"])
-      |> or_fail_with(
+      |> match_equal(["src/app/cart.gleam"])
+      |> require_match(
         "expected report_with_inexact_cart_lines to hold the expected value",
       )
     }),
@@ -329,8 +332,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(["src/app/cart.gleam"])
-      |> or_fail_with(
+      |> match_equal(["src/app/cart.gleam"])
+      |> require_match(
         "expected inexact_line_files_of_report to give the documented result",
       )
     }),
@@ -341,10 +344,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         report.file("src/app/cart.gleam", [LineCoverage(line: 3, calls: 1)]),
       ])
-      |> or_fail_with("expected files_of_report to give the documented result")
+      |> require_match("expected files_of_report to give the documented result")
     }),
     it("source_path_of_cart_file gives the documented result", fn() {
       // Act
@@ -353,8 +356,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("src/app/cart.gleam")
-      |> or_fail_with(
+      |> match_equal("src/app/cart.gleam")
+      |> require_match(
         "expected source_path_of_cart_file to give the documented result",
       )
     }),
@@ -365,8 +368,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([LineCoverage(line: 3, calls: 1)])
-      |> or_fail_with("expected lines_of_file to give the documented result")
+      |> match_equal([LineCoverage(line: 3, calls: 1)])
+      |> require_match("expected lines_of_file to give the documented result")
     }),
     it("missed_ranges_of_file gives the documented result", fn() {
       // Act
@@ -375,8 +378,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal([#(1, 2), #(5, 5)])
-      |> or_fail_with(
+      |> match_equal([#(1, 2), #(5, 5)])
+      |> require_match(
         "expected missed_ranges_of_file to give the documented result",
       )
     }),
@@ -387,8 +390,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(1)
-      |> or_fail_with("expected one_line_was_hit to give the documented result")
+      |> match_equal(1)
+      |> require_match(
+        "expected one_line_was_hit to give the documented result",
+      )
     }),
     it("two_lines_are_executable gives the documented result", fn() {
       // Act
@@ -397,8 +402,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(2)
-      |> or_fail_with(
+      |> match_equal(2)
+      |> require_match(
         "expected two_lines_are_executable to give the documented result",
       )
     }),
@@ -409,8 +414,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(2)
-      |> or_fail_with(
+      |> match_equal(2)
+      |> require_match(
         "expected hit_lines_in_all_files to give the documented result",
       )
     }),
@@ -421,8 +426,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(3)
-      |> or_fail_with(
+      |> match_equal(3)
+      |> require_match(
         "expected executable_lines_in_all_files to give the documented result",
       )
     }),

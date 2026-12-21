@@ -9,7 +9,13 @@ import gleam/option.{None}
 pub fn run_one_suite() -> RunTreeParallelWithReporterResult {
   let cart_suite =
     describe("Cart", [
-      it("starts empty", fn() { Ok(succeed()) }),
+      it("starts empty", fn() {
+        // Act
+        let outcome = succeed()
+
+        // Assert
+        Ok(outcome)
+      }),
     ])
   run(
     suite: cart_suite,

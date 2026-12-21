@@ -6,34 +6,34 @@
 //// You’ll typically:
 ////
 //// - Start with `should` (wrap a value for matching)
-//// - Apply one or more matchers (like `be_equal`, `be_some`, `contain_string`)
-//// - Finish with `or_fail_with("...")` to produce the final test result
+//// - Apply one or more matchers (like `match_equal`, `match_some`, `match_substring`)
+//// - Finish with `require_match("...")` to produce the final test result
 ////
 //// ## Available Matchers
 ////
 //// | Category       | Matchers                                                    |
 //// |----------------|-------------------------------------------------------------|
-//// | **Equality**   | `be_equal`, `not_equal`                                     |
-//// | **Boolean**    | `be_true`, `be_false`                                       |
-//// | **Option**     | `be_some`, `be_none`                                        |
-//// | **Result**     | `be_ok`, `be_error`                                         |
-//// | **Collections**| `contain`, `not_contain`, `have_length`, `be_empty`         |
-//// | **Comparison** | `be_greater_than`, `be_less_than`, `be_at_least`, `be_at_most`, `be_between`, `be_in_range`, `be_greater_than_float`, `be_less_than_float` |
-//// | **String**     | `start_with`, `end_with`, `contain_string`, `match_regex`   |
+//// | **Equality**   | `match_equal`, `match_unequal`                                     |
+//// | **Boolean**    | `match_true`, `match_false`                                       |
+//// | **Option**     | `match_some`, `match_none`                                        |
+//// | **Result**     | `match_ok`, `match_error`                                         |
+//// | **Collections**| `contain`, `match_absence`, `match_length`, `match_empty`         |
+//// | **Comparison** | `match_greater_than`, `match_less_than`, `match_at_least`, `match_at_most`, `match_between`, `match_in_range`, `match_greater_than_float`, `match_less_than_float` |
+//// | **String**     | `start_with`, `match_suffix`, `match_substring`, `match_regex`   |
 //// | **Snapshot**   | `match_snapshot`, `match_snapshot_inspect`                  |
 ////
 //// ## Chaining Matchers
 ////
 //// Some matchers “unwrap” values:
-//// - `be_some()` turns `Option(a)` into `a`
-//// - `be_ok()` turns `Result(a, e)` into `a`
+//// - `match_some()` turns `Option(a)` into `a`
+//// - `match_ok()` turns `Result(a, e)` into `a`
 ////
 //// That’s why you can chain checks after them.
 ////
 //// ## Explicit failures
 ////
 //// Sometimes you need to explicitly return “pass” or “fail” from a branch of a
-//// `case` expression. Use `succeed()` / `fail_with("...")` for that.
+//// `case` expression. Use `succeed()` / `build_failure("...")` for that.
 ////
 //// ## Imports
 ////
@@ -41,53 +41,19 @@
 //// with `matchers.`. The examples in these docs assume you imported the matcher
 //// functions you’re using.
 
-import dream_test/matchers/boolean
-import dream_test/matchers/collection
-import dream_test/matchers/comparison
-import dream_test/matchers/equality
-import dream_test/matchers/option
-import dream_test/matchers/result
-import dream_test/matchers/snapshot
-import dream_test/matchers/string
+import dream_test/matcher/boolean
+import dream_test/matcher/collection
+import dream_test/matcher/comparison
+import dream_test/matcher/equality
+import dream_test/matcher/option
+import dream_test/matcher/result
+import dream_test/matcher/snapshot
+import dream_test/matcher/string
 import dream_test/types.{
   type AssertionResult, type MatchResult, AssertionFailed, AssertionFailure,
   AssertionOk, MatchFailed, MatchOk,
 }
-import gleam/option as gleam_option
-
-/// Start a matcher chain.
-///
-/// This wraps a value so it can be piped through matchers.
-/// Every matcher chain starts with `should`.
-///
-/// ## Example
-///
-/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-///
-/// ```gleam
-/// import dream_test/matchers.{be_true, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
-///
-/// pub fn true_is_true() -> Result(AssertionResult, String) {
-///   True
-///   |> should
-///   |> be_true()
-///   |> or_fail_with("expected True")
-/// }
-/// ```
-///
-/// ## Parameters
-///
-/// - `value`: any value you want to make assertions about
-///
-/// ## Returns
-///
-/// A `MatchResult(a)` containing `value`. Subsequent matchers will either:
-/// - preserve this value (for “checking” matchers), or
-/// - transform it (for “unwrapping” matchers like `be_some` / `be_ok`).
-pub fn should(value value: a) -> MatchResult(a) {
-  MatchOk(value)
-}
+import gleam/option.{None} as _
 
 // =============================================================================
 // Equality Matchers
@@ -99,17 +65,17 @@ pub fn should(value value: a) -> MatchResult(a) {
 ///
 /// ## Example
 ///
-/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn sum_equals_five() -> Result(AssertionResult, String) {
 ///   2 + 3
 ///   |> should
-///   |> be_equal(5)
-///   |> or_fail_with("2 + 3 should equal 5")
+///   |> match_equal(5)
+///   |> require_match("2 + 3 should equal 5")
 /// }
 /// ```
 ///
@@ -123,23 +89,23 @@ pub fn should(value value: a) -> MatchResult(a) {
 /// A `MatchResult(a)`:
 /// - On success, the original value is preserved for further chaining.
 /// - On failure, the chain becomes failed and later matchers are skipped.
-pub const be_equal = equality.be_equal
+pub const match_equal = equality.match_equal
 
 /// Assert that a value does not equal the unexpected value.
 ///
 /// ## Example
 ///
-/// ### Assert that two values are not equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/not_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that two values are not equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/not_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{not_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_unequal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn sum_does_not_equal_three() -> Result(AssertionResult, String) {
 ///   10 + 3
 ///   |> should
-///   |> not_equal(3)
-///   |> or_fail_with("10 + 3 should not equal 3")
+///   |> match_unequal(3)
+///   |> require_match("10 + 3 should not equal 3")
 /// }
 /// ```
 ///
@@ -153,7 +119,7 @@ pub const be_equal = equality.be_equal
 /// A `MatchResult(a)`:
 /// - On success, the original value is preserved for further chaining.
 /// - On failure, the chain becomes failed and later matchers are skipped.
-pub const not_equal = equality.not_equal
+pub const match_unequal = equality.match_unequal
 
 // =============================================================================
 // Boolean Matchers
@@ -163,17 +129,17 @@ pub const not_equal = equality.not_equal
 ///
 /// ## Example
 ///
-/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_true, or_fail_with, should}
+/// import dream_test/matchers.{match_true, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn true_is_true() -> Result(AssertionResult, String) {
 ///   True
 ///   |> should
-///   |> be_true()
-///   |> or_fail_with("expected True")
+///   |> match_true()
+///   |> require_match("expected True")
 /// }
 /// ```
 ///
@@ -184,23 +150,23 @@ pub const not_equal = equality.not_equal
 /// ## Returns
 ///
 /// A `MatchResult(Bool)` preserving the boolean for further chaining.
-pub const be_true = boolean.be_true
+pub const match_true = boolean.match_true
 
 /// Assert that a value is `False`.
 ///
 /// ## Example
 ///
-/// ### Assert that a value is false <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_false.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a value is false <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_false.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_false, or_fail_with, should}
+/// import dream_test/matchers.{match_false, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn false_is_false() -> Result(AssertionResult, String) {
 ///   False
 ///   |> should
-///   |> be_false()
-///   |> or_fail_with("expected False")
+///   |> match_false()
+///   |> require_match("expected False")
 /// }
 /// ```
 ///
@@ -211,7 +177,7 @@ pub const be_true = boolean.be_true
 /// ## Returns
 ///
 /// A `MatchResult(Bool)` preserving the boolean for further chaining.
-pub const be_false = boolean.be_false
+pub const match_false = boolean.match_false
 
 // =============================================================================
 // Option Matchers
@@ -220,23 +186,23 @@ pub const be_false = boolean.be_false
 /// Assert that an `Option` is `Some` and extract its value.
 ///
 /// If the assertion passes, the inner value is passed to subsequent matchers.
-/// This enables chaining like `be_some() |> be_equal(42)`.
+/// This enables chaining like `match_some() |> match_equal(42)`.
 ///
 /// ## Example
 ///
-/// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, be_some, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, match_some, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/option.{Some}
 ///
 /// pub fn some_holds_forty_two() -> Result(AssertionResult, String) {
 ///   Some(42)
 ///   |> should
-///   |> be_some()
-///   |> be_equal(42)
-///   |> or_fail_with("expected Some(42)")
+///   |> match_some()
+///   |> match_equal(42)
+///   |> require_match("expected Some(42)")
 /// }
 /// ```
 ///
@@ -249,24 +215,24 @@ pub const be_false = boolean.be_false
 /// A `MatchResult(a)`:
 /// - On `Some(value)`, the chain continues with the unwrapped `value`.
 /// - On `None`, the chain becomes failed and later matchers are skipped.
-pub const be_some = option.be_some
+pub const match_some = option.match_some
 
 /// Assert that an `Option` is `None`.
 ///
 /// ## Example
 ///
-/// ### Assert that an option is None <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/option/be_none.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an option is None <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/option/be_none.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_none, or_fail_with, should}
+/// import dream_test/matchers.{match_none, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/option.{None}
 ///
 /// pub fn none_is_empty() -> Result(AssertionResult, String) {
 ///   None
 ///   |> should
-///   |> be_none()
-///   |> or_fail_with("expected None")
+///   |> match_none()
+///   |> require_match("expected None")
 /// }
 /// ```
 ///
@@ -277,7 +243,7 @@ pub const be_some = option.be_some
 /// ## Returns
 ///
 /// A `MatchResult(Nil)` that continues the chain with `Nil` on success.
-pub const be_none = option.be_none
+pub const match_none = option.match_none
 
 // =============================================================================
 // Result Matchers
@@ -286,22 +252,22 @@ pub const be_none = option.be_none
 /// Assert that a `Result` is `Ok` and extract its value.
 ///
 /// If the assertion passes, the `Ok` value is passed to subsequent matchers.
-/// This enables chaining like `be_ok() |> be_equal(42)`.
+/// This enables chaining like `match_ok() |> match_equal(42)`.
 ///
 /// ## Example
 ///
-/// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, match_ok, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ok_holds_hello() -> Result(AssertionResult, String) {
 ///   Ok("hello")
 ///   |> should
-///   |> be_ok()
-///   |> be_equal("hello")
-///   |> or_fail_with("expected Ok(\"hello\")")
+///   |> match_ok()
+///   |> match_equal("hello")
+///   |> require_match("expected Ok(\"hello\")")
 /// }
 /// ```
 ///
@@ -312,7 +278,7 @@ pub const be_none = option.be_none
 /// ## Returns
 ///
 /// A `MatchResult(a)` containing the unwrapped `Ok` value on success.
-pub const be_ok = result.be_ok
+pub const match_ok = result.match_ok
 
 /// Assert that a `Result` is `Error` and extract the error value.
 ///
@@ -320,18 +286,18 @@ pub const be_ok = result.be_ok
 ///
 /// ## Example
 ///
-/// ### Unwrap Error and check the error value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/result/be_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Error and check the error value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/result/be_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, be_error, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, match_error, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn error_holds_nope() -> Result(AssertionResult, String) {
 ///   Error("nope")
 ///   |> should
-///   |> be_error()
-///   |> be_equal("nope")
-///   |> or_fail_with("expected Error(\"nope\")")
+///   |> match_error()
+///   |> match_equal("nope")
+///   |> require_match("expected Error(\"nope\")")
 /// }
 /// ```
 ///
@@ -342,7 +308,7 @@ pub const be_ok = result.be_ok
 /// ## Returns
 ///
 /// A `MatchResult(e)` containing the unwrapped error value on success.
-pub const be_error = result.be_error
+pub const match_error = result.match_error
 
 // =============================================================================
 // Collection Matchers
@@ -352,17 +318,17 @@ pub const be_error = result.be_error
 ///
 /// ## Example
 ///
-/// ### Assert that a list contains an item <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list contains an item <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{contain, or_fail_with, should}
+/// import dream_test/matchers.{contain, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_contains_two() -> Result(AssertionResult, String) {
 ///   [1, 2, 3]
 ///   |> should
 ///   |> contain(2)
-///   |> or_fail_with("expected list to contain 2")
+///   |> require_match("expected list to contain 2")
 /// }
 /// ```
 ///
@@ -380,17 +346,17 @@ pub const contain = collection.contain
 ///
 /// ## Example
 ///
-/// ### Assert that a list does not contain an item <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/not_contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list does not contain an item <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/not_contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{not_contain, or_fail_with, should}
+/// import dream_test/matchers.{match_absence, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_does_not_contain_d() -> Result(AssertionResult, String) {
 ///   ["a", "b", "c"]
 ///   |> should
-///   |> not_contain("d")
-///   |> or_fail_with("expected list to not contain \"d\"")
+///   |> match_absence("d")
+///   |> require_match("expected list to not contain \"d\"")
 /// }
 /// ```
 ///
@@ -402,23 +368,23 @@ pub const contain = collection.contain
 /// ## Returns
 ///
 /// A `MatchResult(List(a))` preserving the list for further chaining.
-pub const not_contain = collection.not_contain
+pub const match_absence = collection.match_absence
 
 /// Assert that a list has a specific length.
 ///
 /// ## Example
 ///
-/// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{have_length, or_fail_with, should}
+/// import dream_test/matchers.{match_length, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_has_three_items() -> Result(AssertionResult, String) {
 ///   [1, 2, 3]
 ///   |> should
-///   |> have_length(3)
-///   |> or_fail_with("expected list length 3")
+///   |> match_length(3)
+///   |> require_match("expected list length 3")
 /// }
 /// ```
 ///
@@ -430,23 +396,23 @@ pub const not_contain = collection.not_contain
 /// ## Returns
 ///
 /// A `MatchResult(List(a))` preserving the list for further chaining.
-pub const have_length = collection.have_length
+pub const match_length = collection.match_length
 
 /// Assert that a list is empty.
 ///
 /// ## Example
 ///
-/// ### Assert that a list is empty <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/be_empty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list is empty <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/be_empty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_empty, or_fail_with, should}
+/// import dream_test/matchers.{match_empty, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_is_empty() -> Result(AssertionResult, String) {
 ///   []
 ///   |> should
-///   |> be_empty()
-///   |> or_fail_with("expected empty list")
+///   |> match_empty()
+///   |> require_match("expected empty list")
 /// }
 /// ```
 ///
@@ -457,7 +423,7 @@ pub const have_length = collection.have_length
 /// ## Returns
 ///
 /// A `MatchResult(List(a))` preserving the list for further chaining.
-pub const be_empty = collection.be_empty
+pub const match_empty = collection.match_empty
 
 // =============================================================================
 // Comparison Matchers (Int)
@@ -467,17 +433,17 @@ pub const be_empty = collection.be_empty
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_greater_than, or_fail_with, should}
+/// import dream_test/matchers.{match_greater_than, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ten_is_greater_than_zero() -> Result(AssertionResult, String) {
 ///   10
 ///   |> should
-///   |> be_greater_than(0)
-///   |> or_fail_with("expected 10 to be greater than 0")
+///   |> match_greater_than(0)
+///   |> require_match("expected 10 to be greater than 0")
 /// }
 /// ```
 ///
@@ -489,23 +455,23 @@ pub const be_empty = collection.be_empty
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_greater_than = comparison.be_greater_than
+pub const match_greater_than = comparison.match_greater_than
 
 /// Assert that an integer is less than a threshold.
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_less_than, or_fail_with, should}
+/// import dream_test/matchers.{match_less_than, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ten_is_less_than_one_hundred() -> Result(AssertionResult, String) {
 ///   10
 ///   |> should
-///   |> be_less_than(100)
-///   |> or_fail_with("expected 10 to be less than 100")
+///   |> match_less_than(100)
+///   |> require_match("expected 10 to be less than 100")
 /// }
 /// ```
 ///
@@ -517,23 +483,23 @@ pub const be_greater_than = comparison.be_greater_than
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_less_than = comparison.be_less_than
+pub const match_less_than = comparison.match_less_than
 
 /// Assert that an integer is at least a minimum value (>=).
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_at_least, or_fail_with, should}
+/// import dream_test/matchers.{match_at_least, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ten_is_at_least_ten() -> Result(AssertionResult, String) {
 ///   10
 ///   |> should
-///   |> be_at_least(10)
-///   |> or_fail_with("expected 10 to be at least 10")
+///   |> match_at_least(10)
+///   |> require_match("expected 10 to be at least 10")
 /// }
 /// ```
 ///
@@ -545,23 +511,23 @@ pub const be_less_than = comparison.be_less_than
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_at_least = comparison.be_at_least
+pub const match_at_least = comparison.match_at_least
 
 /// Assert that an integer is at most a maximum value (<=).
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_at_most, or_fail_with, should}
+/// import dream_test/matchers.{match_at_most, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ten_is_at_most_ten() -> Result(AssertionResult, String) {
 ///   10
 ///   |> should
-///   |> be_at_most(10)
-///   |> or_fail_with("expected 10 to be at most 10")
+///   |> match_at_most(10)
+///   |> require_match("expected 10 to be at most 10")
 /// }
 /// ```
 ///
@@ -573,7 +539,7 @@ pub const be_at_least = comparison.be_at_least
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_at_most = comparison.be_at_most
+pub const match_at_most = comparison.match_at_most
 
 /// Assert that an integer is between two values (exclusive).
 ///
@@ -581,17 +547,17 @@ pub const be_at_most = comparison.be_at_most
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_between, or_fail_with, should}
+/// import dream_test/matchers.{match_between, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn five_is_between_one_and_ten() -> Result(AssertionResult, String) {
 ///   5
 ///   |> should
-///   |> be_between(1, 10)
-///   |> or_fail_with("expected 5 to be between 1 and 10")
+///   |> match_between(1, 10)
+///   |> require_match("expected 5 to be between 1 and 10")
 /// }
 /// ```
 ///
@@ -604,7 +570,7 @@ pub const be_at_most = comparison.be_at_most
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_between = comparison.be_between
+pub const match_between = comparison.match_between
 
 /// Assert that an integer is within a range (inclusive).
 ///
@@ -612,17 +578,17 @@ pub const be_between = comparison.be_between
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_in_range, or_fail_with, should}
+/// import dream_test/matchers.{match_in_range, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn ten_is_in_range_zero_to_one_hundred() -> Result(AssertionResult, String) {
 ///   10
 ///   |> should
-///   |> be_in_range(0, 100)
-///   |> or_fail_with("expected 10 to be in range 0..100")
+///   |> match_in_range(0, 100)
+///   |> require_match("expected 10 to be in range 0..100")
 /// }
 /// ```
 ///
@@ -635,23 +601,23 @@ pub const be_between = comparison.be_between
 /// ## Returns
 ///
 /// A `MatchResult(Int)` preserving the integer for further chaining.
-pub const be_in_range = comparison.be_in_range
+pub const match_in_range = comparison.match_in_range
 
 /// Assert that a float is greater than a threshold.
 ///
 /// ## Example
 ///
-/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_greater_than_float, or_fail_with, should}
+/// import dream_test/matchers.{match_greater_than_float, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn half_is_greater_than_zero() -> Result(AssertionResult, String) {
 ///   0.5
 ///   |> should
-///   |> be_greater_than_float(0.0)
-///   |> or_fail_with("expected 0.5 to be greater than 0.0")
+///   |> match_greater_than_float(0.0)
+///   |> require_match("expected 0.5 to be greater than 0.0")
 /// }
 /// ```
 ///
@@ -663,23 +629,23 @@ pub const be_in_range = comparison.be_in_range
 /// ## Returns
 ///
 /// A `MatchResult(Float)` preserving the float for further chaining.
-pub const be_greater_than_float = comparison.be_greater_than_float
+pub const match_greater_than_float = comparison.match_greater_than_float
 
 /// Assert that a float is less than a threshold.
 ///
 /// ## Example
 ///
-/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_less_than_float, or_fail_with, should}
+/// import dream_test/matchers.{match_less_than_float, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn half_is_less_than_one() -> Result(AssertionResult, String) {
 ///   0.5
 ///   |> should
-///   |> be_less_than_float(1.0)
-///   |> or_fail_with("expected 0.5 to be less than 1.0")
+///   |> match_less_than_float(1.0)
+///   |> require_match("expected 0.5 to be less than 1.0")
 /// }
 /// ```
 ///
@@ -691,7 +657,7 @@ pub const be_greater_than_float = comparison.be_greater_than_float
 /// ## Returns
 ///
 /// A `MatchResult(Float)` preserving the float for further chaining.
-pub const be_less_than_float = comparison.be_less_than_float
+pub const match_less_than_float = comparison.match_less_than_float
 
 // =============================================================================
 // String Matchers
@@ -701,17 +667,17 @@ pub const be_less_than_float = comparison.be_less_than_float
 ///
 /// ## Example
 ///
-/// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{or_fail_with, should, start_with}
+/// import dream_test/matchers.{require_match, should, start_with}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn greeting_starts_with_hello() -> Result(AssertionResult, String) {
 ///   "hello world"
 ///   |> should
 ///   |> start_with("hello")
-///   |> or_fail_with("expected string to start with \"hello\"")
+///   |> require_match("expected string to start with \"hello\"")
 /// }
 /// ```
 ///
@@ -729,17 +695,17 @@ pub const start_with = string.start_with
 ///
 /// ## Example
 ///
-/// ### Assert that a string ends with a suffix <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/end_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string ends with a suffix <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/end_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{end_with, or_fail_with, should}
+/// import dream_test/matchers.{match_suffix, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn file_name_ends_with_gleam() -> Result(AssertionResult, String) {
 ///   "hello.gleam"
 ///   |> should
-///   |> end_with(".gleam")
-///   |> or_fail_with("expected .gleam suffix")
+///   |> match_suffix(".gleam")
+///   |> require_match("expected .gleam suffix")
 /// }
 /// ```
 ///
@@ -751,23 +717,23 @@ pub const start_with = string.start_with
 /// ## Returns
 ///
 /// A `MatchResult(String)` preserving the string for further chaining.
-pub const end_with = string.end_with
+pub const match_suffix = string.match_suffix
 
 /// Assert that a string contains a substring.
 ///
 /// ## Example
 ///
-/// ### Assert that a string contains a substring <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/contain_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string contains a substring <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/contain_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{contain_string, or_fail_with, should}
+/// import dream_test/matchers.{match_substring, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn greeting_contains_world() -> Result(AssertionResult, String) {
 ///   "hello world"
 ///   |> should
-///   |> contain_string("world")
-///   |> or_fail_with("expected substring match")
+///   |> match_substring("world")
+///   |> require_match("expected substring match")
 /// }
 /// ```
 ///
@@ -779,7 +745,7 @@ pub const end_with = string.end_with
 /// ## Returns
 ///
 /// A `MatchResult(String)` preserving the string for further chaining.
-pub const contain_string = string.contain_string
+pub const match_substring = string.match_substring
 
 /// Assert that a string matches a regular expression.
 ///
@@ -791,17 +757,17 @@ pub const contain_string = string.contain_string
 ///
 /// ## Example
 ///
-/// ### Assert that a string matches a regular expression <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/match_regex.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string matches a regular expression <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/match_regex.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{match_regex, or_fail_with, should}
+/// import dream_test/matchers.{match_regex, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn identifier_matches_pattern() -> Result(AssertionResult, String) {
 ///   "user-123"
 ///   |> should
 ///   |> match_regex("^user-\\d+$")
-///   |> or_fail_with("expected an id like user-123")
+///   |> require_match("expected an id like user-123")
 /// }
 /// ```
 pub const match_regex = string.match_regex
@@ -820,10 +786,10 @@ pub const match_regex = string.match_regex
 ///
 /// ## Example
 ///
-/// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{match_snapshot, or_fail_with, should}
+/// import dream_test/matchers.{match_snapshot, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn hello_matches_snapshot() -> Result(AssertionResult, String) {
@@ -831,7 +797,7 @@ pub const match_regex = string.match_regex
 ///   "hello"
 ///   |> should
 ///   |> match_snapshot(path)
-///   |> or_fail_with("expected snapshot match")
+///   |> require_match("expected snapshot match")
 /// }
 /// ```
 ///
@@ -852,10 +818,10 @@ pub const match_snapshot = snapshot.match_snapshot
 ///
 /// ## Example
 ///
-/// ### Compare any value with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot_inspect.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Compare any value with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot_inspect.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{match_snapshot_inspect, or_fail_with, should}
+/// import dream_test/matchers.{match_snapshot_inspect, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/option.{Some}
 ///
@@ -864,7 +830,7 @@ pub const match_snapshot = snapshot.match_snapshot
 ///   Some(1)
 ///   |> should
 ///   |> match_snapshot_inspect(path)
-///   |> or_fail_with("expected inspect snapshot match")
+///   |> require_match("expected inspect snapshot match")
 /// }
 /// ```
 ///
@@ -884,11 +850,11 @@ pub const match_snapshot_inspect = snapshot.match_snapshot_inspect
 ///
 /// ## Example
 ///
-/// ### Delete one snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Delete one snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/file.{error_to_string, write}
-/// import dream_test/matchers.{be_equal, clear_snapshot, or_fail_with, should}
+/// import dream_test/matchers.{delete_snapshot, match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/result.{map_error, try}
 ///
@@ -898,10 +864,10 @@ pub const match_snapshot_inspect = snapshot.match_snapshot_inspect
 ///   // Setup: create a snapshot file (no assertions during setup)
 ///   use _ <- try(write(path, "hello") |> map_error(error_to_string))
 ///
-///   clear_snapshot(path)
+///   delete_snapshot(path)
 ///   |> should
-///   |> be_equal(Ok(Nil))
-///   |> or_fail_with("expected clear_snapshot to succeed")
+///   |> match_equal(Ok(Nil))
+///   |> require_match("expected clear_snapshot to succeed")
 /// }
 /// ```
 ///
@@ -913,8 +879,8 @@ pub const match_snapshot_inspect = snapshot.match_snapshot_inspect
 ///
 /// `Result(Nil, String)`:
 /// - `Ok(Nil)` if the snapshot was deleted (or didn't exist)
-/// - `Error(message)` if deletion failed
-pub const clear_snapshot = snapshot.clear_snapshot
+/// - `Error(file_error)` with the failed path and cause
+pub const delete_snapshot = snapshot.delete_snapshot
 
 /// Delete all snapshot files in a directory.
 ///
@@ -922,12 +888,12 @@ pub const clear_snapshot = snapshot.clear_snapshot
 ///
 /// ## Example
 ///
-/// ### Delete all snapshot files in a directory <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshots_in_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Delete all snapshot files in a directory <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshots_in_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/file.{error_to_string, write}
 /// import dream_test/matchers.{
-///   be_equal, clear_snapshots_in_directory, or_fail_with, should,
+///   delete_snapshots_in_directory, match_equal, require_match, should,
 /// }
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/result.{map_error, try}
@@ -941,10 +907,10 @@ pub const clear_snapshot = snapshot.clear_snapshot
 ///   use _ <- try(write(first_snapshot, "a") |> map_error(error_to_string))
 ///   use _ <- try(write(second_snapshot, "b") |> map_error(error_to_string))
 ///
-///   clear_snapshots_in_directory(directory)
+///   delete_snapshots_in_directory(directory)
 ///   |> should
-///   |> be_equal(Ok(2))
-///   |> or_fail_with("expected two deleted snapshots")
+///   |> match_equal(Ok(2))
+///   |> require_match("expected two deleted snapshots")
 /// }
 /// ```
 ///
@@ -956,8 +922,42 @@ pub const clear_snapshot = snapshot.clear_snapshot
 ///
 /// `Result(Int, String)`:
 /// - `Ok(count)` with the number of `.snap` files deleted
-/// - `Error(message)` if deletion failed
-pub const clear_snapshots_in_directory = snapshot.clear_snapshots_in_directory
+/// - `Error(file_error)` with the failed path and cause
+pub const delete_snapshots_in_directory = snapshot.delete_snapshots_in_directory
+
+/// Start a matcher chain.
+///
+/// This wraps a value so it can be piped through matchers.
+/// Every matcher chain starts with `should`.
+///
+/// ## Example
+///
+/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/matchers.{match_true, require_match, should}
+/// import dream_test/types.{type AssertionResult}
+///
+/// pub fn true_is_true() -> Result(AssertionResult, String) {
+///   True
+///   |> should
+///   |> match_true()
+///   |> require_match("expected True")
+/// }
+/// ```
+///
+/// ## Parameters
+///
+/// - `value`: any value you want to make assertions about
+///
+/// ## Returns
+///
+/// A `MatchResult(a)` containing `value`. Subsequent matchers will either:
+/// - preserve this value (for “checking” matchers), or
+/// - transform it (for “unwrapping” matchers like `match_some` / `match_ok`).
+pub fn should(value value: a) -> MatchResult(a) {
+  MatchOk(value)
+}
 
 // =============================================================================
 // Terminal Operations
@@ -974,17 +974,17 @@ pub const clear_snapshots_in_directory = snapshot.clear_snapshots_in_directory
 ///
 /// ## Example
 ///
-/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn sum_equals_five() -> Result(AssertionResult, String) {
 ///   2 + 3
 ///   |> should
-///   |> be_equal(5)
-///   |> or_fail_with("2 + 3 should equal 5")
+///   |> match_equal(5)
+///   |> require_match("2 + 3 should equal 5")
 /// }
 /// ```
 ///
@@ -995,7 +995,7 @@ pub const clear_snapshots_in_directory = snapshot.clear_snapshots_in_directory
 ///
 /// ## Returns
 ///
-/// A `Result(AssertionResult, String)` so test bodies can return it directly:
+/// The callback chooses the error type in `Result(AssertionResult, failure)`.
 ///
 /// - `Ok(AssertionOk)` when the chain passed
 /// - `Ok(AssertionFailed(...))` when the chain failed
@@ -1011,22 +1011,11 @@ pub const clear_snapshots_in_directory = snapshot.clear_snapshots_in_directory
 /// - ✗ "wrong"
 /// - ✗ "failed"
 ///
-pub fn or_fail_with(
+pub fn require_match(
   result result: MatchResult(a),
   message message: String,
-) -> Result(AssertionResult, String) {
-  Ok(or_fail_with_assertion(result, message))
-}
-
-fn or_fail_with_assertion(
-  result: MatchResult(a),
-  message: String,
-) -> AssertionResult {
-  case result {
-    MatchOk(_) -> AssertionOk
-    MatchFailed(failure) ->
-      AssertionFailed(AssertionFailure(..failure, message: message))
-  }
+) -> Result(AssertionResult, failure) {
+  Ok(build_assertion(result, message))
 }
 
 /// Explicitly fail a test with a message.
@@ -1036,16 +1025,16 @@ fn or_fail_with_assertion(
 ///
 /// ## Example
 ///
-/// ### Fail or succeed in a case branch <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/fail_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Fail or succeed in a case branch <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/fail_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{fail_with, succeed}
+/// import dream_test/matchers.{build_failure, succeed}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn one_plus_one_is_two() -> Result(AssertionResult, String) {
 ///   Ok(case 1 + 1 {
 ///     2 -> succeed()
-///     _ -> fail_with("expected 1 + 1 to be 2")
+///     _ -> build_failure("expected 1 + 1 to be 2")
 ///   })
 /// }
 /// ```
@@ -1063,31 +1052,31 @@ fn or_fail_with_assertion(
 /// If you want to abort a test immediately (rather than “failing a matcher”),
 /// return `Error("...")` from the test body instead.
 ///
-pub fn fail_with(message message: String) -> AssertionResult {
+pub fn build_failure(message message: String) -> AssertionResult {
   AssertionFailed(AssertionFailure(
     operator: "fail_with",
     message: message,
-    payload: gleam_option.None,
+    payload: None,
   ))
 }
 
 /// Explicitly mark a matcher chain as successful.
 ///
 /// Use this when you need to explicitly succeed in a conditional branch,
-/// as the counterpart to `fail_with`.
+/// as the counterpart to `build_failure`.
 ///
 /// ## Example
 ///
-/// ### Fail or succeed in a case branch <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/fail_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Fail or succeed in a case branch <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/fail_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{fail_with, succeed}
+/// import dream_test/matchers.{build_failure, succeed}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn one_plus_one_is_two() -> Result(AssertionResult, String) {
 ///   Ok(case 1 + 1 {
 ///     2 -> succeed()
-///     _ -> fail_with("expected 1 + 1 to be 2")
+///     _ -> build_failure("expected 1 + 1 to be 2")
 ///   })
 /// }
 /// ```
@@ -1104,4 +1093,12 @@ pub fn fail_with(message message: String) -> AssertionResult {
 ///
 pub fn succeed() -> AssertionResult {
   AssertionOk
+}
+
+fn build_assertion(result: MatchResult(a), message: String) -> AssertionResult {
+  case result {
+    MatchOk(_) -> AssertionOk
+    MatchFailed(failure) ->
+      AssertionFailed(AssertionFailure(..failure, message: message))
+  }
 }

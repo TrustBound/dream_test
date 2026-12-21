@@ -1,5 +1,5 @@
 import dream_test/gherkin/step_trie.{FloatParam, LiteralText, parse_step_pattern}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type AssertionResult}
 
 pub fn float_with_prefix_and_suffix_splits_into_segments() -> Result(
@@ -8,7 +8,7 @@ pub fn float_with_prefix_and_suffix_splits_into_segments() -> Result(
 ) {
   parse_step_pattern("the total is ${float}USD")
   |> should
-  |> be_equal([
+  |> match_equal([
     [LiteralText("the")],
     [LiteralText("total")],
     [LiteralText("is")],
@@ -18,7 +18,7 @@ pub fn float_with_prefix_and_suffix_splits_into_segments() -> Result(
       LiteralText("USD"),
     ],
   ])
-  |> or_fail_with(
+  |> require_match(
     "expected ${float}USD to split into literal + FloatParam segments",
   )
 }

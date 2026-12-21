@@ -1,4 +1,4 @@
-import dream_test/coverage.{below_minimum_source_path, file_below_minimum}
+import dream_test/coverage.{file_below_minimum, get_below_minimum_source_path}
 
 pub fn cart_source_path() -> String {
   file_below_minimum(
@@ -7,6 +7,6 @@ pub fn cart_source_path() -> String {
     total: 10,
     lines_needed: 5,
   )
-  |> below_minimum_source_path()
+  |> get_below_minimum_source_path()
   // -> "src/app/cart.gleam"
 }

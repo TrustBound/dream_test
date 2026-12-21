@@ -1,5 +1,5 @@
-import dream_test/coverage/report.{
-  type ExcludedFile, add_excluded_files, excluded_file, excluded_files, new,
+import dream_test/coverage_reports/report.{
+  type ExcludedFile, add_excluded_files, excluded_file, get_excluded_files, new,
 }
 import gleam/option.{None}
 
@@ -12,6 +12,6 @@ pub fn excluded_files_of_report() -> List(ExcludedFile) {
     )
   new([])
   |> add_excluded_files([generated_file])
-  |> excluded_files()
+  |> get_excluded_files()
   // -> [generated_file]
 }

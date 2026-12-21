@@ -1,5 +1,5 @@
-import dream_test/coverage.{no_lcov}
-import dream_test/coverage/report.{LineCoverage, file}
+import dream_test/coverage.{omit_lcov}
+import dream_test/coverage_reports/report.{LineCoverage, file}
 import dream_test/reporters/coverage.{render} as _
 
 pub fn table_of_one_file() -> String {
@@ -11,6 +11,6 @@ pub fn table_of_one_file() -> String {
       ]),
     ])
 
-  render(report: coverage_report, config: coverage.new() |> no_lcov())
+  render(report: coverage_report, config: coverage.new() |> omit_lcov())
   // -> "\nCoverage\nFile         Lines  Cover\nsrc/a.gleam  1/2    50.0%\nTotal        1/2    50.0%\n"
 }

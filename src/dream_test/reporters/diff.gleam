@@ -9,7 +9,7 @@
 //// Lines more than 3 lines from a change are hidden behind one
 //// `... N unchanged lines` line.
 ////
-//// ### A diff in a failure report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### A diff in a failure report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/diff/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/reporters/diff.{format}
@@ -35,11 +35,16 @@
 //// - `format` shows at most 100 diff lines, then one
 ////   `... N more lines of the diff` line.
 
-import dream_test/reporters/ansi
-import gleam/int
-import gleam/list
-import gleam/result
-import gleam/string
+import dream_test/reporters/ansi.{apply_if, dim, green, red}
+import gleam/int.{max, min, to_string}
+import gleam/list.{
+  append, drop, first, flat_map, flatten, fold, length, map, repeat, reverse,
+  take, zip,
+}
+import gleam/result.{unwrap}
+import gleam/string.{
+  concat, contains, drop_end, ends_with, split, to_graphemes, trim_end,
+}
 
 /// One line of a diff.
 ///
@@ -54,7 +59,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Read the lines of a diff <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/diff_line.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the lines of a diff <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/diff/diff_line.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/diff.{type DiffLine, lines}
@@ -65,9 +70,13 @@ import gleam/string
 /// }
 /// ```
 pub type DiffLine {
+  /// An unchanged line shared by both texts.
   Same(text: String)
+  /// A line present only in the old text.
   Removed(text: String)
+  /// A line present only in the new text.
   Added(text: String)
+  /// Mark the end of a file without a final newline.
   NoNewlineAtEnd
 }
 
@@ -92,6 +101,46 @@ type Comparison {
   Comparison(lines: List(DiffLine), matched: Bool)
 }
 
+/// Where the walk through the table is: the rest of the row of the current
+/// expected token and of the row below it, from the current column, and
+/// the rows after them.
+type Walk {
+  Walk(
+    row_here: List(Int),
+    row_below: List(Int),
+    rows_after: List(List(Int)),
+    column: Int,
+  )
+}
+
+type WalkStep {
+  WalkStep(
+    expected_token: Token,
+    expected_rest: List(Token),
+    actual_token: Token,
+    actual_rest: List(Token),
+  )
+}
+
+// ============================================================================
+// Formatting
+// ============================================================================
+
+/// A line of the formatted diff: a diff line, or a count of hidden same
+/// lines.
+type Entry {
+  Shown(line: DiffLine)
+  Hidden(count: Int)
+}
+
+/// The style of a line of the formatted diff.
+type Style {
+  Plain
+  Dim
+  ExpectedStyle
+  ActualStyle
+}
+
 /// The line diff of `expected` against `actual`.
 ///
 /// A newline separates two lines, and a newline at the end of a text ends
@@ -114,7 +163,7 @@ type Comparison {
 ///
 /// ## Example
 ///
-/// ### Diff two texts <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Diff two texts <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/diff/lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/diff.{type DiffLine, lines}
@@ -147,27 +196,26 @@ pub fn lines(
 ///
 /// ## Example
 ///
-/// ### Choose between a diff and two lines <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/should_diff.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Choose between a diff and two lines <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/diff/should_diff.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/reporters/diff.{should_diff}
+/// import dream_test/reporters/diff.{is_diff_useful}
 ///
 /// pub fn two_lines_show_as_a_diff() -> Bool {
-///   should_diff(expected: "a\nb", actual: "a\nc")
+///   is_diff_useful(expected: "a\nb", actual: "a\nc")
 ///   // -> True
 /// }
 ///
 /// pub fn one_line_shows_as_two_lines() -> Bool {
-///   should_diff(expected: "1", actual: "2")
+///   is_diff_useful(expected: "1", actual: "2")
 ///   // -> False
 /// }
 /// ```
-pub fn should_diff(expected expected: String, actual actual: String) -> Bool {
-  string.contains(expected, "\n")
-  || string.contains(actual, "\n")
-  || {
-    expected != actual && string.trim_end(expected) == string.trim_end(actual)
-  }
+pub fn is_diff_useful(
+  expected expected: String,
+  actual actual: String,
+) -> Bool {
+  is_multiline(expected, actual) || has_different_endings(expected, actual)
 }
 
 /// The diff of `expected` against `actual` as report text.
@@ -203,7 +251,7 @@ pub fn should_diff(expected expected: String, actual actual: String) -> Bool {
 ///
 /// ## Example
 ///
-/// ### Format a diff with a missing final newline <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/diff/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a diff with a missing final newline <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/diff/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/diff.{format}
@@ -222,15 +270,15 @@ pub fn format(
   let comparison = compare(expected, actual)
   let line_indent = indent <> "  "
   let entries = collapse(comparison.lines)
-  let shown = list.take(entries, max_shown_lines)
-  let more_count = list.length(entries) - list.length(shown)
-  string.concat([
+  let shown = take(entries, max_shown_lines)
+  let more_count = length(entries) - length(shown)
+  concat([
     indent,
-    ansi.apply_if(color, ansi.dim, "Diff (- expected, + actual):"),
+    apply_if(color, dim, "Diff (- expected, + actual):"),
     "\n",
     match_note(comparison.matched, line_indent, color),
-    string.concat(list.map(shown, render_entry(_, line_indent, color))),
-    more_lines_note(more_count, line_indent, color),
+    concat(map(shown, format_entry(_, line_indent, color))),
+    format_more_lines_note(more_count, line_indent, color),
   ])
 }
 
@@ -239,62 +287,58 @@ pub fn format(
 // ============================================================================
 
 fn compare(expected: String, actual: String) -> Comparison {
-  let newline_matters =
-    string.ends_with(expected, "\n") != string.ends_with(actual, "\n")
+  let newline_matters = ends_with(expected, "\n") != ends_with(actual, "\n")
   let expected_tokens = tokens(expected, newline_matters)
   let actual_tokens = tokens(actual, newline_matters)
   let #(prefix, expected_after, actual_after) =
-    common_start(expected_tokens, actual_tokens, [])
+    get_common_start(expected_tokens, actual_tokens, [])
   let #(suffix_reversed, expected_middle_reversed, actual_middle_reversed) =
-    common_start(list.reverse(expected_after), list.reverse(actual_after), [])
-  let expected_middle = list.reverse(expected_middle_reversed)
-  let actual_middle = list.reverse(actual_middle_reversed)
-  let pairs = list.length(expected_middle) * list.length(actual_middle)
+    get_common_start(reverse(expected_after), reverse(actual_after), [])
+  let expected_middle = reverse(expected_middle_reversed)
+  let actual_middle = reverse(actual_middle_reversed)
+  let pairs = length(expected_middle) * length(actual_middle)
   let matched = pairs <= max_compared_pairs
   let middle = case matched {
     True -> match_middle(expected_middle, actual_middle)
     False ->
-      list.append(
-        list.flat_map(expected_middle, removed_lines),
-        list.flat_map(actual_middle, added_lines),
+      append(
+        flat_map(expected_middle, get_removed_lines),
+        flat_map(actual_middle, get_added_lines),
       )
   }
   Comparison(
-    lines: list.flatten([
-      list.map(prefix, same_line),
+    lines: flatten([
+      map(prefix, same_line),
       middle,
-      list.map(list.reverse(suffix_reversed), same_line),
+      map(reverse(suffix_reversed), same_line),
     ]),
     matched: matched,
   )
 }
 
 fn tokens(text: String, newline_matters: Bool) -> List(Token) {
-  case text, string.ends_with(text, "\n") {
+  case text, ends_with(text, "\n") {
     "", _ -> []
     _, True ->
-      string.drop_end(text, 1)
-      |> string.split("\n")
-      |> list.map(Token(_, True))
-    _, False -> last_without_newline(string.split(text, "\n"), newline_matters)
+      drop_end(text, 1)
+      |> split("\n")
+      |> map(Token(_, True))
+    _, False -> get_last_without_newline(split(text, "\n"), newline_matters)
   }
 }
 
 /// The tokens of the lines of a text with no final newline: only the last
 /// line has no newline, and only when the newline matters.
-fn last_without_newline(
+fn get_last_without_newline(
   parts: List(String),
   newline_matters: Bool,
 ) -> List(Token) {
-  let last_index = list.length(parts) - 1
-  list.index_map(parts, fn(part, index) {
-    Token(part, index != last_index || !newline_matters)
-  })
+  build_tokens(parts, newline_matters, [])
 }
 
 /// The tokens that both lists start with, newest first, and the rest of
 /// each list.
-fn common_start(
+fn get_common_start(
   expected: List(Token),
   actual: List(Token),
   common_newest_first: List(Token),
@@ -303,11 +347,11 @@ fn common_start(
     [expected_token, ..expected_rest], [actual_token, ..actual_rest]
       if expected_token == actual_token
     ->
-      common_start(expected_rest, actual_rest, [
+      get_common_start(expected_rest, actual_rest, [
         expected_token,
         ..common_newest_first
       ])
-    _, _ -> #(list.reverse(common_newest_first), expected, actual)
+    _, _ -> #(reverse(common_newest_first), expected, actual)
   }
 }
 
@@ -315,15 +359,15 @@ fn same_line(token: Token) -> DiffLine {
   Same(token.text)
 }
 
-fn removed_lines(token: Token) -> List(DiffLine) {
-  [Removed(token.text), ..newline_marker(token)]
+fn get_removed_lines(token: Token) -> List(DiffLine) {
+  [Removed(token.text), ..format_newline_marker(token)]
 }
 
-fn added_lines(token: Token) -> List(DiffLine) {
-  [Added(token.text), ..newline_marker(token)]
+fn get_added_lines(token: Token) -> List(DiffLine) {
+  [Added(token.text), ..format_newline_marker(token)]
 }
 
-fn newline_marker(token: Token) -> List(DiffLine) {
+fn format_newline_marker(token: Token) -> List(DiffLine) {
   case token.newline {
     True -> []
     False -> [NoNewlineAtEnd]
@@ -338,46 +382,43 @@ fn newline_marker(token: Token) -> List(DiffLine) {
 /// longest common subsequences of their ends. Row `i` holds, for each `j`,
 /// the length for `expected` from `i` and `actual` from `j`.
 fn match_middle(expected: List(Token), actual: List(Token)) -> List(DiffLine) {
-  let actual_reversed = list.reverse(actual)
-  let last_row = list.repeat(0, list.length(actual) + 1)
-  let rows =
-    list.fold(list.reverse(expected), [last_row], fn(rows_below, token) {
-      [row_above(token, actual_reversed, below_row(rows_below)), ..rows_below]
-    })
+  let actual_reversed = reverse(actual)
+  let last_row = repeat(0, length(actual) + 1)
+  let rows = build_rows(reverse(expected), actual_reversed, [last_row])
   walk(
     expected,
     actual,
     Walk(
-      row_here: first_row(rows),
-      row_below: first_row(list.drop(rows, 1)),
-      rows_after: list.drop(rows, 2),
+      row_here: get_first_row(rows),
+      row_below: get_first_row(drop(rows, 1)),
+      rows_after: drop(rows, 2),
       column: 0,
     ),
     [],
   )
 }
 
-fn below_row(rows: List(List(Int))) -> List(Int) {
-  list.reverse(first_row(rows))
+fn format_below_row(rows: List(List(Int))) -> List(Int) {
+  reverse(get_first_row(rows))
 }
 
-fn first_row(rows: List(List(Int))) -> List(Int) {
-  list.first(rows)
-  |> result.unwrap([])
+fn get_first_row(rows: List(List(Int))) -> List(Int) {
+  first(rows)
+  |> unwrap([])
 }
 
 /// The row for `token`, from the row below it, both read from the last
 /// column to the first. `below_reversed` starts with the value of the last
 /// column, which is 0.
-fn row_above(
+fn get_row_above(
   token: Token,
   actual_reversed: List(Token),
   below_reversed: List(Int),
 ) -> List(Int) {
-  row_loop(token, actual_reversed, below_reversed, 0, [0])
+  get_row_loop(token, actual_reversed, below_reversed, 0, [0])
 }
 
-fn row_loop(
+fn get_row_loop(
   token: Token,
   actual_reversed: List(Token),
   below_reversed: List(Int),
@@ -387,7 +428,10 @@ fn row_loop(
   case actual_reversed, below_reversed {
     [actual_token, ..actual_rest], [diagonal, down, ..below_rest] -> {
       let value = cell(token == actual_token, diagonal, down, right)
-      row_loop(token, actual_rest, [down, ..below_rest], value, [value, ..row])
+      get_row_loop(token, actual_rest, [down, ..below_rest], value, [
+        value,
+        ..row
+      ])
     }
     _, _ -> row
   }
@@ -396,20 +440,8 @@ fn row_loop(
 fn cell(same: Bool, diagonal: Int, down: Int, right: Int) -> Int {
   case same {
     True -> diagonal + 1
-    False -> int.max(down, right)
+    False -> max(down, right)
   }
-}
-
-/// Where the walk through the table is: the rest of the row of the current
-/// expected token and of the row below it, from the current column, and
-/// the rows after them.
-type Walk {
-  Walk(
-    row_here: List(Int),
-    row_below: List(Int),
-    rows_after: List(List(Int)),
-    column: Int,
-  )
 }
 
 fn walk(
@@ -420,15 +452,9 @@ fn walk(
 ) -> List(DiffLine) {
   case expected, actual {
     [], _ ->
-      list.append(
-        list.reverse(lines_newest_first),
-        list.flat_map(actual, added_lines),
-      )
+      append(reverse(lines_newest_first), flat_map(actual, get_added_lines))
     _, [] ->
-      list.append(
-        list.reverse(lines_newest_first),
-        list.flat_map(expected, removed_lines),
-      )
+      append(reverse(lines_newest_first), flat_map(expected, get_removed_lines))
     [expected_token, ..expected_rest], [actual_token, ..actual_rest] ->
       walk_step(
         WalkStep(
@@ -445,15 +471,6 @@ fn walk(
   }
 }
 
-type WalkStep {
-  WalkStep(
-    expected_token: Token,
-    expected_rest: List(Token),
-    actual_token: Token,
-    actual_rest: List(Token),
-  )
-}
-
 fn walk_step(
   step: WalkStep,
   expected: List(Token),
@@ -461,23 +478,21 @@ fn walk_step(
   position: Walk,
   lines_newest_first: List(DiffLine),
 ) -> List(DiffLine) {
-  let down = first_value(position.row_below)
-  let right = first_value(list.drop(position.row_here, 1))
-  case step.expected_token == step.actual_token, down >= right {
+  case step.expected_token == step.actual_token, is_downward(position) {
     True, _ ->
       walk(
         step.expected_rest,
         step.actual_rest,
-        move_right(move_down(position)),
+        walk_right(walk_down(position)),
         [same_line(step.expected_token), ..lines_newest_first],
       )
     False, True ->
       walk(
         step.expected_rest,
         actual,
-        move_down(position),
-        list.append(
-          list.reverse(removed_lines(step.expected_token)),
+        walk_down(position),
+        append(
+          reverse(get_removed_lines(step.expected_token)),
           lines_newest_first,
         ),
       )
@@ -485,57 +500,42 @@ fn walk_step(
       walk(
         expected,
         step.actual_rest,
-        move_right(position),
-        list.append(
-          list.reverse(added_lines(step.actual_token)),
-          lines_newest_first,
-        ),
+        walk_right(position),
+        append(reverse(get_added_lines(step.actual_token)), lines_newest_first),
       )
   }
 }
 
-fn first_value(row: List(Int)) -> Int {
-  list.first(row)
-  |> result.unwrap(0)
+fn get_first_value(row: List(Int)) -> Int {
+  first(row)
+  |> unwrap(0)
 }
 
-fn move_down(position: Walk) -> Walk {
+fn walk_down(position: Walk) -> Walk {
   Walk(
     row_here: position.row_below,
-    row_below: list.drop(first_row(position.rows_after), position.column),
-    rows_after: list.drop(position.rows_after, 1),
+    row_below: drop(get_first_row(position.rows_after), position.column),
+    rows_after: drop(position.rows_after, 1),
     column: position.column,
   )
 }
 
-fn move_right(position: Walk) -> Walk {
+fn walk_right(position: Walk) -> Walk {
   Walk(
-    row_here: list.drop(position.row_here, 1),
-    row_below: list.drop(position.row_below, 1),
+    row_here: drop(position.row_here, 1),
+    row_below: drop(position.row_below, 1),
     rows_after: position.rows_after,
     column: position.column + 1,
   )
 }
 
-// ============================================================================
-// Formatting
-// ============================================================================
-
-/// A line of the formatted diff: a diff line, or a count of hidden same
-/// lines.
-type Entry {
-  Shown(line: DiffLine)
-  Hidden(count: Int)
-}
-
 /// Hide the same lines more than `context_lines` lines from a change.
 fn collapse(lines: List(DiffLine)) -> List(Entry) {
   let after_change = distances(lines, context_lines + 1, [])
-  let before_change =
-    list.reverse(distances(list.reverse(lines), context_lines + 1, []))
-  list.zip(lines, list.zip(after_change, before_change))
-  |> list.fold([], add_entry)
-  |> list.reverse
+  let before_change = reverse(distances(reverse(lines), context_lines + 1, []))
+  zip(lines, zip(after_change, before_change))
+  |> fold([], add_entry)
+  |> reverse
 }
 
 /// For each line, how many lines it is from the nearest change before it,
@@ -546,11 +546,9 @@ fn distances(
   distances_newest_first: List(Int),
 ) -> List(Int) {
   case lines {
-    [] -> list.reverse(distances_newest_first)
-    [Same(_), ..rest] -> {
-      let distance = int.min(previous + 1, context_lines + 1)
-      distances(rest, distance, [distance, ..distances_newest_first])
-    }
+    [] -> reverse(distances_newest_first)
+    [Same(_), ..rest] ->
+      add_unchanged_distance(rest, previous, distances_newest_first)
     [_, ..rest] -> distances(rest, 0, [0, ..distances_newest_first])
   }
 }
@@ -560,49 +558,40 @@ fn add_entry(
   line_and_distances: #(DiffLine, #(Int, Int)),
 ) -> List(Entry) {
   let #(line, #(after_change, before_change)) = line_and_distances
-  let shown = int.min(after_change, before_change) <= context_lines
-  case shown, entries_newest_first {
-    True, _ -> [Shown(line), ..entries_newest_first]
-    False, [Hidden(count), ..rest] -> [Hidden(count + 1), ..rest]
-    False, _ -> [Hidden(1), ..entries_newest_first]
-  }
+  let shown = min(after_change, before_change) <= context_lines
+  add_context_entry(shown, entries_newest_first, line)
 }
 
 /// A diff line with its indent. An empty same line is an empty line, so
 /// the report has no trailing spaces.
-fn render_entry(entry: Entry, line_indent: String, color: Bool) -> String {
-  let #(text, style) = entry_text(entry)
-  case string.trim_end(text) {
+fn format_entry(entry: Entry, line_indent: String, color: Bool) -> String {
+  let #(text, style) = get_entry_text(entry)
+  case trim_end(text) {
     "" -> "\n"
     trimmed -> line_indent <> styled(color, style, trimmed) <> "\n"
   }
 }
 
-/// The style of a line of the formatted diff.
-type Style {
-  Plain
-  Dim
-  ExpectedStyle
-  ActualStyle
-}
-
 fn styled(color: Bool, style: Style, text: String) -> String {
   case style {
     Plain -> text
-    Dim -> ansi.apply_if(color, ansi.dim, text)
-    ExpectedStyle -> ansi.apply_if(color, ansi.green, text)
-    ActualStyle -> ansi.apply_if(color, ansi.red, text)
+    Dim -> apply_if(color, dim, text)
+    ExpectedStyle -> apply_if(color, green, text)
+    ActualStyle -> apply_if(color, red, text)
   }
 }
 
-fn entry_text(entry: Entry) -> #(String, Style) {
+fn get_entry_text(entry: Entry) -> #(String, Style) {
   case entry {
     Shown(Same(text)) -> #("  " <> text, Plain)
     Shown(Removed(text)) -> #(
-      "- " <> show_trailing_whitespace(text),
+      "- " <> get_show_trailing_whitespace(text),
       ExpectedStyle,
     )
-    Shown(Added(text)) -> #("+ " <> show_trailing_whitespace(text), ActualStyle)
+    Shown(Added(text)) -> #(
+      "+ " <> get_show_trailing_whitespace(text),
+      ActualStyle,
+    )
     Shown(NoNewlineAtEnd) -> #("\\ No newline at end of text", Dim)
     Hidden(count) -> #("... " <> count_lines(count, "unchanged line"), Dim)
   }
@@ -611,7 +600,7 @@ fn entry_text(entry: Entry) -> #(String, Style) {
 fn count_lines(count: Int, noun: String) -> String {
   case count {
     1 -> "1 " <> noun
-    _ -> int.to_string(count) <> " " <> noun <> "s"
+    _ -> to_string(count) <> " " <> noun <> "s"
   }
 }
 
@@ -620,24 +609,28 @@ fn match_note(matched: Bool, line_indent: String, color: Bool) -> String {
     True -> ""
     False ->
       line_indent
-      <> ansi.apply_if(
+      <> apply_if(
         color,
-        ansi.dim,
+        dim,
         "(too large to match line by line: the changed lines show as removed, then added)",
       )
       <> "\n"
   }
 }
 
-fn more_lines_note(count: Int, line_indent: String, color: Bool) -> String {
+fn format_more_lines_note(
+  count: Int,
+  line_indent: String,
+  color: Bool,
+) -> String {
   case count {
     0 -> ""
     _ ->
       line_indent
-      <> ansi.apply_if(
+      <> apply_if(
         color,
-        ansi.dim,
-        "... " <> int.to_string(count) <> " more lines of the diff",
+        dim,
+        "... " <> to_string(count) <> " more lines of the diff",
       )
       <> "\n"
   }
@@ -645,10 +638,10 @@ fn more_lines_note(count: Int, line_indent: String, color: Bool) -> String {
 
 /// The text with its trailing spaces, tabs and carriage returns shown as
 /// `·`, `→` and `␍`.
-fn show_trailing_whitespace(text: String) -> String {
+fn get_show_trailing_whitespace(text: String) -> String {
   let #(trailing, rest_reversed) =
-    split_trailing_whitespace(list.reverse(string.to_graphemes(text)), [])
-  string.concat(list.reverse(rest_reversed)) <> string.concat(trailing)
+    split_trailing_whitespace(reverse(to_graphemes(text)), [])
+  concat(reverse(rest_reversed)) <> concat(trailing)
 }
 
 /// The visible marks of the whitespace at the start of `reversed`, in
@@ -663,4 +656,71 @@ fn split_trailing_whitespace(
     ["\r", ..rest] -> split_trailing_whitespace(rest, ["␍", ..marks])
     _ -> #(marks, reversed)
   }
+}
+
+fn add_context_entry(
+  shown: Bool,
+  entries_newest_first: List(Entry),
+  line: DiffLine,
+) {
+  case shown, entries_newest_first {
+    True, _ -> [Shown(line), ..entries_newest_first]
+    False, [Hidden(count), ..rest] -> [Hidden(count + 1), ..rest]
+    False, _ -> [Hidden(1), ..entries_newest_first]
+  }
+}
+
+fn is_multiline(expected: String, actual: String) -> Bool {
+  contains(expected, "\n") || contains(actual, "\n")
+}
+
+fn has_different_endings(expected: String, actual: String) -> Bool {
+  expected != actual && trim_end(expected) == trim_end(actual)
+}
+
+// Look ahead one element so the final line can omit its newline. Walking
+// the list once also avoids finding its length before making the tokens.
+fn build_tokens(
+  parts: List(String),
+  newline_matters: Bool,
+  reversed: List(Token),
+) -> List(Token) {
+  case parts {
+    [] -> reverse(reversed)
+    [part, ..rest] ->
+      build_tokens(rest, newline_matters, [
+        Token(part, rest != [] || !newline_matters),
+        ..reversed
+      ])
+  }
+}
+
+// The first row accumulated so far is immediately below the next row.
+fn build_rows(
+  expected_reversed: List(Token),
+  actual_reversed: List(Token),
+  rows: List(List(Int)),
+) -> List(List(Int)) {
+  case expected_reversed {
+    [] -> rows
+    [token, ..rest] ->
+      build_rows(rest, actual_reversed, [
+        get_row_above(token, actual_reversed, format_below_row(rows)),
+        ..rows
+      ])
+  }
+}
+
+fn is_downward(position: Walk) -> Bool {
+  get_first_value(position.row_below)
+  >= get_first_value(drop(position.row_here, 1))
+}
+
+fn add_unchanged_distance(
+  rest: List(DiffLine),
+  previous: Int,
+  distances_newest_first: List(Int),
+) -> List(Int) {
+  let distance = min(previous + 1, context_lines + 1)
+  distances(rest, distance, [distance, ..distances_newest_first])
 }

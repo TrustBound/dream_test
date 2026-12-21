@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}
 import snippets/doc/coverage/format/escape_markup.{escaped_comparison}
@@ -22,8 +22,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("90.0%")
-      |> or_fail_with("expected ninety_percent to give the documented result")
+      |> match_equal("90.0%")
+      |> require_match("expected ninety_percent to give the documented result")
     }),
     it("all_lines_ran gives the documented result", fn() {
       // Act
@@ -32,8 +32,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("100.0%")
-      |> or_fail_with("expected all_lines_ran to give the documented result")
+      |> match_equal("100.0%")
+      |> require_match("expected all_lines_ran to give the documented result")
     }),
     it("percent_rounds_down gives the documented result", fn() {
       // Act
@@ -42,8 +42,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("96.6%")
-      |> or_fail_with(
+      |> match_equal("96.6%")
+      |> require_match(
         "expected percent_rounds_down to give the documented result",
       )
     }),
@@ -54,8 +54,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("18/20")
-      |> or_fail_with(
+      |> match_equal("18/20")
+      |> require_match(
         "expected eighteen_of_twenty to give the documented result",
       )
     }),
@@ -66,8 +66,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("12-13")
-      |> or_fail_with(
+      |> match_equal("12-13")
+      |> require_match(
         "expected lines_twelve_to_thirteen to give the documented result",
       )
     }),
@@ -78,8 +78,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(["12-13", "20"])
-      |> or_fail_with(
+      |> match_equal(["12-13", "20"])
+      |> require_match(
         "expected missed_lines_of_file to give the documented result",
       )
     }),
@@ -90,8 +90,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("40-44 (debug only)")
-      |> or_fail_with(
+      |> match_equal("40-44 (debug only)")
+      |> require_match(
         "expected debug_only_range_text to give the documented result",
       )
     }),
@@ -102,8 +102,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("excluded: matches src/app/generated/** (generated code)")
-      |> or_fail_with(
+      |> match_equal("excluded: matches src/app/generated/** (generated code)")
+      |> require_match(
         "expected generated_file_text to give the documented result",
       )
     }),
@@ -114,8 +114,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(None)
-      |> or_fail_with(
+      |> match_equal(None)
+      |> require_match(
         "expected nothing_was_excluded to give the documented result",
       )
     }),
@@ -126,8 +126,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("2 files")
-      |> or_fail_with("expected two_files to give the documented result")
+      |> match_equal("2 files")
+      |> require_match("expected two_files to give the documented result")
     }),
     it("escaped_comparison gives the documented result", fn() {
       // Act
@@ -136,8 +136,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal("a &lt; b &amp;&amp; c")
-      |> or_fail_with(
+      |> match_equal("a &lt; b &amp;&amp; c")
+      |> require_match(
         "expected escaped_comparison to give the documented result",
       )
     }),

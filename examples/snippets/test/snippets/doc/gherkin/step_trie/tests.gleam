@@ -1,6 +1,6 @@
 import dream_test/gherkin/step_trie.{CapturedInt, StepMatch}
 import dream_test/gherkin/types.{GivenPhase} as _
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import gleam/option.{Some}
@@ -24,8 +24,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected total_usd_captures_a_float to give the documented result",
       )
     }),
@@ -36,8 +36,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected float_with_prefix_and_suffix_splits_into_segments to give the documented result",
       )
     }),
@@ -48,8 +48,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with(
+      |> match_equal(Ok(AssertionOk))
+      |> require_match(
         "expected quoted_run_stays_one_word to give the documented result",
       )
     }),
@@ -64,8 +64,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(Some(StepMatch(handler: "empty", captures: []))))
-      |> or_fail_with("expected empty_cart_trie to give the documented result")
+      |> match_equal(Ok(Some(StepMatch(handler: "empty", captures: []))))
+      |> require_match("expected empty_cart_trie to give the documented result")
     }),
     it("item_count_trie captures the count", fn() {
       // Act
@@ -78,10 +78,10 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(Some(StepMatch(handler: "count", captures: [CapturedInt(3)]))),
       )
-      |> or_fail_with("expected item_count_trie to give the documented result")
+      |> require_match("expected item_count_trie to give the documented result")
     }),
   ])
 }

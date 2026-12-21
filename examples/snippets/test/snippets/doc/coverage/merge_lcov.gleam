@@ -1,6 +1,6 @@
-import dream_test/coverage.{type CoverageConfig, merge_lcov, new}
+import dream_test/coverage.{type CoverageConfig, add_lcov_source, new}
 
 pub fn merge_server_coverage() -> CoverageConfig {
   new()
-  |> merge_lcov("build/coverage/servers/*.info")
+  |> add_lcov_source("build/coverage/servers/*.info")
 }

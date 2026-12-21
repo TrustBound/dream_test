@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
   type AssertionResult, type Status, AssertionFailed, AssertionOk,
@@ -18,10 +18,14 @@ pub fn status_of(result: AssertionResult) -> Status {
 pub fn tests() -> TestSuite {
   describe("AssertionPending", [
     it("is the result of a pending test", fn() {
-      status_of(AssertionPending)
+      // Act
+      let actual_value = status_of(AssertionPending)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Pending)
-      |> or_fail_with("expected the status Pending")
+      |> match_equal(Pending)
+      |> require_match("expected the status Pending")
     }),
   ])
 }

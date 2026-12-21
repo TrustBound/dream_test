@@ -1,4 +1,6 @@
 -module(dream_test_coverage_test_ffi).
+%% Entry points for processes started by this module.
+-export([run_new_vm_for/5]).
 -export([
     unique_name/0,
     add_broken_beam_first_in_path/2,
@@ -82,7 +84,10 @@ preload_build_modules() ->
     BuildPaths = [Path || Path <- code:get_path(), is_build_path(Path)],
     OtpPaths = filelib:wildcard(filename:join([code:root_dir(), "lib", "compiler-*", "ebin"])),
     Beams = lists:append([filelib:wildcard(filename:join(Path, "*.beam")) || Path <- BuildPaths ++ OtpPaths]),
-    lists:foreach(fun(Beam) -> code:load_abs(filename:rootname(Beam)) end, Beams).
+    lists:foreach(fun load_beam/1, Beams).
+
+load_beam(Beam) ->
+    code:load_abs(filename:rootname(Beam)).
 
 %% ---------------------------------------------------------------------------
 %% Building projects inside a child
@@ -201,9 +206,7 @@ run_in_new_vm(Eval, Environment) ->
 run_in_new_vm(Eval, Environment, Arguments) ->
     Caller = self(),
     Ref = make_ref(),
-    {Worker, Monitor} = spawn_monitor(
-        fun() -> run_new_vm_for(Caller, Ref, Eval, Environment, Arguments) end
-    ),
+    {Worker, Monitor} = spawn_monitor(?MODULE, run_new_vm_for, [Caller, Ref, Eval, Environment, Arguments]),
     receive
         {Ref, Result} ->
             erlang:demonitor(Monitor, [flush]),

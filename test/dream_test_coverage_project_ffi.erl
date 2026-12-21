@@ -1,4 +1,6 @@
 -module(dream_test_coverage_project_ffi).
+%% Entry points for processes started by this module.
+-export([lock_loop/2, return_and_exit/1]).
 -export([
     project/1,
     add_source/3,
@@ -179,7 +181,7 @@ with_fixture_lock(Function) ->
 fixture_lock() ->
     case whereis(dream_test_fixture_lock) of
         undefined ->
-            Pid = spawn(fun() -> lock_loop(none, queue:new()) end),
+            Pid = spawn(?MODULE, lock_loop, [none, queue:new()]),
             try register(dream_test_fixture_lock, Pid) of
                 true -> Pid
             catch
@@ -262,7 +264,7 @@ call_answer(Module) ->
 %% finished.
 start_while_finishing(Session, Config) ->
     {coverage_session, _Config, Measurement, Modules, _Excluded, _Marks, _Inexact} = Session,
-    Step = fun() -> self() ! {second_start, 'dream_test@coverage':start(Config)} end,
+    Step = {fun start_second/1, [Config]},
     _ = dream_test_coverage_ffi:stop_measuring_after(Step, Measurement, Modules),
     receive
         {second_start, Second} -> finish_second(Second)
@@ -277,7 +279,13 @@ finish_second(Second) ->
 %% Call Function in a new process, and wait until that process ends.
 %% Returns what Function returned.
 call_in_ended_process(Function) ->
-    {Process, Monitor} = spawn_monitor(fun() -> exit({returned, Function()}) end),
+    {Process, Monitor} = spawn_monitor(?MODULE, return_and_exit, [Function]),
     receive
         {'DOWN', Monitor, process, Process, {returned, Value}} -> Value
     end.
+
+start_second(Config) ->
+    self() ! {second_start, 'dream_test@coverage':start(Config)}.
+
+return_and_exit(Function) ->
+    exit({returned, Function()}).

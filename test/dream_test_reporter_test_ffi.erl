@@ -1,4 +1,6 @@
 -module(dream_test_reporter_test_ffi).
+%% Entry points for processes started by this module.
+-export([fake_terminal/1]).
 -export([
     with_terminal_columns/2,
     without_terminal/1,
@@ -31,7 +33,7 @@ without_terminal(Function) ->
 
 with_group_leader(GeometryReply, Function) ->
     Old = group_leader(),
-    Fake = spawn(fun() -> fake_terminal(GeometryReply) end),
+    Fake = spawn(?MODULE, fake_terminal, [GeometryReply]),
     group_leader(Fake, self()),
     try
         Function()

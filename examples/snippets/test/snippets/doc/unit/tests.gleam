@@ -1,12 +1,12 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, silent}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type Status, type TestResult, Passed, Pending, Skipped, full_name,
-  report_tests,
+  type Status, type TestResult, Passed, Pending, Skipped, get_full_name,
+  get_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/result
 import snippets/doc/unit/before_all as before_all_example
 import snippets/doc/unit/describe as describe_example
@@ -17,20 +17,6 @@ import snippets/doc/unit/with_tags as with_tags_example
 import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, progress_done_line,
   without_progress_and_durations_in,
-}
-
-fn run_silently(suite: TestSuite) -> List(TestResult) {
-  new([suite])
-  |> silent()
-  |> runner.run()
-  |> report_tests
-}
-
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  run_silently(suite)
-  |> list.map(fn(result) {
-    #(full_name(result.groups, result.name), result.status)
-  })
 }
 
 pub fn tests() -> TestSuite {
@@ -44,7 +30,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2)
@@ -56,7 +42,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected the describe main to print the report of its tests",
       )
     }),
@@ -69,7 +55,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(3)
@@ -84,7 +70,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected the group main to print the report of its tests",
       )
     }),
@@ -97,7 +83,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(3)
@@ -110,7 +96,9 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the skip main to print the report of its tests")
+      |> require_match(
+        "expected the skip main to print the report of its tests",
+      )
     }),
     it_runs_in_child_vm("before_all main prints the report of its tests", fn() {
       // Act
@@ -121,7 +109,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2)
@@ -133,7 +121,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected the before_all main to print the report of its tests",
       )
     }),
@@ -146,7 +134,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2)
@@ -158,7 +146,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with(
+      |> require_match(
         "expected the with_tags main to print the report of its tests",
       )
     }),
@@ -169,11 +157,11 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["String utilities", "trims whitespace"], Passed),
         #(["String utilities", "finds substrings"], Passed),
       ])
-      |> or_fail_with("expected both string tests to pass")
+      |> require_match("expected both string tests to pass")
     }),
     it("group.tests passes the tests of both groups", fn() {
       // Act
@@ -182,7 +170,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["Calculator", "addition", "adds small numbers"], Passed),
         #(["Calculator", "addition", "adds negative numbers"], Passed),
         #(
@@ -190,7 +178,7 @@ pub fn tests() -> TestSuite {
           Passed,
         ),
       ])
-      |> or_fail_with("expected the calculator tests to pass")
+      |> require_match("expected the calculator tests to pass")
     }),
     it("skip.tests skips one test and passes the others", fn() {
       // Act
@@ -199,12 +187,12 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["Skipping tests", "runs normally"], Passed),
         #(["Skipping tests", "not implemented yet"], Skipped),
         #(["Skipping tests", "also runs normally"], Passed),
       ])
-      |> or_fail_with("expected one skipped test")
+      |> require_match("expected one skipped test")
     }),
     it("before_all.tests passes both tests with all hooks", fn() {
       // Act
@@ -213,26 +201,26 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["Database tests", "creates a record"], Passed),
         #(["Database tests", "queries records"], Passed),
       ])
-      |> or_fail_with("expected both database tests to pass")
+      |> require_match("expected both database tests to pass")
     }),
     it("with_tags.tests gives each test its tags", fn() {
       // Act
       let result =
         run_silently(with_tags_example.tests())
-        |> list.map(fn(test_result) { #(test_result.name, test_result.tags) })
+        |> map(fn(test_result) { #(test_result.name, test_result.tags) })
 
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #("fast", ["unit", "fast"]),
         #("slow", ["integration", "slow"]),
       ])
-      |> or_fail_with("expected the tags of each test")
+      |> require_match("expected the tags of each test")
     }),
     it("pending.cart_suite has one passed and two pending tests", fn() {
       // Act
@@ -241,12 +229,26 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([
+      |> match_equal([
         #(["Cart", "adds an item"], Passed),
         #(["Cart", "removes an item"], Pending),
         #(["Cart", "empties the cart"], Pending),
       ])
-      |> or_fail_with("expected two pending tests")
+      |> require_match("expected two pending tests")
     }),
   ])
+}
+
+fn run_silently(suite: TestSuite) -> List(TestResult) {
+  new([suite])
+  |> silent()
+  |> runner.run()
+  |> get_tests
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  run_silently(suite)
+  |> map(fn(result) {
+    #(get_full_name(result.groups, result.name), result.status)
+  })
 }

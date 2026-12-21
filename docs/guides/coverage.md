@@ -50,76 +50,84 @@ The examples measure a small app in `src/app` with three modules: `cart.gleam`, 
 | Your situation | Use | Why |
 |:---|:---|:---|
 | Measure on every `gleam test` | `runner.coverage(config)` | Always on. The table prints after the results. |
-| Measure only in CI, keep local runs fast | `runner.coverage_from_environment(config)` | On when `DREAM_TEST_COVERAGE` is `1` or `true`. |
-| Code that runs in another BEAM, such as a server your tests start | `coverage.start` and `coverage.finish` in that BEAM, `coverage.merge_lcov` in the test run | Each BEAM measures itself, and the test run merges the files. |
+| Measure only in CI, keep local runs fast | `runner.load_coverage_settings(config)` | On when `DREAM_TEST_COVERAGE` is `1` or `true`. |
+| Code that runs in another BEAM, such as a server your tests start | `coverage.start` and `coverage.finish` in that BEAM, `coverage.add_lcov_source` in the test run | Each BEAM measures itself, and the test run merges the files. |
 | Code under another test runner, or a script | `coverage.start` and `coverage.finish` | Measures anything between the two calls. |
 
 ## Step 1: Turn coverage on
 
 Coverage is off until you turn it on. One call in your test `main` does it:
 
-### Turn on coverage <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/runner_coverage.gleam#L19-L30"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Turn on coverage <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/runner_coverage.gleam#L24-L35"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn coverage_config() {
-  coverage.new()
-  |> show_missing()
-}
-
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
+  |> set_results_reporters([bdd.new()])
   |> runner.coverage(coverage_config())
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_show_missing()
 }
 ```
 
-`coverage.new()` makes a config with the defaults: measure every module under `src`, and write an LCOV file to `build/coverage/lcov.info`. `coverage.show_missing()` adds a column with the lines that never ran. Here's a complete test module for the app, with coverage of `src/app` only:
+`coverage.new()` makes a config with the defaults: measure every module under `src`, and write an LCOV file to `build/coverage/lcov.info`. `coverage.set_show_missing()` adds a column with the lines that never ran. Here's a complete test module for the app, with coverage of `src/app` only:
 
-### Tests of the cart, with coverage <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/guide_coverage_first.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Tests of the cart, with coverage <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/guide_coverage_first.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import app/cart.{total}
-import dream_test/coverage.{show_missing, source_directory}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{set_show_missing, set_source_directory}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
-import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Cart", [
     it("totals an empty cart", fn() {
-      total([])
+      // Act
+      let actual_value = total([])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(0)
-      |> or_fail_with("an empty cart should cost nothing")
+      |> match_equal(0)
+      |> require_match("an empty cart should cost nothing")
     }),
     it("totals two prices", fn() {
-      total([250, 1000])
+      // Act
+      let actual_value = total([250, 1000])
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(1250)
-      |> or_fail_with("the total should be the sum of the prices")
+      |> match_equal(1250)
+      |> require_match("the total should be the sum of the prices")
     }),
   ])
 }
 
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
+  |> set_results_reporters([bdd.new()])
   |> runner.coverage(
     coverage.new()
-    |> source_directory("src/app")
-    |> show_missing(),
+    |> set_source_directory("src/app")
+    |> set_show_missing(),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
 }
 ```
 
-`coverage.source_directory("src/app")` measures only that folder. The run prints the test report, then the coverage table, and the exit status is 0:
+`coverage.set_source_directory("src/app")` measures only that folder. The run prints the test report, then the coverage table, and the exit status is 0:
 
-### The first coverage run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_coverage_first.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The first coverage run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_coverage_first.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Cart
@@ -131,8 +139,8 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
 Coverage
 File                          Lines  Cover   Missing
 src/app/cart.gleam            3/3    100.0%
-src/app/generated/db.gleam    0/1    0.0%    6
-src/app/internal/debug.gleam  0/1    0.0%    6
+src/app/generated/db.gleam    0/1    0.0%    16
+src/app/internal/debug.gleam  0/1    0.0%    16
 Total                         3/5    60.0%
 LCOV: build/coverage/lcov.info
 ```
@@ -143,7 +151,7 @@ The cart is fully covered: its 3 executable lines ran. The generated code and th
 
 Here's a table from a bigger cart, with two lines no test runs:
 
-### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_missing.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_missing.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Coverage
@@ -160,23 +168,28 @@ LCOV: build/coverage/lcov.info
 
 ## Step 3: Measure only in CI
 
-Coverage makes a run a little slower. To measure only in CI, use `runner.coverage_from_environment` in place of `runner.coverage`:
+Coverage makes a run a little slower. To measure only in CI, use `runner.load_coverage_settings` in place of `runner.coverage`:
 
-### Coverage from the environment <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_environment.gleam#L26-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Coverage from the environment <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_environment.gleam#L26-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
-  |> coverage_from_environment(coverage_config())
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> load_coverage_settings(coverage_config())
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_show_missing()
 }
 ```
 
 Coverage then runs only when `DREAM_TEST_COVERAGE` is `1` or `true`:
 
-### Run with coverage from the environment <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/examples.sh#L23"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run with coverage from the environment <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/scripts/examples.sh#L23"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 DREAM_TEST_COVERAGE=1 gleam test
@@ -186,36 +199,31 @@ When the variable isn't set, or is `0` or `false`, coverage is off. Any other va
 
 ## Step 4: Fail the run below a minimum
 
-A number nobody looks at doesn't stop coverage from sliding. A minimum does: below it, the run fails, and with `runner.exit_on_failure()` the exit status is 1, so CI goes red. There are two kinds:
+A number nobody looks at doesn't stop coverage from sliding. A minimum does: below it, the run fails, and with `runner.set_exit_on_failure()` the exit status is 1, so CI goes red. There are two kinds:
 
-### Set the minimums <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_minimum.gleam#L27-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Set the minimums <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_minimum.gleam#L38-L42"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
   new()
-  |> minimum_percent(80.0)
-  |> minimum_percent_per_file(60.0)
+  |> set_minimum_percent(80.0)
+  |> set_minimum_percent_per_file(60.0)
 }
 ```
 
-`coverage.minimum_percent(80.0)` is the minimum for the total. `coverage.minimum_percent_per_file(60.0)` is the minimum for each file, so a well-tested module can't hide an untested one. The comparison uses the exact line counts, not the rounded percent.
+`coverage.set_minimum_percent(80.0)` is the minimum for the total. `coverage.set_minimum_percent_per_file(60.0)` is the minimum for each file, so a well-tested module can't hide an untested one. The comparison uses the exact line counts, not the rounded percent.
 
 Add a minimum of 90% to the app's coverage:
 
-### A coverage gate of 90% <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/guide_coverage_gate.gleam#L17-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A coverage gate of 90% <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/guide_coverage_gate.gleam#L17-L17"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn coverage_config() {
-  coverage.new()
-  |> source_directory("src/app")
-  |> show_missing()
-  |> minimum_percent(90.0)
 }
 ```
 
 The tests still pass and the table is the same as in Step 1, but the total is 60.0%, so the run fails with exit status 1 and writes this to the error output:
 
-### The error of a total below the minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_coverage_gate_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The error of a total below the minimum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_coverage_gate_error.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 
@@ -233,23 +241,23 @@ The error says what failed, why, and what to do. The last line sums up the run: 
 
 Generated code and debug helpers don't need tests, and they shouldn't count against your minimum. Exclude them by pattern, with a reason:
 
-### Exclude files with a reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_exclusions.gleam#L32-L38"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Exclude files with a reason <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_exclusions.gleam#L44-L50"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
   new()
-  |> exclude_with_reason("src/app/internal/**", "debug helpers")
-  |> exclude_with_reason("src/app/generated/**", "generated code")
+  |> omit_with_reason("src/app/internal/**", "debug helpers")
+  |> omit_with_reason("src/app/generated/**", "generated code")
   |> require_exclusion_reasons()
-  |> show_excluded()
+  |> set_show_excluded()
 }
 ```
 
-- `coverage.exclude(pattern)` leaves out the files that match. `coverage.exclude_with_reason(pattern, reason)` also records why.
+- `coverage.exclude(pattern)` leaves out the files that match. `coverage.omit_with_reason(pattern, reason)` also records why.
 - `coverage.require_exclusion_reasons()` fails the run when a pattern or a marker has no reason, so every exclusion explains itself.
-- An exclusion is never silent: a count line follows the total. `coverage.show_excluded()` adds an `Excluded` column with each reason.
+- An exclusion is never silent: a count line follows the total. `coverage.set_show_excluded()` adds an `Excluded` column with each reason.
 
-### The table with exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_excluded.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The table with exclusions <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_excluded.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Coverage
@@ -262,24 +270,24 @@ Excluded: 1 file, 6 lines in 1 file
 
 Do the same for the app. This config keeps the 90% minimum, and excludes the two folders:
 
-### The gate with exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/guide_coverage_excluded.gleam#L19-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The gate with exclusions <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/guide_coverage_excluded.gleam#L34-L43"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
   coverage.new()
-  |> source_directory("src/app")
-  |> show_missing()
-  |> minimum_percent(90.0)
-  |> exclude_with_reason("src/app/generated/**", "generated code")
-  |> exclude_with_reason("src/app/internal/**", "debug helpers")
-  |> show_excluded()
-  |> json_path("build/coverage/guide_coverage.json")
+  |> set_source_directory("src/app")
+  |> set_show_missing()
+  |> set_minimum_percent(90.0)
+  |> omit_with_reason("src/app/generated/**", "generated code")
+  |> omit_with_reason("src/app/internal/**", "debug helpers")
+  |> set_show_excluded()
+  |> set_json_path("build/coverage/guide_coverage.json")
 }
 ```
 
 Now the run passes, with exit status 0. Each excluded file says which pattern matched and why:
 
-### The run with exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_coverage_excluded.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The run with exclusions <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_coverage_excluded.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Cart
@@ -300,7 +308,7 @@ LCOV: build/coverage/lcov.info
 
 To leave out part of a file, put a marker comment on its own line. Text after a marker is its reason. In `.erl` files, write the marker after `%` or `%%`.
 
-### Ignore a line, a range and a function <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_markers.gleam#L17-L33"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Ignore a line, a range and a function <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_markers.gleam#L21-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn log(message: String) -> Nil {
@@ -331,47 +339,47 @@ pub fn convert_legacy(record: String) -> String {
 
 On a big project, the table is long. These settings make it easier to read:
 
-### Table settings <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_table.gleam#L34-L40"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Table settings <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_table.gleam#L49-L55"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
   new()
-  |> show_missing()
+  |> set_show_missing()
   |> color()
   |> sort_by_coverage()
-  |> hide_complete()
+  |> omit_complete_files()
 }
 ```
 
 - `coverage.color()`: the `Cover` cell is green at 100%, red below the minimum and yellow between them.
 - `coverage.sort_by_coverage()`: the lowest coverage comes first, where you'll look.
-- `coverage.hide_complete()`: files at 100% aren't shown. The total still counts them.
+- `coverage.omit_complete_files()`: files at 100% aren't shown. The total still counts them.
 
 ## Step 7: Write files for other tools
 
-Coverage writes LCOV unless you set `coverage.no_lcov()`. It can also write JSON, Cobertura XML (for GitLab, Jenkins and Azure DevOps), Markdown (for `$GITHUB_STEP_SUMMARY` or a pull request comment) and HTML (an index page and one page for each source file, or one combined page with the same table and source):
+Coverage writes LCOV unless you set `coverage.omit_lcov()`. It can also write JSON, Cobertura XML (for GitLab, Jenkins and Azure DevOps), Markdown (for `$GITHUB_STEP_SUMMARY` or a pull request comment) and HTML (an index page and one page for each source file, or one combined page with the same table and source):
 
-### Write every format <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_outputs.gleam#L28-L36"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Write every format <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_outputs.gleam#L38-L46"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_config() {
   new()
-  |> lcov_path("build/coverage/app.info")
-  |> json_path("build/coverage/coverage.json")
-  |> cobertura_path("build/coverage/cobertura.xml")
-  |> markdown_path("build/coverage/coverage.md")
-  |> html_path("build/coverage/html")
-  |> html_file("build/coverage/all.html")
+  |> set_lcov_path("build/coverage/app.info")
+  |> set_json_path("build/coverage/coverage.json")
+  |> set_cobertura_path("build/coverage/cobertura.xml")
+  |> set_markdown_path("build/coverage/coverage.md")
+  |> set_html_path("build/coverage/html")
+  |> set_html_file("build/coverage/all.html")
 }
 ```
 
-- `coverage.html_file` writes one self-contained page: the table, then the source of each file, with each file name linked to its source. Attach it to a CI run, or send it as one file. You can turn on `html_path`, `html_file` or both.
+- `coverage.set_html_file` writes one self-contained page: the table, then the source of each file, with each file name linked to its source. Attach it to a CI run, or send it as one file. You can turn on `html_path`, `set_html_file` or both.
 - Before it writes the HTML pages, coverage deletes the `files` folder in the HTML directory, so no page of a removed source file stays. It deletes only that folder.
 - When a file can't be written, coverage fails with a `Coverage failed` message that names the format and the path.
 
 The JSON summary is the file to read from a script, such as the badge step of [Publish a coverage badge from your own CI](https://github.com/TrustBound/dream_test/blob/main/docs/guides/coverage-badge.md). The run with exclusions in Step 5 wrote this one:
 
-### The JSON summary of the run with exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_coverage_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The JSON summary of the run with exclusions <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_coverage_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 {"version":1,"files":[{"path":"src/app/cart.gleam","lines_hit":3,"lines_total":3,"percent":100.0,"missing":[],"ignored":[]}],"excluded_files":[{"path":"src/app/generated/db.gleam","pattern":"src/app/generated/**","reason":"generated code"},{"path":"src/app/internal/debug.gleam","pattern":"src/app/internal/**","reason":"debug helpers"}],"total":{"lines_hit":3,"lines_total":3,"percent":100.0},"minimum_percent":90.0,"minimum_percent_per_file":null}
@@ -385,16 +393,16 @@ The keys are always in this order. A new key is only added at the end of an obje
 | `files` | One object for each measured file, sorted by path: `path` (from the project folder), `lines_hit`, `lines_total`, `percent` (rounded down, `null` for a file with no executable lines), `missing` (ranges of lines that didn't run, each with `first` and `last`) and `ignored` (ranges that markers ignored, each with `first`, `last` and `reason`). |
 | `excluded_files` | One object for each excluded file: `path`, the `pattern` that matched, and the `reason`, or `null` when there's none. |
 | `total` | `lines_hit`, `lines_total` and `percent` of all measured files. |
-| `minimum_percent` | The value of `coverage.minimum_percent`, or `null`. |
-| `minimum_percent_per_file` | The value of `coverage.minimum_percent_per_file`, or `null`. |
+| `minimum_percent` | The value of `coverage.set_minimum_percent`, or `null`. |
+| `minimum_percent_per_file` | The value of `coverage.set_minimum_percent_per_file`, or `null`. |
 
 Excluded files and ignored lines never count in `lines_hit` or `lines_total`.
 
 ## Step 8: Measure a server that your tests start
 
-Integration tests often start the application as its own OS process, in its own BEAM. Code there isn't in the test run. So the server measures itself with `coverage.start` and `coverage.finish`, and writes an LCOV file when it stops. The test run adds that file with `coverage.merge_lcov`:
+Integration tests often start the application as its own OS process, in its own BEAM. Code there isn't in the test run. So the server measures itself with `coverage.start` and `coverage.finish`, and writes an LCOV file when it stops. The test run adds that file with `coverage.add_lcov_source`:
 
-### A server that measures itself <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_server.gleam#L10-L47"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A server that measures itself <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_server.gleam#L12-L69"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // The server: it measures itself and writes an LCOV file when it stops.
@@ -402,14 +410,10 @@ Integration tests often start the application as its own OS process, in its own 
 pub fn server_main() {
   let config =
     coverage.new()
-    |> lcov_path("build/coverage/servers/app.info")
+    |> set_lcov_path("build/coverage/servers/app.info")
   let assert Ok(session) = start(config)
   serve_until_stop_requested()
   let assert Ok(_) = finish(session)
-}
-
-fn serve_until_stop_requested() -> Nil {
-  println("Serving until a stop request comes")
 }
 
 // The test run: it starts the server, stops it, and merges its LCOV file.
@@ -430,10 +434,34 @@ pub fn main() {
   runner.new([app_tests()])
   |> runner.coverage(
     coverage.new()
-    |> merge_lcov("build/coverage/servers/*.info"),
+    |> add_lcov_source("build/coverage/servers/*.info"),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
+}
+
+pub fn tests() {
+  describe("Coverage from a server", [
+    it("writes the server LCOV file to its own path", fn() {
+      // Act
+      let actual_value =
+        coverage.new()
+        |> set_lcov_path("build/coverage/servers/app.info")
+        |> get_lcov_file()
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Some("build/coverage/servers/app.info"))
+      |> require_match(
+        "the server should write build/coverage/servers/app.info",
+      )
+    }),
+  ])
+}
+
+fn serve_until_stop_requested() -> Nil {
+  println("Serving until a stop request comes")
 }
 ```
 
@@ -444,15 +472,15 @@ pub fn main() {
 
 ## Measure without the runner
 
-`coverage.start` and `coverage.finish` measure any code, for example under another test runner. `dream_test/reporters/coverage` renders the table, and `dream_test/coverage/report` reads the numbers:
+`coverage.start` and `coverage.finish` measure any code, for example under another test runner. `dream_test/reporters/coverage` renders the table, and `dream_test/coverage_reports/report` reads the numbers:
 
-### Measure without the runner <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_start_finish.gleam#L19-L27"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Measure without the runner <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_start_finish.gleam#L23-L31"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn coverage_table() -> String {
   let config =
     new()
-    |> no_lcov()
+    |> omit_lcov()
   let assert Ok(session) = start(config)
   let _sum = add(1, 2)
   let assert Ok(coverage_report) = finish(session)
@@ -460,11 +488,11 @@ fn coverage_table() -> String {
 }
 ```
 
-`coverage.check_minimum` and `coverage.check_minimum_per_file` apply the minimums to a report. A per-file failure is `Error(FilesBelowMinimumPercent(minimum_percent:, files:))`, and `below_minimum_source_path`, `below_minimum_hit`, `below_minimum_total` and `below_minimum_lines_needed` read each file in it. In `dream_test/coverage/report`, `files` gives the measured files, `source_path`, `hit_line_count`, `executable_line_count` and `missed_ranges` read one file, and `total_hit_line_count` and `total_executable_line_count` read the total. `excluded_files` and `ignored_ranges` give what the exclusions and markers left out. The modules `coverage/json_summary`, `coverage/cobertura`, `coverage/markdown` and `coverage/html` render each file format from a report, and `reporters/coverage.render_failure` renders a coverage error, for a tool of your own.
+`coverage.validate_minimum` and `coverage.validate_minimum_per_file` apply the minimums to a report. A per-file failure is `Error(FilesBelowMinimumPercent(minimum_percent:, files:))`, and `get_below_minimum_source_path`, `get_below_minimum_hit`, `get_below_minimum_total` and `get_lines_needed` read each file in it. In `dream_test/coverage_reports/report`, `files` gives the measured files, `source_path`, `count_hit_lines`, `count_executable_lines` and `missed_ranges` read one file, and `count_total_hit_lines` and `count_total_executable_lines` read the total. `excluded_files` and `ignored_ranges` give what the exclusions and markers left out. The modules `coverage/json_summary`, `coverage/cobertura`, `coverage/markdown` and `coverage/html` render each file format from a report, and `reporters/coverage.format_failure` renders a coverage error, for a tool of your own.
 
 ## When coverage fails
 
-Every coverage error fails the run, so with `runner.exit_on_failure()` the exit status is 1. The runner prints the error under `Coverage failed`, with what failed, the reason and the fix, as in Step 4. The ones you'll meet:
+Every coverage error fails the run, so with `runner.set_exit_on_failure()` the exit status is 1. The runner prints the error under `Coverage failed`, with what failed, the reason and the fix, as in Step 4. The ones you'll meet:
 
 | You see | It means |
 |:---|:---|
@@ -472,15 +500,15 @@ Every coverage error fails the run, so with `runner.exit_on_failure()` the exit 
 | An invalid `DREAM_TEST_COVERAGE` value | The variable is set to something other than `1`, `true`, `0` or `false`. |
 | A start marker without an end marker | A `coverage:ignore-start` has no `coverage:ignore-end`, or a `coverage:ignore-function` has no function after it. The error names the file and the line. |
 | A file that can't be written | An output path is in a folder you can't write. The error names the format and the path. |
-| `No LCOV files match` | A `merge_lcov` pattern found no file: the server didn't stop cleanly, or wrote somewhere else. |
+| `No LCOV files match` | A `add_lcov_source` pattern found no file: the server didn't stop cleanly, or wrote somewhere else. |
 
 More than one coverage run can measure in one BEAM, but a module can be in only one run at a time. `runner.silent()` drops the coverage table, but still writes a coverage error to the standard error stream.
 
 ## Test your code
 
-Your coverage config decides whether CI fails, so a wrong value in it costs you a gate you think you have. The config is a value, and `dream_test/coverage` has a reader for each setting: `minimum`, `minimum_per_file`, `shows_missing`, `shows_excluded`, `uses_color`, `sorts_by_coverage`, `hides_complete` and `lcov_file`. The gate module checks its own minimum:
+Your coverage config decides whether CI fails, so a wrong value in it costs you a gate you think you have. The config is a value, and `dream_test/coverage` has a reader for each setting: `minimum`, `get_minimum_per_file`, `is_showing_missing`, `is_showing_excluded`, `is_color_enabled`, `sorts_by_coverage`, `is_hiding_complete` and `get_lcov_file`. The gate module checks its own minimum:
 
-### Check the coverage gate <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/guide_coverage_gate.gleam#L24-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check the coverage gate <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/guide_coverage_gate.gleam#L19-L39"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() {
@@ -492,10 +520,17 @@ pub fn tests() {
       // Assert
       minimum
       |> should
-      |> be_equal(Some(90.0))
-      |> or_fail_with("the minimum should be 90.0")
+      |> match_equal(Some(90.0))
+      |> require_match("the minimum should be 90.0")
     }),
   ])
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_source_directory("src/app")
+  |> set_show_missing()
+  |> set_minimum_percent(90.0)
 }
 ```
 
@@ -503,11 +538,11 @@ To check the gate end to end, run the `main` in CI on purpose with a minimum you
 
 ## Common pitfalls
 
-**Coverage on, but no gate.** *Symptom:* the total slides from 90% to 70% over a year, and nobody noticed. *Fix:* set `coverage.minimum_percent`, and `runner.exit_on_failure()` in `main`.
+**Coverage on, but no gate.** *Symptom:* the total slides from 90% to 70% over a year, and nobody noticed. *Fix:* set `coverage.set_minimum_percent`, and `runner.set_exit_on_failure()` in `main`.
 
-**An exclusion without a reason.** *Symptom:* a reviewer can't tell why a folder is left out. *Fix:* use `exclude_with_reason`, and add `require_exclusion_reasons()` so the run enforces it.
+**An exclusion without a reason.** *Symptom:* a reviewer can't tell why a folder is left out. *Fix:* use `omit_with_reason`, and add `require_exclusion_reasons()` so the run enforces it.
 
-**Coverage off in CI.** *Symptom:* no table in the CI log. *Fix:* with `coverage_from_environment`, set `DREAM_TEST_COVERAGE: "1"` on the test step.
+**Coverage off in CI.** *Symptom:* no table in the CI log. *Fix:* with `load_coverage_settings`, set `DREAM_TEST_COVERAGE: "1"` on the test step.
 
 **A server killed at the end of the tests.** *Symptom:* `No LCOV files match`, or old numbers from an earlier run. *Fix:* stop the server through its own stop path so it runs `finish`, and delete its old file before it starts.
 

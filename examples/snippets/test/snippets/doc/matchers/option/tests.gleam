@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/matchers/option/be_none.{none_is_empty}
@@ -13,8 +13,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected some_holds_forty_two to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected some_holds_forty_two to pass")
     }),
     it("none_is_empty passes", fn() {
       // Act
@@ -23,8 +23,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected none_is_empty to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected none_is_empty to pass")
     }),
   ])
 }

@@ -1,5 +1,7 @@
 -module(snippets_coverage_lock_ffi).
--export([with_lock/1]).
+%% Entry points for processes started by this module.
+-export([lock_loop/2]).
+-export([with_lock/1, with_lock/2]).
 
 %% Run Work while holding the coverage lock, so two snippet tests never
 %% measure `src` at the same time.
@@ -10,6 +12,9 @@
 %% sleeps a random time of up to 8 seconds before it tries again, so a test
 %% can time out while the lock is free.
 with_lock(Work) ->
+    with_lock(Work, []).
+
+with_lock(Work, Arguments) ->
     Lock = lock_process(),
     Ref = erlang:monitor(process, Lock),
     Lock ! {acquire, self(), Ref},
@@ -18,7 +23,7 @@ with_lock(Work) ->
         {'DOWN', Ref, process, Lock, Reason} -> erlang:error({coverage_lock_stopped, Reason})
     end,
     try
-        Work()
+        apply(Work, Arguments)
     after
         Lock ! {release, Ref},
         erlang:demonitor(Ref, [flush])
@@ -29,7 +34,7 @@ with_lock(Work) ->
 lock_process() ->
     case whereis(snippets_coverage_lock) of
         undefined ->
-            Pid = spawn(fun() -> lock_loop(none, queue:new()) end),
+            Pid = spawn(?MODULE, lock_loop, [none, queue:new()]),
             try register(snippets_coverage_lock, Pid) of
                 true -> Pid
             catch

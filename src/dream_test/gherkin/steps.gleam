@@ -34,22 +34,30 @@
 ////
 //// ## Example
 ////
-//// ### Register cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Register cart steps <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/steps.{
-////   type StepContext, type StepRegistry, get_int, given, new, then, when,
+////   type StepContext, type StepRegistry, format_step_error, get_int, given, new,
+////   then, when,
 //// }
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result.{try}
+//// import gleam/result.{map_error, try}
+////
+//// pub fn cart_steps() -> StepRegistry(Int) {
+////   new(initial: 0)
+////   |> given("I have {int} items in my cart", step_have_items)
+////   |> when("I add {int} more items", step_add_items)
+////   |> then("I should have {int} items total", step_should_have)
+//// }
 ////
 //// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
-////   get_int(context.captures, 0)
+////   get_int(context.captures, 0) |> map_error(format_step_error)
 //// }
 ////
 //// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-////   use added <- try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
 ////   Ok(count + added)
 //// }
 ////
@@ -57,18 +65,13 @@
 ////   count: Int,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- try(get_int(context.captures, 0))
+////   use expected <- try(
+////     get_int(context.captures, 0) |> map_error(format_step_error),
+////   )
 ////   count
 ////   |> should
-////   |> be_equal(expected)
-////   |> or_fail_with("Cart count mismatch")
-//// }
-////
-//// pub fn cart_steps() -> StepRegistry(Int) {
-////   new(initial: 0)
-////   |> given("I have {int} items in my cart", step_have_items)
-////   |> when("I add {int} more items", step_add_items)
-////   |> then("I should have {int} items total", step_should_have)
+////   |> match_equal(expected)
+////   |> require_match("Cart count mismatch")
 //// }
 //// ```
 ////
@@ -107,26 +110,35 @@
 ////
 //// ## Capture errors
 ////
-//// The capture helpers return a `Result`. Pass the error on with
+//// The capture helpers return a `Result`. At a step boundary use `result.map_error(format_step_error)` and
 //// `result.try`, so the scenario fails with a message that names the capture,
 //// for example `Capture 0 is the word "apples", not an integer`. Do not hide
 //// the error with `result.unwrap`: the scenario then runs with a wrong value.
 
 import dream_test/gherkin/step_trie.{
-  type CapturedValue, type StepMatch, type StepTrie, CapturedFloat, CapturedInt,
-  CapturedString, CapturedWord, StepMatch,
+  type CapturedValue, type DefinitionError, type StepMatch, type StepTrie,
+  CapturedFloat, CapturedInt, CapturedString, CapturedWord, StepMatch,
+  format_definition_error, insert, lookup,
 }
 import dream_test/gherkin/types.{
-  type StepPhase, GivenPhase, ThenPhase, WhenPhase,
+  type Background, type DataTable, type DocString, type Examples,
+  type ExamplesTable, type Rule, type Scenario, type Step, type StepPhase,
+  DataTable, DocString, Examples, GivenPhase, MissingPhase, Step, ThenPhase,
+  WhenPhase, find_phase, keyword_to_string, phase_to_string,
 }
-import dream_test/sandbox
+import dream_test/sandbox.{format_sandbox_error, run_catching}
 import dream_test/suite.{type TestSuite}
-import dream_test/types as dream_types
+import dream_test/types.{
+  type AssertionResult, type SuiteContext, AssertionFailed, AssertionFailure,
+  AssertionOk, ContextFromSetup, FixedContext, GherkinScenario, StepFailure,
+  Test, WithInput,
+} as dream_types
 import gleam/float
 import gleam/int
-import gleam/list
+import gleam/list.{append, flatten, length, map, reverse, zip}
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/result
+import gleam/string.{inspect, join, replace, trim_end}
 
 // ============================================================================
 // Types
@@ -141,7 +153,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Read the scenario id in a step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/step_context.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the scenario id in a step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/step_context.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext}
@@ -159,6 +171,7 @@ import gleam/string
 /// ```
 ///
 pub type StepContext {
+  /// Pass the captures and any attached data to a step handler.
   StepContext(
     /// Values captured from pattern placeholders, in order
     captures: List(CapturedValue),
@@ -194,39 +207,47 @@ pub type StepContext {
 ///
 /// ## Example
 ///
-/// ### Check the kind of a found definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/step_definition.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Check the kind of a found definition <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/step_definition.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, Action, Check, find_step, get_int, new, then,
+///   type StepContext, Action, Check, find_step, format_step_error, get_int, new,
+///   then,
 /// }
 /// import dream_test/gherkin/types.{ThenPhase}
-/// import dream_test/matchers.{be_equal, fail_with, or_fail_with, should, succeed}
-/// import dream_test/types.{type AssertionResult} as _
-/// import gleam/result.{try}
-///
-/// fn step_should_have(
-///   count: Int,
-///   context: StepContext,
-/// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
-///   count
-///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
+/// import dream_test/matchers.{
+///   build_failure, match_equal, require_match, should, succeed,
 /// }
+/// import dream_test/types.{type AssertionResult} as _
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn then_definition_is_a_check() -> Result(AssertionResult, String) {
 ///   let registry =
 ///     new(initial: 0)
 ///     |> then("I should have {int} items", step_should_have)
 ///
-///   use matched <- try(find_step(registry, ThenPhase, "I should have 3 items"))
+///   use matched <- try(
+///     find_step(registry, ThenPhase, "I should have 3 items")
+///     |> map_error(format_step_error),
+///   )
 ///
 ///   case matched.handler {
-///     Action(_) -> Ok(fail_with("a Then definition is never an action"))
+///     Action(_) -> Ok(build_failure("a Then definition is never an action"))
 ///     Check(_) -> Ok(succeed())
 ///   }
+/// }
+///
+/// fn step_should_have(
+///   count: Int,
+///   context: StepContext,
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
+///   count
+///   |> should
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
 ///
@@ -245,7 +266,7 @@ type StepAction(state) =
 /// The function of a `then` step: it gets the state and the step context,
 /// and returns an assertion result or an error message.
 type StepCheck(state) =
-  fn(state, StepContext) -> Result(dream_types.AssertionResult, String)
+  fn(state, StepContext) -> Result(AssertionResult, String)
 
 /// Step registry backed by radix trie.
 ///
@@ -259,14 +280,117 @@ pub opaque type StepRegistry(state) {
   StepRegistry(
     /// Where each scenario gets its starting state: a fixed value
     /// (`new`) or a setup (`new_with_setup`), never both.
-    start: dream_types.SuiteContext(state),
+    start: SuiteContext(state),
     /// The `given` and `when` definitions.
     actions: StepTrie(StepAction(state)),
     /// The `then` definitions.
     checks: StepTrie(StepCheck(state)),
     /// Duplicate step definition errors, newest first.
-    errors_newest_first: List(String),
+    errors_newest_first: List(DefinitionError),
   )
+}
+
+/// One test of the suite of `to_suite`.
+///
+/// `Group` and `Feature` have the same names as `dream_test/types.Group`
+/// and `dream_test/gherkin/types.Feature`. When a module imports two of
+/// these names unqualified, the compiler reports the clash as an error.
+/// Then write the test qualified, for example `steps.Feature(cart)` or
+/// `steps.Group(...)`.
+///
+/// - `Feature(feature)`: a group named after the Feature, with its tags and
+///   a test for each scenario, as in `build_feature_suite`. The scenarios
+///   run with the steps of the registry of `to_suite`. A Feature gets its
+///   tests only here, so it cannot run with the steps of one registry and
+///   the start of another.
+/// - `Scenarios(feature)`: the tests of the scenarios of a Feature, and a
+///   group for each Rule, with no group for the Feature. The tags of the
+///   Feature itself are not on these tests.
+/// - `Group(name, tags, tests)`: a group of your own, for example with a
+///   tag, that holds more tests.
+/// - `Node(node)`: a test, a hook or a group that you make, for example
+///   with `unit_context.it` or `unit_context.before_each`. It gets the same
+///   start as the scenarios.
+pub type SuiteTest(state) {
+  /// Run the scenarios of one feature under its feature name.
+  Feature(feature: types.Feature)
+  /// Include the scenarios directly in the surrounding suite.
+  Scenarios(feature: types.Feature)
+  /// Organize nested tests under a common name and tags.
+  Group(name: String, tags: List(String), tests: List(SuiteTest(state)))
+  /// Embed an existing Dream Test node in this suite.
+  Node(node: dream_types.Node(state))
+}
+
+/// What the scenarios of a Feature or a Rule share.
+type ScenarioScope(state) {
+  ScenarioScope(
+    feature_name: String,
+    /// The name of the Feature when the scenarios are in the group of the
+    /// Feature, or `None` for the scenarios of `Scenarios`.
+    feature_group: Option(String),
+    source: Option(String),
+    registry: StepRegistry(state),
+    /// The name of the Rule group (`Rule: <name>`) for the scenarios of a
+    /// Rule, or `None` for the scenarios outside a Rule.
+    rule_group: Option(String),
+    background_steps: List(Step),
+  )
+}
+
+/// The options of `erlang:unique_integer/1`. Gleam gives them to Erlang as
+/// the atoms `positive` and `monotonic`.
+type UniqueIntegerOption {
+  Positive
+  Monotonic
+}
+
+/// One test to build: its name, its own tags and its steps.
+type ScenarioRun {
+  ScenarioRun(name: String, tags: List(String), steps: List(Step))
+}
+
+/// The rows of one Examples table, with the scenario they expand.
+type ExampleRows {
+  ExampleRows(scenario: Scenario, section: Examples, headers: List(String))
+}
+
+/// The data that stays the same for every step of one scenario. `source`
+/// is the path of the `.feature` file, when the scenario came from one.
+type ScenarioExecution(state) {
+  ScenarioExecution(
+    scenario_id: String,
+    source: Option(String),
+    registry: StepRegistry(state),
+  )
+}
+
+/// The result of one step: run the next step with this state, or stop the
+/// scenario with this result.
+type StepOutcome(state) {
+  Continue(state: state)
+  Stop(result: AssertionResult)
+}
+
+/// A step definition with the context and the state to call it with.
+type DefinitionCall(state) {
+  DefinitionCall(
+    definition: StepDefinition(state),
+    context: StepContext,
+    state: state,
+  )
+}
+
+/// A problem registering, finding or reading a step.
+pub type StepError {
+  /// All conflicting definitions in registration order.
+  InvalidDefinitions(errors: List(DefinitionError))
+  /// No pattern in this phase matched the input.
+  UndefinedStep(phase: StepPhase, text: String)
+  /// The step did not supply the requested capture.
+  MissingCapture(index: Int, count: Int)
+  /// The capture exists but has a different type.
+  WrongCapture(index: Int, actual: CapturedValue, expected: String)
 }
 
 // ============================================================================
@@ -280,41 +404,44 @@ pub opaque type StepRegistry(state) {
 ///
 /// ## Example
 ///
-/// ### Make a registry with two steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a registry with two steps <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, type StepRegistry, get_int, given, new, then,
+///   type StepContext, type StepRegistry, format_step_error, get_int, given, new,
+///   then,
 /// }
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
-///
-/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
-///
-/// fn step_should_have(
-///   count: Int,
-///   context: StepContext,
-/// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
-///   count
-///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn item_steps() -> StepRegistry(Int) {
 ///   new(initial: 0)
 ///   |> given("I have {int} items", step_have_items)
 ///   |> then("I should have {int} items", step_should_have)
 /// }
+///
+/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
+/// }
+///
+/// fn step_should_have(
+///   count: Int,
+///   context: StepContext,
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
+///   count
+///   |> should
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
+/// }
 /// ```
 ///
 pub fn new(initial initial: state) -> StepRegistry(state) {
   StepRegistry(
-    start: dream_types.FixedContext(initial),
+    start: FixedContext(initial),
     actions: step_trie.new(),
     checks: step_trie.new(),
     errors_newest_first: [],
@@ -325,10 +452,10 @@ pub fn new(initial initial: state) -> StepRegistry(state) {
 /// a setup.
 ///
 /// `setup` runs once for each tree that the registry builds, that is for
-/// each suite that `feature_suite`, `to_suite` or
-/// `gherkin/discover.to_suite` makes from it. It runs before the first
+/// each suite that `build_feature_suite`, `to_suite` or
+/// `gherkin/discover.load_feature_suite` makes from it. It runs before the first
 /// scenario of that tree, and only when at least one of its scenarios
-/// runs. `gherkin/discover.to_suite` makes one tree for the scenarios of
+/// runs. `gherkin/discover.load_feature_suite` makes one tree for the scenarios of
 /// all the files, so the setup runs once for all of them. Each scenario starts from its value, so a change that one
 /// scenario makes to its state does not reach the next one. `teardown`
 /// gets the same value after the last scenario.
@@ -342,108 +469,85 @@ pub fn new(initial initial: state) -> StepRegistry(state) {
 ///
 /// ## Example
 ///
-/// ### Start each scenario from a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/new_with_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start each scenario from a setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/new_with_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, type StepRegistry, get_string, given, new_with_setup, then,
-///   when,
+///   type StepContext, type StepRegistry, create_with_setup, format_step_error,
+///   get_string, given, then, when,
 /// }
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
+/// import gleam/result.{map_error, try}
 ///
-/// pub type Server {
-///   Server(running: Bool, reply: String)
+/// pub type PingState {
+///   PingState(running: Bool, reply: String)
 /// }
 ///
-/// fn start_server() -> Result(Server, String) {
-///   Ok(Server(running: True, reply: ""))
-/// }
-///
-/// fn stop_server(_server: Server) -> Result(Nil, String) {
-///   Ok(Nil)
-/// }
-///
-/// fn step_server_running(
-///   server: Server,
-///   _context: StepContext,
-/// ) -> Result(Server, String) {
-///   case server.running {
-///     True -> Ok(server)
-///     False -> Error("the server is not running")
-///   }
-/// }
-///
-/// fn step_ping(server: Server, _context: StepContext) -> Result(Server, String) {
-///   Ok(Server(..server, reply: "pong"))
-/// }
-///
-/// fn step_reply_is(
-///   server: Server,
-///   context: StepContext,
-/// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_string(context.captures, 0))
-///   server.reply
-///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("unexpected reply")
-/// }
-///
-/// pub fn server_steps() -> StepRegistry(Server) {
-///   new_with_setup(setup: start_server, teardown: stop_server)
+/// pub fn server_steps() -> StepRegistry(PingState) {
+///   create_with_setup(setup: start_server, teardown: stop_server)
 ///   |> given("the server is running", step_server_running)
 ///   |> when("I ping the server", step_ping)
 ///   |> then("the reply is {string}", step_reply_is)
 /// }
+///
+/// fn start_server() -> Result(PingState, String) {
+///   Ok(PingState(running: True, reply: ""))
+/// }
+///
+/// fn stop_server(_server: PingState) -> Result(Nil, String) {
+///   Ok(Nil)
+/// }
+///
+/// fn step_server_running(
+///   state: PingState,
+///   _context: StepContext,
+/// ) -> Result(PingState, String) {
+///   case state.running {
+///     True -> Ok(state)
+///     False -> Error("the server is not running")
+///   }
+/// }
+///
+/// fn step_ping(
+///   state: PingState,
+///   _context: StepContext,
+/// ) -> Result(PingState, String) {
+///   Ok(PingState(..state, reply: "pong"))
+/// }
+///
+/// fn step_reply_is(
+///   state: PingState,
+///   context: StepContext,
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(
+///     get_string(context.captures, 0) |> map_error(format_step_error),
+///   )
+///   state.reply
+///   |> should
+///   |> match_equal(expected)
+///   |> require_match("unexpected reply")
+/// }
 /// ```
 ///
-pub fn new_with_setup(
+pub fn create_with_setup(
   setup setup: fn() -> Result(state, String),
   teardown teardown: fn(state) -> Result(Nil, String),
 ) -> StepRegistry(state) {
   StepRegistry(
-    start: dream_types.ContextFromSetup(setup: setup, teardown: teardown),
+    start: ContextFromSetup(setup: setup, teardown: teardown),
     actions: step_trie.new(),
     checks: step_trie.new(),
     errors_newest_first: [],
   )
 }
 
-/// One test of the suite of `to_suite`.
-///
-/// `Group` and `Feature` have the same names as `dream_test/types.Group`
-/// and `dream_test/gherkin/types.Feature`. When a module imports two of
-/// these names unqualified, the compiler reports the clash as an error.
-/// Then write the test qualified, for example `steps.Feature(cart)` or
-/// `steps.Group(...)`.
-///
-/// - `Feature(feature)`: a group named after the Feature, with its tags and
-///   a test for each scenario, as in `feature_suite`. The scenarios
-///   run with the steps of the registry of `to_suite`. A Feature gets its
-///   tests only here, so it cannot run with the steps of one registry and
-///   the start of another.
-/// - `Scenarios(feature)`: the tests of the scenarios of a Feature, and a
-///   group for each Rule, with no group for the Feature. The tags of the
-///   Feature itself are not on these tests.
-/// - `Group(name, tags, tests)`: a group of your own, for example with a
-///   tag, that holds more tests.
-/// - `Node(node)`: a test, a hook or a group that you make, for example
-///   with `unit_context.it` or `unit_context.before_each`. It gets the same
-///   start as the scenarios.
-pub type SuiteTest(state) {
-  Feature(feature: types.Feature)
-  Scenarios(feature: types.Feature)
-  Group(name: String, tags: List(String), tests: List(SuiteTest(state)))
-  Node(node: dream_types.Node(state))
-}
-
 /// Make a suite whose tests start as the registry says: from the state of
-/// `new`, or from the value of the setup of `new_with_setup`. The setup
+/// `new`, or from the value of the setup of `create_with_setup`. The setup
 /// runs one time for all the tests, and only when at least one of
 /// their tests runs.
 ///
-/// `gherkin/discover.to_suite` uses it. Use it
+/// `gherkin/discover.load_feature_suite` uses it. Use it
 /// to run several Features with one start, for example one server for all
 /// of them. The scenarios of every `Feature` and `Scenarios` test run with
 /// the steps of `registry`.
@@ -457,11 +561,11 @@ pub type SuiteTest(state) {
 ///
 /// ## Example
 ///
-/// ### Combine features, groups and unit tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Combine features, groups and unit tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepRegistry, Feature, Group, Node, to_suite,
+///   type StepRegistry, Feature, Group, Node, build_suite,
 /// }
 /// import dream_test/gherkin/types as gherkin_types
 /// import dream_test/matchers.{succeed}
@@ -469,16 +573,12 @@ pub type SuiteTest(state) {
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit_context.{it}
 ///
-/// fn answers(_count: Int) -> Result(AssertionResult, String) {
-///   Ok(succeed())
-/// }
-///
 /// pub fn shop_suite(
 ///   steps steps: StepRegistry(Int),
 ///   cart cart: gherkin_types.Feature,
 ///   invoice invoice: gherkin_types.Feature,
 /// ) -> TestSuite {
-///   to_suite(registry: steps, name: "Shop", tags: [], tests: [
+///   build_suite(registry: steps, name: "Shop", tags: [], tests: [
 ///     Feature(cart),
 ///     Group(name: "Billing", tags: ["billing"], tests: [
 ///       Feature(invoice),
@@ -486,9 +586,17 @@ pub type SuiteTest(state) {
 ///     Node(it("the server answers", answers)),
 ///   ])
 /// }
+///
+/// fn answers(_count: Int) -> Result(AssertionResult, String) {
+///   // Act
+///   let outcome = succeed()
+///
+///   // Assert
+///   Ok(outcome)
+/// }
 /// ```
 ///
-pub fn to_suite(
+pub fn build_suite(
   registry registry: StepRegistry(state),
   name name: String,
   tags tags: List(String),
@@ -524,12 +632,12 @@ pub fn to_suite(
 /// tags. The top-level group holds the Feature tags, a Rule group holds the
 /// Rule tags, and a test holds the scenario tags, then the `Examples` tags.
 /// The runner adds the tags of the groups of a test in front of its own tags.
-/// So the tags of a test result, and the tags that a `runner.filter_tests`
+/// So the tags of a test result, and the tags that a `runner.set_test_filter`
 /// predicate sees, are the Feature tags, then the Rule tags, then the
 /// scenario tags, then the `Examples` tags, each one time.
 ///
 /// Use `to_suite` to put several Features, groups and tests under one name
-/// with one start. Use `gherkin/discover.to_suite` to load `.feature` files
+/// with one start. Use `gherkin/discover.load_feature_suite` to load `.feature` files
 /// by a pattern.
 ///
 /// ## Parameters
@@ -543,37 +651,18 @@ pub fn to_suite(
 ///
 /// ## Example
 ///
-/// ### Run a parsed feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/feature_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a parsed feature file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/feature_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{parse_file}
 /// import dream_test/gherkin/steps.{
-///   type StepContext, feature_suite, get_int, given, new, then, when,
+///   type StepContext, build_feature_suite, format_step_error, get_int, given, new,
+///   then, when,
 /// }
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
-///
-/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
-///
-/// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- try(get_int(context.captures, 0))
-///   Ok(count + added)
-/// }
-///
-/// fn step_should_have(
-///   count: Int,
-///   context: StepContext,
-/// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
-///   count
-///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn cart_feature_suite() -> TestSuite {
 ///   let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
@@ -584,58 +673,42 @@ pub fn to_suite(
 ///     |> when("I add {int} more items", step_add_items)
 ///     |> then("I should have {int} items total", step_should_have)
 ///
-///   feature_suite(registry: registry, feature: feature)
+///   build_feature_suite(registry: registry, feature: feature)
+/// }
+///
+/// fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
+/// }
+///
+/// fn step_add_items(count: Int, context: StepContext) -> Result(Int, String) {
+///   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
+///   Ok(count + added)
+/// }
+///
+/// fn step_should_have(
+///   count: Int,
+///   context: StepContext,
+/// ) -> Result(AssertionResult, String) {
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
+///   count
+///   |> should
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
 ///
-pub fn feature_suite(
+pub fn build_feature_suite(
   registry registry: StepRegistry(state),
   feature feature: types.Feature,
 ) -> TestSuite {
   suite.new(
     name: feature.name,
     tags: feature.tags,
-    tests: feature_tests(feature, registry, Some(feature.name)),
+    tests: get_feature_tests(feature, registry, Some(feature.name)),
     context: registry.start,
   )
-}
-
-fn tests_to_nodes(
-  tests: List(SuiteTest(state)),
-  registry: StepRegistry(state),
-) -> List(dream_types.Node(state)) {
-  case tests {
-    [] -> []
-    [suite_test, ..rest] ->
-      list.append(
-        suite_test_to_nodes(suite_test, registry),
-        tests_to_nodes(rest, registry),
-      )
-  }
-}
-
-fn suite_test_to_nodes(
-  suite_test: SuiteTest(state),
-  registry: StepRegistry(state),
-) -> List(dream_types.Node(state)) {
-  case suite_test {
-    Feature(feature) -> [
-      dream_types.Group(
-        name: feature.name,
-        tags: feature.tags,
-        tests: feature_tests(feature, registry, Some(feature.name)),
-      ),
-    ]
-    Scenarios(feature) -> feature_tests(feature, registry, None)
-    Group(name: name, tags: tags, tests: tests) -> [
-      dream_types.Group(
-        name: name,
-        tags: tags,
-        tests: tests_to_nodes(tests, registry),
-      ),
-    ]
-    Node(node) -> [node]
-  }
 }
 
 /// Register a Given step definition.
@@ -656,19 +729,20 @@ fn suite_test_to_nodes(
 ///
 /// ## Example
 ///
-/// ### Register a Given step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a Given step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, type StepRegistry, get_int, given, new,
+///   type StepContext, type StepRegistry, format_step_error, get_int, given, new,
 /// }
-///
-/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
+/// import gleam/result.{map_error}
 ///
 /// pub fn count_steps() -> StepRegistry(Int) {
 ///   new(initial: 0) |> given("I have {int} items", step_count)
+/// }
+///
+/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
@@ -677,7 +751,7 @@ pub fn given(
   pattern pattern: String,
   action action: fn(state, StepContext) -> Result(state, String),
 ) -> StepRegistry(state) {
-  register_action(registry, GivenPhase, pattern, action)
+  add_action(registry, GivenPhase, pattern, action)
 }
 
 /// Register a When step definition.
@@ -698,21 +772,21 @@ pub fn given(
 ///
 /// ## Example
 ///
-/// ### Register a When step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a When step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, type StepRegistry, get_int, new, when,
+///   type StepContext, type StepRegistry, format_step_error, get_int, new, when,
 /// }
-/// import gleam/result.{try}
-///
-/// fn step_add(count: Int, context: StepContext) -> Result(Int, String) {
-///   use added <- try(get_int(context.captures, 0))
-///   Ok(count + added)
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn add_steps() -> StepRegistry(Int) {
 ///   new(initial: 0) |> when("I add {int} items", step_add)
+/// }
+///
+/// fn step_add(count: Int, context: StepContext) -> Result(Int, String) {
+///   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
+///   Ok(count + added)
 /// }
 /// ```
 ///
@@ -721,7 +795,7 @@ pub fn when(
   pattern pattern: String,
   action action: fn(state, StepContext) -> Result(state, String),
 ) -> StepRegistry(state) {
-  register_action(registry, WhenPhase, pattern, action)
+  add_action(registry, WhenPhase, pattern, action)
 }
 
 /// Register a Then step definition.
@@ -743,67 +817,44 @@ pub fn when(
 ///
 /// ## Example
 ///
-/// ### Register a Then step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a Then step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, type StepRegistry, get_int, new, then,
+///   type StepContext, type StepRegistry, format_step_error, get_int, new, then,
 /// }
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
+/// import gleam/result.{map_error, try}
+///
+/// pub fn count_check_steps() -> StepRegistry(Int) {
+///   new(initial: 0)
+///   |> then("I should have {int} items", step_should_have)
+/// }
 ///
 /// fn step_should_have(
 ///   count: Int,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
 ///   count
 ///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
-///
-/// pub fn count_check_steps() -> StepRegistry(Int) {
-///   new(initial: 0)
-///   |> then("I should have {int} items", step_should_have)
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
 ///
 pub fn then(
   registry registry: StepRegistry(state),
   pattern pattern: String,
-  check check: fn(state, StepContext) ->
-    Result(dream_types.AssertionResult, String),
+  check check: fn(state, StepContext) -> Result(AssertionResult, String),
 ) -> StepRegistry(state) {
-  case step_trie.insert(registry.checks, ThenPhase, pattern, check) {
+  case insert(registry.checks, ThenPhase, pattern, check) {
     Ok(updated) -> StepRegistry(..registry, checks: updated)
-    Error(message) -> record_error(registry, message)
+    Error(message) -> add_error(registry, message)
   }
-}
-
-/// Add a Given or When step definition, or record a duplicate step
-/// definition error.
-fn register_action(
-  registry: StepRegistry(state),
-  phase: StepPhase,
-  pattern: String,
-  action: StepAction(state),
-) -> StepRegistry(state) {
-  case step_trie.insert(registry.actions, phase, pattern, action) {
-    Ok(updated) -> StepRegistry(..registry, actions: updated)
-    Error(message) -> record_error(registry, message)
-  }
-}
-
-fn record_error(
-  registry: StepRegistry(state),
-  message: String,
-) -> StepRegistry(state) {
-  StepRegistry(..registry, errors_newest_first: [
-    message,
-    ..registry.errors_newest_first
-  ])
 }
 
 /// Check a registry for duplicate step definitions.
@@ -820,38 +871,44 @@ fn record_error(
 /// ## Returns
 ///
 /// - `Ok(Nil)`: The registry has no duplicate step definitions
-/// - `Error(String)`: One line for each duplicate step definition
+/// - `Error(InvalidDefinitions(errors))` with every duplicate step definition
 ///
 /// ## Example
 ///
-/// ### Find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/validate.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/validate.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/steps.{type StepContext, get_int, given, new, validate}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/types.{type AssertionResult}
-///
-/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
+/// import dream_test/gherkin/steps.{
+///   type StepContext, format_step_error, get_int, given, new, validate,
 /// }
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error}
 ///
 /// pub fn duplicate_pattern_is_an_error() -> Result(AssertionResult, String) {
 ///   new(initial: 0)
 ///   |> given("I have {int} items", step_count)
 ///   |> given("I have {int} items", step_count)
 ///   |> validate
+///   |> map_error(format_step_error)
 ///   |> should
-///   |> be_equal(Error(
+///   |> match_equal(Error(
 ///     "Duplicate step definition: Given \"I have {int} items\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
 ///   ))
-///   |> or_fail_with("expected a duplicate step definition error")
+///   |> require_match("expected a duplicate step definition error")
+/// }
+///
+/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
-pub fn validate(registry registry: StepRegistry(state)) -> Result(Nil, String) {
+pub fn validate(
+  registry registry: StepRegistry(state),
+) -> Result(Nil, StepError) {
   case registry.errors_newest_first {
     [] -> Ok(Nil)
-    errors -> Error(string.join(list.reverse(errors), "\n"))
+    errors -> Error(InvalidDefinitions(reverse(errors)))
   }
 }
 
@@ -884,40 +941,44 @@ pub fn validate(registry registry: StepRegistry(state)) -> Result(Nil, String) {
 /// - `registry`: The registry to search
 /// - `phase`: The phase of the step (`GivenPhase`, `WhenPhase` or
 ///   `ThenPhase`). Resolve `And`, `But` and `*` steps with
-///   `types.resolve_phase` first.
+///   `types.find_phase` first.
 /// - `text`: Step text to match
 ///
 /// ## Returns
 ///
 /// - `Ok(StepMatch)`: Contains the matched definition and captured values
-/// - `Error(String)`: Error message if no match found
+/// - `Error(step_error)` for an undefined step or invalid definitions
 ///
 /// ## Example
 ///
-/// ### Find the definition for a step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find the definition for a step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, capture_count, find_step, get_int, given, new,
+///   type StepContext, count_captures, find_step, format_step_error, get_int, given,
+///   new,
 /// }
 /// import dream_test/gherkin/types.{GivenPhase}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
-/// import gleam/result.{try}
-///
-/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn item_count_step_has_one_capture() -> Result(AssertionResult, String) {
 ///   let registry = new(initial: 0) |> given("I have {int} items", step_count)
 ///
-///   use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
+///   use matched <- try(
+///     find_step(registry, GivenPhase, "I have 3 items")
+///     |> map_error(format_step_error),
+///   )
 ///
-///   capture_count(matched.captures)
+///   count_captures(matched.captures)
 ///   |> should
-///   |> be_equal(1)
-///   |> or_fail_with("expected exactly one capture")
+///   |> match_equal(1)
+///   |> require_match("expected exactly one capture")
+/// }
+///
+/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
@@ -925,49 +986,11 @@ pub fn find_step(
   registry registry: StepRegistry(state),
   phase phase: StepPhase,
   text text: String,
-) -> Result(StepMatch(StepDefinition(state)), String) {
+) -> Result(StepMatch(StepDefinition(state)), StepError) {
   case validate(registry) {
-    Ok(Nil) -> lookup_step(registry, phase, text)
+    Ok(Nil) -> find_registered_step(registry, phase, text)
     Error(message) -> Error(message)
   }
-}
-
-fn lookup_step(
-  registry: StepRegistry(state),
-  phase: StepPhase,
-  text: String,
-) -> Result(StepMatch(StepDefinition(state)), String) {
-  case phase {
-    ThenPhase -> lookup_check(registry, text)
-    GivenPhase | WhenPhase -> lookup_action(registry, phase, text)
-  }
-}
-
-fn lookup_action(
-  registry: StepRegistry(state),
-  phase: StepPhase,
-  text: String,
-) -> Result(StepMatch(StepDefinition(state)), String) {
-  case step_trie.lookup(registry.actions, phase, text) {
-    Some(StepMatch(handler: action, captures: captures)) ->
-      Ok(StepMatch(handler: Action(action), captures: captures))
-    None -> Error(undefined_step_message(phase, text))
-  }
-}
-
-fn lookup_check(
-  registry: StepRegistry(state),
-  text: String,
-) -> Result(StepMatch(StepDefinition(state)), String) {
-  case step_trie.lookup(registry.checks, ThenPhase, text) {
-    Some(StepMatch(handler: check, captures: captures)) ->
-      Ok(StepMatch(handler: Check(check), captures: captures))
-    None -> Error(undefined_step_message(ThenPhase, text))
-  }
-}
-
-fn undefined_step_message(phase: StepPhase, text: String) -> String {
-  "Undefined step: " <> types.phase_to_string(phase) <> " " <> text
 }
 
 // ============================================================================
@@ -986,24 +1009,25 @@ fn undefined_step_message(phase: StepPhase, text: String) -> String {
 ///
 /// ## Example
 ///
-/// ### Read an integer capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_int.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read an integer capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_int.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/steps.{type StepContext, get_int}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+/// import gleam/result.{map_error}
 ///
 /// pub fn step_int(_value: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
+///   get_int(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
 pub fn get_int(
   captures captures: List(CapturedValue),
   index index: Int,
-) -> Result(Int, String) {
-  case list_at(captures, index) {
+) -> Result(Int, StepError) {
+  case get_at_index(captures, index) {
     Some(CapturedInt(value)) -> Ok(value)
-    Some(other) -> Error(wrong_capture_message(index, other, "an integer"))
-    None -> Error(missing_capture_message(captures, index))
+    Some(other) -> Error(WrongCapture(index, other, "an integer"))
+    None -> Error(MissingCapture(index, length(captures)))
   }
 }
 
@@ -1019,27 +1043,28 @@ pub fn get_int(
 ///
 /// ## Example
 ///
-/// ### Read a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a float capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/steps.{type StepContext, get_float}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_float}
+/// import gleam/result.{map_error}
 ///
 /// pub fn step_float(
 ///   _value: Float,
 ///   context: StepContext,
 /// ) -> Result(Float, String) {
-///   get_float(context.captures, 0)
+///   get_float(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
 pub fn get_float(
   captures captures: List(CapturedValue),
   index index: Int,
-) -> Result(Float, String) {
-  case list_at(captures, index) {
+) -> Result(Float, StepError) {
+  case get_at_index(captures, index) {
     Some(CapturedFloat(value)) -> Ok(value)
-    Some(other) -> Error(wrong_capture_message(index, other, "a float"))
-    None -> Error(missing_capture_message(captures, index))
+    Some(other) -> Error(WrongCapture(index, other, "a float"))
+    None -> Error(MissingCapture(index, length(captures)))
   }
 }
 
@@ -1055,28 +1080,29 @@ pub fn get_float(
 ///
 /// ## Example
 ///
-/// ### Read a string capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a string capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/steps.{type StepContext, get_string}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_string}
+/// import gleam/result.{map_error}
 ///
 /// pub fn step_string(
 ///   _value: String,
 ///   context: StepContext,
 /// ) -> Result(String, String) {
-///   get_string(context.captures, 0)
+///   get_string(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
 pub fn get_string(
   captures captures: List(CapturedValue),
   index index: Int,
-) -> Result(String, String) {
-  case list_at(captures, index) {
+) -> Result(String, StepError) {
+  case get_at_index(captures, index) {
     Some(CapturedString(value)) -> Ok(value)
     Some(CapturedWord(value)) -> Ok(value)
-    Some(other) -> Error(wrong_capture_message(index, other, "a string"))
-    None -> Error(missing_capture_message(captures, index))
+    Some(other) -> Error(WrongCapture(index, other, "a string"))
+    None -> Error(MissingCapture(index, length(captures)))
   }
 }
 
@@ -1092,28 +1118,29 @@ pub fn get_string(
 ///
 /// ## Example
 ///
-/// ### Read a word capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_word.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a word capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_word.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/steps.{type StepContext, get_word}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_word}
+/// import gleam/result.{map_error}
 ///
 /// pub fn step_word(
 ///   _value: String,
 ///   context: StepContext,
 /// ) -> Result(String, String) {
-///   get_word(context.captures, 0)
+///   get_word(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
 pub fn get_word(
   captures captures: List(CapturedValue),
   index index: Int,
-) -> Result(String, String) {
-  case list_at(captures, index) {
+) -> Result(String, StepError) {
+  case get_at_index(captures, index) {
     Some(CapturedWord(value)) -> Ok(value)
     Some(CapturedString(value)) -> Ok(value)
-    Some(other) -> Error(wrong_capture_message(index, other, "a word"))
-    None -> Error(missing_capture_message(captures, index))
+    Some(other) -> Error(WrongCapture(index, other, "a word"))
+    None -> Error(MissingCapture(index, length(captures)))
   }
 }
 
@@ -1127,42 +1154,188 @@ pub fn get_word(
 ///
 /// ## Example
 ///
-/// ### Count the captures of a match <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Count the captures of a match <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
-///   type StepContext, capture_count, find_step, get_int, given, new,
+///   type StepContext, count_captures, find_step, format_step_error, get_int, given,
+///   new,
 /// }
 /// import dream_test/gherkin/types.{GivenPhase}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/types.{type AssertionResult} as _
-/// import gleam/result.{try}
-///
-/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
-///   get_int(context.captures, 0)
-/// }
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn item_count_step_has_one_capture() -> Result(AssertionResult, String) {
 ///   let registry = new(initial: 0) |> given("I have {int} items", step_count)
 ///
-///   use matched <- try(find_step(registry, GivenPhase, "I have 3 items"))
+///   use matched <- try(
+///     find_step(registry, GivenPhase, "I have 3 items")
+///     |> map_error(format_step_error),
+///   )
 ///
-///   capture_count(matched.captures)
+///   count_captures(matched.captures)
 ///   |> should
-///   |> be_equal(1)
-///   |> or_fail_with("expected exactly one capture")
+///   |> match_equal(1)
+///   |> require_match("expected exactly one capture")
+/// }
+///
+/// fn step_count(_count: Int, context: StepContext) -> Result(Int, String) {
+///   get_int(context.captures, 0) |> map_error(format_step_error)
 /// }
 /// ```
 ///
-pub fn capture_count(captures captures: List(CapturedValue)) -> Int {
-  list.length(captures)
+pub fn count_captures(captures captures: List(CapturedValue)) -> Int {
+  length(captures)
+}
+
+/// Format a step error at the boundary of a test or a report.
+///
+/// ## Example
+///
+/// ### Preserve the cause of a step error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/errors/step_error_to_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_errors.{Invalid}
+/// import dream_test/errors.{step_error_to_error}
+/// import dream_test/gherkin/steps.{MissingCapture, format_step_error}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/unit.{describe, it}
+///
+/// pub fn tests() {
+///   describe("StepError", [
+///     it("preserves MissingCapture as the cause", fn() {
+///       // Arrange
+///       let cause = MissingCapture(2, 1)
+///       // Act
+///       let mapped = step_error_to_error(cause)
+///       // Assert
+///       mapped
+///       |> should
+///       |> match_equal(Invalid(format_step_error(cause), cause))
+///       |> require_match(
+///         "expected Invalid with the original MissingCapture cause",
+///       )
+///     }),
+///   ])
+/// }
+/// ```
+pub fn format_step_error(error: StepError) -> String {
+  case error {
+    InvalidDefinitions(errors) ->
+      join(map(errors, format_definition_error), "\n")
+    UndefinedStep(phase, text) -> format_undefined_step_message(phase, text)
+    MissingCapture(index, count) -> format_missing_capture_message(count, index)
+    WrongCapture(index, actual, expected) ->
+      format_wrong_capture_message(index, actual, expected)
+  }
+}
+
+fn tests_to_nodes(
+  tests: List(SuiteTest(state)),
+  registry: StepRegistry(state),
+) -> List(dream_types.Node(state)) {
+  case tests {
+    [] -> []
+    [suite_test, ..rest] ->
+      append(
+        suite_test_to_nodes(suite_test, registry),
+        tests_to_nodes(rest, registry),
+      )
+  }
+}
+
+fn suite_test_to_nodes(
+  suite_test: SuiteTest(state),
+  registry: StepRegistry(state),
+) -> List(dream_types.Node(state)) {
+  case suite_test {
+    Feature(feature) -> [
+      dream_types.Group(
+        name: feature.name,
+        tags: feature.tags,
+        tests: get_feature_tests(feature, registry, Some(feature.name)),
+      ),
+    ]
+    Scenarios(feature) -> get_feature_tests(feature, registry, None)
+    Group(name: name, tags: tags, tests: tests) -> [
+      dream_types.Group(
+        name: name,
+        tags: tags,
+        tests: tests_to_nodes(tests, registry),
+      ),
+    ]
+    Node(node) -> [node]
+  }
+}
+
+/// Add a Given or When step definition, or record a duplicate step
+/// definition error.
+fn add_action(
+  registry: StepRegistry(state),
+  phase: StepPhase,
+  pattern: String,
+  action: StepAction(state),
+) -> StepRegistry(state) {
+  case insert(registry.actions, phase, pattern, action) {
+    Ok(updated) -> StepRegistry(..registry, actions: updated)
+    Error(message) -> add_error(registry, message)
+  }
+}
+
+fn add_error(
+  registry: StepRegistry(state),
+  message: DefinitionError,
+) -> StepRegistry(state) {
+  StepRegistry(..registry, errors_newest_first: [
+    message,
+    ..registry.errors_newest_first
+  ])
+}
+
+fn find_registered_step(
+  registry: StepRegistry(state),
+  phase: StepPhase,
+  text: String,
+) -> Result(StepMatch(StepDefinition(state)), StepError) {
+  case phase {
+    ThenPhase -> find_check(registry, text)
+    GivenPhase | WhenPhase -> find_action(registry, phase, text)
+  }
+}
+
+fn find_action(
+  registry: StepRegistry(state),
+  phase: StepPhase,
+  text: String,
+) -> Result(StepMatch(StepDefinition(state)), StepError) {
+  case lookup(registry.actions, phase, text) {
+    Some(StepMatch(handler: action, captures: captures)) ->
+      Ok(StepMatch(handler: Action(action), captures: captures))
+    None -> Error(UndefinedStep(phase, text))
+  }
+}
+
+fn find_check(
+  registry: StepRegistry(state),
+  text: String,
+) -> Result(StepMatch(StepDefinition(state)), StepError) {
+  case lookup(registry.checks, ThenPhase, text) {
+    Some(StepMatch(handler: check, captures: captures)) ->
+      Ok(StepMatch(handler: Check(check), captures: captures))
+    None -> Error(UndefinedStep(ThenPhase, text))
+  }
+}
+
+fn format_undefined_step_message(phase: StepPhase, text: String) -> String {
+  "Undefined step: " <> phase_to_string(phase) <> " " <> text
 }
 
 // ============================================================================
 // Internal Helpers
 // ============================================================================
 
-fn wrong_capture_message(
+fn format_wrong_capture_message(
   index: Int,
   captured: CapturedValue,
   expected: String,
@@ -1170,31 +1343,28 @@ fn wrong_capture_message(
   "Capture "
   <> int.to_string(index)
   <> " is "
-  <> describe_capture(captured)
+  <> format_capture(captured)
   <> ", not "
   <> expected
 }
 
-fn describe_capture(captured: CapturedValue) -> String {
+fn format_capture(captured: CapturedValue) -> String {
   case captured {
     CapturedInt(value) -> "the integer " <> int.to_string(value)
     CapturedFloat(value) -> "the float " <> float.to_string(value)
-    CapturedString(value) -> "the string " <> string.inspect(value)
-    CapturedWord(value) -> "the word " <> string.inspect(value)
+    CapturedString(value) -> "the string " <> inspect(value)
+    CapturedWord(value) -> "the word " <> inspect(value)
   }
 }
 
-fn missing_capture_message(
-  captures: List(CapturedValue),
-  index: Int,
-) -> String {
+fn format_missing_capture_message(count: Int, index: Int) -> String {
   "No capture at index "
   <> int.to_string(index)
   <> ": the step has "
-  <> capture_count_text(list.length(captures))
+  <> format_capture_count(count)
 }
 
-fn capture_count_text(count: Int) -> String {
+fn format_capture_count(count: Int) -> String {
   case count {
     0 -> "no captures"
     1 -> "1 capture"
@@ -1202,18 +1372,15 @@ fn capture_count_text(count: Int) -> String {
   }
 }
 
-fn list_at(items: List(a), index: Int) -> Option(a) {
-  list_at_loop(items, index, 0)
+fn get_at_index(items: List(a), index: Int) -> Option(a) {
+  walk_to_index(items, index, 0)
 }
 
-fn list_at_loop(items: List(a), target: Int, current: Int) -> Option(a) {
+fn walk_to_index(items: List(a), target: Int, current: Int) -> Option(a) {
   case items {
     [] -> None
-    [head, ..tail] ->
-      case current == target {
-        True -> Some(head)
-        False -> list_at_loop(tail, target, current + 1)
-      }
+    [head, ..] if current == target -> Some(head)
+    [_, ..tail] -> walk_to_index(tail, target, current + 1)
   }
 }
 
@@ -1224,7 +1391,7 @@ fn list_at_loop(items: List(a), target: Int, current: Int) -> Option(a) {
 /// The tests of the scenarios of `feature`, and a group for each Rule.
 /// `feature_group` is the name of the Feature when these nodes go into the
 /// group of the Feature, and `None` when they go into another group.
-fn feature_tests(
+fn get_feature_tests(
   feature: types.Feature,
   registry: StepRegistry(state),
   feature_group: Option(String),
@@ -1236,30 +1403,14 @@ fn feature_tests(
       source: feature.source,
       registry: registry,
       rule_group: None,
-      background_steps: background_steps(feature.background),
+      background_steps: get_background_steps(feature.background),
     )
   let scenario_nodes = scenarios_to_nodes(scope, feature.scenarios, [])
   let rule_nodes = rules_to_nodes(scope, feature.rules, [])
-  list.append(scenario_nodes, rule_nodes)
+  append(scenario_nodes, rule_nodes)
 }
 
-/// What the scenarios of a Feature or a Rule share.
-type ScenarioScope(state) {
-  ScenarioScope(
-    feature_name: String,
-    /// The name of the Feature when the scenarios are in the group of the
-    /// Feature, or `None` for the scenarios of `Scenarios`.
-    feature_group: Option(String),
-    source: Option(String),
-    registry: StepRegistry(state),
-    /// The name of the Rule group (`Rule: <name>`) for the scenarios of a
-    /// Rule, or `None` for the scenarios outside a Rule.
-    rule_group: Option(String),
-    background_steps: List(types.Step),
-  )
-}
-
-fn background_steps(background: Option(types.Background)) -> List(types.Step) {
+fn get_background_steps(background: Option(Background)) -> List(Step) {
   case background {
     Some(background) -> background.steps
     None -> []
@@ -1268,11 +1419,11 @@ fn background_steps(background: Option(types.Background)) -> List(types.Step) {
 
 fn rules_to_nodes(
   scope: ScenarioScope(state),
-  rules: List(types.Rule),
+  rules: List(Rule),
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case rules {
-    [] -> list.reverse(nodes_newest_first)
+    [] -> reverse(nodes_newest_first)
     [rule, ..rest] ->
       rules_to_nodes(scope, rest, [
         rule_to_node(scope, rule),
@@ -1283,16 +1434,16 @@ fn rules_to_nodes(
 
 fn rule_to_node(
   scope: ScenarioScope(state),
-  rule: types.Rule,
+  rule: Rule,
 ) -> dream_types.Node(state) {
-  let group_name = string.trim_end("Rule: " <> rule.name)
+  let group_name = trim_end("Rule: " <> rule.name)
   let rule_scope =
     ScenarioScope(
       ..scope,
       rule_group: Some(group_name),
-      background_steps: list.append(
+      background_steps: append(
         scope.background_steps,
-        background_steps(rule.background),
+        get_background_steps(rule.background),
       ),
     )
   dream_types.Group(
@@ -1304,30 +1455,30 @@ fn rule_to_node(
 
 fn scenarios_to_nodes(
   scope: ScenarioScope(state),
-  scenarios: List(types.Scenario),
+  scenarios: List(Scenario),
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case scenarios {
-    [] -> list.reverse(nodes_newest_first)
+    [] -> reverse(nodes_newest_first)
     [scenario, ..rest] ->
       scenarios_to_nodes(
         scope,
         rest,
-        reverse_append(scenario_to_nodes(scope, scenario), nodes_newest_first),
+        join_reversed(scenario_to_nodes(scope, scenario), nodes_newest_first),
       )
   }
 }
 
-fn reverse_append(items: List(a), acc: List(a)) -> List(a) {
+fn join_reversed(items: List(a), collected: List(a)) -> List(a) {
   case items {
-    [] -> acc
-    [item, ..rest] -> reverse_append(rest, [item, ..acc])
+    [] -> collected
+    [item, ..rest] -> join_reversed(rest, [item, ..collected])
   }
 }
 
 fn scenario_to_nodes(
   scope: ScenarioScope(state),
-  scenario: types.Scenario,
+  scenario: Scenario,
 ) -> List(dream_types.Node(state)) {
   case scenario.examples {
     [] -> [
@@ -1348,48 +1499,36 @@ fn scenario_to_nodes(
 /// gives a new, larger number. It makes the scenario id unique in the run,
 /// also across separately built suites.
 fn scenario_number() -> String {
-  int.to_string(unique_integer([Positive, Monotonic]))
-}
-
-/// The options of `erlang:unique_integer/1`. Gleam gives them to Erlang as
-/// the atoms `positive` and `monotonic`.
-type UniqueIntegerOption {
-  Positive
-  Monotonic
+  int.to_string(create_unique_integer([Positive, Monotonic]))
 }
 
 @external(erlang, "erlang", "unique_integer")
-fn unique_integer(options: List(UniqueIntegerOption)) -> Int
-
-/// One test to build: its name, its own tags and its steps.
-type ScenarioRun {
-  ScenarioRun(name: String, tags: List(String), steps: List(types.Step))
-}
+fn create_unique_integer(options: List(UniqueIntegerOption)) -> Int
 
 fn scenario_node(
   scope: ScenarioScope(state),
   run: ScenarioRun,
 ) -> dream_types.Node(state) {
   let full_name =
-    list.flatten([
+    flatten([
       [scope.feature_name],
       option.values([scope.rule_group]),
       [run.name],
     ])
-  let scenario_id = string.join(full_name, "::") <> "#" <> scenario_number()
-  let all_steps = with_background(scope.background_steps, run.steps)
+  let scenario_id = join(full_name, "::") <> "#" <> scenario_number()
+  let all_steps = set_background(scope.background_steps, run.steps)
   let registry = scope.registry
 
-  dream_types.Test(
+  Test(
     name: run.name,
     tags: run.tags,
-    kind: dream_types.GherkinScenario(
+    kind: GherkinScenario(
       scenario_id: scenario_id,
       feature: scope.feature_group,
       rule: scope.rule_group,
     ),
-    run: dream_types.WithInput(fn(start) {
-      execute_scenario(
+    run: WithInput(fn(start) {
+      run_scenario(
         ScenarioExecution(
           scenario_id: scenario_id,
           source: scope.source,
@@ -1407,13 +1546,13 @@ fn scenario_node(
 /// The steps of a test: the Background steps, then the scenario steps. A
 /// scenario with no steps runs no Background steps, as in the official
 /// Gherkin compiler.
-fn with_background(
-  background_steps: List(types.Step),
-  scenario_steps: List(types.Step),
-) -> List(types.Step) {
+fn set_background(
+  background_steps: List(Step),
+  scenario_steps: List(Step),
+) -> List(Step) {
   case scenario_steps {
     [] -> []
-    _ -> list.append(background_steps, scenario_steps)
+    _ -> append(background_steps, scenario_steps)
   }
 }
 
@@ -1421,36 +1560,26 @@ fn with_background(
 /// rows of all tables of the scenario, from 1.
 fn examples_to_nodes(
   scope: ScenarioScope(state),
-  scenario: types.Scenario,
-  examples: List(types.Examples),
+  scenario: Scenario,
+  examples: List(Examples),
   index: Int,
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case examples {
-    [] -> list.reverse(nodes_newest_first)
-    [types.Examples(table: None, ..), ..rest] ->
+    [] -> reverse(nodes_newest_first)
+    [Examples(table: None, ..), ..rest] ->
       examples_to_nodes(scope, scenario, rest, index, nodes_newest_first)
-    [types.Examples(table: Some(table), ..) as section, ..rest] -> {
-      let rows =
-        ExampleRows(
-          scenario: scenario,
-          section: section,
-          headers: table.headers,
-        )
-      let #(next_index, nodes) =
-        rows_to_nodes(scope, rows, table.rows, index, nodes_newest_first)
-      examples_to_nodes(scope, scenario, rest, next_index, nodes)
-    }
+    [Examples(table: Some(table), ..) as section, ..rest] ->
+      add_example_rows(
+        scope,
+        scenario,
+        section,
+        table,
+        rest,
+        index,
+        nodes_newest_first,
+      )
   }
-}
-
-/// The rows of one Examples table, with the scenario they expand.
-type ExampleRows {
-  ExampleRows(
-    scenario: types.Scenario,
-    section: types.Examples,
-    headers: List(String),
-  )
 }
 
 fn rows_to_nodes(
@@ -1463,15 +1592,15 @@ fn rows_to_nodes(
   case values {
     [] -> #(index, nodes_newest_first)
     [row, ..rest] -> {
-      let substitutions = list.zip(rows.headers, row)
+      let substitutions = zip(rows.headers, row)
       let run =
         ScenarioRun(
-          name: substitute_placeholders(rows.scenario.name, substitutions)
+          name: apply_placeholders(rows.scenario.name, substitutions)
             <> " ("
-            <> example_label(rows, index)
+            <> format_example_label(rows, index)
             <> ")",
-          tags: list.append(rows.scenario.tags, rows.section.tags),
-          steps: substitute_steps(rows.scenario.steps, substitutions),
+          tags: append(rows.scenario.tags, rows.section.tags),
+          steps: apply_steps(rows.scenario.steps, substitutions),
         )
       rows_to_nodes(scope, rows, rest, index + 1, [
         scenario_node(scope, run),
@@ -1481,7 +1610,7 @@ fn rows_to_nodes(
   }
 }
 
-fn example_label(rows: ExampleRows, index: Int) -> String {
+fn format_example_label(rows: ExampleRows, index: Int) -> String {
   case rows.section.name {
     "" -> "Example " <> int.to_string(index)
     name -> name <> ", Example " <> int.to_string(index)
@@ -1492,117 +1621,111 @@ fn example_label(rows: ExampleRows, index: Int) -> String {
 // step texts, the DocStrings and the DataTable cells. The headers replace in
 // column order, as in the official Gherkin compiler.
 
-fn substitute_steps(
-  steps: List(types.Step),
+fn apply_steps(
+  steps: List(Step),
   substitutions: List(#(String, String)),
-) -> List(types.Step) {
-  substitute_steps_loop(steps, substitutions, [])
+) -> List(Step) {
+  apply_steps_loop(steps, substitutions, [])
 }
 
-fn substitute_steps_loop(
-  steps: List(types.Step),
+fn apply_steps_loop(
+  steps: List(Step),
   substitutions: List(#(String, String)),
-  acc_rev: List(types.Step),
-) -> List(types.Step) {
+  reversed: List(Step),
+) -> List(Step) {
   case steps {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(reversed)
     [step, ..rest] ->
-      substitute_steps_loop(rest, substitutions, [
-        substitute_step(step, substitutions),
-        ..acc_rev
+      apply_steps_loop(rest, substitutions, [
+        apply_step(step, substitutions),
+        ..reversed
       ])
   }
 }
 
-fn substitute_step(
-  step: types.Step,
-  substitutions: List(#(String, String)),
-) -> types.Step {
-  types.Step(
+fn apply_step(step: Step, substitutions: List(#(String, String))) -> Step {
+  Step(
     keyword: step.keyword,
-    text: substitute_placeholders(step.text, substitutions),
-    doc_string: substitute_doc_string(step.doc_string, substitutions),
-    data_table: substitute_data_table(step.data_table, substitutions),
+    text: apply_placeholders(step.text, substitutions),
+    doc_string: apply_doc_string(step.doc_string, substitutions),
+    data_table: apply_data_table(step.data_table, substitutions),
     line: step.line,
   )
 }
 
-fn substitute_doc_string(
-  doc_string: Option(types.DocString),
+fn apply_doc_string(
+  doc_string: Option(DocString),
   substitutions: List(#(String, String)),
-) -> Option(types.DocString) {
+) -> Option(DocString) {
   case doc_string {
-    Some(types.DocString(content, content_type)) ->
-      Some(types.DocString(
-        content: substitute_placeholders(content, substitutions),
-        content_type: substitute_content_type(content_type, substitutions),
+    Some(DocString(content, content_type)) ->
+      Some(DocString(
+        content: apply_placeholders(content, substitutions),
+        content_type: apply_content_type(content_type, substitutions),
       ))
     None -> None
   }
 }
 
-fn substitute_content_type(
+fn apply_content_type(
   content_type: Option(String),
   substitutions: List(#(String, String)),
 ) -> Option(String) {
   case content_type {
-    Some(media_type) -> Some(substitute_placeholders(media_type, substitutions))
+    Some(media_type) -> Some(apply_placeholders(media_type, substitutions))
     None -> None
   }
 }
 
-fn substitute_data_table(
-  data_table: Option(types.DataTable),
+fn apply_data_table(
+  data_table: Option(DataTable),
   substitutions: List(#(String, String)),
-) -> Option(types.DataTable) {
+) -> Option(DataTable) {
   case data_table {
-    Some(types.DataTable(rows)) ->
-      Some(types.DataTable(rows: substitute_rows(rows, substitutions, [])))
+    Some(DataTable(rows)) ->
+      Some(DataTable(rows: apply_rows(rows, substitutions, [])))
     None -> None
   }
 }
 
-fn substitute_rows(
+fn apply_rows(
   rows: List(List(String)),
   substitutions: List(#(String, String)),
   rows_newest_first: List(List(String)),
 ) -> List(List(String)) {
   case rows {
-    [] -> list.reverse(rows_newest_first)
+    [] -> reverse(rows_newest_first)
     [row, ..rest] ->
-      substitute_rows(rest, substitutions, [
-        substitute_cells(row, substitutions, []),
+      apply_rows(rest, substitutions, [
+        apply_cells(row, substitutions, []),
         ..rows_newest_first
       ])
   }
 }
 
-fn substitute_cells(
+fn apply_cells(
   cells: List(String),
   substitutions: List(#(String, String)),
   cells_newest_first: List(String),
 ) -> List(String) {
   case cells {
-    [] -> list.reverse(cells_newest_first)
+    [] -> reverse(cells_newest_first)
     [cell, ..rest] ->
-      substitute_cells(rest, substitutions, [
-        substitute_placeholders(cell, substitutions),
+      apply_cells(rest, substitutions, [
+        apply_placeholders(cell, substitutions),
         ..cells_newest_first
       ])
   }
 }
 
-fn substitute_placeholders(
+fn apply_placeholders(
   text: String,
   substitutions: List(#(String, String)),
 ) -> String {
   case substitutions {
     [] -> text
     [#(header, value), ..rest] ->
-      substitute_placeholders(
-        string.replace(text, "<" <> header <> ">", value),
-        rest,
-      )
+      apply_placeholders(replace(text, "<" <> header <> ">", value), rest)
   }
 }
 
@@ -1610,109 +1733,91 @@ fn substitute_placeholders(
 // Scenario Execution
 // ============================================================================
 
-fn execute_scenario(
+fn run_scenario(
   execution: ScenarioExecution(state),
-  steps: List(types.Step),
+  steps: List(Step),
   start: state,
-) -> Result(dream_types.AssertionResult, String) {
+) -> Result(AssertionResult, String) {
   case validate(execution.registry) {
-    Ok(Nil) -> Ok(resolve_and_execute(execution, steps, start))
-    Error(message) -> Ok(step_failure(message))
+    Ok(Nil) -> Ok(find_and_execute(execution, steps, start))
+    Error(message) -> Ok(build_step_failure(format_step_error(message)))
   }
 }
 
-fn resolve_and_execute(
+fn find_and_execute(
   execution: ScenarioExecution(state),
-  steps: List(types.Step),
+  steps: List(Step),
   start: state,
-) -> dream_types.AssertionResult {
-  case resolve_phases(steps, None, []) {
-    Ok(phased_steps) -> execute_steps(execution, phased_steps, start)
+) -> AssertionResult {
+  case find_phases(steps, None, []) {
+    Ok(phased_steps) -> run_steps(execution, phased_steps, start)
     Error(#(step, message)) ->
-      in_step(step_failure(message), execution.source, step)
+      get_in_step(build_step_failure(message), execution.source, step)
   }
 }
 
-/// The data that stays the same for every step of one scenario. `source`
-/// is the path of the `.feature` file, when the scenario came from one.
-type ScenarioExecution(state) {
-  ScenarioExecution(
-    scenario_id: String,
-    source: Option(String),
-    registry: StepRegistry(state),
-  )
-}
-
-/// The result of one step: run the next step with this state, or stop the
-/// scenario with this result.
-type StepOutcome(state) {
-  Continue(state: state)
-  Stop(result: dream_types.AssertionResult)
-}
-
-fn resolve_phases(
-  steps: List(types.Step),
+fn find_phases(
+  steps: List(Step),
   previous: Option(types.StepPhase),
-  phased_newest_first: List(#(types.Step, types.StepPhase)),
-) -> Result(List(#(types.Step, types.StepPhase)), #(types.Step, String)) {
+  phased_newest_first: List(#(Step, types.StepPhase)),
+) -> Result(List(#(Step, types.StepPhase)), #(Step, String)) {
   case steps {
-    [] -> Ok(list.reverse(phased_newest_first))
-    [step, ..rest] ->
-      resolve_step_phase(step, rest, previous, phased_newest_first)
+    [] -> Ok(reverse(phased_newest_first))
+    [step, ..rest] -> find_step_phase(step, rest, previous, phased_newest_first)
   }
 }
 
-fn resolve_step_phase(
-  step: types.Step,
-  rest: List(types.Step),
+fn find_step_phase(
+  step: Step,
+  rest: List(Step),
   previous: Option(types.StepPhase),
-  phased_newest_first: List(#(types.Step, types.StepPhase)),
-) -> Result(List(#(types.Step, types.StepPhase)), #(types.Step, String)) {
-  case types.resolve_phase(step.keyword, previous) {
+  phased_newest_first: List(#(Step, types.StepPhase)),
+) -> Result(List(#(Step, types.StepPhase)), #(Step, String)) {
+  case find_phase(step.keyword, previous) {
     Ok(phase) ->
-      resolve_phases(rest, Some(phase), [#(step, phase), ..phased_newest_first])
-    Error(Nil) -> Error(#(step, no_previous_step_message(step)))
+      find_phases(rest, Some(phase), [#(step, phase), ..phased_newest_first])
+    Error(MissingPhase(keyword)) ->
+      Error(#(
+        step,
+        format_no_previous_step_message(Step(..step, keyword: keyword)),
+      ))
   }
 }
 
-fn no_previous_step_message(step: types.Step) -> String {
+fn format_no_previous_step_message(step: Step) -> String {
   "\""
-  <> types.keyword_to_string(step.keyword)
+  <> keyword_to_string(step.keyword)
   <> " "
   <> step.text
   <> "\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then."
 }
 
-fn execute_steps(
+fn run_steps(
   execution: ScenarioExecution(state),
-  phased_steps: List(#(types.Step, types.StepPhase)),
+  phased_steps: List(#(Step, types.StepPhase)),
   state: state,
-) -> dream_types.AssertionResult {
+) -> AssertionResult {
   case phased_steps {
-    [] -> dream_types.AssertionOk
+    [] -> AssertionOk
     [#(step, phase), ..rest] ->
-      continue_after(
-        execution,
-        execute_step(execution, step, phase, state),
-        rest,
-      )
+      walk_after(execution, run_step(execution, step, phase, state), rest)
   }
 }
 
-fn continue_after(
+fn walk_after(
   execution: ScenarioExecution(state),
   outcome: StepOutcome(state),
-  rest: List(#(types.Step, types.StepPhase)),
-) -> dream_types.AssertionResult {
+  rest: List(#(Step, types.StepPhase)),
+) -> AssertionResult {
   case outcome {
-    Continue(state) -> execute_steps(execution, rest, state)
+    Continue(state) -> run_steps(execution, rest, state)
     Stop(result) -> result
   }
 }
 
-fn execute_step(
+fn run_step(
   execution: ScenarioExecution(state),
-  step: types.Step,
+  step: Step,
   phase: types.StepPhase,
   state: state,
 ) -> StepOutcome(state) {
@@ -1723,7 +1828,7 @@ fn execute_step(
         build_step_context(execution, match, step),
         state,
       )
-    Error(message) -> Stop(step_failure(message))
+    Error(message) -> Stop(build_step_failure(format_step_error(message)))
   }
   |> located(execution.source, step)
 }
@@ -1736,15 +1841,16 @@ fn run_definition(
   state: state,
 ) -> StepOutcome(state) {
   case
-    sandbox.run_catching(
-      call_definition,
+    run_catching(
+      run_step_definition,
       DefinitionCall(definition, context, state),
     )
+    |> result.map_error(format_sandbox_error)
   {
     Ok(outcome) -> outcome
     Error(reason) ->
       Stop(
-        dream_types.AssertionFailed(dream_types.AssertionFailure(
+        AssertionFailed(AssertionFailure(
           operator: "crash",
           message: reason,
           payload: None,
@@ -1753,16 +1859,7 @@ fn run_definition(
   }
 }
 
-/// A step definition with the context and the state to call it with.
-type DefinitionCall(state) {
-  DefinitionCall(
-    definition: StepDefinition(state),
-    context: StepContext,
-    state: state,
-  )
-}
-
-fn call_definition(call: DefinitionCall(state)) -> StepOutcome(state) {
+fn run_step_definition(call: DefinitionCall(state)) -> StepOutcome(state) {
   case call.definition {
     Action(run) -> action_outcome(run(call.state, call.context))
     Check(run) -> check_outcome(run(call.state, call.context), call.state)
@@ -1773,28 +1870,28 @@ fn call_definition(call: DefinitionCall(state)) -> StepOutcome(state) {
 fn located(
   outcome: StepOutcome(state),
   source: Option(String),
-  step: types.Step,
+  step: Step,
 ) -> StepOutcome(state) {
   case outcome {
-    Stop(result) -> Stop(in_step(result, source, step))
+    Stop(result) -> Stop(get_in_step(result, source, step))
     Continue(_) -> outcome
   }
 }
 
 /// A failed result with the step in its payload: a `StepFailure` that holds
 /// the payload of the failure. Other results stay the same.
-fn in_step(
-  result: dream_types.AssertionResult,
+fn get_in_step(
+  result: AssertionResult,
   source: Option(String),
-  step: types.Step,
-) -> dream_types.AssertionResult {
+  step: Step,
+) -> AssertionResult {
   case result {
-    dream_types.AssertionFailed(failure) ->
-      dream_types.AssertionFailed(
-        dream_types.AssertionFailure(
+    AssertionFailed(failure) ->
+      AssertionFailed(
+        AssertionFailure(
           ..failure,
-          payload: Some(dream_types.StepFailure(
-            keyword: types.keyword_to_string(step.keyword),
+          payload: Some(StepFailure(
+            keyword: keyword_to_string(step.keyword),
             text: step.text,
             file: source,
             line: step.line,
@@ -1809,23 +1906,23 @@ fn in_step(
 fn action_outcome(result: Result(state, String)) -> StepOutcome(state) {
   case result {
     Ok(new_state) -> Continue(new_state)
-    Error(message) -> Stop(step_failure(message))
+    Error(message) -> Stop(build_step_failure(message))
   }
 }
 
 fn check_outcome(
-  result: Result(dream_types.AssertionResult, String),
+  result: Result(AssertionResult, String),
   state: state,
 ) -> StepOutcome(state) {
   case result {
-    Ok(dream_types.AssertionOk) -> Continue(state)
+    Ok(AssertionOk) -> Continue(state)
     Ok(failure) -> Stop(failure)
-    Error(message) -> Stop(step_failure(message))
+    Error(message) -> Stop(build_step_failure(message))
   }
 }
 
-fn step_failure(message: String) -> dream_types.AssertionResult {
-  dream_types.AssertionFailed(dream_types.AssertionFailure(
+fn build_step_failure(message: String) -> AssertionResult {
+  AssertionFailed(AssertionFailure(
     operator: "step",
     message: message,
     payload: None,
@@ -1835,26 +1932,42 @@ fn step_failure(message: String) -> dream_types.AssertionResult {
 fn build_step_context(
   execution: ScenarioExecution(state),
   match: StepMatch(StepDefinition(state)),
-  step: types.Step,
+  step: Step,
 ) -> StepContext {
   StepContext(
     captures: match.captures,
-    table: extract_table_from_step(step),
-    doc_string: extract_doc_string_from_step(step),
+    table: get_table_from_step(step),
+    doc_string: get_doc_string_from_step(step),
     scenario_id: execution.scenario_id,
   )
 }
 
-fn extract_table_from_step(step: types.Step) -> Option(List(List(String))) {
+fn get_table_from_step(step: Step) -> Option(List(List(String))) {
   case step.data_table {
-    Some(types.DataTable(rows)) -> Some(rows)
+    Some(DataTable(rows)) -> Some(rows)
     None -> None
   }
 }
 
-fn extract_doc_string_from_step(step: types.Step) -> Option(String) {
+fn get_doc_string_from_step(step: Step) -> Option(String) {
   case step.doc_string {
-    Some(types.DocString(content, _)) -> Some(content)
+    Some(DocString(content, _)) -> Some(content)
     None -> None
   }
+}
+
+fn add_example_rows(
+  scope: ScenarioScope(state),
+  scenario: Scenario,
+  section: Examples,
+  table: ExamplesTable,
+  rest: List(Examples),
+  index: Int,
+  nodes_newest_first: List(dream_types.Node(state)),
+) -> List(dream_types.Node(state)) {
+  let rows =
+    ExampleRows(scenario: scenario, section: section, headers: table.headers)
+  let #(next_index, nodes) =
+    rows_to_nodes(scope, rows, table.rows, index, nodes_newest_first)
+  examples_to_nodes(scope, scenario, rest, next_index, nodes)
 }

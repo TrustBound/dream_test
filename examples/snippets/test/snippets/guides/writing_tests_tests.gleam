@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on organizing tests shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import snippets/guides/writing_tests_cart
@@ -17,8 +17,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_writing_tests_cart"))
-      |> or_fail_with("expected test/outputs/guide_writing_tests_cart.txt")
+      |> match_equal(expected("guide_writing_tests_cart"))
+      |> require_match("expected test/outputs/guide_writing_tests_cart.txt")
     }),
     it("the filter checks pass", fn() {
       // Act
@@ -27,8 +27,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_writing_tests_check"))
-      |> or_fail_with("expected test/outputs/guide_writing_tests_check.txt")
+      |> match_equal(expected("guide_writing_tests_check"))
+      |> require_match("expected test/outputs/guide_writing_tests_check.txt")
     }),
     it_runs_in_child_vm("the smoke run prints one test", fn() {
       // Act
@@ -37,8 +37,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_writing_tests_smoke"))
-      |> or_fail_with("expected test/outputs/guide_writing_tests_smoke.txt")
+      |> match_equal(expected_run(0, "guide_writing_tests_smoke"))
+      |> require_match("expected test/outputs/guide_writing_tests_smoke.txt")
     }),
     it_runs_in_child_vm("a filter with a typo runs no test and fails", fn() {
       // Act
@@ -48,8 +48,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(1, "guide_writing_tests_typo"))
-      |> or_fail_with("expected test/outputs/guide_writing_tests_typo.txt")
+      |> match_equal(expected_run(1, "guide_writing_tests_typo"))
+      |> require_match("expected test/outputs/guide_writing_tests_typo.txt")
     }),
     it_runs_in_child_vm("allow_no_tests lets a run with no test pass", fn() {
       // Act
@@ -62,8 +62,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_writing_tests_no_tests_allowed"))
-      |> or_fail_with(
+      |> match_equal(expected_run(0, "guide_writing_tests_no_tests_allowed"))
+      |> require_match(
         "expected test/outputs/guide_writing_tests_no_tests_allowed.txt",
       )
     }),

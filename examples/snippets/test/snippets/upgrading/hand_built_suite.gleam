@@ -1,11 +1,20 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/suite.{type TestSuite, from_tree}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/suite.{type TestSuite, build_from_tree}
 import dream_test/types.{
   type Node, BeforeAll, NoInput, Test, Tree, Unit, WithInput,
 }
 import gleam/int.{to_string}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None}
+
+pub fn tests() -> TestSuite {
+  build_from_tree(
+    Tree(initial: Nil, name: "doubling", tags: [], tests: [
+      BeforeAll(NoInput(check_tables)),
+      ..map(doubling_cases(), doubling_test)
+    ]),
+  )
+}
 
 fn doubling_cases() -> List(#(Int, Int)) {
   [#(1, 2), #(2, 4), #(21, 42)]
@@ -24,19 +33,10 @@ fn doubling_test(pair: #(Int, Int)) -> Node(Nil) {
     run: WithInput(fn(_context: Nil) {
       input * 2
       |> should
-      |> be_equal(expected)
-      |> or_fail_with("wrong double")
+      |> match_equal(expected)
+      |> require_match("wrong double")
     }),
     timeout_ms: None,
     source: None,
-  )
-}
-
-pub fn tests() -> TestSuite {
-  from_tree(
-    Tree(initial: Nil, name: "doubling", tags: [], tests: [
-      BeforeAll(NoInput(check_tables)),
-      ..list.map(doubling_cases(), doubling_test)
-    ]),
   )
 }

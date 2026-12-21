@@ -1,15 +1,15 @@
 //// Coverage table reporter.
 ////
-//// Renders a `dream_test/coverage/report.CoverageReport` as a plain-text
+//// Renders a `dream_test/coverage_reports/report.CoverageReport` as a plain-text
 //// table: one row per source file with lines hit, executable lines and
-//// percent, then a total row. `render_failure` renders a `CoverageError` as a
+//// percent, then a total row. `format_failure` renders a `CoverageError` as a
 //// `Coverage failed` block that says what failed, why, and what to do.
 ////
 //// `runner.coverage` calls both for you. Call them yourself when you run
 //// coverage with `coverage.start` and `coverage.finish`, for example from
 //// another test runner.
 ////
-//// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Measure coverage around your own test run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/coverage/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageError, finish, new, start}
@@ -30,7 +30,7 @@
 ////
 //// ## Example output
 ////
-//// ### A coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_with_empty_file.txt#L1-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### A coverage table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_with_empty_file.txt#L1-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// Coverage
@@ -41,10 +41,10 @@
 //// LCOV: build/coverage/lcov.info
 //// ```
 ////
-//// With `coverage.show_missing()`, a `Missing` column lists the lines that
+//// With `coverage.set_show_missing()`, a `Missing` column lists the lines that
 //// did not run, as ranges:
 ////
-//// ### The Missing column <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_missing.txt#L2-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The Missing column <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_missing.txt#L2-L3"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                Lines  Cover  Missing
@@ -52,11 +52,11 @@
 //// ```
 ////
 //// When a pattern excludes a file or a marker ignores a line, an `Excluded:`
-//// line after the total counts them. With `coverage.show_excluded()`, an
+//// line after the total counts them. With `coverage.set_show_excluded()`, an
 //// `Excluded` column lists the ignored lines with their reasons, and a row
 //// names each excluded file with its pattern and reason:
 ////
-//// ### The Excluded column <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_excluded.txt#L2-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The Excluded column <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_excluded.txt#L2-L6"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                        Lines  Cover  Excluded
@@ -67,10 +67,10 @@
 //// ```
 ////
 //// `coverage.sort_by_coverage()` lists the lowest coverage first.
-//// `coverage.hide_complete()` leaves out the files where every line ran and
+//// `coverage.omit_complete_files()` leaves out the files where every line ran and
 //// says how many it left out:
 ////
-//// ### The table with the complete files hidden <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_hidden.txt#L2-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The table with the complete files hidden <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_hidden.txt#L2-L5"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// File                Lines  Cover
@@ -80,7 +80,7 @@
 //// ```
 ////
 //// `coverage.color()` prints the `Cover` cell green at `100.0%`, red below
-//// `coverage.minimum_percent` and yellow in between, and the `Missing`
+//// `coverage.set_minimum_percent` and yellow in between, and the `Missing`
 //// column red. With no minimum, or an invalid one, the `Cover` cell is
 //// yellow from `50.0%` and red below `50.0%`.
 ////
@@ -88,7 +88,7 @@
 //// the table names the file, because its line numbers may be off. The
 //// warning does not fail the run:
 ////
-//// ### The warning about line numbers <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/coverage_table_inexact_lines.txt#L7-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### The warning about line numbers <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/coverage_table_inexact_lines.txt#L7-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// Warning: coverage line numbers may be off in files that a Gleam version before 1.19 built:
@@ -97,7 +97,7 @@
 ////   Fix: build and test with Gleam 1.19 or later (`gleam --version` shows the version).
 //// ```
 ////
-//// When coverage fails, `render_failure` prints a `Coverage failed` block
+//// When coverage fails, `format_failure` prints a `Coverage failed` block
 //// instead. The runner writes it to the error output.
 ////
 //// Percentages round down, so a file shows `100.0%` only when every line ran.
@@ -120,53 +120,66 @@ import dream_test/coverage.{
   NativeCoverageUnsupported, NestedIgnoreStart, NoDebugInfo, NoLcovFilesMatched,
   NoSourceFiles, NotInstrumented, OldCodeInUse, OnLoadFailed, RecompileFailed,
   SessionAlreadyFinished, SourceDirectoryNotFound,
-  SourceDirectoryOutsideSourceRoot, SourceReadFailed,
+  SourceDirectoryOutsideSourceRoot, SourceReadFailed, get_below_minimum_hit,
+  get_below_minimum_source_path, get_below_minimum_total, get_lcov_file,
+  get_lines_needed, get_minimum_per_file, is_color_enabled, is_hiding_complete,
+  is_showing_excluded, is_showing_missing, is_sorted_by_coverage,
+  validate_minimum, validate_minimum_per_file,
 }
-import dream_test/coverage/format
-import dream_test/coverage/report.{
+import dream_test/coverage_reports/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage,
+  count_executable_lines, count_hit_lines, count_total_executable_lines,
+  count_total_hit_lines, get_excluded_files, get_excluded_source_path,
+  get_ignored_ranges, get_inexact_line_files, get_source_path, new,
+}
+import dream_test/coverage_reports/text.{
+  format_excluded_file, format_excluded_summary, format_file_count,
+  format_ignored_range, format_line_counts, format_missed_lines,
 }
 import dream_test/file.{type FileError}
-import dream_test/reporters/ansi
+import dream_test/reporters/ansi.{green, red, yellow}
 import gleam/float
-import gleam/int
-import gleam/list
+import gleam/int.{max}
+import gleam/list.{
+  all, drop, filter, first, flatten, fold, is_empty, map, reverse, sort,
+}
 import gleam/option.{type Option, None, Some}
-import gleam/order.{type Order}
-import gleam/result
-import gleam/string
+import gleam/order.{type Order, break_tie}
+import gleam/result.{unwrap}
+import gleam/string.{concat, join, repeat, split, trim_end}
 
 /// How the test run ended, for the last line of a coverage failure.
 ///
 /// That line starts with `Tests: <passed> passed`, then a part for each of
 /// `failed`, `teardown_failed` and `setup_stopped` that is not 0, then a
-/// period. With `exit_on_failure` on, the same line then says `Exit status
+/// period. With `set_exit_on_failure` on, the same line then says `Exit status
 /// 1, because <causes>.`. With `exit_on_failure` off, it then says `The
 /// exit status is not changed, because exit_on_failure is off.`, and it
 /// shows no causes.
 ///
 /// - `passed`: tests with status `Passed`
 /// - `failed`: tests with status `Failed`, `SetupFailed` or `TimedOut`.
-///   The line says `, <count> failed`. With `exit_on_failure` on, the
+///   The line says `, <count> failed`. With `set_exit_on_failure` on, the
 ///   causes are then `tests failed` and the coverage cause, and no other
 ///   cause shows.
 /// - `teardown_failed`: teardown hooks that failed. The line says
-///   `, <count> teardown failed`. With `exit_on_failure` on and no failed
+///   `, <count> teardown failed`. With `set_exit_on_failure` on and no failed
 ///   test, the causes say `a teardown hook failed` for one, and
 ///   `<count> teardown hooks failed` for more.
 /// - `setup_stopped`: setups whose process stopped while their tests ran.
-///   The line says `, <count> setup stopped`. With `exit_on_failure` on
+///   The line says `, <count> setup stopped`. With `set_exit_on_failure` on
 ///   and no failed test, the causes say `a setup stopped` for one, and
 ///   `<count> setups stopped` for more.
 /// - `reporters_crashed`: results reporters whose render function crashed.
-///   The `Tests:` part does not show this count. With `exit_on_failure` on
+///   The `Tests:` part does not show this count. With `set_exit_on_failure` on
 ///   and no failed test, the causes say `a results reporter crashed` for
 ///   one, and `<count> results reporters crashed` for more.
 /// - `no_tests_ran`: whether the run failed because it ran no test (see
-///   `types.failed_with_no_tests`). The `Tests:` part does not show it.
-///   With `exit_on_failure` on, the causes say `no tests ran` first.
-/// - `exit_on_failure`: whether the runner exits with status 1 on failure
+///   `types.has_failed_without_tests`). The `Tests:` part does not show it.
+///   With `set_exit_on_failure` on, the causes say `no tests ran` first.
+/// - `set_exit_on_failure`: whether the runner exits with status 1 on failure
 pub type RunOutcome {
+  /// Report the test and hook counts that determine the exit status.
   RunOutcome(
     passed: Int,
     failed: Int,
@@ -233,6 +246,28 @@ type Cells {
   Cells(lines: List(String), width: Int, color: CellColor)
 }
 
+/// The result of the minimum check that decides a colour, or `None` when
+/// no minimum applies.
+type MinimumCheck =
+  Option(Result(Nil, CoverageError))
+
+/// Why coverage made the run fail: `alone` when nothing else failed, and
+/// `coverage` to follow the other causes, as in
+/// `tests failed and <coverage>`.
+type ExitReason {
+  ExitReason(alone: String, coverage: String)
+}
+
+type ErrorMessage {
+  ErrorMessage(what: String, reason: String, fix: String)
+}
+
+/// A file that `coverage.finish` writes: what to call it in a message, the
+/// setting that names its path, and the fix when its path is a directory.
+type OutputFile {
+  OutputFile(name: String, setting: String, directory_fix: String)
+}
+
 /// The widest the `Missing` and `Excluded` columns get before they wrap onto
 /// another line.
 const missing_column_width = 60
@@ -241,19 +276,19 @@ const missing_column_width = 60
 ///
 /// The settings decide:
 ///
-/// - `coverage.show_missing` adds the `Missing` column.
-/// - `coverage.show_excluded` adds the `Excluded` column and a row for each
+/// - `coverage.set_show_missing` adds the `Missing` column.
+/// - `coverage.set_show_excluded` adds the `Excluded` column and a row for each
 ///   excluded file.
 /// - `coverage.sort_by_coverage` lists the lowest coverage first.
-/// - `coverage.hide_complete` leaves out files where every line ran, and
+/// - `coverage.omit_complete_files` leaves out files where every line ran, and
 ///   adds a `Hidden:` line that counts them. The total still counts them.
 /// - `coverage.color` adds ANSI colour codes to the `Cover` and `Missing`
 ///   cells.
-/// - The LCOV path (`coverage.lcov_file`) is printed on the last line when
+/// - The LCOV path (`coverage.get_lcov_file`) is printed on the last line when
 ///   there is one.
 ///
 /// When the report holds excluded files or ignored lines, an `Excluded:`
-/// line after the total counts them, whether `coverage.show_excluded` is on
+/// line after the total counts them, whether `coverage.set_show_excluded` is on
 /// or off.
 ///
 /// ## Parameters
@@ -267,11 +302,11 @@ const missing_column_width = 60
 ///
 /// ## Example
 ///
-/// ### Render the table of one file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render the table of one file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/coverage/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/coverage.{no_lcov}
-/// import dream_test/coverage/report.{LineCoverage, file}
+/// import dream_test/coverage.{omit_lcov}
+/// import dream_test/coverage_reports/report.{LineCoverage, file}
 /// import dream_test/reporters/coverage.{render} as _
 ///
 /// pub fn table_of_one_file() -> String {
@@ -283,7 +318,7 @@ const missing_column_width = 60
 ///       ]),
 ///     ])
 ///
-///   render(report: coverage_report, config: coverage.new() |> no_lcov())
+///   render(report: coverage_report, config: coverage.new() |> omit_lcov())
 ///   // -> "\nCoverage\nFile         Lines  Cover\nsrc/a.gleam  1/2    50.0%\nTotal        1/2    50.0%\n"
 /// }
 /// ```
@@ -293,40 +328,139 @@ pub fn render(
 ) -> String {
   let columns =
     Columns(
-      show_missing: coverage.shows_missing(config),
-      show_excluded: coverage.shows_excluded(config),
-      color: coverage.uses_color(config),
+      show_missing: is_showing_missing(config),
+      show_excluded: is_showing_excluded(config),
+      color: is_color_enabled(config),
       config: config,
     )
   let all_files = report.files(coverage_report)
   let shown_files =
     all_files
-    |> hide_complete_files(coverage.hides_complete(config))
-    |> sort_files(coverage.sorts_by_coverage(config))
-  let file_rows = list.map(shown_files, file_row)
+    |> get_hide_complete_files(is_hiding_complete(config))
+    |> sort_files(is_sorted_by_coverage(config))
+  let file_rows = map(shown_files, file_row)
   let excluded_file_rows =
-    excluded_file_rows(columns, report.excluded_files(coverage_report))
+    format_excluded_file_rows(columns, get_excluded_files(coverage_report))
   let total_row = total_row(coverage_report)
   let rows =
-    list.flatten([
+    flatten([
       [header_row()],
       file_rows,
       excluded_file_rows,
       [total_row],
     ])
   let widths =
-    list.fold(
+    fold(
       rows,
       ColumnWidths(label: 0, lines: 0, percent: 0, missing: 0),
-      widen_columns,
+      set_column_widths,
     )
 
   "\nCoverage\n"
-  <> render_rows(rows, widths, columns, "")
-  <> render_excluded_summary(coverage_report)
-  <> render_hidden_summary(list.length(all_files) - list.length(shown_files))
-  <> render_lcov_line(coverage.lcov_file(config))
-  <> render_inexact_line_warning(report.inexact_line_files(coverage_report))
+  <> format_rows(rows, widths, columns, "")
+  <> format_exclusion_line(coverage_report)
+  <> format_hidden_summary(list.length(all_files) - list.length(shown_files))
+  <> format_lcov_line(get_lcov_file(config))
+  <> format_inexact_line_warning(get_inexact_line_files(coverage_report))
+}
+
+/// Render a coverage failure as a block that is easy to see after the
+/// test results.
+///
+/// The block has a `Coverage failed` heading; three indented lines that say
+/// what failed and where, the likely reason (with the raw Erlang term in
+/// brackets, when there is one), and how to fix it; and a last line that says
+/// how the tests ended and why the exit status is what it is.
+///
+/// ## Parameters
+///
+/// - `error`: the coverage error
+/// - `outcome`: how the test run ended
+///
+/// ## Returns
+///
+/// The block, starting with a blank line and ending with a newline.
+///
+/// ## Example
+///
+/// ### Render a coverage failure <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/coverage/render_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/coverage.{NoSourceFiles}
+/// import dream_test/reporters/coverage.{RunOutcome, format_failure} as _
+///
+/// pub fn no_source_files_block() -> String {
+///   format_failure(
+///     error: NoSourceFiles("lib"),
+///     outcome: RunOutcome(
+///       passed: 3,
+///       failed: 0,
+///       teardown_failed: 0,
+///       setup_stopped: 0,
+///       reporters_crashed: 0,
+///       no_tests_ran: False,
+///       exit_on_failure: True,
+///     ),
+///   )
+///   // -> "\nCoverage failed\n"
+///   //    <> "  Found no .gleam or .erl files in the source directory \"lib\".\n"
+///   //    <> "  Reason: the directory exists, but coverage has nothing in it to measure.\n"
+///   //    <> "  Fix: set the directory that holds your code with coverage.source_directory(...).\n"
+///   //    <> "\nTests: 3 passed. Exit status 1, because coverage was requested and did not complete.\n"
+/// }
+/// ```
+pub fn format_failure(
+  error error: CoverageError,
+  outcome outcome: RunOutcome,
+) -> String {
+  let body =
+    format_coverage_error(error)
+    |> split("\n")
+    |> map(format_indented_line)
+    |> concat()
+
+  "\nCoverage failed\n"
+  <> body
+  <> "\n"
+  <> format_outcome_line(outcome, exit_reason(error))
+  <> "\n"
+}
+
+/// Describe the failure, its cause and how to resolve it, without the run summary.
+///
+/// ## Example
+///
+/// ### Preserve the cause of a coverage error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/errors/coverage_error_to_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_errors.{NotFound}
+/// import dream_test/coverage.{SourceDirectoryNotFound}
+/// import dream_test/errors.{coverage_error_to_error}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/reporters/coverage.{format_coverage_error} as _
+/// import dream_test/unit.{describe, it}
+///
+/// pub fn tests() {
+///   describe("CoverageError", [
+///     it("preserves SourceDirectoryNotFound as the cause", fn() {
+///       // Arrange
+///       let cause = SourceDirectoryNotFound("src/gone")
+///       // Act
+///       let mapped = coverage_error_to_error(cause)
+///       // Assert
+///       mapped
+///       |> should
+///       |> match_equal(NotFound(format_coverage_error(cause), cause))
+///       |> require_match(
+///         "expected NotFound with the original SourceDirectoryNotFound cause",
+///       )
+///     }),
+///   ])
+/// }
+/// ```
+pub fn format_coverage_error(error: CoverageError) -> String {
+  let message = format_error_message(error)
+  message.what <> "\nReason: " <> message.reason <> "\nFix: " <> message.fix
 }
 
 /// The header names every column. `row_cells` leaves out the columns that
@@ -343,16 +477,16 @@ fn header_row() -> CoverageRow {
 }
 
 fn file_row(file: FileCoverage) -> CoverageRow {
-  let hit = report.hit_line_count(file)
-  let total = report.executable_line_count(file)
+  let hit = count_hit_lines(file)
+  let total = count_executable_lines(file)
   CountsRow(
-    measured: MeasuredFile(report.new([file])),
-    label: report.source_path(file),
-    lines: format.line_counts(hit: hit, total: total),
-    percent: format.percent(hit: hit, total: total),
-    missing: wrap_ranges(format.missed_lines(file), "", []),
-    excluded: wrap_ranges(
-      list.map(report.ignored_ranges(file), format.ignored_range),
+    measured: MeasuredFile(new([file])),
+    label: get_source_path(file),
+    lines: format_line_counts(hit: hit, total: total),
+    percent: text.percent(hit: hit, total: total),
+    missing: get_wrap_ranges(format_missed_lines(file), "", []),
+    excluded: get_wrap_ranges(
+      map(get_ignored_ranges(file), format_ignored_range),
       "",
       [],
     ),
@@ -360,24 +494,24 @@ fn file_row(file: FileCoverage) -> CoverageRow {
 }
 
 fn total_row(coverage_report: CoverageReport) -> CoverageRow {
-  let hit = report.total_hit_line_count(coverage_report)
-  let total = report.total_executable_line_count(coverage_report)
+  let hit = count_total_hit_lines(coverage_report)
+  let total = count_total_executable_lines(coverage_report)
   CountsRow(
     measured: MeasuredTotal(coverage_report),
     label: "Total",
-    lines: format.line_counts(hit: hit, total: total),
-    percent: format.percent(hit: hit, total: total),
+    lines: format_line_counts(hit: hit, total: total),
+    percent: text.percent(hit: hit, total: total),
     missing: [],
     excluded: [],
   )
 }
 
-fn hide_complete_files(
+fn get_hide_complete_files(
   files: List(FileCoverage),
   hide_complete: Bool,
 ) -> List(FileCoverage) {
   case hide_complete {
-    True -> list.filter(files, is_incomplete)
+    True -> filter(files, is_incomplete)
     False -> files
   }
 }
@@ -385,8 +519,8 @@ fn hide_complete_files(
 /// A file shows `100.0%` only when it has executable lines and every one
 /// ran. Files with no executable lines show `-` and are never hidden.
 fn is_incomplete(file: FileCoverage) -> Bool {
-  let total = report.executable_line_count(file)
-  total == 0 || report.hit_line_count(file) < total
+  let total = count_executable_lines(file)
+  total == 0 || count_hit_lines(file) < total
 }
 
 fn sort_files(
@@ -394,7 +528,7 @@ fn sort_files(
   by_coverage: Bool,
 ) -> List(FileCoverage) {
   case by_coverage {
-    True -> list.sort(files, compare_coverage)
+    True -> sort(files, compare_coverage)
     False -> files
   }
 }
@@ -403,50 +537,47 @@ fn sort_files(
 /// compared as exact fractions. A file with no executable lines counts as
 /// fully covered.
 fn compare_coverage(left: FileCoverage, right: FileCoverage) -> Order {
-  let #(left_hit, left_total) = covered_share(left)
-  let #(right_hit, right_total) = covered_share(right)
+  let #(left_hit, left_total) = get_covered_share(left)
+  let #(right_hit, right_total) = get_covered_share(right)
   int.compare(left_hit * right_total, right_hit * left_total)
-  |> order.break_tie(string.compare(
-    report.source_path(left),
-    report.source_path(right),
-  ))
+  |> break_tie(string.compare(get_source_path(left), get_source_path(right)))
 }
 
-fn covered_share(file: FileCoverage) -> #(Int, Int) {
-  case report.executable_line_count(file) {
+fn get_covered_share(file: FileCoverage) -> #(Int, Int) {
+  case count_executable_lines(file) {
     0 -> #(1, 1)
-    total -> #(report.hit_line_count(file), total)
+    total -> #(count_hit_lines(file), total)
   }
 }
 
-fn excluded_file_rows(
+fn format_excluded_file_rows(
   columns: Columns,
   excluded_files: List(ExcludedFile),
 ) -> List(CoverageRow) {
   case columns.show_excluded {
-    True -> list.map(excluded_files, excluded_file_row)
+    True -> map(excluded_files, excluded_file_row)
     False -> []
   }
 }
 
 fn excluded_file_row(excluded: ExcludedFile) -> CoverageRow {
   ExcludedFileRow(
-    label: report.excluded_source_path(excluded),
-    text: format.excluded_file(excluded),
+    label: get_excluded_source_path(excluded),
+    text: format_excluded_file(excluded),
   )
 }
 
 /// Join ranges with ", " into lines no wider than `missing_column_width`.
 /// Every line but the last ends with a comma, which counts toward the width.
-fn wrap_ranges(
+fn get_wrap_ranges(
   ranges: List(String),
   current: String,
   lines_reversed: List(String),
 ) -> List(String) {
   case ranges, current {
-    [], "" -> list.reverse(lines_reversed)
-    [], _ -> list.reverse([current, ..lines_reversed])
-    [range, ..rest], "" -> wrap_ranges(rest, range, lines_reversed)
+    [], "" -> reverse(lines_reversed)
+    [], _ -> reverse([current, ..lines_reversed])
+    [range, ..rest], "" -> get_wrap_ranges(rest, range, lines_reversed)
     [range, ..rest], _ -> add_range(range, rest, current, lines_reversed)
   }
 }
@@ -459,30 +590,30 @@ fn add_range(
 ) -> List(String) {
   let joined = current <> ", " <> range
   case string.length(joined) + 1 > missing_column_width {
-    True -> wrap_ranges(rest, range, [current <> ",", ..lines_reversed])
-    False -> wrap_ranges(rest, joined, lines_reversed)
+    True -> get_wrap_ranges(rest, range, [current <> ",", ..lines_reversed])
+    False -> get_wrap_ranges(rest, joined, lines_reversed)
   }
 }
 
-fn widen_columns(widths: ColumnWidths, row: CoverageRow) -> ColumnWidths {
+fn set_column_widths(widths: ColumnWidths, row: CoverageRow) -> ColumnWidths {
   case row {
     CountsRow(label:, lines:, percent:, missing:, ..) ->
       ColumnWidths(
-        label: int.max(widths.label, string.length(label)),
-        lines: int.max(widths.lines, string.length(lines)),
-        percent: int.max(widths.percent, string.length(percent)),
-        missing: list.fold(missing, widths.missing, widen_to_text),
+        label: max(widths.label, string.length(label)),
+        lines: max(widths.lines, string.length(lines)),
+        percent: max(widths.percent, string.length(percent)),
+        missing: fold(missing, widths.missing, widen_to_text),
       )
     ExcludedFileRow(label:, ..) ->
-      ColumnWidths(..widths, label: int.max(widths.label, string.length(label)))
+      ColumnWidths(..widths, label: max(widths.label, string.length(label)))
   }
 }
 
 fn widen_to_text(width: Int, text: String) -> Int {
-  int.max(width, string.length(text))
+  max(width, string.length(text))
 }
 
-fn render_rows(
+fn format_rows(
   rows: List(CoverageRow),
   widths: ColumnWidths,
   columns: Columns,
@@ -491,25 +622,25 @@ fn render_rows(
   case rows {
     [] -> rendered
     [row, ..rest] ->
-      render_rows(
+      format_rows(
         rest,
         widths,
         columns,
-        rendered <> render_cells(row_cells(row, widths, columns), ""),
+        rendered <> format_cells(get_row_cells(row, widths, columns), ""),
       )
   }
 }
 
 /// The columns of a row. Every column is padded two spaces past its width;
 /// `render_cells` removes the spaces at the end of each output line.
-fn row_cells(
+fn get_row_cells(
   row: CoverageRow,
   widths: ColumnWidths,
   columns: Columns,
 ) -> List(Cells) {
   case row {
     CountsRow(measured:, label:, lines:, percent:, missing:, excluded:) ->
-      list.flatten([
+      flatten([
         [
           Cells(lines: [label], width: widths.label, color: Plain),
           Cells(lines: [lines], width: widths.lines, color: Plain),
@@ -519,13 +650,13 @@ fn row_cells(
             color: percent_color(columns, measured),
           ),
         ],
-        optional_cells(
+        get_optional_cells(
           columns.show_missing,
           missing,
           widths.missing,
           missing_color(columns, measured),
         ),
-        optional_cells(columns.show_excluded, excluded, 0, Plain),
+        get_optional_cells(columns.show_excluded, excluded, 0, Plain),
       ])
     ExcludedFileRow(label:, text:) -> [
       Cells(lines: [label], width: widths.label, color: Plain),
@@ -534,7 +665,7 @@ fn row_cells(
   }
 }
 
-fn optional_cells(
+fn get_optional_cells(
   shown: Bool,
   lines: List(String),
   width: Int,
@@ -565,19 +696,14 @@ fn percent_color(columns: Columns, measured: Measured) -> CellColor {
   }
 }
 
-/// The result of the minimum check that decides a colour, or `None` when
-/// no minimum applies.
-type MinimumCheck =
-  Option(Result(Nil, CoverageError))
-
 /// A file row uses the per-file minimum when it is set, and the total
 /// minimum otherwise.
 fn file_minimum_check(
   config: CoverageConfig,
   measured_report: CoverageReport,
 ) -> MinimumCheck {
-  case coverage.minimum_per_file(config) {
-    Some(_) -> Some(coverage.check_minimum_per_file(config, measured_report))
+  case get_minimum_per_file(config) {
+    Some(_) -> Some(validate_minimum_per_file(config, measured_report))
     None -> total_minimum_check(config, measured_report)
   }
 }
@@ -587,7 +713,7 @@ fn total_minimum_check(
   measured_report: CoverageReport,
 ) -> MinimumCheck {
   case coverage.minimum(config) {
-    Some(_) -> Some(coverage.check_minimum(config, measured_report))
+    Some(_) -> Some(validate_minimum(config, measured_report))
     None -> None
   }
 }
@@ -596,16 +722,12 @@ fn measured_percent_color(
   check: MinimumCheck,
   measured_report: CoverageReport,
 ) -> CellColor {
-  let hit = report.total_hit_line_count(measured_report)
-  let total = report.total_executable_line_count(measured_report)
-  case total, hit == total {
-    0, _ -> Plain
-    _, True -> Green
-    _, False -> incomplete_color(check, hit, total)
-  }
+  let hit = count_total_hit_lines(measured_report)
+  let total = count_total_executable_lines(measured_report)
+  get_percent_color(total, hit, check)
 }
 
-/// With a valid minimum, `coverage.check_minimum` decides "below the
+/// With a valid minimum, `coverage.validate_minimum` decides "below the
 /// minimum", so the colour matches the minimum check exactly: red below it,
 /// yellow at it or above. With no minimum, or an invalid one (the runner
 /// reports that as its own failure), the fixed rule decides.
@@ -636,63 +758,60 @@ fn missing_color(columns: Columns, measured: Measured) -> CellColor {
 
 /// Render the first cell of each column as one output line, then go on with
 /// the cells after them until every column is empty.
-fn render_cells(cells: List(Cells), rendered: String) -> String {
-  case list.all(cells, has_no_lines) {
+fn format_cells(cells: List(Cells), rendered: String) -> String {
+  case all(cells, has_no_lines) {
     True -> rendered
     False ->
-      render_cells(
-        list.map(cells, without_first_line),
-        rendered
-          <> string.trim_end(string.concat(list.map(cells, first_line_padded)))
-          <> "\n",
+      format_cells(
+        map(cells, omit_first_line),
+        rendered <> trim_end(concat(map(cells, get_first_line_padded))) <> "\n",
       )
   }
 }
 
 fn has_no_lines(cells: Cells) -> Bool {
-  list.is_empty(cells.lines)
+  is_empty(cells.lines)
 }
 
-fn without_first_line(cells: Cells) -> Cells {
-  Cells(..cells, lines: list.drop(cells.lines, 1))
+fn omit_first_line(cells: Cells) -> Cells {
+  Cells(..cells, lines: drop(cells.lines, 1))
 }
 
 /// The padding goes after the colour codes, so the codes do not change the
 /// column widths.
-fn first_line_padded(cells: Cells) -> String {
-  let text = result.unwrap(list.first(cells.lines), "")
-  paint(cells.color, text)
-  <> string.repeat(" ", cells.width + 2 - string.length(text))
+fn get_first_line_padded(cells: Cells) -> String {
+  let text = unwrap(first(cells.lines), "")
+  paint(cells.color, text) <> repeat(" ", cells.width + 2 - string.length(text))
 }
 
 fn paint(color: CellColor, text: String) -> String {
   case color, text {
     _, "" -> ""
     Plain, _ -> text
-    Red, _ -> ansi.red(text)
-    Yellow, _ -> ansi.yellow(text)
-    Green, _ -> ansi.green(text)
+    Red, _ -> red(text)
+    Yellow, _ -> yellow(text)
+    Green, _ -> green(text)
   }
 }
 
 /// `Excluded: 1 file, 6 lines in 1 file`, or nothing when nothing is
 /// excluded.
-fn render_excluded_summary(coverage_report: CoverageReport) -> String {
-  case format.excluded_summary(coverage_report) {
+fn format_exclusion_line(coverage_report: CoverageReport) -> String {
+  case format_excluded_summary(coverage_report) {
     Some(summary) -> summary <> "\n"
     None -> ""
   }
 }
 
 /// `Hidden: 2 files at 100.0%`, or nothing when no file was hidden.
-fn render_hidden_summary(hidden_count: Int) -> String {
+fn format_hidden_summary(hidden_count: Int) -> String {
   case hidden_count {
     0 -> ""
-    _ -> "Hidden: " <> format.file_count(hidden_count) <> " at 100.0%\n"
+    _ -> "Hidden: " <> format_file_count(hidden_count) <> " at 100.0%\n"
   }
 }
 
-fn render_lcov_line(lcov_path: option.Option(String)) -> String {
+fn format_lcov_line(lcov_path: option.Option(String)) -> String {
   case lcov_path {
     None -> ""
     Some(path) -> "LCOV: " <> path <> "\n"
@@ -701,88 +820,19 @@ fn render_lcov_line(lcov_path: option.Option(String)) -> String {
 
 /// The warning for files that a Gleam version before 1.19 built. It is not a
 /// failure: the counts are right, only line numbers can be off.
-fn render_inexact_line_warning(source_paths: List(String)) -> String {
+fn format_inexact_line_warning(source_paths: List(String)) -> String {
   case source_paths {
     [] -> ""
     _ ->
       "\nWarning: coverage line numbers may be off in files that a Gleam version before 1.19 built:\n"
-      <> string.concat(list.map(source_paths, indent_line))
+      <> concat(map(source_paths, format_indented_line))
       <> "  Reason: before 1.19, Gleam maps only the first line of each function to its source line, so other lines in a function can show the wrong number in the Missing column, the LCOV file and coverage:ignore markers.\n"
       <> "  Fix: build and test with Gleam 1.19 or later (`gleam --version` shows the version).\n"
   }
 }
 
-/// Render a coverage failure as a block that is easy to see after the
-/// test results.
-///
-/// The block has a `Coverage failed` heading; three indented lines that say
-/// what failed and where, the likely reason (with the raw Erlang term in
-/// brackets, when there is one), and how to fix it; and a last line that says
-/// how the tests ended and why the exit status is what it is.
-///
-/// ## Parameters
-///
-/// - `error`: the coverage error
-/// - `outcome`: how the test run ended
-///
-/// ## Returns
-///
-/// The block, starting with a blank line and ending with a newline.
-///
-/// ## Example
-///
-/// ### Render a coverage failure <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/coverage/render_failure.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-///
-/// ```gleam
-/// import dream_test/coverage.{NoSourceFiles}
-/// import dream_test/reporters/coverage.{RunOutcome, render_failure} as _
-///
-/// pub fn no_source_files_block() -> String {
-///   render_failure(
-///     error: NoSourceFiles("lib"),
-///     outcome: RunOutcome(
-///       passed: 3,
-///       failed: 0,
-///       teardown_failed: 0,
-///       setup_stopped: 0,
-///       reporters_crashed: 0,
-///       no_tests_ran: False,
-///       exit_on_failure: True,
-///     ),
-///   )
-///   // -> "\nCoverage failed\n"
-///   //    <> "  Found no .gleam or .erl files in the source directory \"lib\".\n"
-///   //    <> "  Reason: the directory exists, but coverage has nothing in it to measure.\n"
-///   //    <> "  Fix: set the directory that holds your code with coverage.source_directory(...).\n"
-///   //    <> "\nTests: 3 passed. Exit status 1, because coverage was requested and did not complete.\n"
-/// }
-/// ```
-pub fn render_failure(
-  error error: CoverageError,
-  outcome outcome: RunOutcome,
-) -> String {
-  let body =
-    error_to_string(error)
-    |> string.split("\n")
-    |> list.map(indent_line)
-    |> string.concat()
-
-  "\nCoverage failed\n"
-  <> body
-  <> "\n"
-  <> outcome_line(outcome, exit_reason(error))
-  <> "\n"
-}
-
-fn indent_line(line: String) -> String {
+fn format_indented_line(line: String) -> String {
   "  " <> line <> "\n"
-}
-
-/// Why coverage made the run fail: `alone` when nothing else failed, and
-/// `coverage` to follow the other causes, as in
-/// `tests failed and <coverage>`.
-type ExitReason {
-  ExitReason(alone: String, coverage: String)
 }
 
 fn exit_reason(error: CoverageError) -> ExitReason {
@@ -800,8 +850,8 @@ fn exit_reason(error: CoverageError) -> ExitReason {
   }
 }
 
-fn outcome_line(outcome: RunOutcome, reason: ExitReason) -> String {
-  let tests = tests_line(outcome)
+fn format_outcome_line(outcome: RunOutcome, reason: ExitReason) -> String {
+  let tests = format_tests_line(outcome)
   case outcome.exit_on_failure {
     True ->
       tests <> " Exit status 1, because " <> causes(outcome, reason) <> "."
@@ -815,23 +865,27 @@ fn outcome_line(outcome: RunOutcome, reason: ExitReason) -> String {
 /// first and alone; else a run with no test, each failed teardown hook,
 /// stopped setup and crashed results reporter.
 fn causes(outcome: RunOutcome, reason: ExitReason) -> String {
-  case outcome.failed, other_causes(outcome) {
+  case outcome.failed, get_other_causes(outcome) {
     0, [] -> reason.alone
-    0, others -> string.join(others, ", ") <> " and " <> reason.coverage
+    0, others -> join(others, ", ") <> " and " <> reason.coverage
     _, _ -> "tests failed and " <> reason.coverage
   }
 }
 
-fn other_causes(outcome: RunOutcome) -> List(String) {
-  list.flatten([
-    no_tests_cause(outcome.no_tests_ran),
-    counted_cause(
+fn get_other_causes(outcome: RunOutcome) -> List(String) {
+  flatten([
+    build_no_tests_cause(outcome.no_tests_ran),
+    build_counted_cause(
       outcome.teardown_failed,
       "a teardown hook failed",
       "teardown hooks failed",
     ),
-    counted_cause(outcome.setup_stopped, "a setup stopped", "setups stopped"),
-    counted_cause(
+    build_counted_cause(
+      outcome.setup_stopped,
+      "a setup stopped",
+      "setups stopped",
+    ),
+    build_counted_cause(
       outcome.reporters_crashed,
       "a results reporter crashed",
       "results reporters crashed",
@@ -840,7 +894,7 @@ fn other_causes(outcome: RunOutcome) -> List(String) {
 }
 
 /// The cause `no tests ran` when the run failed because it ran no test.
-fn no_tests_cause(no_tests_ran: Bool) -> List(String) {
+fn build_no_tests_cause(no_tests_ran: Bool) -> List(String) {
   case no_tests_ran {
     True -> ["no tests ran"]
     False -> []
@@ -849,7 +903,7 @@ fn no_tests_cause(no_tests_ran: Bool) -> List(String) {
 
 /// No cause for a count of 0, `one` for 1, and `<count> <more>` for more,
 /// for example `a setup stopped` and `2 setups stopped`.
-fn counted_cause(count: Int, one: String, more: String) -> List(String) {
+fn build_counted_cause(count: Int, one: String, more: String) -> List(String) {
   case count {
     0 -> []
     1 -> [one]
@@ -857,7 +911,7 @@ fn counted_cause(count: Int, one: String, more: String) -> List(String) {
   }
 }
 
-fn tests_line(outcome: RunOutcome) -> String {
+fn format_tests_line(outcome: RunOutcome) -> String {
   "Tests: "
   <> int.to_string(outcome.passed)
   <> " passed"
@@ -875,16 +929,7 @@ fn count_part(count: Int, label: String) -> String {
   }
 }
 
-type ErrorMessage {
-  ErrorMessage(what: String, reason: String, fix: String)
-}
-
-fn error_to_string(error: CoverageError) -> String {
-  let message = error_message(error)
-  message.what <> "\nReason: " <> message.reason <> "\nFix: " <> message.fix
-}
-
-fn error_message(error: CoverageError) -> ErrorMessage {
+fn format_error_message(error: CoverageError) -> ErrorMessage {
   case error {
     SourceDirectoryNotFound(path) ->
       ErrorMessage(
@@ -927,30 +972,38 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     ModuleAlreadyMeasured(module_name, source_path) ->
       ErrorMessage(
         what: "Could not measure module "
-          <> describe_module(module_name, source_path)
+          <> format_module(module_name, source_path)
           <> ".",
         reason: "another coverage run in this BEAM already measures this module, and two runs cannot share its line counters.",
         fix: "finish the other run with coverage.finish first, or give each run a source directory that the other does not measure.",
       )
     ModuleNotLoaded(module_name, source_path, cause, raw) ->
-      load_message(describe_module(module_name, source_path), cause, raw)
+      load_message(format_module(module_name, source_path), cause, raw)
     ModuleNotInstrumented(module_name, source_path, cause, raw) ->
-      instrument_message(describe_module(module_name, source_path), cause, raw)
+      format_instrument_message(
+        format_module(module_name, source_path),
+        cause,
+        raw,
+      )
     ModuleNotAnalysed(module_name, source_path, cause, raw) ->
-      analysis_message(describe_module(module_name, source_path), cause, raw)
+      format_analysis_message(
+        format_module(module_name, source_path),
+        cause,
+        raw,
+      )
     SessionAlreadyFinished ->
       ErrorMessage(
         what: "Could not finish the coverage session.",
         reason: "coverage.finish already ran for this session, or the process that called coverage.start ended and another coverage run then measured one of its modules.",
         fix: "call coverage.finish once for each session that coverage.start returns, from a process that is still running.",
       )
-    LcovWriteFailed(path, error) -> write_message(lcov_output(), path, error)
-    JsonWriteFailed(path, error) -> write_message(json_output(), path, error)
+    LcovWriteFailed(path, error) -> save_message(lcov_output(), path, error)
+    JsonWriteFailed(path, error) -> save_message(json_output(), path, error)
     CoberturaWriteFailed(path, error) ->
-      write_message(cobertura_output(), path, error)
+      save_message(cobertura_output(), path, error)
     MarkdownWriteFailed(path, error) ->
-      write_message(markdown_output(), path, error)
-    HtmlWriteFailed(path, error) -> write_message(html_output(), path, error)
+      save_message(markdown_output(), path, error)
+    HtmlWriteFailed(path, error) -> save_message(html_output(), path, error)
     HtmlSourceReadFailed(path, error) ->
       ErrorMessage(
         what: "Could not read the source file \""
@@ -962,7 +1015,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
         fix: "make the file readable by the user that runs the tests, or remove coverage.html_path(...).",
       )
     HtmlFileWriteFailed(path, error) ->
-      write_message(html_file_output(), path, error)
+      save_message(html_file_output(), path, error)
     HtmlFileSourceReadFailed(path, error) ->
       ErrorMessage(
         what: "Could not read the source file \""
@@ -1004,7 +1057,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
           <> " to 1 or true to measure coverage, or set it to 0 or false (or remove it) to run without coverage.",
       )
     BelowMinimumPercent(hit, total, minimum, lines_needed) ->
-      below_minimum_message(hit, total, minimum, lines_needed)
+      format_below_minimum_message(hit, total, minimum, lines_needed)
     InvalidMinimumPercentPerFile(value) ->
       ErrorMessage(
         what: "The per-file coverage minimum "
@@ -1014,7 +1067,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
         fix: "pass a value from 0.0 to 100.0, for example coverage.minimum_percent_per_file(70.0).",
       )
     FilesBelowMinimumPercent(minimum, files) ->
-      files_below_minimum_message(minimum, files)
+      format_files_below_minimum_message(minimum, files)
     NoLcovFilesMatched(pattern) ->
       ErrorMessage(
         what: "No LCOV files match \"" <> pattern <> "\".",
@@ -1082,7 +1135,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     IgnoreStartWithoutEnd(source_path, line_number) ->
       ErrorMessage(
         what: "The coverage:ignore-start marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " has no coverage:ignore-end marker after it.",
         reason: "an ignored block runs from a coverage:ignore-start marker to the next coverage:ignore-end marker, so this block has no last line.",
         fix: "add a coverage:ignore-end marker on its own line after the last line to ignore.",
@@ -1090,7 +1143,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     IgnoreEndWithoutStart(source_path, line_number) ->
       ErrorMessage(
         what: "The coverage:ignore-end marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " has no coverage:ignore-start marker before it.",
         reason: "a coverage:ignore-end marker closes the block that a coverage:ignore-start marker opened, and no block is open at this line.",
         fix: "add a coverage:ignore-start marker on its own line before the first line to ignore, or remove this marker.",
@@ -1098,7 +1151,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     NestedIgnoreStart(source_path, line_number, open_line_number) ->
       ErrorMessage(
         what: "The coverage:ignore-start marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " is inside the ignored block that starts at line "
           <> int.to_string(open_line_number)
           <> ".",
@@ -1110,7 +1163,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     IgnoreFunctionWithoutFunction(source_path, line_number) ->
       ErrorMessage(
         what: "The coverage:ignore-function marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " is not followed by a complete function.",
         reason: "a coverage:ignore-function marker ignores the whole function after it, but the code after this marker is not a function, or the file ends before the function ends.",
         fix: "put the marker on its own line directly above a function (doc comments and attributes can be between them), or use coverage:ignore-start and coverage:ignore-end for other code.",
@@ -1118,7 +1171,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
     IgnoreLineWithoutCode(source_path, line_number) ->
       ErrorMessage(
         what: "The coverage:ignore marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " is not followed by a line of code.",
         reason: "a coverage:ignore marker ignores the next line that holds code, but another marker comes before that line, or the file ends first.",
         fix: "put the marker on its own line directly above the line to ignore, or remove it.",
@@ -1136,7 +1189,7 @@ fn error_message(error: CoverageError) -> ErrorMessage {
         what: "The "
           <> marker
           <> " marker at "
-          <> source_location(source_path, line_number)
+          <> get_source_location(source_path, line_number)
           <> " has no reason.",
         reason: "coverage.require_exclusion_reasons() is on, so every coverage:ignore marker must say why its lines are left out of coverage.",
         fix: "write the reason after the marker on the same line, for example \""
@@ -1146,12 +1199,177 @@ fn error_message(error: CoverageError) -> ErrorMessage {
   }
 }
 
-fn source_location(source_path: String, line_number: Int) -> String {
+fn get_source_location(source_path: String, line_number: Int) -> String {
   source_path <> ":" <> int.to_string(line_number)
 }
 
 fn load_message(module: String, cause: LoadCause, raw: String) -> ErrorMessage {
   let what = "Could not load module " <> module <> "."
+  format_load_cause(cause, what, raw)
+}
+
+fn format_instrument_message(
+  module: String,
+  cause: InstrumentCause,
+  raw: String,
+) -> ErrorMessage {
+  let what = "Could not add line counters to module " <> module <> "."
+  format_instrument_cause(cause, what, raw)
+}
+
+fn format_analysis_message(
+  module: String,
+  cause: AnalysisCause,
+  raw: String,
+) -> ErrorMessage {
+  let what = "Could not read coverage for module " <> module <> "."
+  case cause {
+    NotInstrumented ->
+      ErrorMessage(
+        what: what,
+        reason: "the module lost its line counters during the run, because it was loaded again or deleted ("
+          <> raw
+          <> ").",
+        fix: "do not load new versions of measured modules, or call cover, from the tests.",
+      )
+  }
+}
+
+fn lcov_output() -> OutputFile {
+  OutputFile(
+    name: "LCOV file",
+    setting: "coverage.lcov_path",
+    directory_fix: "give a file name with coverage.lcov_path(...), for example build/coverage/lcov.info.",
+  )
+}
+
+fn json_output() -> OutputFile {
+  OutputFile(
+    name: "JSON summary",
+    setting: "coverage.json_path",
+    directory_fix: "give a file name with coverage.json_path(...), for example build/coverage/coverage.json.",
+  )
+}
+
+fn cobertura_output() -> OutputFile {
+  OutputFile(
+    name: "Cobertura XML file",
+    setting: "coverage.cobertura_path",
+    directory_fix: "give a file name with coverage.cobertura_path(...), for example build/coverage/cobertura.xml.",
+  )
+}
+
+fn markdown_output() -> OutputFile {
+  OutputFile(
+    name: "Markdown summary",
+    setting: "coverage.markdown_path",
+    directory_fix: "give a file name with coverage.markdown_path(...), for example build/coverage/coverage.md.",
+  )
+}
+
+fn html_output() -> OutputFile {
+  OutputFile(
+    name: "HTML coverage page",
+    setting: "coverage.html_path",
+    directory_fix: "delete the folder at this path, or give another directory to coverage.html_path(...).",
+  )
+}
+
+fn html_file_output() -> OutputFile {
+  OutputFile(
+    name: "combined HTML coverage page",
+    setting: "coverage.html_file",
+    directory_fix: "give a file name with coverage.html_file(...), for example build/coverage/all.html.",
+  )
+}
+
+fn save_message(
+  output: OutputFile,
+  path: String,
+  error: FileError,
+) -> ErrorMessage {
+  let what = "Could not write the " <> output.name <> " \"" <> path <> "\"."
+  let raw = file.error_to_string(error)
+  format_save_cause(error, what, raw, output)
+}
+
+fn format_below_minimum_message(
+  hit: Int,
+  total: Int,
+  minimum: Float,
+  lines_needed: Int,
+) -> ErrorMessage {
+  ErrorMessage(
+    what: "Coverage "
+      <> text.percent(hit: hit, total: total)
+      <> " is below the minimum "
+      <> float.to_string(minimum)
+      <> "% (needs "
+      <> get_more_lines(lines_needed - hit)
+      <> ").",
+    reason: int.to_string(hit)
+      <> " of "
+      <> int.to_string(total)
+      <> " executable lines ran, and the minimum needs "
+      <> int.to_string(lines_needed)
+      <> ".",
+    fix: "add tests for the lines that did not run (coverage.show_missing() lists them), or lower coverage.minimum_percent(...).",
+  )
+}
+
+fn format_files_below_minimum_message(
+  minimum: Float,
+  files: List(FileBelowMinimum),
+) -> ErrorMessage {
+  ErrorMessage(
+    what: "Coverage of "
+      <> format_file_count(list.length(files))
+      <> " is below the per-file minimum "
+      <> float.to_string(minimum)
+      <> "%:\n"
+      <> join(map(files, format_file_below_minimum_line), "\n"),
+    reason: "coverage.minimum_percent_per_file(...) needs each measured file to reach the minimum, and too few executable lines ran in these files.",
+    fix: "add tests for the lines that did not run in these files (coverage.show_missing() lists them), or lower coverage.minimum_percent_per_file(...).",
+  )
+}
+
+/// `  src/app/cart.gleam 30.0%, 3 of 10 lines ran (needs 2 more lines)`
+fn format_file_below_minimum_line(file: FileBelowMinimum) -> String {
+  let hit = get_below_minimum_hit(file)
+  let total = get_below_minimum_total(file)
+  "  "
+  <> get_below_minimum_source_path(file)
+  <> " "
+  <> text.percent(hit: hit, total: total)
+  <> ", "
+  <> int.to_string(hit)
+  <> " of "
+  <> int.to_string(total)
+  <> " lines ran (needs "
+  <> get_more_lines(get_lines_needed(file) - hit)
+  <> ")"
+}
+
+fn get_more_lines(count: Int) -> String {
+  case count {
+    1 -> "1 more line"
+    _ -> int.to_string(count) <> " more lines"
+  }
+}
+
+fn format_module(module_name: String, source_path: String) -> String {
+  module_name <> " (" <> source_path <> ")"
+}
+
+fn get_percent_color(total: Int, hit: Int, check: MinimumCheck) {
+  case total, hit == total {
+    0, _ -> Plain
+    _, True -> Green
+    _, False -> incomplete_color(check, hit, total)
+  }
+}
+
+fn format_load_cause(cause: LoadCause, what: String, raw: String) {
   case cause {
     ModuleNotBuilt ->
       ErrorMessage(
@@ -1186,12 +1404,7 @@ fn load_message(module: String, cause: LoadCause, raw: String) -> ErrorMessage {
   }
 }
 
-fn instrument_message(
-  module: String,
-  cause: InstrumentCause,
-  raw: String,
-) -> ErrorMessage {
-  let what = "Could not add line counters to module " <> module <> "."
+fn format_instrument_cause(cause: InstrumentCause, what: String, raw: String) {
   case cause {
     NoDebugInfo ->
       ErrorMessage(
@@ -1252,85 +1465,12 @@ fn instrument_message(
   }
 }
 
-fn analysis_message(
-  module: String,
-  cause: AnalysisCause,
-  raw: String,
-) -> ErrorMessage {
-  let what = "Could not read coverage for module " <> module <> "."
-  case cause {
-    NotInstrumented ->
-      ErrorMessage(
-        what: what,
-        reason: "the module lost its line counters during the run, because it was loaded again or deleted ("
-          <> raw
-          <> ").",
-        fix: "do not load new versions of measured modules, or call cover, from the tests.",
-      )
-  }
-}
-
-/// A file that `coverage.finish` writes: what to call it in a message, the
-/// setting that names its path, and the fix when its path is a directory.
-type OutputFile {
-  OutputFile(name: String, setting: String, directory_fix: String)
-}
-
-fn lcov_output() -> OutputFile {
-  OutputFile(
-    name: "LCOV file",
-    setting: "coverage.lcov_path",
-    directory_fix: "give a file name with coverage.lcov_path(...), for example build/coverage/lcov.info.",
-  )
-}
-
-fn json_output() -> OutputFile {
-  OutputFile(
-    name: "JSON summary",
-    setting: "coverage.json_path",
-    directory_fix: "give a file name with coverage.json_path(...), for example build/coverage/coverage.json.",
-  )
-}
-
-fn cobertura_output() -> OutputFile {
-  OutputFile(
-    name: "Cobertura XML file",
-    setting: "coverage.cobertura_path",
-    directory_fix: "give a file name with coverage.cobertura_path(...), for example build/coverage/cobertura.xml.",
-  )
-}
-
-fn markdown_output() -> OutputFile {
-  OutputFile(
-    name: "Markdown summary",
-    setting: "coverage.markdown_path",
-    directory_fix: "give a file name with coverage.markdown_path(...), for example build/coverage/coverage.md.",
-  )
-}
-
-fn html_output() -> OutputFile {
-  OutputFile(
-    name: "HTML coverage page",
-    setting: "coverage.html_path",
-    directory_fix: "delete the folder at this path, or give another directory to coverage.html_path(...).",
-  )
-}
-
-fn html_file_output() -> OutputFile {
-  OutputFile(
-    name: "combined HTML coverage page",
-    setting: "coverage.html_file",
-    directory_fix: "give a file name with coverage.html_file(...), for example build/coverage/all.html.",
-  )
-}
-
-fn write_message(
-  output: OutputFile,
-  path: String,
+fn format_save_cause(
   error: FileError,
-) -> ErrorMessage {
-  let what = "Could not write the " <> output.name <> " \"" <> path <> "\"."
-  let raw = file.error_to_string(error)
+  what: String,
+  raw: String,
+  output: OutputFile,
+) {
   case error {
     file.PermissionDenied(_) ->
       ErrorMessage(
@@ -1369,72 +1509,4 @@ fn write_message(
           <> "(...). Every part before the file name must be a folder.",
       )
   }
-}
-
-fn below_minimum_message(
-  hit: Int,
-  total: Int,
-  minimum: Float,
-  lines_needed: Int,
-) -> ErrorMessage {
-  ErrorMessage(
-    what: "Coverage "
-      <> format.percent(hit: hit, total: total)
-      <> " is below the minimum "
-      <> float.to_string(minimum)
-      <> "% (needs "
-      <> more_lines(lines_needed - hit)
-      <> ").",
-    reason: int.to_string(hit)
-      <> " of "
-      <> int.to_string(total)
-      <> " executable lines ran, and the minimum needs "
-      <> int.to_string(lines_needed)
-      <> ".",
-    fix: "add tests for the lines that did not run (coverage.show_missing() lists them), or lower coverage.minimum_percent(...).",
-  )
-}
-
-fn files_below_minimum_message(
-  minimum: Float,
-  files: List(FileBelowMinimum),
-) -> ErrorMessage {
-  ErrorMessage(
-    what: "Coverage of "
-      <> format.file_count(list.length(files))
-      <> " is below the per-file minimum "
-      <> float.to_string(minimum)
-      <> "%:\n"
-      <> string.join(list.map(files, file_below_minimum_line), "\n"),
-    reason: "coverage.minimum_percent_per_file(...) needs each measured file to reach the minimum, and too few executable lines ran in these files.",
-    fix: "add tests for the lines that did not run in these files (coverage.show_missing() lists them), or lower coverage.minimum_percent_per_file(...).",
-  )
-}
-
-/// `  src/app/cart.gleam 30.0%, 3 of 10 lines ran (needs 2 more lines)`
-fn file_below_minimum_line(file: FileBelowMinimum) -> String {
-  let hit = coverage.below_minimum_hit(file)
-  let total = coverage.below_minimum_total(file)
-  "  "
-  <> coverage.below_minimum_source_path(file)
-  <> " "
-  <> format.percent(hit: hit, total: total)
-  <> ", "
-  <> int.to_string(hit)
-  <> " of "
-  <> int.to_string(total)
-  <> " lines ran (needs "
-  <> more_lines(coverage.below_minimum_lines_needed(file) - hit)
-  <> ")"
-}
-
-fn more_lines(count: Int) -> String {
-  case count {
-    1 -> "1 more line"
-    _ -> int.to_string(count) <> " more lines"
-  }
-}
-
-fn describe_module(module_name: String, source_path: String) -> String {
-  module_name <> " (" <> source_path <> ")"
 }

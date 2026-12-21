@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
 import snippets/doc/matchers/collection/be_empty.{list_is_empty}
@@ -15,8 +15,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected list_contains_two to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected list_contains_two to pass")
     }),
     it("list_does_not_contain_d passes", fn() {
       // Act
@@ -25,8 +25,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected list_does_not_contain_d to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected list_does_not_contain_d to pass")
     }),
     it("list_has_three_items passes", fn() {
       // Act
@@ -35,8 +35,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected list_has_three_items to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected list_has_three_items to pass")
     }),
     it("list_is_empty passes", fn() {
       // Act
@@ -45,8 +45,8 @@ pub fn tests() {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected list_is_empty to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected list_is_empty to pass")
     }),
   ])
 }

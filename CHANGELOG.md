@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - Unreleased
+
+### Changed
+
+- Renamed public matchers, configuration steps, report helpers and discovery functions. Moved the individual matcher and coverage report modules. See the [migration tables](releases/release-4.0.0.md) for old and new names, imports and return types.
+- Actor startup returns the OTP start error on failure. Polling a fallible check preserves the last error at the deadline.
+- Discovery, step lookup, capture access, registry validation, phase resolution, snapshot deletion and sandbox operations report typed causes.
+- `require_match` works with the error type of the enclosing callback. Existing failure reports keep their operator labels.
+
+### Added
+
+- Argument injection for embedded runners, selection validation and 13 conversions to Dream Errors 2.
+- A standalone Dream Standards checker, a supplemental assertion check for both generations of names and CI validation of the pull request.
+
 ## [3.1.0] - 2026-12-20
 
 ### Added

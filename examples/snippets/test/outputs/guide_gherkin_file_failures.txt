@@ -14,7 +14,7 @@ Feature: Shopping Cart
   Scenario: Breaking the cart ✗
       ✗ crash
         Step: When the cart breaks (test/features/shopping_cart_failures.feature:14)
-        Message: error:#{function => <<"break_cart">>,line => 25,
+        Message: error:#{function => <<"break_cart">>,line => 45,
                          message => <<"the cart broke">>,
                          module => <<"snippets/guides/gherkin_file_failures">>,
                          file => <<"test/snippets/guides/gherkin_file_failures.gleam">>,

@@ -1,5 +1,5 @@
 import dream_test/gherkin/discover.{features, load}
-import dream_test/matchers.{have_length, or_fail_with, should}
+import dream_test/matchers.{match_length, require_match, should}
 import dream_test/types.{type AssertionResult}
 
 pub fn load_parses_one_feature() -> Result(AssertionResult, String) {
@@ -7,6 +7,6 @@ pub fn load_parses_one_feature() -> Result(AssertionResult, String) {
 
   result.features
   |> should
-  |> have_length(1)
-  |> or_fail_with("expected one parsed feature")
+  |> match_length(1)
+  |> require_match("expected one parsed feature")
 }

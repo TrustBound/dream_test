@@ -1,5 +1,5 @@
-import dream_test/coverage/report.{
-  LineCoverage, file, new, total_executable_line_count,
+import dream_test/coverage_reports/report.{
+  LineCoverage, count_total_executable_lines, file, new,
 }
 
 pub fn executable_lines_in_all_files() -> Int {
@@ -11,6 +11,6 @@ pub fn executable_lines_in_all_files() -> Int {
   let types_file =
     file("src/app/types.gleam", [LineCoverage(line: 1, calls: 2)])
   new([cart_file, types_file])
-  |> total_executable_line_count()
+  |> count_total_executable_lines()
   // -> 3
 }

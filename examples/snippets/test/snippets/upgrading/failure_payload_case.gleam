@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type FailurePayload, EqualityFailure, StepFailure}
 import dream_test/unit.{describe, it}
@@ -32,8 +32,8 @@ pub fn tests() -> TestSuite {
       // Assert
       expected
       |> should
-      |> be_equal(Some("5"))
-      |> or_fail_with("expected the expected value of the step's failure")
+      |> match_equal(Some("5"))
+      |> require_match("expected the expected value of the step's failure")
     }),
   ])
 }

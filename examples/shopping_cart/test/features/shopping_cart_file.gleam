@@ -3,7 +3,7 @@
 //// This example intentionally keeps the Gherkin `.feature` file(s) in
 //// `features/` so you can see the full file-based workflow.
 
-import dream_test/gherkin/discover.{features, to_suite, with_registry}
+import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
 import dream_test/gherkin/steps.{new}
 import dream_test/suite.{type TestSuite}
 import steps/assertions
@@ -21,6 +21,6 @@ pub fn tests() -> TestSuite {
     |> assertions.register()
 
   features("features/*.feature")
-  |> with_registry(registry)
-  |> to_suite("Feature files")
+  |> set_registry(registry)
+  |> load_feature_suite("Feature files")
 }

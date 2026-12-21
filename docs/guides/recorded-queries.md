@@ -43,7 +43,7 @@ You need a project with Dream Test and a test runner. [Write and run your first 
 
 The code of this guide is the project `examples/recording` in the Dream Test repository. Its tests run in CI on each change. `dream_postgres` is not on Hex yet, so the project gets it from GitHub. `dream_postgres_client` is the driver, a fork of Pog:
 
-### The database packages <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/gleam.toml#L14-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The database packages <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/gleam.toml#L14-L16"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```toml
 # Switched to a Hex version range once it is published.
@@ -53,7 +53,7 @@ dream_postgres_client = ">= 1.0.0 and < 2.0.0"
 
 The tests read an environment variable with `envoy`, a dev dependency. Only the record run needs PostgreSQL. The project starts it in Docker, with this `docker-compose.yml`:
 
-### The database of the record run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/docker-compose.yml#L5-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The database of the record run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/docker-compose.yml#L5-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
 name: dream_test_recording
@@ -94,37 +94,67 @@ The names are the same as the modes of the HTTP recorder of [Test HTTP calls wit
 
 The code under test is a to-do list. Each function takes the connection as its first parameter:
 
-### The task queries <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/tasks.gleam#L14-L43"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The task queries <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/src/app/tasks.gleam#L14-L73"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
+/// An open item in the task list.
 pub type Task {
+  /// A saved task identified by its database key.
   Task(id: Int, title: String)
 }
 
+/// Why a task could not be marked complete.
 pub type CompleteError {
+  /// No task had the requested identifier.
   NoSuchTask(id: Int)
+  /// The database rejected the update.
   CompleteFailed(error: QueryError)
 }
 
 /// Adds a task, and gives its id.
-pub fn add_task(db: Connection, title: String) -> Result(Int, QueryError) {
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_postgres_client.{type Connection}
+/// import app/tasks.{add_task}
+///
+/// pub fn demonstrate(database: Connection) {
+///   add_task("Send report", database)
+/// }
+/// ```
+pub fn add_task(
+  title: String,
+  database: Connection,
+) -> Result(Int, QueryError) {
   query("INSERT INTO tasks (title) VALUES ($1) RETURNING id")
   |> parameter(text(title))
   |> returning(at([0], decode.int))
-  |> execute(db)
+  |> execute(database)
   |> map(fn(returned) { returned.rows })
-  |> try(first_row)
+  |> try(get_first_row)
 }
 
 /// The tasks that are not done, oldest first.
-pub fn open_tasks(db: Connection) -> Result(List(Task), QueryError) {
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_postgres_client.{type Connection}
+/// import app/tasks.{load_open_tasks}
+///
+/// pub fn demonstrate(database: Connection) {
+///   load_open_tasks(database)
+/// }
+/// ```
+pub fn load_open_tasks(database: Connection) -> Result(List(Task), QueryError) {
   query("SELECT id, title FROM tasks WHERE NOT done ORDER BY id")
   |> returning({
     use id <- field(0, decode.int)
     use title <- field(1, string)
     success(Task(id:, title:))
   })
-  |> execute(db)
+  |> execute(database)
   |> map(fn(returned) { returned.rows })
 }
 ```
@@ -137,13 +167,13 @@ You record on your machine, and CI plays back. So the mode comes from an environ
 
 A recorder is a process, so something must start it before the first test and stop it after the last test. In Dream Test, that is the `setup` and the `teardown` of `context.setup`, which `unit_context.describe` takes. The setup runs one time for the suite, and its value is the context of each test. Here the context is `Database`: the connection and its recorder:
 
-### Start the recorder and connect <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L16-L62"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Start the recorder and connect <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/database_setup.gleam#L16-L61"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// What each database test gets: the connection, and the recorder that
 /// made it.
 pub type Database {
-  Database(db: Connection, recorder: recorder.Recorder)
+  Database(connection: Connection, recorder: recorder.Recorder)
 }
 
 /// The database of `make db-up`. Only a record run connects to it.
@@ -177,16 +207,15 @@ pub fn start_database(
     |> result.map_error(inspect),
   )
   // In playback mode, nothing connects to the database
-  use db <- result.try(
+  use database <- result.try(
     recorder.connect(recorder, config) |> result.map_error(inspect),
   )
-  use Nil <- result.try(create_schema(db))
-  Ok(Database(db:, recorder:))
+  use Nil <- result.try(create_schema(database))
+  Ok(Database(connection: database, recorder:))
 }
 
 pub fn stop_database(database: Database) -> Result(Nil, String) {
   recorder.stop(database.recorder)
-}
 ```
 
 How it works:
@@ -203,21 +232,9 @@ Why not `before_all` and `after_all` of `dream_test/unit`? Those hooks return `O
 
 The record run starts from an empty database, so the setup makes the table. It sends the schema queries through the recorded connection, like any other query:
 
-### Make the schema <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L64-L85"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Make the schema <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/database_setup.gleam#L62-L85"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-// The schema queries go through the recorder too, so playback answers
-// them from the file.
-fn create_schema(db: Connection) -> Result(Nil, String) {
-  [
-    "DROP TABLE IF EXISTS tasks",
-    "CREATE TABLE tasks (id serial PRIMARY KEY, title text NOT NULL, done boolean NOT NULL DEFAULT false, share_token text NOT NULL DEFAULT md5(random()::text))",
-  ]
-  |> try_each(fn(sql) {
-    dream_postgres_client.query(sql)
-    |> execute(db)
-    |> result.map_error(describe_query_error)
-  })
 }
 
 /// The text of the `RecorderError` of a query that the recorder failed,
@@ -228,6 +245,20 @@ pub fn describe_query_error(error: QueryError) -> String {
     Error(Nil) -> inspect(error)
   }
 }
+
+// The schema queries go through the recorder too, so playback answers
+// them from the file.
+fn create_schema(connection: Connection) -> Result(Nil, String) {
+  [
+    "DROP TABLE IF EXISTS tasks",
+    "CREATE TABLE tasks (id serial PRIMARY KEY, title text NOT NULL, done boolean NOT NULL DEFAULT false, share_token text NOT NULL DEFAULT md5(random()::text))",
+  ]
+  |> try_each(fn(sql) {
+    dream_postgres_client.query(sql)
+    |> execute(connection)
+    |> result.map_error(describe_query_error)
+  })
+}
 ```
 
 So the setup has the same code in each mode. In playback, the schema queries get their recorded results, and nothing runs. `describe_query_error` makes the message of a failed setup readable: [Step 8](#step-8-read-a-query-with-no-recording) shows `recorder.error` and `recorder.describe_error`.
@@ -236,41 +267,66 @@ So the setup has the same code in each mode. In playback, the schema queries get
 
 Each test gets the `Database` and passes `database.db` to the code under test:
 
-### The task suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L22-L48"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The task suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/tasks_test.gleam#L23-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("Tasks", setup(start_task_database, teardown: stop_database), [
     it("lists a new task as open", fn(database: Database) {
+      // Arrange
       use id <- try(add(database, "Buy milk"))
-      open_tasks(database.db)
+
+      // Act
+      let actual_value = load_open_tasks(database.connection)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
+      |> match_ok()
       |> contain(Task(id, "Buy milk"))
-      |> or_fail_with("the new task should be open")
+      |> require_match("the new task should be open")
     }),
     it("completes tasks in one transaction", fn(database: Database) {
+      // Arrange
       use rent <- try(add(database, "Pay rent"))
       use bank <- try(add(database, "Call the bank"))
       use Nil <- try(
-        complete_tasks(database.db, [rent, bank])
+        set_tasks_complete([rent, bank], database.connection)
         |> map_error(inspect),
       )
-      open_tasks(database.db)
+
+      // Act
+      let actual_value = load_open_tasks(database.connection)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> not_contain(Task(rent, "Pay rent"))
-      |> not_contain(Task(bank, "Call the bank"))
-      |> or_fail_with("both tasks should be done")
+      |> match_ok()
+      |> match_absence(Task(rent, "Pay rent"))
+      |> match_absence(Task(bank, "Call the bank"))
+      |> require_match("both tasks should be done")
     }),
     it("rolls back when one task does not exist", fn(database: Database) {
+      // Arrange
       use flights <- try(add(database, "Book flights"))
-      let completed = complete_tasks(database.db, [flights, 999])
+      let completed = set_tasks_complete([flights, 999], database.connection)
+      use open <- try(
+        load_open_tasks(database.connection) |> map_error(inspect),
+      )
+
+      // Act
+      let actual_value = #(
+        completed,
+        contains(open, Task(flights, "Book flights")),
+      )
+
+      // Assert
+      actual_value
 ```
 
 The suite has two more tests, for the transaction of Step 7 and the secret of [Keep secrets out of the file](#keep-secrets-out-of-the-file). Its setup reads the mode, and starts the recorder with the name `tasks`:
 
-### The setup of the task suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L67-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The setup of the task suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/tasks_test.gleam#L98-L105"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 fn start_task_database() -> Result(Database, String) {
@@ -279,21 +335,21 @@ fn start_task_database() -> Result(Database, String) {
 }
 
 fn add(database: Database, title: String) -> Result(Int, String) {
-  add_task(database.db, title) |> map_error(inspect)
+  add_task(title, database.connection) |> map_error(inspect)
 }
 ```
 
 The tests share one table. Dream Test runs the tests of a group in parallel, so a record run would get the queries in a different order each time, and other ids. The test `main` gives this suite `max_concurrency: 1`, so its tests run one at a time, in order:
 
-### Run the task suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recording_test.gleam#L12-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the task suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recording_test.gleam#L13-L25"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn main() {
-  runner.new([forecast_tests.tests(), alerts_tests.tests()])
-  |> add_suites_with_config(one_at_a_time(), [tasks_tests.tests()])
+  runner.new([forecast_test.tests(), alerts_tests.tests()])
+  |> add_suites_with_config(one_at_a_time(), [tasks_test.tests()])
   |> add_suites(output_checks())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -309,7 +365,7 @@ The HTTP suites of the other guide keep the default concurrency. `output_checks`
 
 The record script of the project starts the database, runs the tests with `RECORDER_MODE=record`, and stops the database when the run ends, also when it fails:
 
-### Record with the database up <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/scripts/record.sh#L8-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Record with the database up <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/scripts/record.sh#L8-L10"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 docker compose up -d --wait postgres
@@ -325,7 +381,7 @@ Read the new file before you commit it, then commit it with the tests.
 
 Now run `gleam test` with no variable. The database is stopped, and nothing listens on port 5438. The tests pass from the file:
 
-### The report of a playback run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/queries_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a playback run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/queries_playback.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Tasks
@@ -343,25 +399,63 @@ The ids in the tests come from the file: `add_task` gets the id that PostgreSQL 
 
 `complete_tasks` marks a list of tasks as done in one transaction. When one id has no task, the callback returns an `Error`, and the transaction rolls back:
 
-### Complete tasks in one transaction <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/tasks.gleam#L45-L65"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Complete tasks in one transaction <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/src/app/tasks.gleam#L75-L133"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Marks all the tasks as done, or none of them: when one id has no task,
 /// the transaction rolls back.
-pub fn complete_tasks(
-  db: Connection,
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_postgres_client.{type Connection}
+/// import app/tasks.{set_tasks_complete}
+///
+/// pub fn demonstrate(database: Connection) {
+///   set_tasks_complete([1, 2], database)
+/// }
+/// ```
+pub fn set_tasks_complete(
   ids: List(Int),
+  database: Connection,
 ) -> Result(Nil, TransactionError(CompleteError)) {
-  use transaction <- dream_postgres_client.transaction(db)
-  try_each(ids, fn(id) { complete_task(transaction, id) })
+  use transaction <- dream_postgres_client.transaction(database)
+  try_each(ids, fn(id) { set_task_complete(id, transaction) })
 }
 
-fn complete_task(db: Connection, id: Int) -> Result(Nil, CompleteError) {
-  let updated =
+/// The secret token of the share link of a task.
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_postgres_client.{type Connection}
+/// import app/tasks.{create_share_token}
+///
+/// pub fn demonstrate(database: Connection) {
+///   create_share_token(1, database)
+/// }
+/// ```
+pub fn create_share_token(
+  id: Int,
+  database: Connection,
+) -> Result(String, QueryError) {
+  query("SELECT share_token FROM tasks WHERE id = $1")
+  |> parameter(dream_postgres_client.int(id))
+  |> returning(at([0], string))
+  |> execute(database)
+  |> map(fn(returned) { returned.rows })
+  |> try(get_first_row)
+}
+
+fn set_task_complete(
+  id: Int,
+  database: Connection,
+) -> Result(Nil, CompleteError) {
+  case
     query("UPDATE tasks SET done = true WHERE id = $1")
     |> parameter(dream_postgres_client.int(id))
-    |> execute(db)
-  case updated {
+    |> execute(database)
+  {
     Ok(returned) if returned.count == 1 -> Ok(Nil)
     Ok(_) -> Error(NoSuchTask(id))
     Error(error) -> Error(CompleteFailed(error))
@@ -371,25 +465,43 @@ fn complete_task(db: Connection, id: Int) -> Result(Nil, CompleteError) {
 
 The test completes a real task and task 999, which does not exist. It expects `TransactionRolledBack`, and the real task still open:
 
-### Test the rollback <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L49-L59"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Test the rollback <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/tasks_test.gleam#L62-L90"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-      use open <- try(open_tasks(database.db) |> map_error(inspect))
-      #(completed, contains(open, Task(flights, "Book flights")))
+      let completed = set_tasks_complete([flights, 999], database.connection)
+      use open <- try(
+        load_open_tasks(database.connection) |> map_error(inspect),
+      )
+
+      // Act
+      let actual_value = #(
+        completed,
+        contains(open, Task(flights, "Book flights")),
+      )
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(#(Error(TransactionRolledBack(NoSuchTask(999))), True))
-      |> or_fail_with("the transaction should roll back, and keep the task")
+      |> match_equal(#(Error(TransactionRolledBack(NoSuchTask(999))), True))
+      |> require_match("the transaction should roll back, and keep the task")
     }),
     it("gives the share token of a task", fn(database: Database) {
+      // Arrange
       use id <- try(add(database, "Plan the party"))
       // Playback gives "[hidden]": the recorder never wrote the token
-      share_token(database.db, id)
-      |> map(is_empty)
+
+      // Act
+      let actual_value =
+        create_share_token(id, database.connection)
+        |> map(is_empty)
+
+      // Assert
+      actual_value
 ```
 
 In the record run, PostgreSQL rolled back the first `UPDATE`. The recording holds the queries in the transaction and the `SELECT` after it, with task 4 still open:
 
-### The queries of the rollback in the recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recordings/queries/tasks.json#L97-L123"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The queries of the rollback in the recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recordings/queries/tasks.json#L97-L123"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
     {
@@ -431,7 +543,7 @@ How it works:
 
 In playback mode, a query with no recording never reaches a database. It fails with the query error `InterceptorFailed`. `recorder.error` reads the `recorder.RecorderError` back from that error, and `recorder.describe_error` gives its text. `describe_query_error` of Step 3 does both. Here is a test that asks for the share token of task 42, a query that the record run did not run:
 
-### A test with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/miss_tests.gleam#L15-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A test with no recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/miss_tests.gleam#L15-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
@@ -440,9 +552,13 @@ pub fn tests() -> TestSuite {
     setup(fn() { start_database(Playback, "tasks") }, teardown: stop_database),
     [
       it("finds the share token of task 42", fn(database: Database) {
-        case share_token(database.db, 42) {
+        // Act
+        let actual_value = create_share_token(42, database.connection)
+
+        // Assert
+        case actual_value {
           Ok(_token) -> Ok(succeed())
-          Error(error) -> Ok(fail_with(describe_query_error(error)))
+          Error(error) -> Ok(build_failure(describe_query_error(error)))
         }
       }),
     ],
@@ -450,9 +566,9 @@ pub fn tests() -> TestSuite {
 }
 ```
 
-The test gives the text to `fail_with`, so the report shows each line of the text. The test fails, and the report names the SQL and the parameters. Then it names the nearest recording in the file, and shows its parameters on the `-` line and the parameters of the query on the `+` line:
+The test gives the text to `build_failure`, so the report shows each line of the text. The test fails, and the report names the SQL and the parameters. Then it names the nearest recording in the file, and shows its parameters on the `-` line and the parameters of the query on the `+` line:
 
-### The report of a query with no recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/outputs/queries_miss.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a query with no recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/outputs/queries_miss.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Tasks
@@ -497,23 +613,37 @@ The test runs in playback mode even in a record run, because its setup gives `re
 
 You commit the recording file, so it must not hold a secret. Each task has a share token, a secret that PostgreSQL makes at random:
 
-### Read the share token <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/src/app/tasks.gleam#L67-L75"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Read the share token <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/src/app/tasks.gleam#L96-L118"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// The secret token of the share link of a task.
-pub fn share_token(db: Connection, id: Int) -> Result(String, QueryError) {
+///
+/// ## Example
+///
+/// ```gleam
+/// import dream_postgres_client.{type Connection}
+/// import app/tasks.{create_share_token}
+///
+/// pub fn demonstrate(database: Connection) {
+///   create_share_token(1, database)
+/// }
+/// ```
+pub fn create_share_token(
+  id: Int,
+  database: Connection,
+) -> Result(String, QueryError) {
   query("SELECT share_token FROM tasks WHERE id = $1")
   |> parameter(dream_postgres_client.int(id))
   |> returning(at([0], string))
-  |> execute(db)
+  |> execute(database)
   |> map(fn(returned) { returned.rows })
-  |> try(first_row)
+  |> try(get_first_row)
 }
 ```
 
 The setup of Step 2 gives the recorder a result transformer. It runs in record mode only, before the recorder writes a result, and puts `[hidden]` in place of each token:
 
-### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L98"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Hide the share tokens <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recorded_queries/database_setup.gleam#L87-L98"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs in record mode only, before the recorder writes a result: the
@@ -532,7 +662,7 @@ fn hide_share_tokens(
 
 The file holds `[hidden]`, and never the token:
 
-### The hidden token in the recording <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recordings/queries/tasks.json#L134-L143"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The hidden token in the recording <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/recordings/queries/tasks.json#L134-L143"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
     {
@@ -549,12 +679,12 @@ The file holds `[hidden]`, and never the token:
 
 The test of the token must pass in both modes. A record run gives the real token, and playback gives `[hidden]`. So the test checks only that a token is there:
 
-### Test a hidden value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/recording/test/recorded_queries/tasks_tests.gleam#L60-L64"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Test a hidden value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/recording/test/app/tasks_test.gleam#L91-L95"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
       |> should
-      |> be_equal(Ok(False))
-      |> or_fail_with("the task should have a share token")
+      |> match_equal(Ok(False))
+      |> require_match("the task should have a share token")
     }),
   ])
 ```
@@ -585,7 +715,7 @@ Each record run starts from an empty database, because the server keeps no data.
 
 CI runs the tests with no `RECORDER_MODE`, so they play back. CI needs no PostgreSQL service and no database URL. The job of the example project runs one script, which [Test HTTP calls with recordings](https://github.com/TrustBound/dream_test/blob/main/docs/guides/recorded-http.md#run-the-tests-in-ci) shows in full:
 
-### The CI step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L192-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The CI step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L192-L194"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Run the recording tests in playback mode

@@ -1,16 +1,19 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/process.{Increment, SetCount, get_count, start_counter}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/process.{
+  Increment, SetCount, format_start_error, get_count, start_counter,
+}
 import dream_test/types.{type AssertionResult}
 import gleam/erlang/process.{send} as _
+import gleam/result.{map_error, try}
 
 pub fn messages_set_the_count() -> Result(AssertionResult, String) {
-  let counter = start_counter()
+  use counter <- try(start_counter() |> map_error(format_start_error))
 
   send(counter, Increment)
   send(counter, SetCount(10))
 
   get_count(counter)
   |> should
-  |> be_equal(10)
-  |> or_fail_with("expected counter to be 10 after SetCount")
+  |> match_equal(10)
+  |> require_match("expected counter to be 10 after SetCount")
 }

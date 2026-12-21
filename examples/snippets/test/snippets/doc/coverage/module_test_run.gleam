@@ -1,4 +1,4 @@
-import dream_test/coverage.{merge_lcov}
+import dream_test/coverage.{add_lcov_source}
 import dream_test/file.{delete, error_to_string}
 import dream_test/matchers.{succeed}
 import dream_test/runner.{run}
@@ -23,7 +23,7 @@ pub fn main() -> RunReport {
   runner.new([app_tests()])
   |> runner.coverage(
     coverage.new()
-    |> merge_lcov("build/coverage/servers/*.info"),
+    |> add_lcov_source("build/coverage/servers/*.info"),
   )
   |> run()
 }
@@ -40,5 +40,9 @@ fn stop_server_and_wait_for_exit() -> Result(Nil, String) {
 
 fn get_home_page() -> Result(AssertionResult, String) {
   // Request the home page and check the response here.
-  Ok(succeed())
+  // Act
+  let outcome = succeed()
+
+  // Assert
+  Ok(outcome)
 }

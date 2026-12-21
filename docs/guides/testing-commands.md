@@ -27,7 +27,7 @@ The code is the `examples/command_line` project in the Dream Test repository.
 
 ## Before you start
 
-You need Dream Test 3.1.0 or later, on macOS or Linux.
+You need Dream Test 4.0.0, on macOS or Linux.
 
 ```sh
 gleam add --dev dream_test
@@ -39,16 +39,37 @@ gleam add --dev dream_test
 
 `greet <name>` prints a greeting. Any other command prints the usage to stderr and ends the BEAM with exit code 1.
 
-### The program to test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/src/command_line.gleam#L4-L27"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The program to test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/src/command_line.gleam#L4-L48"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import gleam/io.{println, println_error}
 
+/// Read the command line and print a greeting or a usage error.
+///
+/// ## Example
+///
+/// ```gleam
+/// import command_line.{main}
+///
+/// pub fn demonstrate() {
+///   main()
+/// }
+/// ```
 pub fn main() -> Nil {
   run(arguments())
 }
 
 /// Run one command.
+///
+/// ## Example
+///
+/// ```gleam
+/// import command_line.{run}
+///
+/// pub fn demonstrate() {
+///   run(["greet", "Ada"])
+/// }
+/// ```
 pub fn run(arguments: List(String)) -> Nil {
   case arguments {
     ["greet", name] -> println("Hello, " <> name <> "!")
@@ -74,16 +95,17 @@ fn halt(code: Int) -> Nil
 
 `vm.run` calls a function in the new BEAM by its module and name. So it must be a public, named function, not an anonymous `fn`. It takes one input, which must be data: a process, a reference, a port or a function does not exist in the new BEAM.
 
-### The imports of the test module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L1-L12"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The imports of the test module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/test/command_line_test.gleam#L1-L13"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import command_line
-import dream_test/coverage.{minimum_percent, show_missing}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{set_minimum_percent, set_show_missing}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  default_timeout_ms, exit_on_failure, progress_reporter, results_reporters,
+  set_default_timeout_ms, set_exit_on_failure, set_progress_reporter,
+  set_results_reporters,
 }
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -91,13 +113,58 @@ import dream_test/vm.{type VmOutcome, Halted, arguments, format_error}
 import gleam/result.{map_error, try}
 ```
 
-### A main for the new BEAM, and a helper that runs it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L30-L41"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A main for the new BEAM, and a helper that runs it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/test/command_line_test.gleam#L31-L87"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 /// Runs in the new BEAM, which reads the arguments that `arguments` gives
 /// it.
 pub fn run_main(_input: Nil) -> Nil {
   command_line.main()
+}
+
+pub fn tests() -> TestSuite {
+  describe("command_line", [
+    it("prints a greeting", fn() {
+      // Act
+      use outcome <- try(run_with(["greet", "Ada"]))
+
+      // Assert
+      outcome.stdout
+      |> should
+      |> match_equal("Hello, Ada!\n")
+      |> require_match("expected the greeting on stdout")
+    }),
+    it("ends with exit code 1 for an unknown command", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.exit_code
+      |> should
+      |> match_equal(1)
+      |> require_match("expected exit code 1")
+    }),
+    it("ends an unknown command with a halt", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.ending
+      |> should
+      |> match_equal(Halted)
+      |> require_match("expected a halt")
+    }),
+    it("prints the usage to stderr for an unknown command", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.stderr
+      |> should
+      |> match_equal("usage: greet <name>\n")
+      |> require_match("expected the usage on stderr")
+    }),
+  ])
 }
 
 fn run_with(command: List(String)) -> Result(VmOutcome, String) {
@@ -114,40 +181,59 @@ fn run_with(command: List(String)) -> Result(VmOutcome, String) {
 
 Each test runs the program one time and checks one thing.
 
-### The tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L43-L74"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/test/command_line_test.gleam#L37-L87"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn tests() -> TestSuite {
   describe("command_line", [
     it("prints a greeting", fn() {
+      // Act
       use outcome <- try(run_with(["greet", "Ada"]))
+
+      // Assert
       outcome.stdout
       |> should
-      |> be_equal("Hello, Ada!\n")
-      |> or_fail_with("expected the greeting on stdout")
+      |> match_equal("Hello, Ada!\n")
+      |> require_match("expected the greeting on stdout")
     }),
     it("ends with exit code 1 for an unknown command", fn() {
+      // Act
       use outcome <- try(run_with(["wave"]))
+
+      // Assert
       outcome.exit_code
       |> should
-      |> be_equal(1)
-      |> or_fail_with("expected exit code 1")
+      |> match_equal(1)
+      |> require_match("expected exit code 1")
     }),
     it("ends an unknown command with a halt", fn() {
+      // Act
       use outcome <- try(run_with(["wave"]))
+
+      // Assert
       outcome.ending
       |> should
-      |> be_equal(Halted)
-      |> or_fail_with("expected a halt")
+      |> match_equal(Halted)
+      |> require_match("expected a halt")
     }),
     it("prints the usage to stderr for an unknown command", fn() {
+      // Act
       use outcome <- try(run_with(["wave"]))
+
+      // Assert
       outcome.stderr
       |> should
-      |> be_equal("usage: greet <name>\n")
-      |> or_fail_with("expected the usage on stderr")
+      |> match_equal("usage: greet <name>\n")
+      |> require_match("expected the usage on stderr")
     }),
   ])
+}
+
+fn run_with(command: List(String)) -> Result(VmOutcome, String) {
+  vm.new()
+  |> arguments(command)
+  |> vm.run(main: run_main, input: Nil)
+  |> map_error(format_error)
 }
 ```
 
@@ -155,29 +241,29 @@ pub fn tests() -> TestSuite {
 
 Turn on coverage as usual. Each `vm.run` takes a few hundred milliseconds, so give the tests a longer timeout than the default.
 
-### The test main <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/command_line_test.gleam#L14-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test main <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/test/command_line_test.gleam#L15-L29"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 // `new` and `run` are in more than one of these modules, so they stay
 // qualified. `runner.coverage` has the name of the `coverage` module.
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> default_timeout_ms(30_000)
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_default_timeout_ms(30_000)
   |> runner.coverage(
     coverage.new()
-    |> show_missing()
-    |> minimum_percent(100.0),
+    |> set_show_missing()
+    |> set_minimum_percent(100.0),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> runner.run()
 }
 ```
 
 `gleam test` runs the four tests, then prints the coverage table:
 
-### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/command_line/test/outputs/coverage_table.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The coverage table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/command_line/test/outputs/coverage_table.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Coverage
@@ -207,7 +293,7 @@ Without a coverage run, the new BEAM runs your code as it is.
 | `main` returns | `Ok(VmOutcome(ending: Returned, exit_code: 0, ..))` |
 | A measured module calls `erlang:halt(n)` | `Ok(VmOutcome(ending: Halted, exit_code: n, ..))` |
 | `main` raises | `Ok(VmOutcome(ending: Crashed(reason), exit_code: 1, ..))`, with the error on stderr too |
-| It runs past `vm.timeout_ms` | `Error(TimedOut(..))`. The lines that ran still count. |
+| It runs past `vm.set_timeout_ms` | `Error(TimedOut(..))`. The lines that ran still count. |
 | With coverage on, it ends with no counts written | `Error(NoReport(..))` |
 | `main` is anonymous, or private | `Error(NotANamedFunction(..))` or `Error(NotPublic(..))` |
 | The input holds a process, reference, port or function | `Error(InputNotPortable(..))` |
@@ -215,7 +301,7 @@ Without a coverage run, the new BEAM runs your code as it is.
 ## Common pitfalls
 
 - **`NoReport` with coverage on.** The halt ran in a module that coverage does not measure, such as a test module or a dependency, or it went through `apply` or `init:stop`. Halt with a direct call to `erlang:halt` in `src`.
-- **The test times out before `vm.run` does.** The default test timeout is 5 seconds. Set `runner.default_timeout_ms`, and keep `vm.timeout_ms` (30 seconds by default) below it.
+- **The test times out before `vm.run` does.** The default test timeout is 5 seconds. Set `runner.set_default_timeout_ms`, and keep `vm.set_timeout_ms` (30 seconds by default) below it.
 - **`main` waits for stdin.** The new BEAM uses stdin to stop when the test asks it to, so `main` cannot read it.
 - **Windows.** `vm.run` needs macOS or Linux, and returns `UnsupportedPlatform` on Windows.
 

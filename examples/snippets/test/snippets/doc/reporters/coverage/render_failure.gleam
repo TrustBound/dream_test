@@ -1,8 +1,8 @@
 import dream_test/coverage.{NoSourceFiles}
-import dream_test/reporters/coverage.{RunOutcome, render_failure} as _
+import dream_test/reporters/coverage.{RunOutcome, format_failure} as _
 
 pub fn no_source_files_block() -> String {
-  render_failure(
+  format_failure(
     error: NoSourceFiles("lib"),
     outcome: RunOutcome(
       passed: 3,

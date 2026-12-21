@@ -1,7 +1,7 @@
 import dream_test/context
-import dream_test/matchers.{be_equal, have_length, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_length, require_match, should}
 import dream_test/runner.{new, run, silent}
-import dream_test/types.{Passed, report_tests}
+import dream_test/types.{Passed, get_tests}
 import dream_test/unit
 import dream_test/unit_context.{before_each, describe, it}
 import gleam/erlang/process.{type Subject, new_subject, receive, send}
@@ -19,10 +19,14 @@ pub fn suite() {
       Ok(Context(inbox: inbox))
     }),
     it("gets the message that its hook sent", fn(context: Context) {
-      receive(context.inbox, 100)
+      // Act
+      let actual_value = receive(context.inbox, 100)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok("welcome"))
-      |> or_fail_with("expected the message from the before_each hook")
+      |> match_equal(Ok("welcome"))
+      |> require_match("expected the message from the before_each hook")
     }),
   ])
 }
@@ -30,14 +34,19 @@ pub fn suite() {
 pub fn tests() {
   unit.describe("Hooks and processes", [
     unit.it("a test and its before_each hook share a process", fn() {
-      new([suite()])
-      |> silent()
-      |> run()
-      |> report_tests
-      |> filter(fn(result) { result.status == Passed })
+      // Act
+      let actual_value =
+        new([suite()])
+        |> silent()
+        |> run()
+        |> get_tests
+        |> filter(fn(result) { result.status == Passed })
+
+      // Assert
+      actual_value
       |> should
-      |> have_length(1)
-      |> or_fail_with("expected the inbox test to pass")
+      |> match_length(1)
+      |> require_match("expected the inbox test to pass")
     }),
   ])
 }

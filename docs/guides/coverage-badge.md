@@ -56,35 +56,35 @@ The `badges` branch shares no history with your code. It holds only `coverage.js
 
 ## Step 1: Write the JSON summary
 
-Set `coverage.json_path` in your test `main`. The badge step reads `total` and `minimum_percent` from this file:
+Set `coverage.set_json_path` in your test `main`. The badge step reads `total` and `minimum_percent` from this file:
 
-### Coverage for the badge <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/coverage/coverage_badge.gleam#L20-L32"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Coverage for the badge <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/coverage/coverage_badge.gleam#L25-L37"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-fn coverage_config() {
-  coverage.new()
-  |> json_path("build/coverage/coverage.json")
-  |> minimum_percent(80.0)
-}
-
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
+  |> set_results_reporters([bdd.new()])
   |> runner.coverage(coverage_config())
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_json_path("build/coverage/coverage.json")
+  |> set_minimum_percent(80.0)
 }
 ```
 
-The minimum is optional. It sets the badge colour (see [The badge colour](#the-badge-colour)). With `runner.exit_on_failure`, a total below the minimum makes `gleam test` end with exit status 1, so the test job fails. The workflow still reads the total and publishes it, in red. It also publishes when tests fail: the badge shows the coverage that the run measured.
+The minimum is optional. It sets the badge colour (see [The badge colour](#the-badge-colour)). With `runner.set_exit_on_failure`, a total below the minimum makes `gleam test` end with exit status 1, so the test job fails. The workflow still reads the total and publishes it, in red. It also publishes when tests fail: the badge shows the coverage that the run measured.
 
-If you use `runner.coverage_from_environment`, set `DREAM_TEST_COVERAGE: "1"` on the `gleam test` step. Without coverage, no JSON file is written: then the badge step fails when the tests passed, and writes no badge text when they failed, so nothing is published.
+If you use `runner.load_coverage_settings`, set `DREAM_TEST_COVERAGE: "1"` on the `gleam test` step. Without coverage, no JSON file is written: then the badge step fails when the tests passed, and writes no badge text when they failed, so nothing is published.
 
 ## Step 2: Read the total in the test job
 
 These are the lines of Dream Test's own workflow, `.github/workflows/ci.yml`. The test job must have the id `test`, and declare two outputs for the publish job:
 
-### The outputs of the test job <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L15-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The outputs of the test job <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L15-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   test:
@@ -97,7 +97,7 @@ These are the lines of Dream Test's own workflow, `.github/workflows/ci.yml`. Th
 
 The step that runs the tests needs `id: tests`, because the read step checks its result. Dream Test runs its tests from a script. In your project, this step runs `gleam test`:
 
-### The test step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L54-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The test step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L54-L58"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Check, build and test
@@ -109,7 +109,7 @@ The step that runs the tests needs `id: tests`, because the read step checks its
 
 The last step of the test job reads the JSON summary, and writes the badge text and colour to the job outputs:
 
-### The read step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L63-L103"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The read step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L63-L103"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
       - name: Read coverage for the badge
@@ -165,7 +165,7 @@ What it does:
 
 The publish job reads the outputs of the test job and commits `coverage.json` to the `badges` branch:
 
-### The publish job <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/.github/workflows/ci.yml#L105-L170"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The publish job <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/.github/workflows/ci.yml#L105-L170"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```yaml
   coverage-badge:
@@ -271,12 +271,12 @@ The colour follows the rule of the coloured coverage table (`coverage.color()`):
 | Total | Colour |
 |---|---|
 | 100% | `green` |
-| below `coverage.minimum_percent` | `red` |
+| below `coverage.set_minimum_percent` | `red` |
 | at the minimum or above, below 100% | `yellow` |
 | no minimum: below 50% | `red` |
 | no minimum: 50% or above, below 100% | `yellow` |
 
-The comparison uses the exact line counts, like `coverage.check_minimum`.
+The comparison uses the exact line counts, like `coverage.validate_minimum`.
 
 ## When the badge doesn't work
 
@@ -287,9 +287,9 @@ The comparison uses the exact line counts, like `coverage.check_minimum`.
 | The job is `skipped` | The `if:` doesn't match. Check the branch name and the repository name. In a fork, the job is skipped on purpose. To publish from a fork, set the fork's own name. |
 | `Permission to OWNER/REPO.git denied to github-actions[bot]` (403) | The job has no write access. Keep `permissions: contents: write` on the job. If your organization blocks write access for workflows, an admin must allow it in Settings, Actions, General, Workflow permissions. |
 | `protected branch hook declined` or a ruleset error | A branch protection rule or ruleset covers `badges`, often with a pattern such as `*` or `**`. Remove `badges` from the rule, or let GitHub Actions bypass it. |
-| `Coverage badge failed: build/coverage/coverage.json does not exist.` | The test run didn't write the JSON. Set `coverage.json_path`, and turn coverage on in CI (`DREAM_TEST_COVERAGE` when you use `runner.coverage_from_environment`). |
+| `Coverage badge failed: build/coverage/coverage.json does not exist.` | The test run didn't write the JSON. Set `coverage.set_json_path`, and turn coverage on in CI (`DREAM_TEST_COVERAGE` when you use `runner.load_coverage_settings`). |
 | The badge doesn't turn red when the total falls below the minimum | The total below the minimum fails `gleam test`, and steps and jobs without a status function in their `if:` are skipped after a failure. Keep `!cancelled()` in the `if:` of the read step and of the publish job. |
-| `the coverage JSON has no executable lines` | Coverage found no lines to measure. Check `coverage.source_directory` and your exclusions. |
+| `the coverage JSON has no executable lines` | Coverage found no lines to measure. Check `coverage.set_source_directory` and your exclusions. |
 | `failed to push some refs` (not a fast-forward) | Another run pushed to `badges` at the same time. Keep the `concurrency` group, then run the job again. |
 | The badge never loads in a private repository | `raw.githubusercontent.com` needs a token for a private repository, and shields.io has none. This setup works only for a public repository. |
 

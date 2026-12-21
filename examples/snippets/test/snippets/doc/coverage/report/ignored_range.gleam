@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{type IgnoredRange, ignored_range}
+import dream_test/coverage_reports/report.{type IgnoredRange, ignored_range}
 import gleam/option.{Some}
 
 pub fn debug_only_range() -> IgnoredRange {

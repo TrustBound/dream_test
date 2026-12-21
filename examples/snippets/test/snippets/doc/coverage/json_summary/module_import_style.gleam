@@ -1,6 +1,8 @@
-import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
+import dream_test/coverage_reports/json_summary.{
+  type Options, options, set_minimum_percent,
+}
 
 pub fn eighty_percent_minimum() -> Options {
   options()
-  |> minimum_percent(80.0)
+  |> set_minimum_percent(80.0)
 }

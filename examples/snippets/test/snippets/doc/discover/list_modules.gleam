@@ -1,6 +1,6 @@
-import dream_test/discover.{list_modules, tests}
+import dream_test/discover.{type DiscoveryError, find_modules, tests}
 
-pub fn main() -> Result(List(String), String) {
+pub fn main() -> Result(List(String), DiscoveryError) {
   tests("snippets/unit/**.gleam")
-  |> list_modules()
+  |> find_modules()
 }

@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/diff.{Added, NoNewlineAtEnd, Removed, Same}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -19,10 +19,10 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "Diff (- expected, + actual):\n    coffee 3.50\n  - croissant 2.75\n  - TOTAL 6.25\n  + croissant 2.95\n  + TOTAL 6.45\n",
       )
-      |> or_fail_with("expected receipt_diff to give the expected text")
+      |> require_match("expected receipt_diff to give the expected text")
     }),
     it("final_newline_lines gives the expected lines", fn() {
       // Act
@@ -31,8 +31,10 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([Same("a"), Removed("b"), Added("b"), NoNewlineAtEnd])
-      |> or_fail_with("expected final_newline_lines to give the expected lines")
+      |> match_equal([Same("a"), Removed("b"), Added("b"), NoNewlineAtEnd])
+      |> require_match(
+        "expected final_newline_lines to give the expected lines",
+      )
     }),
     it("one_changed_line gives the expected lines", fn() {
       // Act
@@ -41,8 +43,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal([Same("a"), Removed("b"), Added("B"), Same("c")])
-      |> or_fail_with("expected one_changed_line to give the expected lines")
+      |> match_equal([Same("a"), Removed("b"), Added("B"), Same("c")])
+      |> require_match("expected one_changed_line to give the expected lines")
     }),
     it("two_lines_show_as_a_diff gives True", fn() {
       // Act
@@ -51,8 +53,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected two_lines_show_as_a_diff to give True")
+      |> match_equal(True)
+      |> require_match("expected two_lines_show_as_a_diff to give True")
     }),
     it("one_line_shows_as_two_lines gives False", fn() {
       // Act
@@ -61,8 +63,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(False)
-      |> or_fail_with("expected one_line_shows_as_two_lines to give False")
+      |> match_equal(False)
+      |> require_match("expected one_line_shows_as_two_lines to give False")
     }),
     it("final_newline_diff gives the expected text", fn() {
       // Act
@@ -71,10 +73,10 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "Diff (- expected, + actual):\n    a\n  - b\n  + b\n  \\ No newline at end of text\n",
       )
-      |> or_fail_with("expected final_newline_diff to give the expected text")
+      |> require_match("expected final_newline_diff to give the expected text")
     }),
   ])
 }

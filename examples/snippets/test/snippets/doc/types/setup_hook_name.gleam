@@ -1,11 +1,11 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
-  type AssertionResult, BeforeAllSuitesHook, setup_hook_name,
+  type AssertionResult, BeforeAllSuitesHook, get_setup_hook_name,
 }
 
 pub fn before_all_suites_builder_name() -> Result(AssertionResult, String) {
-  setup_hook_name(BeforeAllSuitesHook)
+  get_setup_hook_name(BeforeAllSuitesHook)
   |> should
-  |> be_equal("before_all_suites")
-  |> or_fail_with("expected the builder name")
+  |> match_equal("before_all_suites")
+  |> require_match("expected the builder name")
 }

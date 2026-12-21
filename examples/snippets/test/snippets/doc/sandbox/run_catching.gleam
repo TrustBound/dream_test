@@ -1,19 +1,23 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/sandbox.{run_catching}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 
-fn double(number: Int) -> Int {
-  number * 2
-}
-
 pub fn tests() -> TestSuite {
   describe("run_catching", [
     it("returns the value of a function that returns", fn() {
-      run_catching(double, 61)
+      // Act
+      let actual_value = run_catching(double, 61)
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(Ok(122))
-      |> or_fail_with("expected Ok(122)")
+      |> match_equal(Ok(122))
+      |> require_match("expected Ok(122)")
     }),
   ])
+}
+
+fn double(number: Int) -> Int {
+  number * 2
 }

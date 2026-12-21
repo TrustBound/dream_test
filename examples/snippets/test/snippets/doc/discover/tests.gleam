@@ -1,5 +1,5 @@
 import dream_test/discover.{LoadResult}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/list.{length}
@@ -13,17 +13,6 @@ import snippets_child_vm.{
   without_progress_and_durations_in,
 }
 
-/// The test modules that the pattern "snippets@unit@**.gleam" finds.
-fn unit_snippet_modules() -> List(String) {
-  [
-    "snippets@unit@chaining", "snippets@unit@dsl_import",
-    "snippets@unit@explicit_failures", "snippets@unit@grouping",
-    "snippets@unit@hero", "snippets@unit@pending_tests",
-    "snippets@unit@quick_start", "snippets@unit@skipping_tests",
-    "snippets@unit@tagging",
-  ]
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: discover", [
     it_runs_in_child_vm("new main runs the discovered unit snippets", fn() {
@@ -35,7 +24,7 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(22)
@@ -77,7 +66,7 @@ pub fn tests() -> TestSuite {
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the new main to run the unit snippets")
+      |> require_match("expected the new main to run the unit snippets")
     }),
     it_runs_in_child_vm(
       "tests_pattern main runs the discovered unit snippets",
@@ -90,7 +79,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: progress_done_line(22)
@@ -132,7 +121,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with(
+        |> require_match(
           "expected the tests_pattern main to run the unit snippets",
         )
       },
@@ -148,7 +137,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: progress_done_line(22)
@@ -191,7 +180,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the to_suite main to run one named suite")
+        |> require_match("expected the to_suite main to run one named suite")
       },
     ),
     it("test_discovery.load_unit_snippets loads 9 suites with no error", fn() {
@@ -201,8 +190,8 @@ pub fn tests() -> TestSuite {
       // Assert
       #(length(suites), errors)
       |> should
-      |> be_equal(#(9, []))
-      |> or_fail_with("expected 9 suites and no error")
+      |> match_equal(#(9, []))
+      |> require_match("expected 9 suites and no error")
     }),
     it("load_result.loaded_suites loads at least the unit snippets", fn() {
       // Act
@@ -211,8 +200,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(True)
-      |> or_fail_with("expected the suites of all snippet modules")
+      |> match_equal(True)
+      |> require_match("expected the suites of all snippet modules")
     }),
     it("list_modules.main lists the unit snippet modules", fn() {
       // Act
@@ -221,8 +210,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unit_snippet_modules()))
-      |> or_fail_with("expected the 9 unit snippet modules")
+      |> match_equal(Ok(unit_snippet_modules()))
+      |> require_match("expected the 9 unit snippet modules")
     }),
     it("load.main loads 9 suites with no error", fn() {
       // Act
@@ -231,8 +220,19 @@ pub fn tests() -> TestSuite {
       // Assert
       #(length(suites), errors)
       |> should
-      |> be_equal(#(9, []))
-      |> or_fail_with("expected 9 suites and no error")
+      |> match_equal(#(9, []))
+      |> require_match("expected 9 suites and no error")
     }),
   ])
+}
+
+/// The test modules that the pattern "snippets@unit@**.gleam" finds.
+fn unit_snippet_modules() -> List(String) {
+  [
+    "snippets@unit@chaining", "snippets@unit@dsl_import",
+    "snippets@unit@explicit_failures", "snippets@unit@grouping",
+    "snippets@unit@hero", "snippets@unit@pending_tests",
+    "snippets@unit@quick_start", "snippets@unit@skipping_tests",
+    "snippets@unit@tagging",
+  ]
 }

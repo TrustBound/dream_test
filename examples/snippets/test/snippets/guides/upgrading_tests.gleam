@@ -1,8 +1,8 @@
 //// The tests of the compiler errors that the upgrade guide shows. Each
-//// example is 2.x code under `compile_errors/`, which 3.0.0 does not
+//// example is 2.x code under `compile_errors/`, which 4.0.0 does not
 //// compile.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/result.{map}
@@ -11,7 +11,7 @@ import snippets/standards/compile_errors.{compile_example}
 import snippets_outputs.{bdd_report, expected}
 
 pub fn tests() -> TestSuite {
-  describe("Guide: upgrading to 3.0.0", [
+  describe("Guide: upgrading to 4.0.0", [
     it("the name check passes", fn() {
       // Act
       let report = bdd_report([gherkin_rule_names.tests()])
@@ -19,8 +19,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_upgrading_names"))
-      |> or_fail_with("expected test/outputs/guide_upgrading_names.txt")
+      |> match_equal(expected("guide_upgrading_names"))
+      |> require_match("expected test/outputs/guide_upgrading_names.txt")
     }),
     it("the world module is unknown", fn() {
       // Act
@@ -29,8 +29,8 @@ pub fn tests() -> TestSuite {
       // Assert
       output
       |> should
-      |> be_equal(expected_error("guide_upgrading_world_error"))
-      |> or_fail_with("expected test/outputs/guide_upgrading_world_error.txt")
+      |> match_equal(expected_error("guide_upgrading_world_error"))
+      |> require_match("expected test/outputs/guide_upgrading_world_error.txt")
     }),
     it("TestSuite has no type parameter", fn() {
       // Act
@@ -39,8 +39,8 @@ pub fn tests() -> TestSuite {
       // Assert
       output
       |> should
-      |> be_equal(expected_error("guide_upgrading_suite_type_error"))
-      |> or_fail_with(
+      |> match_equal(expected_error("guide_upgrading_suite_type_error"))
+      |> require_match(
         "expected test/outputs/guide_upgrading_suite_type_error.txt",
       )
     }),

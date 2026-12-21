@@ -19,14 +19,14 @@
 ////
 //// ## Example
 ////
-//// ### Write a suite and run it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write a suite and run it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
 //// import dream_test/runner.{
-////   exit_on_failure, progress_reporter, results_reporters, run,
+////   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 //// }
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type RunReport}
@@ -36,32 +36,42 @@
 //// pub fn tests() -> TestSuite {
 ////   describe("String utilities", [
 ////     it("trims whitespace", fn() {
-////       "  hello  "
-////       |> trim()
+////       // Act
+////       let actual_value =
+////         "  hello  "
+////         |> trim()
+////
+////       // Assert
+////       actual_value
 ////       |> should
-////       |> be_equal("hello")
-////       |> or_fail_with("Should remove surrounding whitespace")
+////       |> match_equal("hello")
+////       |> require_match("Should remove surrounding whitespace")
 ////     }),
 ////     it("finds substrings", fn() {
-////       "hello world"
-////       |> contains("world")
+////       // Act
+////       let actual_value =
+////         "hello world"
+////         |> contains("world")
+////
+////       // Assert
+////       actual_value
 ////       |> should
-////       |> be_equal(True)
-////       |> or_fail_with("Should find 'world' in string")
+////       |> match_equal(True)
+////       |> require_match("Should find 'world' in string")
 ////     }),
 ////   ])
 //// }
 ////
 //// pub fn main() -> RunReport {
 ////   runner.new([tests()])
-////   |> progress_reporter(progress.new())
-////   |> results_reporters([bdd.new()])
-////   |> exit_on_failure()
+////   |> set_progress_reporter(progress.new())
+////   |> set_results_reporters([bdd.new()])
+////   |> set_exit_on_failure()
 ////   |> run()
 //// }
 //// ```
 
-import dream_test/suite.{type TestSuite}
+import dream_test/suite.{type TestSuite, build_from_tree}
 import dream_test/types.{
   type AssertionResult, type Node, AfterAll, AfterEach, AssertionPending,
   AssertionSkipped, BeforeAll, BeforeEach, Group, NoInput, Test, Tree, Unit,
@@ -86,14 +96,14 @@ pub type UnitNode =
 ///
 /// ## Example
 ///
-/// ### Write a suite and run it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a suite and run it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -103,27 +113,37 @@ pub type UnitNode =
 /// pub fn tests() -> TestSuite {
 ///   describe("String utilities", [
 ///     it("trims whitespace", fn() {
-///       "  hello  "
-///       |> trim()
+///       // Act
+///       let actual_value =
+///         "  hello  "
+///         |> trim()
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal("hello")
-///       |> or_fail_with("Should remove surrounding whitespace")
+///       |> match_equal("hello")
+///       |> require_match("Should remove surrounding whitespace")
 ///     }),
 ///     it("finds substrings", fn() {
-///       "hello world"
-///       |> contains("world")
+///       // Act
+///       let actual_value =
+///         "hello world"
+///         |> contains("world")
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(True)
-///       |> or_fail_with("Should find 'world' in string")
+///       |> match_equal(True)
+///       |> require_match("Should find 'world' in string")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -137,7 +157,7 @@ pub type UnitNode =
 ///
 /// A `TestSuite` you can pass to `runner.new([ ... ])`.
 pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
-  suite.from_tree(Tree(initial: Nil, name: name, tags: [], tests: tests))
+  build_from_tree(Tree(initial: Nil, name: name, tags: [], tests: tests))
 }
 
 /// Create a nested group inside a suite.
@@ -147,14 +167,14 @@ pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
 ///
 /// ## Example
 ///
-/// ### Group tests inside a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Group tests inside a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -164,24 +184,36 @@ pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
 ///   describe("Calculator", [
 ///     group("addition", [
 ///       it("adds small numbers", fn() {
-///         2 + 3
+///         // Act
+///         let actual_value = 2 + 3
+///
+///         // Assert
+///         actual_value
 ///         |> should
-///         |> be_equal(5)
-///         |> or_fail_with("2 + 3 should equal 5")
+///         |> match_equal(5)
+///         |> require_match("2 + 3 should equal 5")
 ///       }),
 ///       it("adds negative numbers", fn() {
-///         -2 + -3
+///         // Act
+///         let actual_value = -2 + -3
+///
+///         // Assert
+///         actual_value
 ///         |> should
-///         |> be_equal(-5)
-///         |> or_fail_with("-2 + -3 should equal -5")
+///         |> match_equal(-5)
+///         |> require_match("-2 + -3 should equal -5")
 ///       }),
 ///     ]),
 ///     group("division", [
 ///       it("integer division rounds toward zero", fn() {
-///         7 / 2
+///         // Act
+///         let actual_value = 7 / 2
+///
+///         // Assert
+///         actual_value
 ///         |> should
-///         |> be_equal(3)
-///         |> or_fail_with("7 / 2 should equal 3")
+///         |> match_equal(3)
+///         |> require_match("7 / 2 should equal 3")
 ///       }),
 ///     ]),
 ///   ])
@@ -189,9 +221,9 @@ pub fn describe(name name: String, tests tests: List(UnitNode)) -> TestSuite {
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -216,14 +248,14 @@ pub fn group(name name: String, tests tests: List(UnitNode)) -> UnitNode {
 ///
 /// ## Example
 ///
-/// ### Write tests with it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write tests with it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/describe.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -233,27 +265,37 @@ pub fn group(name name: String, tests tests: List(UnitNode)) -> UnitNode {
 /// pub fn tests() -> TestSuite {
 ///   describe("String utilities", [
 ///     it("trims whitespace", fn() {
-///       "  hello  "
-///       |> trim()
+///       // Act
+///       let actual_value =
+///         "  hello  "
+///         |> trim()
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal("hello")
-///       |> or_fail_with("Should remove surrounding whitespace")
+///       |> match_equal("hello")
+///       |> require_match("Should remove surrounding whitespace")
 ///     }),
 ///     it("finds substrings", fn() {
-///       "hello world"
-///       |> contains("world")
+///       // Act
+///       let actual_value =
+///         "hello world"
+///         |> contains("world")
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(True)
-///       |> or_fail_with("Should find 'world' in string")
+///       |> match_equal(True)
+///       |> require_match("Should find 'world' in string")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -280,10 +322,6 @@ pub fn it(
   )
 }
 
-fn skipped_test_run() -> Result(AssertionResult, String) {
-  Ok(AssertionSkipped)
-}
-
 /// Define a skipped test.
 ///
 /// `skip` has the same shape as `it` so you can easily switch a test between
@@ -294,14 +332,14 @@ fn skipped_test_run() -> Result(AssertionResult, String) {
 ///
 /// ## Example
 ///
-/// ### Skip a test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/skip.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Skip a test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/skip.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -310,32 +348,45 @@ fn skipped_test_run() -> Result(AssertionResult, String) {
 /// pub fn tests() -> TestSuite {
 ///   describe("Skipping tests", [
 ///     it("runs normally", fn() {
-///       2 + 3
+///       // Act
+///       let actual_value = 2 + 3
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(5)
-///       |> or_fail_with("2 + 3 should equal 5")
+///       |> match_equal(5)
+///       |> require_match("2 + 3 should equal 5")
 ///     }),
 ///     skip("not implemented yet", fn() {
 ///       // This test is skipped - the body is preserved but not executed
-///       100 + 200
+///
+///       // Act
+///       let actual_value = 100 + 200
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(300)
-///       |> or_fail_with("Should add large numbers")
+///       |> match_equal(300)
+///       |> require_match("Should add large numbers")
 ///     }),
 ///     it("also runs normally", fn() {
-///       0 + 0
+///       // Act
+///       let actual_value = 0 + 0
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_equal(0)
-///       |> or_fail_with("0 + 0 should equal 0")
+///       |> match_equal(0)
+///       |> require_match("0 + 0 should equal 0")
 ///     }),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -385,14 +436,14 @@ pub fn skip(
 ///
 /// ## Example
 ///
-/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_empty, or_fail_with, should}
+/// import dream_test/matchers.{match_empty, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -411,16 +462,24 @@ pub fn skip(
 ///       begin_transaction()
 ///     }),
 ///     it("creates a record", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     it("queries records", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     after_each(fn() {
 ///       // Rollback transaction after each test
@@ -431,6 +490,14 @@ pub fn skip(
 ///       stop_database()
 ///     }),
 ///   ])
+/// }
+///
+/// pub fn main() -> RunReport {
+///   runner.new([tests()])
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
+///   |> run()
 /// }
 ///
 /// fn start_database() -> Result(Nil, String) {
@@ -447,14 +514,6 @@ pub fn skip(
 ///
 /// fn rollback_transaction() -> Result(Nil, String) {
 ///   Ok(Nil)
-/// }
-///
-/// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
-///   |> run()
 /// }
 /// ```
 ///
@@ -479,14 +538,14 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// ## Example
 ///
-/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_empty, or_fail_with, should}
+/// import dream_test/matchers.{match_empty, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -505,16 +564,24 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///       begin_transaction()
 ///     }),
 ///     it("creates a record", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     it("queries records", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     after_each(fn() {
 ///       // Rollback transaction after each test
@@ -525,6 +592,14 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///       stop_database()
 ///     }),
 ///   ])
+/// }
+///
+/// pub fn main() -> RunReport {
+///   runner.new([tests()])
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
+///   |> run()
 /// }
 ///
 /// fn start_database() -> Result(Nil, String) {
@@ -541,14 +616,6 @@ pub fn before_all(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// fn rollback_transaction() -> Result(Nil, String) {
 ///   Ok(Nil)
-/// }
-///
-/// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
-///   |> run()
 /// }
 /// ```
 ///
@@ -575,14 +642,14 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// ## Example
 ///
-/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_empty, or_fail_with, should}
+/// import dream_test/matchers.{match_empty, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -601,16 +668,24 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///       begin_transaction()
 ///     }),
 ///     it("creates a record", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     it("queries records", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     after_each(fn() {
 ///       // Rollback transaction after each test
@@ -621,6 +696,14 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///       stop_database()
 ///     }),
 ///   ])
+/// }
+///
+/// pub fn main() -> RunReport {
+///   runner.new([tests()])
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
+///   |> run()
 /// }
 ///
 /// fn start_database() -> Result(Nil, String) {
@@ -637,14 +720,6 @@ pub fn before_each(setup setup: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// fn rollback_transaction() -> Result(Nil, String) {
 ///   Ok(Nil)
-/// }
-///
-/// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
-///   |> run()
 /// }
 /// ```
 ///
@@ -670,14 +745,14 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// ## Example
 ///
-/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set up and tear down with hooks <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/before_all.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_empty, or_fail_with, should}
+/// import dream_test/matchers.{match_empty, require_match, should}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -696,16 +771,24 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///       begin_transaction()
 ///     }),
 ///     it("creates a record", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     it("queries records", fn() {
-///       []
+///       // Act
+///       let actual_value = []
+///
+///       // Assert
+///       actual_value
 ///       |> should
-///       |> be_empty()
-///       |> or_fail_with("Placeholder test")
+///       |> match_empty()
+///       |> require_match("Placeholder test")
 ///     }),
 ///     after_each(fn() {
 ///       // Rollback transaction after each test
@@ -716,6 +799,14 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///       stop_database()
 ///     }),
 ///   ])
+/// }
+///
+/// pub fn main() -> RunReport {
+///   runner.new([tests()])
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
+///   |> run()
 /// }
 ///
 /// fn start_database() -> Result(Nil, String) {
@@ -733,14 +824,6 @@ pub fn after_each(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 /// fn rollback_transaction() -> Result(Nil, String) {
 ///   Ok(Nil)
 /// }
-///
-/// pub fn main() -> RunReport {
-///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
-///   |> run()
-/// }
 /// ```
 ///
 /// ## Parameters
@@ -757,18 +840,18 @@ pub fn after_all(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 /// Attach tags to a node.
 ///
 /// Tags propagate to descendant tests and are included in `TestResult.tags`.
-/// Use tags to filter executed tests (e.g. in CI) with `runner.filter_tests`.
+/// Use tags to filter executed tests (e.g. in CI) with `runner.set_test_filter`.
 ///
 /// ## Example
 ///
-/// ### Tag tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Tag tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type RunReport}
@@ -776,18 +859,30 @@ pub fn after_all(teardown teardown: fn() -> Result(Nil, String)) -> UnitNode {
 ///
 /// pub fn tests() -> TestSuite {
 ///   describe("Tagged tests", [
-///     it("fast", fn() { Ok(succeed()) })
+///     it("fast", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     })
 ///       |> with_tags(["unit", "fast"]),
-///     it("slow", fn() { Ok(succeed()) })
+///     it("slow", fn() {
+///       // Act
+///       let outcome = succeed()
+///
+///       // Assert
+///       Ok(outcome)
+///     })
 ///       |> with_tags(["integration", "slow"]),
 ///   ])
 /// }
 ///
 /// pub fn main() -> RunReport {
 ///   runner.new([tests()])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -833,7 +928,7 @@ pub fn with_tags(node node: UnitNode, tags tags: List(String)) -> UnitNode {
 ///
 /// ## Example
 ///
-/// ### Add pending tests to a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/unit/pending.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Add pending tests to a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/unit/pending.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -841,16 +936,20 @@ pub fn with_tags(node node: UnitNode, tags tags: List(String)) -> UnitNode {
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit.{describe, it, pending}
 ///
-/// fn adds_an_item() -> Result(AssertionResult, String) {
-///   Ok(succeed())
-/// }
-///
 /// pub fn cart_suite() -> TestSuite {
 ///   describe("Cart", [
 ///     it("adds an item", adds_an_item),
 ///     pending("removes an item"),
 ///     pending("empties the cart"),
 ///   ])
+/// }
+///
+/// fn adds_an_item() -> Result(AssertionResult, String) {
+///   // Act
+///   let outcome = succeed()
+///
+///   // Assert
+///   Ok(outcome)
 /// }
 /// ```
 pub fn pending(name name: String) -> UnitNode {
@@ -862,6 +961,10 @@ pub fn pending(name name: String) -> UnitNode {
     timeout_ms: None,
     source: None,
   )
+}
+
+fn skipped_test_run() -> Result(AssertionResult, String) {
+  Ok(AssertionSkipped)
 }
 
 fn pending_test_run() -> Result(AssertionResult, String) {

@@ -13,35 +13,44 @@
 ////
 //// - A simple counter actor (`start_counter`) you can use to test stateful code.
 //// - A generic actor starter (`start_actor`) + a pipe-friendly call helper (`call_actor`).
-//// - “wait until ready” polling (`await_ready` / `await_some`) for async systems.
+//// - “wait until ready” polling (`run_until_ready` / `run_until_some`) for async systems.
 //// - A safe-ish random port helper (`unique_port`) for test servers.
 ////
 //// ## Example
 //// Use this inside an `it` block.
 ////
-//// ### Count with a counter actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Count with a counter actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
-//// import dream_test/process.{get_count, increment, start_counter}
+//// import dream_test/matchers.{match_equal, require_match, should}
+//// import dream_test/process.{
+////   format_start_error, get_count, increment, start_counter,
+//// }
 //// import dream_test/types.{type AssertionResult}
+//// import gleam/result.{map_error, try}
 ////
 //// pub fn two_increments_count_two() -> Result(AssertionResult, String) {
-////   let counter = start_counter()
+////   use counter <- try(start_counter() |> map_error(format_start_error))
 ////   increment(counter)
 ////   increment(counter)
 ////
 ////   get_count(counter)
 ////   |> should
-////   |> be_equal(2)
-////   |> or_fail_with("expected counter to be 2")
+////   |> match_equal(2)
+////   |> require_match("expected counter to be 2")
 //// }
 //// ```
 
-import dream_test/timing
-import gleam/erlang/process.{type Subject}
-import gleam/int
-import gleam/otp/actor
+import dream_test/sandbox.{format_exit_reason}
+import dream_test/timing.{now_ms}
+import gleam/erlang/process.{type Subject, send, sleep}
+import gleam/int.{max, min, random}
+import gleam/option.{type Option, None, Some}
+import gleam/otp/actor.{
+  type Next, type StartError, InitExited, InitFailed, InitTimeout, call,
+  continue, new, on_message, start,
+}
+import gleam/result.{map}
 
 /// Messages for the built-in counter actor.
 ///
@@ -51,32 +60,136 @@ import gleam/otp/actor
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Send messages to the counter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/counter_message.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Send messages to the counter <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/counter_message.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{Increment, SetCount, get_count, start_counter}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   Increment, SetCount, format_start_error, get_count, start_counter,
+/// }
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/erlang/process.{send} as _
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn messages_set_the_count() -> Result(AssertionResult, String) {
-///   let counter = start_counter()
+///   use counter <- try(start_counter() |> map_error(format_start_error))
 ///
 ///   send(counter, Increment)
 ///   send(counter, SetCount(10))
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(10)
-///   |> or_fail_with("expected counter to be 10 after SetCount")
+///   |> match_equal(10)
+///   |> require_match("expected counter to be 10 after SetCount")
 /// }
 /// ```
 ///
 pub type CounterMessage {
+  /// Add one to the counter.
   Increment
+  /// Subtract one from the counter.
   Decrement
+  /// Replace the count with the supplied value.
   SetCount(Int)
+  /// Send the current count to the supplied subject.
   GetCount(Subject(Int))
+}
+
+/// Port selection strategies for test servers.
+///
+/// When starting test servers, you need to choose a port:
+///
+/// - `Port(n)` - Use a specific port number
+/// - `RandomPort` - Pick a random available port (recommended)
+///
+/// ## Example
+///
+/// Use this anywhere you need a port selection value.
+///
+/// ### Make a fixed port selection <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/port_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{Port}
+/// import dream_test/types.{type AssertionResult}
+///
+/// pub fn port_holds_its_number() -> Result(AssertionResult, String) {
+///   Port(1234)
+///   |> should
+///   |> match_equal(Port(1234))
+///   |> require_match("expected PortSelection to be constructible")
+/// }
+/// ```
+///
+pub type PortSelection {
+  /// Use a specific port number.
+  Port(Int)
+  /// Pick a random available port in a safe range (10000-60000).
+  RandomPort
+}
+
+// =============================================================================
+// Polling / Await Helpers
+// =============================================================================
+
+/// Configuration for polling operations.
+///
+/// Controls how long to wait and how often to check.
+///
+/// ## Fields
+///
+/// - `timeout_ms` - Maximum time to wait before giving up, on the monotonic
+///   clock. The time that the check takes counts too.
+/// - `interval_ms` - How long to wait between two checks. With 0, the check
+///   runs again at once, and the timeout still applies.
+///
+/// ## Example
+///
+/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{PollConfig, default_poll_config}
+/// import dream_test/types.{type AssertionResult}
+///
+/// pub fn default_waits_five_seconds() -> Result(AssertionResult, String) {
+///   default_poll_config()
+///   |> should
+///   |> match_equal(PollConfig(timeout_ms: 5000, interval_ms: 50))
+///   |> require_match("expected default_poll_config to be 5000ms/50ms")
+/// }
+/// ```
+///
+pub type PollConfig {
+  /// Limit the total wait and specify the interval between attempts.
+  PollConfig(
+    /// Maximum time to wait in milliseconds.
+    timeout_ms: Int,
+    /// How often to check the condition in milliseconds.
+    interval_ms: Int,
+  )
+}
+
+/// Result of a polling operation.
+///
+/// Either the condition was met (`Ready`) or we gave up (`TimedOut`).
+///
+/// ## Constructors
+///
+/// - `Ready(value)`: The condition was met.
+/// - `TimedOut`: The timeout elapsed.
+///
+pub type PollResult(a) {
+  /// The condition was met and returned this value.
+  Ready(a)
+  /// Timed out waiting for the condition.
+  TimedOut
+}
+
+/// A deadline elapsed before the check succeeded.
+pub type PollError(reason) {
+  /// None means the deadline was already past before the first attempt.
+  DeadlineReached(last_error: Option(reason))
 }
 
 /// Start a counter actor initialized to 0.
@@ -86,32 +199,35 @@ pub type CounterMessage {
 ///
 /// ## Returns
 ///
-/// A `Subject(CounterMessage)` you can pass to the other counter helpers (or
-/// send messages to directly).
+/// `Ok(subject)` for the other counter helpers, or `Error(cause)` with
+/// the OTP `StartError` when initialization fails.
 ///
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Start a counter and increment it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a counter and increment it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{get_count, increment, start_counter}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   format_start_error, get_count, increment, start_counter,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn two_increments_count_two() -> Result(AssertionResult, String) {
-///   let counter = start_counter()
+///   use counter <- try(start_counter() |> map_error(format_start_error))
 ///   increment(counter)
 ///   increment(counter)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(2)
-///   |> or_fail_with("expected counter to be 2")
+///   |> match_equal(2)
+///   |> require_match("expected counter to be 2")
 /// }
 /// ```
 ///
-pub fn start_counter() -> Subject(CounterMessage) {
+pub fn start_counter() -> Result(Subject(CounterMessage), StartError) {
   start_counter_with(0)
 }
 
@@ -123,51 +239,42 @@ pub fn start_counter() -> Subject(CounterMessage) {
 ///
 /// ## Returns
 ///
-/// A `Subject(CounterMessage)` for the started counter.
+/// `Ok(subject)` for the started counter or `Error(cause)` with the OTP `StartError`.
 ///
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Start a counter at ten <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a counter at ten <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{decrement, get_count, start_counter_with}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   decrement, format_start_error, get_count, start_counter_with,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn decrement_from_ten_gives_nine() -> Result(AssertionResult, String) {
-///   let counter = start_counter_with(10)
+///   use counter <- try(start_counter_with(10) |> map_error(format_start_error))
 ///   decrement(counter)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(9)
-///   |> or_fail_with("expected counter to be 9 after decrement")
+///   |> match_equal(9)
+///   |> require_match("expected counter to be 9 after decrement")
 /// }
 /// ```
 ///
-pub fn start_counter_with(initial initial: Int) -> Subject(CounterMessage) {
-  let assert Ok(started) =
-    actor.new(initial)
-    |> actor.on_message(handle_counter_message)
-    |> actor.start
+pub fn start_counter_with(
+  initial initial: Int,
+) -> Result(Subject(CounterMessage), StartError) {
+  use started <- map(
+    new(initial)
+    |> on_message(handle_counter_message)
+    |> start,
+  )
 
   started.data
-}
-
-fn handle_counter_message(
-  state: Int,
-  message: CounterMessage,
-) -> actor.Next(Int, CounterMessage) {
-  case message {
-    Increment -> actor.continue(state + 1)
-    Decrement -> actor.continue(state - 1)
-    SetCount(value) -> actor.continue(value)
-    GetCount(reply_to) -> {
-      process.send(reply_to, state)
-      actor.continue(state)
-    }
-  }
 }
 
 /// Get the current value from a counter.
@@ -186,26 +293,29 @@ fn handle_counter_message(
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Read the count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/get_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/get_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{get_count, increment, start_counter}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   format_start_error, get_count, increment, start_counter,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn one_increment_counts_one() -> Result(AssertionResult, String) {
-///   let counter = start_counter()
+///   use counter <- try(start_counter() |> map_error(format_start_error))
 ///   increment(counter)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(1)
-///   |> or_fail_with("expected counter to be 1")
+///   |> match_equal(1)
+///   |> require_match("expected counter to be 1")
 /// }
 /// ```
 ///
 pub fn get_count(counter counter: Subject(CounterMessage)) -> Int {
-  actor.call(counter, waiting: 1000, sending: GetCount)
+  call(counter, waiting: 1000, sending: GetCount)
 }
 
 /// Increment a counter by 1.
@@ -224,27 +334,30 @@ pub fn get_count(counter counter: Subject(CounterMessage)) -> Int {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Increment a counter twice <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Increment a counter twice <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{get_count, increment, start_counter}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   format_start_error, get_count, increment, start_counter,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn two_increments_count_two() -> Result(AssertionResult, String) {
-///   let counter = start_counter()
+///   use counter <- try(start_counter() |> map_error(format_start_error))
 ///   increment(counter)
 ///   increment(counter)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(2)
-///   |> or_fail_with("expected counter to be 2")
+///   |> match_equal(2)
+///   |> require_match("expected counter to be 2")
 /// }
 /// ```
 ///
 pub fn increment(counter counter: Subject(CounterMessage)) -> Nil {
-  process.send(counter, Increment)
+  send(counter, Increment)
 }
 
 /// Decrement a counter by 1.
@@ -263,26 +376,29 @@ pub fn increment(counter counter: Subject(CounterMessage)) -> Nil {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Decrement a counter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Decrement a counter <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{decrement, get_count, start_counter_with}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   decrement, format_start_error, get_count, start_counter_with,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn decrement_from_ten_gives_nine() -> Result(AssertionResult, String) {
-///   let counter = start_counter_with(10)
+///   use counter <- try(start_counter_with(10) |> map_error(format_start_error))
 ///   decrement(counter)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(9)
-///   |> or_fail_with("expected counter to be 9 after decrement")
+///   |> match_equal(9)
+///   |> require_match("expected counter to be 9 after decrement")
 /// }
 /// ```
 ///
 pub fn decrement(counter counter: Subject(CounterMessage)) -> Nil {
-  process.send(counter, Decrement)
+  send(counter, Decrement)
 }
 
 /// Set a counter to a specific value.
@@ -302,21 +418,24 @@ pub fn decrement(counter counter: Subject(CounterMessage)) -> Nil {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Set the count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/set_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set the count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/set_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{get_count, set_count, start_counter}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{
+///   format_start_error, get_count, set_count, start_counter,
+/// }
 /// import dream_test/types.{type AssertionResult}
+/// import gleam/result.{map_error, try}
 ///
 /// pub fn set_count_sets_forty_two() -> Result(AssertionResult, String) {
-///   let counter = start_counter()
+///   use counter <- try(start_counter() |> map_error(format_start_error))
 ///   set_count(counter, 42)
 ///
 ///   get_count(counter)
 ///   |> should
-///   |> be_equal(42)
-///   |> or_fail_with("expected counter to be 42 after set_count")
+///   |> match_equal(42)
+///   |> require_match("expected counter to be 42 after set_count")
 /// }
 /// ```
 ///
@@ -324,40 +443,7 @@ pub fn set_count(
   counter counter: Subject(CounterMessage),
   value value: Int,
 ) -> Nil {
-  process.send(counter, SetCount(value))
-}
-
-/// Port selection strategies for test servers.
-///
-/// When starting test servers, you need to choose a port:
-///
-/// - `Port(n)` - Use a specific port number
-/// - `RandomPort` - Pick a random available port (recommended)
-///
-/// ## Example
-///
-/// Use this anywhere you need a port selection value.
-///
-/// ### Make a fixed port selection <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/port_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-///
-/// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{Port}
-/// import dream_test/types.{type AssertionResult}
-///
-/// pub fn port_holds_its_number() -> Result(AssertionResult, String) {
-///   Port(1234)
-///   |> should
-///   |> be_equal(Port(1234))
-///   |> or_fail_with("expected PortSelection to be constructible")
-/// }
-/// ```
-///
-pub type PortSelection {
-  /// Use a specific port number.
-  Port(Int)
-  /// Pick a random available port in a safe range (10000-60000).
-  RandomPort
+  send(counter, SetCount(value))
 }
 
 /// Generate a unique port number for test servers.
@@ -373,25 +459,25 @@ pub type PortSelection {
 ///
 /// Use this in test setup, before starting a server.
 ///
-/// ### Get a port in the safe range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/unique_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Get a port in the safe range <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/unique_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_between, or_fail_with, should}
+/// import dream_test/matchers.{match_between, require_match, should}
 /// import dream_test/process.{unique_port}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn unique_port_is_in_the_safe_range() -> Result(AssertionResult, String) {
 ///   unique_port()
 ///   |> should
-///   |> be_between(10_000, 60_000)
-///   |> or_fail_with("expected unique_port to be within 10k..60k")
+///   |> match_between(10_000, 60_000)
+///   |> require_match("expected unique_port to be within 10k..60k")
 /// }
 /// ```
 ///
 pub fn unique_port() -> Int {
   let base = 10_000
   let range = 50_000
-  base + int.random(range)
+  base + random(range)
 }
 
 /// Start a generic actor with custom state and message handler.
@@ -406,23 +492,38 @@ pub fn unique_port() -> Int {
 ///
 /// ## Returns
 ///
-/// A `Subject(msg)` you can send messages to (or call with `call_actor`).
+/// `Ok(subject)` for messages or `call_actor`, or `Error(cause)` with the OTP `StartError`.
 ///
 /// ## Example
 ///
-/// ### Start a todo list actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a todo list actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{call_actor, start_actor}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{call_actor, format_start_error, start_actor}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/erlang/process.{type Subject, send} as _
 /// import gleam/list.{append}
 /// import gleam/otp/actor.{type Next, continue}
+/// import gleam/result.{map_error, try}
 ///
 /// pub type TodoMessage {
 ///   Add(String)
 ///   GetAll(Subject(List(String)))
+/// }
+///
+/// pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
+///   use todos <- try(
+///     start_actor([], handle_todo_message) |> map_error(format_start_error),
+///   )
+///
+///   send(todos, Add("Write tests"))
+///   send(todos, Add("Run tests"))
+///
+///   call_actor(todos, GetAll, 1000)
+///   |> should
+///   |> match_equal(["Write tests", "Run tests"])
+///   |> require_match("expected items to be preserved in insertion order")
 /// }
 ///
 /// fn handle_todo_message(
@@ -437,28 +538,17 @@ pub fn unique_port() -> Int {
 ///     }
 ///   }
 /// }
-///
-/// pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
-///   let todos = start_actor([], handle_todo_message)
-///
-///   send(todos, Add("Write tests"))
-///   send(todos, Add("Run tests"))
-///
-///   call_actor(todos, GetAll, 1000)
-///   |> should
-///   |> be_equal(["Write tests", "Run tests"])
-///   |> or_fail_with("expected items to be preserved in insertion order")
-/// }
 /// ```
 ///
 pub fn start_actor(
   initial_state initial_state: state,
-  handler handler: fn(state, msg) -> actor.Next(state, msg),
-) -> Subject(msg) {
-  let assert Ok(started) =
-    actor.new(initial_state)
-    |> actor.on_message(handler)
-    |> actor.start
+  handler handler: fn(state, msg) -> Next(state, msg),
+) -> Result(Subject(msg), StartError) {
+  use started <- map(
+    new(initial_state)
+    |> on_message(handler)
+    |> start,
+  )
 
   started.data
 }
@@ -480,19 +570,34 @@ pub fn start_actor(
 ///
 /// ## Example
 ///
-/// ### Call the todo list actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Call the todo list actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{call_actor, start_actor}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{call_actor, format_start_error, start_actor}
 /// import dream_test/types.{type AssertionResult}
 /// import gleam/erlang/process.{type Subject, send} as _
 /// import gleam/list.{append}
 /// import gleam/otp/actor.{type Next, continue}
+/// import gleam/result.{map_error, try}
 ///
 /// pub type TodoMessage {
 ///   Add(String)
 ///   GetAll(Subject(List(String)))
+/// }
+///
+/// pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
+///   use todos <- try(
+///     start_actor([], handle_todo_message) |> map_error(format_start_error),
+///   )
+///
+///   send(todos, Add("Write tests"))
+///   send(todos, Add("Run tests"))
+///
+///   call_actor(todos, GetAll, 1000)
+///   |> should
+///   |> match_equal(["Write tests", "Run tests"])
+///   |> require_match("expected items to be preserved in insertion order")
 /// }
 ///
 /// fn handle_todo_message(
@@ -507,18 +612,6 @@ pub fn start_actor(
 ///     }
 ///   }
 /// }
-///
-/// pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
-///   let todos = start_actor([], handle_todo_message)
-///
-///   send(todos, Add("Write tests"))
-///   send(todos, Add("Run tests"))
-///
-///   call_actor(todos, GetAll, 1000)
-///   |> should
-///   |> be_equal(["Write tests", "Run tests"])
-///   |> or_fail_with("expected items to be preserved in insertion order")
-/// }
 /// ```
 ///
 pub fn call_actor(
@@ -526,48 +619,7 @@ pub fn call_actor(
   make_message make_message: fn(Subject(reply)) -> msg,
   timeout_ms timeout_ms: Int,
 ) -> reply {
-  actor.call(subject, waiting: timeout_ms, sending: make_message)
-}
-
-// =============================================================================
-// Polling / Await Helpers
-// =============================================================================
-
-/// Configuration for polling operations.
-///
-/// Controls how long to wait and how often to check.
-///
-/// ## Fields
-///
-/// - `timeout_ms` - Maximum time to wait before giving up, on the monotonic
-///   clock. The time that the check takes counts too.
-/// - `interval_ms` - How long to wait between two checks. With 0, the check
-///   runs again at once, and the timeout still applies.
-///
-/// ## Example
-///
-/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
-///
-/// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{PollConfig, default_poll_config}
-/// import dream_test/types.{type AssertionResult}
-///
-/// pub fn default_waits_five_seconds() -> Result(AssertionResult, String) {
-///   default_poll_config()
-///   |> should
-///   |> be_equal(PollConfig(timeout_ms: 5000, interval_ms: 50))
-///   |> or_fail_with("expected default_poll_config to be 5000ms/50ms")
-/// }
-/// ```
-///
-pub type PollConfig {
-  PollConfig(
-    /// Maximum time to wait in milliseconds.
-    timeout_ms: Int,
-    /// How often to check the condition in milliseconds.
-    interval_ms: Int,
-  )
+  call(subject, waiting: timeout_ms, sending: make_message)
 }
 
 /// Default polling configuration.
@@ -583,18 +635,18 @@ pub type PollConfig {
 ///
 /// ## Example
 ///
-/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/process.{PollConfig, default_poll_config}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn default_waits_five_seconds() -> Result(AssertionResult, String) {
 ///   default_poll_config()
 ///   |> should
-///   |> be_equal(PollConfig(timeout_ms: 5000, interval_ms: 50))
-///   |> or_fail_with("expected default_poll_config to be 5000ms/50ms")
+///   |> match_equal(PollConfig(timeout_ms: 5000, interval_ms: 50))
+///   |> require_match("expected default_poll_config to be 5000ms/50ms")
 /// }
 /// ```
 ///
@@ -615,39 +667,23 @@ pub fn default_poll_config() -> PollConfig {
 ///
 /// ## Example
 ///
-/// ### Read the quick poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/quick_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the quick poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/quick_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/process.{PollConfig, quick_poll_config}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn quick_waits_one_second() -> Result(AssertionResult, String) {
 ///   quick_poll_config()
 ///   |> should
-///   |> be_equal(PollConfig(timeout_ms: 1000, interval_ms: 10))
-///   |> or_fail_with("expected quick_poll_config to be 1000ms/10ms")
+///   |> match_equal(PollConfig(timeout_ms: 1000, interval_ms: 10))
+///   |> require_match("expected quick_poll_config to be 1000ms/10ms")
 /// }
 /// ```
 ///
 pub fn quick_poll_config() -> PollConfig {
   PollConfig(timeout_ms: 1000, interval_ms: 10)
-}
-
-/// Result of a polling operation.
-///
-/// Either the condition was met (`Ready`) or we gave up (`TimedOut`).
-///
-/// ## Constructors
-///
-/// - `Ready(value)`: The condition was met.
-/// - `TimedOut`: The timeout elapsed.
-///
-pub type PollResult(a) {
-  /// The condition was met and returned this value.
-  Ready(a)
-  /// Timed out waiting for the condition.
-  TimedOut
 }
 
 /// Wait until a condition returns True.
@@ -672,40 +708,36 @@ pub type PollResult(a) {
 ///
 /// ## Example
 ///
-/// ### Wait until a check is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/await_ready.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Wait until a check is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/await_ready.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{Ready, await_ready, quick_poll_config}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{Ready, quick_poll_config, run_until_ready}
 /// import dream_test/types.{type AssertionResult}
+///
+/// pub fn ready_when_check_is_true() -> Result(AssertionResult, String) {
+///   run_until_ready(quick_poll_config(), always_true)
+///   |> should
+///   |> match_equal(Ready(True))
+///   |> require_match("expected await_ready to return Ready(True)")
+/// }
 ///
 /// fn always_true() -> Bool {
 ///   True
 /// }
-///
-/// pub fn ready_when_check_is_true() -> Result(AssertionResult, String) {
-///   await_ready(quick_poll_config(), always_true)
-///   |> should
-///   |> be_equal(Ready(True))
-///   |> or_fail_with("expected await_ready to return Ready(True)")
-/// }
 /// ```
 ///
-pub fn await_ready(
+pub fn run_until_ready(
   config config: PollConfig,
   check check: fn() -> Bool,
 ) -> PollResult(Bool) {
-  poll_until_true(
-    timing.now_ms() + config.timeout_ms,
-    config.interval_ms,
-    check,
-  )
+  run_until_true(now_ms() + config.timeout_ms, config.interval_ms, check)
 }
 
 /// Wait until a function returns Ok.
 ///
 /// Polls the check function at regular intervals until it returns `Ok(value)`
-/// or the timeout is reached. The value is returned in `Ready(value)`.
+/// or the timeout is reached. The last failed check is kept in `DeadlineReached` if time runs out.
 ///
 /// ## Use Cases
 ///
@@ -720,50 +752,101 @@ pub fn await_ready(
 ///
 /// ## Returns
 ///
-/// `Ready(value)` when the check returns `Ok(value)`, otherwise `TimedOut`.
+/// `Ok(value)` on success or `Error(DeadlineReached(last_error))` when time runs out.
 ///
 /// ## Example
 ///
-/// ### Wait until a check gives Ok <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/await_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Wait until a check gives Ok <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/await_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
-/// import dream_test/process.{Ready, await_some, default_poll_config}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{default_poll_config, run_until_some}
 /// import dream_test/types.{type AssertionResult}
+///
+/// pub fn ready_with_the_ok_value() -> Result(AssertionResult, String) {
+///   run_until_some(default_poll_config(), always_forty_two)
+///   |> should
+///   |> match_equal(Ok(42))
+///   |> require_match("expected run_until_some to return Ok(42)")
+/// }
 ///
 /// fn always_forty_two() -> Result(Int, Nil) {
 ///   Ok(42)
 /// }
-///
-/// pub fn ready_with_the_ok_value() -> Result(AssertionResult, String) {
-///   await_some(default_poll_config(), always_forty_two)
-///   |> should
-///   |> be_equal(Ready(42))
-///   |> or_fail_with("expected await_some to return Ready(42)")
-/// }
 /// ```
 ///
-pub fn await_some(
+pub fn run_until_some(
   config config: PollConfig,
   check check: fn() -> Result(a, e),
-) -> PollResult(a) {
-  poll_until_ok(timing.now_ms() + config.timeout_ms, config.interval_ms, check)
+) -> Result(a, PollError(e)) {
+  run_until_ok(now_ms() + config.timeout_ms, config.interval_ms, check, None)
+}
+
+/// Describe why the test actor failed to start, including an exit from its initializer.
+///
+/// ## Example
+///
+/// ### Preserve the cause of a start error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/errors/start_error_to_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_errors.{Timeout}
+/// import dream_test/errors.{start_error_to_error}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/process.{format_start_error}
+/// import dream_test/unit.{describe, it}
+/// import gleam/otp/actor.{InitTimeout}
+///
+/// pub fn tests() {
+///   describe("StartError", [
+///     it("preserves InitTimeout as the cause", fn() {
+///       // Arrange
+///       let cause = InitTimeout
+///       // Act
+///       let mapped = start_error_to_error(cause)
+///       // Assert
+///       mapped
+///       |> should
+///       |> match_equal(Timeout(format_start_error(cause), cause))
+///       |> require_match("expected Timeout with the original InitTimeout cause")
+///     }),
+///   ])
+/// }
+/// ```
+pub fn format_start_error(error: StartError) -> String {
+  case error {
+    InitTimeout -> "Actor initialization timed out"
+    InitFailed(message) -> "Actor initialization failed: " <> message
+    InitExited(reason) ->
+      "Actor initialization exited: " <> format_exit_reason(reason)
+  }
+}
+
+fn handle_counter_message(
+  state: Int,
+  message: CounterMessage,
+) -> Next(Int, CounterMessage) {
+  case message {
+    Increment -> continue(state + 1)
+    Decrement -> continue(state - 1)
+    SetCount(value) -> continue(value)
+    GetCount(reply_to) -> send_count(reply_to, state)
+  }
 }
 
 /// Check until `check` gives `True` or the monotonic clock reaches
 /// `deadline_ms`. The time in `check` counts toward the timeout.
-fn poll_until_true(
+fn run_until_true(
   deadline_ms: Int,
   interval_ms: Int,
   check: fn() -> Bool,
 ) -> PollResult(Bool) {
-  case timing.now_ms() >= deadline_ms {
+  case now_ms() >= deadline_ms {
     True -> TimedOut
-    False -> poll_check_bool(deadline_ms, interval_ms, check)
+    False -> run_boolean_check(deadline_ms, interval_ms, check)
   }
 }
 
-fn poll_check_bool(
+fn run_boolean_check(
   deadline_ms: Int,
   interval_ms: Int,
   check: fn() -> Bool,
@@ -771,40 +854,46 @@ fn poll_check_bool(
   case check() {
     True -> Ready(True)
     False -> {
-      sleep_before_next_check(deadline_ms, interval_ms)
-      poll_until_true(deadline_ms, interval_ms, check)
+      run_poll_delay(deadline_ms, interval_ms)
+      run_until_true(deadline_ms, interval_ms, check)
     }
   }
 }
 
 /// Check until `check` gives `Ok` or the monotonic clock reaches
 /// `deadline_ms`. The time in `check` counts toward the timeout.
-fn poll_until_ok(
+fn run_until_ok(
   deadline_ms: Int,
   interval_ms: Int,
   check: fn() -> Result(a, e),
-) -> PollResult(a) {
-  case timing.now_ms() >= deadline_ms {
-    True -> TimedOut
-    False -> poll_check_result(deadline_ms, interval_ms, check)
+  last_error: Option(e),
+) -> Result(a, PollError(e)) {
+  case now_ms() >= deadline_ms {
+    True -> Error(DeadlineReached(last_error))
+    False -> run_poll_check(deadline_ms, interval_ms, check)
   }
 }
 
-fn poll_check_result(
+fn run_poll_check(
   deadline_ms: Int,
   interval_ms: Int,
   check: fn() -> Result(a, e),
-) -> PollResult(a) {
+) -> Result(a, PollError(e)) {
   case check() {
-    Ok(value) -> Ready(value)
-    Error(_) -> {
-      sleep_before_next_check(deadline_ms, interval_ms)
-      poll_until_ok(deadline_ms, interval_ms, check)
+    Ok(value) -> Ok(value)
+    Error(reason) -> {
+      run_poll_delay(deadline_ms, interval_ms)
+      run_until_ok(deadline_ms, interval_ms, check, Some(reason))
     }
   }
 }
 
 /// Sleep for the interval, but not past the deadline.
-fn sleep_before_next_check(deadline_ms: Int, interval_ms: Int) -> Nil {
-  process.sleep(int.max(0, int.min(interval_ms, deadline_ms - timing.now_ms())))
+fn run_poll_delay(deadline_ms: Int, interval_ms: Int) -> Nil {
+  sleep(max(0, min(interval_ms, deadline_ms - now_ms())))
+}
+
+fn send_count(reply_to: Subject(Int), state: Int) -> Next(Int, CounterMessage) {
+  send(reply_to, state)
+  continue(state)
 }

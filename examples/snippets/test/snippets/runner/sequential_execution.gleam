@@ -1,9 +1,9 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  default_timeout_ms, exit_on_failure, max_concurrency, progress_reporter,
-  results_reporters, run,
+  run, set_default_timeout_ms, set_exit_on_failure, set_max_concurrency,
+  set_progress_reporter, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 
@@ -11,16 +11,25 @@ pub fn tests() {
   describe("Sequential tests", [
     it("first test", fn() {
       // When tests share external resources, run them sequentially
-      1 + 1
+
+      // Act
+      let actual_value = 1 + 1
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(2)
-      |> or_fail_with("Math works")
+      |> match_equal(2)
+      |> require_match("Math works")
     }),
     it("second test", fn() {
-      2 + 2
+      // Act
+      let actual_value = 2 + 2
+
+      // Assert
+      actual_value
       |> should
-      |> be_equal(4)
-      |> or_fail_with("Math still works")
+      |> match_equal(4)
+      |> require_match("Math still works")
     }),
   ])
 }
@@ -28,10 +37,10 @@ pub fn tests() {
 pub fn main() {
   // Sequential execution for tests with shared state
   runner.new([tests()])
-  |> max_concurrency(1)
-  |> default_timeout_ms(30_000)
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_max_concurrency(1)
+  |> set_default_timeout_ms(30_000)
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }

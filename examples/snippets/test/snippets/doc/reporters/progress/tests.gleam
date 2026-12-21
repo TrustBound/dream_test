@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{AssertionOk}
 import dream_test/unit.{describe, it}
@@ -24,14 +24,14 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(3) <> "",
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the progress line to end with a full bar")
+      |> require_match("expected the progress line to end with a full bar")
     }),
     it_runs_in_child_vm("progress_reporter main ends with a full bar", fn() {
       // Act
@@ -42,14 +42,14 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(
+      |> match_equal(
         Ok(ChildRun(
           status: 0,
           output: progress_done_line(2) <> "",
           error_output: "",
         )),
       )
-      |> or_fail_with("expected the progress line to end with a full bar")
+      |> require_match("expected the progress line to end with a full bar")
     }),
     it("finished_line_ends_the_bar passes", fn() {
       // Act
@@ -58,8 +58,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected finished_line_ends_the_bar to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected finished_line_ends_the_bar to pass")
     }),
     it("started_line_shows_an_empty_bar passes", fn() {
       // Act
@@ -68,8 +68,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected started_line_shows_an_empty_bar to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected started_line_shows_an_empty_bar to pass")
     }),
     it("started_render_is_an_empty_bar passes", fn() {
       // Act
@@ -78,8 +78,8 @@ pub fn tests() -> TestSuite {
       // Assert
       result
       |> should
-      |> be_equal(Ok(AssertionOk))
-      |> or_fail_with("expected started_render_is_an_empty_bar to pass")
+      |> match_equal(Ok(AssertionOk))
+      |> require_match("expected started_render_is_an_empty_bar to pass")
     }),
   ])
 }

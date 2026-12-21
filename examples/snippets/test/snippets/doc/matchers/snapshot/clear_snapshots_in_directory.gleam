@@ -1,6 +1,6 @@
 import dream_test/file.{error_to_string, write}
 import dream_test/matchers.{
-  be_equal, clear_snapshots_in_directory, or_fail_with, should,
+  delete_snapshots_in_directory, match_equal, require_match, should,
 }
 import dream_test/types.{type AssertionResult}
 import gleam/result.{map_error, try}
@@ -14,8 +14,8 @@ pub fn clear_two_snapshots() -> Result(AssertionResult, String) {
   use _ <- try(write(first_snapshot, "a") |> map_error(error_to_string))
   use _ <- try(write(second_snapshot, "b") |> map_error(error_to_string))
 
-  clear_snapshots_in_directory(directory)
+  delete_snapshots_in_directory(directory)
   |> should
-  |> be_equal(Ok(2))
-  |> or_fail_with("expected two deleted snapshots")
+  |> match_equal(Ok(2))
+  |> require_match("expected two deleted snapshots")
 }

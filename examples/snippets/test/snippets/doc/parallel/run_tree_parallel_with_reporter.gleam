@@ -9,12 +9,14 @@ import gleam/option.{None}
 
 pub fn tree() -> Tree(Nil) {
   types.tree("suite", Nil, [
-    it("passes", fn() { Ok(succeed()) }),
-  ])
-}
+    it("passes", fn() {
+      // Act
+      let outcome = succeed()
 
-fn ignore(_text: String) -> Nil {
-  Nil
+      // Assert
+      Ok(outcome)
+    }),
+  ])
 }
 
 pub fn main() -> List(TestResult) {
@@ -42,4 +44,8 @@ pub fn main() -> List(TestResult) {
     outer_setups: _outer_setups,
   ) = parallel_result
   results
+}
+
+fn ignore(_text: String) -> Nil {
+  Nil
 }

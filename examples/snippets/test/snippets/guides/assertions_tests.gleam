@@ -1,6 +1,6 @@
 //// The tests of the outputs that the guide on matchers shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/types.{BddFailuresOnly}
 import dream_test/runner.{new, run, silent}
 import dream_test/suite.{type TestSuite}
@@ -22,8 +22,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_assertions_failures"))
-      |> or_fail_with("expected test/outputs/guide_assertions_failures.txt")
+      |> match_equal(expected("guide_assertions_failures"))
+      |> require_match("expected test/outputs/guide_assertions_failures.txt")
     }),
     it("the failure reasons check passes", fn() {
       // Act
@@ -32,8 +32,8 @@ pub fn tests() -> TestSuite {
       // Assert
       Ok(report)
       |> should
-      |> be_equal(expected("guide_assertions_reasons"))
-      |> or_fail_with("expected test/outputs/guide_assertions_reasons.txt")
+      |> match_equal(expected("guide_assertions_reasons"))
+      |> require_match("expected test/outputs/guide_assertions_reasons.txt")
     }),
   ])
 }

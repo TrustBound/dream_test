@@ -1,5 +1,5 @@
 import app/cart.{total}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import snippets/doc/coverage/tests.{cart_covered_table}
@@ -26,7 +26,7 @@ pub fn tests() -> TestSuite {
         // Assert
         result
         |> should
-        |> be_equal(
+        |> match_equal(
           Ok(ChildRun(
             status: 0,
             output: "\n"
@@ -35,7 +35,7 @@ pub fn tests() -> TestSuite {
             error_output: "",
           )),
         )
-        |> or_fail_with("expected the coverage table of the cart test")
+        |> require_match("expected the coverage table of the cart test")
       },
     ),
     it("table_of_one_file gives the table of one file", fn() {
@@ -45,10 +45,10 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "\nCoverage\nFile         Lines  Cover\nsrc/a.gleam  1/2    50.0%\nTotal        1/2    50.0%\n",
       )
-      |> or_fail_with("expected the table of one file")
+      |> require_match("expected the table of one file")
     }),
     it("no_source_files_block says what failed and why", fn() {
       // Act
@@ -57,14 +57,14 @@ pub fn tests() -> TestSuite {
       // Assert
       text
       |> should
-      |> be_equal(
+      |> match_equal(
         "\nCoverage failed\n"
         <> "  Found no .gleam or .erl files in the source directory \"lib\".\n"
         <> "  Reason: the directory exists, but coverage has nothing in it to measure.\n"
         <> "  Fix: set the directory that holds your code with coverage.source_directory(...).\n"
         <> "\nTests: 3 passed. Exit status 1, because coverage was requested and did not complete.\n",
       )
-      |> or_fail_with("expected the block of a coverage failure")
+      |> require_match("expected the block of a coverage failure")
     }),
   ])
 }

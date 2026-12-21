@@ -14,53 +14,55 @@
 //// module follows the recipe in the `dream_test/coverage` docs, "Coverage
 //// from other BEAM instances".
 
-import coverage_fixtures/nested/deep
-import coverage_fixtures/sample
-import dream_test/coverage.{type CoverageSession}
-import gleam/int
-import gleam/io
-import gleam/string
+import coverage_fixtures/nested/deep.{answer}
+import coverage_fixtures/sample.{classify}
+import dream_test/coverage.{
+  type CoverageSession, finish, new, set_lcov_path, set_source_directory, start,
+}
+import dream_test/reporters/coverage.{format_coverage_error} as _
+import gleam/int.{to_string}
+import gleam/io.{println}
 
 /// The LCOV file the server writes when it stops.
 pub fn lcov_path() -> String {
   "build/coverage/servers/fixture_server.info"
 }
 
-@external(erlang, "dream_test_coverage_test_ffi", "read_line")
-fn read_line() -> Result(String, Nil)
-
 /// Start coverage, then serve requests until `stop`.
 pub fn main() -> Nil {
   let config =
-    coverage.new()
-    |> coverage.source_directory("test/coverage_fixtures")
-    |> coverage.lcov_path(lcov_path())
-  case coverage.start(config) {
+    new()
+    |> set_source_directory("test/coverage_fixtures")
+    |> set_lcov_path(lcov_path())
+  case start(config) {
     Ok(session) -> serve(session)
     Error(error) ->
-      io.println("coverage did not start: " <> string.inspect(error))
+      println("coverage did not start: " <> format_coverage_error(error))
   }
 }
 
+@external(erlang, "dream_test_coverage_test_ffi", "read_line")
+fn read_line() -> Result(String, Nil)
+
 fn serve(session: CoverageSession) -> Nil {
   case read_line() {
-    Ok("classify") -> reply_then_serve(session, sample.classify(1))
-    Ok("answer") -> reply_then_serve(session, int.to_string(deep.answer()))
+    Ok("classify") -> reply_then_serve(session, classify(1))
+    Ok("answer") -> reply_then_serve(session, to_string(answer()))
     Ok("stop") | Error(Nil) -> stop(session)
     Ok(request) -> reply_then_serve(session, "unknown request: " <> request)
   }
 }
 
 fn reply_then_serve(session: CoverageSession, reply: String) -> Nil {
-  io.println(reply)
+  println(reply)
   serve(session)
 }
 
 /// The server's stop path: finish coverage before the BEAM halts, so the
 /// LCOV file is written.
 fn stop(session: CoverageSession) -> Nil {
-  case coverage.finish(session) {
-    Ok(_report) -> io.println("stopped")
-    Error(error) -> io.println("coverage failed: " <> string.inspect(error))
+  case finish(session) {
+    Ok(_report) -> println("stopped")
+    Error(error) -> println("coverage failed: " <> format_coverage_error(error))
   }
 }

@@ -1,0 +1,9 @@
+name = "standards"
+version = "0.0.0"
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+
+[dev-dependencies]
+dream_quality = "1.0.0"
+dream_standards = "1.0.0"

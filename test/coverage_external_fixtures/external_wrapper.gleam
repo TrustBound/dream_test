@@ -13,9 +13,6 @@ pub fn double_with_body(number: Int) -> Int {
   number * 2
 }
 
-@external(erlang, "coverage_fixture_ffi", "double")
-fn private_double(number: Int) -> Int
-
 pub fn quadruple(number: Int) -> Int {
   private_double(double(number))
 }
@@ -23,3 +20,6 @@ pub fn quadruple(number: Int) -> Int {
 pub fn double_reference() -> fn(Int) -> Int {
   double
 }
+
+@external(erlang, "coverage_fixture_ffi", "double")
+fn private_double(number: Int) -> Int

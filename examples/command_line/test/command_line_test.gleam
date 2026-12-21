@@ -1,10 +1,11 @@
 import command_line
-import dream_test/coverage.{minimum_percent, show_missing}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage.{set_minimum_percent, set_show_missing}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/reporters/progress
 import dream_test/runner.{
-  default_timeout_ms, exit_on_failure, progress_reporter, results_reporters,
+  set_default_timeout_ms, set_exit_on_failure, set_progress_reporter,
+  set_results_reporters,
 }
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
@@ -15,15 +16,15 @@ import gleam/result.{map_error, try}
 // qualified. `runner.coverage` has the name of the `coverage` module.
 pub fn main() {
   runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> default_timeout_ms(30_000)
+  |> set_progress_reporter(progress.new())
+  |> set_results_reporters([bdd.new()])
+  |> set_default_timeout_ms(30_000)
   |> runner.coverage(
     coverage.new()
-    |> show_missing()
-    |> minimum_percent(100.0),
+    |> set_show_missing()
+    |> set_minimum_percent(100.0),
   )
-  |> exit_on_failure()
+  |> set_exit_on_failure()
   |> runner.run()
 }
 
@@ -33,42 +34,54 @@ pub fn run_main(_input: Nil) -> Nil {
   command_line.main()
 }
 
+pub fn tests() -> TestSuite {
+  describe("command_line", [
+    it("prints a greeting", fn() {
+      // Act
+      use outcome <- try(run_with(["greet", "Ada"]))
+
+      // Assert
+      outcome.stdout
+      |> should
+      |> match_equal("Hello, Ada!\n")
+      |> require_match("expected the greeting on stdout")
+    }),
+    it("ends with exit code 1 for an unknown command", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.exit_code
+      |> should
+      |> match_equal(1)
+      |> require_match("expected exit code 1")
+    }),
+    it("ends an unknown command with a halt", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.ending
+      |> should
+      |> match_equal(Halted)
+      |> require_match("expected a halt")
+    }),
+    it("prints the usage to stderr for an unknown command", fn() {
+      // Act
+      use outcome <- try(run_with(["wave"]))
+
+      // Assert
+      outcome.stderr
+      |> should
+      |> match_equal("usage: greet <name>\n")
+      |> require_match("expected the usage on stderr")
+    }),
+  ])
+}
+
 fn run_with(command: List(String)) -> Result(VmOutcome, String) {
   vm.new()
   |> arguments(command)
   |> vm.run(main: run_main, input: Nil)
   |> map_error(format_error)
-}
-
-pub fn tests() -> TestSuite {
-  describe("command_line", [
-    it("prints a greeting", fn() {
-      use outcome <- try(run_with(["greet", "Ada"]))
-      outcome.stdout
-      |> should
-      |> be_equal("Hello, Ada!\n")
-      |> or_fail_with("expected the greeting on stdout")
-    }),
-    it("ends with exit code 1 for an unknown command", fn() {
-      use outcome <- try(run_with(["wave"]))
-      outcome.exit_code
-      |> should
-      |> be_equal(1)
-      |> or_fail_with("expected exit code 1")
-    }),
-    it("ends an unknown command with a halt", fn() {
-      use outcome <- try(run_with(["wave"]))
-      outcome.ending
-      |> should
-      |> be_equal(Halted)
-      |> or_fail_with("expected a halt")
-    }),
-    it("prints the usage to stderr for an unknown command", fn() {
-      use outcome <- try(run_with(["wave"]))
-      outcome.stderr
-      |> should
-      |> be_equal("usage: greet <name>\n")
-      |> or_fail_with("expected the usage on stderr")
-    }),
-  ])
 }

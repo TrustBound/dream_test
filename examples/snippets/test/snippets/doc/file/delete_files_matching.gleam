@@ -1,5 +1,5 @@
 import dream_test/file.{delete_files_matching, error_to_string, write}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/process.{unique_port}
 import dream_test/types.{type AssertionResult}
 import gleam/int.{to_string}
@@ -18,6 +18,6 @@ pub fn deletes_two_snapshots() -> Result(AssertionResult, String) {
 
   delete_files_matching(directory, ".snap")
   |> should
-  |> be_equal(Ok(2))
-  |> or_fail_with("expected two deleted snapshots")
+  |> match_equal(Ok(2))
+  |> require_match("expected two deleted snapshots")
 }

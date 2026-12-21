@@ -1,5 +1,5 @@
-import dream_test/coverage/html.{combined}
-import dream_test/coverage/report.{LineCoverage, file, new}
+import dream_test/coverage_reports/html.{combined}
+import dream_test/coverage_reports/report.{LineCoverage, file, new}
 import gleam/dict.{from_list}
 
 pub fn combined_page() -> String {

@@ -4,7 +4,11 @@
 
 Dream Test 1.0.1 is a documentation-focused patch release. All README code examples are now backed by tested source files, ensuring documentation accuracy.
 
-## What's Changed
+## Key Highlights
+
+The README examples now come from tested source files.
+
+## What's New
 
 ### Documentation Improvements
 
@@ -62,11 +66,10 @@ This release contains no breaking changes or code modifications. All functionali
 
 **Full Changelog:** [CHANGELOG.md](https://github.com/TrustBound/dream_test/blob/main/CHANGELOG.md)
 
+## Testing
 
+Exercise the examples referenced from the README alongside the package tests.
 
+## Community
 
-
-
-
-
-
+[Report issues](https://github.com/TrustBound/dream_test/issues) with the Gleam and Erlang versions and a small reproducer.

@@ -1,6 +1,6 @@
-import dream_test/vm.{type VmConfig, new, timeout_ms}
+import dream_test/vm.{type VmConfig, new, set_timeout_ms}
 
 pub fn with_one_minute() -> VmConfig {
   new()
-  |> timeout_ms(60_000)
+  |> set_timeout_ms(60_000)
 }

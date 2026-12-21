@@ -47,7 +47,7 @@ Hooks go in the list of a `describe` or a `group`, next to the tests. Each one i
 | Fresh state for every test, such as an empty table | `before_each` and `after_each` | They run around each test of the group. `after_each` runs even when the test fails. |
 | One expensive resource for all tests of a group, such as a fixture file | `before_all` and `after_all` | They run once for the group, before its first test and after its last. |
 | The tests need the value that the setup made, such as a connection | `unit_context.describe` with `context.setup` | The setup returns a value, and every test gets it. See [Share a context between tests](https://github.com/TrustBound/dream_test/blob/main/docs/guides/context-aware-tests.md). |
-| The same setup for every suite of a run, such as a database server | `runner.before_all_suites`, `runner.before_each_suite`, `runner.before_each_test` and their `after_` partners | Runner hooks wrap suites without changing them. |
+| The same setup for every suite of a run, such as a database server | `runner.add_before_all_suites`, `runner.add_before_each_suite`, `runner.add_before_each_test` and their `after_` partners | Runner hooks wrap suites without changing them. |
 | A few lines that the test reads to make sense | No hook. A named helper in the test body | A hook hides setup that explains the assertion. |
 
 A good rule of thumb: when the setup is infrastructure (start a server, make a temp folder), a hook makes the test clearer. When the setup is what the test is about, keep it in the test.
@@ -56,11 +56,11 @@ A good rule of thumb: when the setup is infrastructure (start a server, make a t
 
 These tests read a user from a file. `before_all` writes the file once, before the first test of the group. `after_all` deletes it after the last test:
 
-### Write a fixture file before the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_user_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Write a fixture file before the tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/hooks_user_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{delete, error_to_string, read, write}
-import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_ok, require_match, should}
 import dream_test/unit.{after_all, before_all, describe, it}
 import gleam/result.{map, map_error}
 import gleam/string.{uppercase}
@@ -73,19 +73,28 @@ pub fn tests() {
     before_all(write_alice),
     after_all(delete_alice),
     it("reads a user", fn() {
-      read(alice_file)
+      // Act
+      let actual_value = read(alice_file)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal("Alice")
-      |> or_fail_with("the file should hold Alice")
+      |> match_ok()
+      |> match_equal("Alice")
+      |> require_match("the file should hold Alice")
     }),
     it("reads the name in capitals", fn() {
-      read(alice_file)
-      |> map(uppercase)
+      // Act
+      let actual_value =
+        read(alice_file)
+        |> map(uppercase)
+
+      // Assert
+      actual_value
       |> should
-      |> be_ok()
-      |> be_equal("ALICE")
-      |> or_fail_with("the name should be ALICE in capitals")
+      |> match_ok()
+      |> match_equal("ALICE")
+      |> require_match("the name should be ALICE in capitals")
     }),
   ])
 }
@@ -118,12 +127,12 @@ A hook runs only when at least one of the tests it serves runs. A group with no 
 
 When groups nest, their hooks stack. This suite prints a line from each hook:
 
-### Print the order of the hooks <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_order.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Print the order of the hooks <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/hooks_order.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
-import dream_test/runner.{exit_on_failure, results_reporters, run}
+import dream_test/runner.{run, set_exit_on_failure, set_results_reporters}
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it,
 }
@@ -157,7 +166,10 @@ pub fn tests() {
         Ok(Nil)
       }),
       it("runs in the middle", fn() {
+        // Act
         println("      the test body")
+
+        // Assert
         Ok(succeed())
       }),
     ]),
@@ -166,15 +178,15 @@ pub fn tests() {
 
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 ```
 
 Its `main` prints this, and the exit status is 0:
 
-### The hooks in their order <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_order.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The hooks in their order <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_order.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 outer before_all
@@ -197,16 +209,17 @@ Setup runs from the outside in, and teardown from the inside out, like nested br
 
 Some setup belongs to the run, not to a suite: start a database server once, make a schema for each suite, log each test. Runner hooks do that without touching the suites. They go on the runner in `main`:
 
-### Hooks for the whole run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_runner_hooks.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Hooks for the whole run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/hooks_runner_hooks.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/matchers.{succeed}
 import dream_test/reporters/bdd
 import dream_test/runner.{
-  after_all_suites, before_all_suites, before_each_suite, before_each_test,
-  exit_on_failure, max_concurrency, results_reporters, run,
+  add_after_all_suites, add_before_all_suites, add_before_each_suite,
+  add_before_each_test, run, set_exit_on_failure, set_max_concurrency,
+  set_results_reporters,
 }
-import dream_test/types.{type SuiteInfo, type TestInfo, full_name}
+import dream_test/types.{type SuiteInfo, type TestInfo, get_full_name}
 import dream_test/unit.{describe, it}
 import gleam/int.{to_string}
 import gleam/io.{println}
@@ -215,26 +228,44 @@ import gleam/string.{join}
 
 pub fn cart_tests() {
   describe("Cart", [
-    it("starts empty", fn() { Ok(succeed()) }),
-    it("adds an item", fn() { Ok(succeed()) }),
+    it("starts empty", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
+    it("adds an item", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn checkout_tests() {
   describe("Checkout", [
-    it("charges the card", fn() { Ok(succeed()) }),
+    it("charges the card", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn main() {
   runner.new([cart_tests(), checkout_tests()])
-  |> max_concurrency(1)
-  |> before_all_suites(start_database)
-  |> after_all_suites(stop_database)
-  |> before_each_suite(create_schema)
-  |> before_each_test(log_test)
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
+  |> set_max_concurrency(1)
+  |> add_before_all_suites(start_database)
+  |> add_after_all_suites(stop_database)
+  |> add_before_each_suite(create_schema)
+  |> add_before_each_test(log_test)
+  |> set_results_reporters([bdd.new()])
+  |> set_exit_on_failure()
   |> run()
 }
 
@@ -254,14 +285,14 @@ fn create_schema(suite: SuiteInfo) -> Result(Nil, String) {
 }
 
 fn log_test(info: TestInfo) -> Result(Nil, String) {
-  println("    run " <> join(full_name(info.groups, info.name), " > "))
+  println("    run " <> join(get_full_name(info.groups, info.name), " > "))
   Ok(Nil)
 }
 ```
 
 The run prints:
 
-### The runner hooks around two suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_runner_hooks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The runner hooks around two suites <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_runner_hooks.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 start the database for 2 suites
@@ -284,19 +315,19 @@ What each runner hook gets:
 
 - `before_all_suites` and `after_all_suites` get the list of `SuiteInfo` of the run, after filtering.
 - `before_each_suite` and `after_each_suite` get one `SuiteInfo`: `name`, the top-level group name; `tests`, the `TestInfo` of each test that will run; and `source`.
-- `before_each_test` and `after_each_test` get one `TestInfo`: `name`, `groups` (outermost first), `tags` (with the tags of the groups), `kind` (`Unit`, or `GherkinScenario(scenario_id:, feature:, rule:)` for a scenario) and `source`. `types.full_name(info.groups, info.name)` gives the whole path, as in `Cart > starts empty`.
+- `before_each_test` and `after_each_test` get one `TestInfo`: `name`, `groups` (outermost first), `tags` (with the tags of the groups), `kind` (`Unit`, or `GherkinScenario(scenario_id:, feature:, rule:)` for a scenario) and `source`. `types.get_full_name(info.groups, info.name)` gives the whole path, as in `Cart > starts empty`.
 
 Every runner hook returns `Result(Nil, String)`. The test hooks don't get the context of the test: one run can hold suites with different context types.
 
 `source` is best effort. For a suite from module discovery, it's the Erlang module name, for example `unit@cart_test` for `test/unit/cart_test.gleam`. For a Gherkin suite from feature discovery, it's the `.feature` path, also when a discovered module returns that suite. A suite you build by hand has `None`.
 
-This example sets `runner.max_concurrency(1)` so the `run` lines come out in a fixed order for this page. With the default, the tests of a group run at the same time, and their `before_each_test` lines can come in any order.
+This example sets `runner.set_max_concurrency(1)` so the `run` lines come out in a fixed order for this page. With the default, the tests of a group run at the same time, and their `before_each_test` lines can come in any order.
 
 ## When a setup hook fails
 
 A setup hook fails when it returns `Error(message)`, crashes or times out. The tests it serves don't run, and each one gets the status `SetupFailed`:
 
-### A before_each hook that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/setup_failure.gleam#L8-L17"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A before_each hook that fails <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/hooks/setup_failure.gleam#L8-L21"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn setup_failure_tests() {
@@ -304,14 +335,18 @@ pub fn setup_failure_tests() {
     before_each(fn() { Error("could not connect to database") }),
     it("will not run", fn() {
       // This won't execute.
+
+      // Act
       println("nope")
+
+      // Assert
       Ok(succeed())
     }),
   ])
 }
 ```
 
-### The report of a failed setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_setup_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a failed setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_setup_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Setup failures
@@ -338,18 +373,24 @@ The same rule holds for every setup hook: `before_all`, `before_each`, a context
 
 A teardown hook that fails can't undo a test that already passed, so the tests keep their status. The failure goes into its own list in the run report, and the run fails:
 
-### An after_all hook that fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/hooks/teardown_failure.gleam#L9-L14"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### An after_all hook that fails <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/hooks/teardown_failure.gleam#L9-L20"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 pub fn cleanup_failure_tests() {
   describe("Database", [
     after_all(fn() { Error("could not drop the test schema") }),
-    it("saves a user", fn() { Ok(succeed()) }),
+    it("saves a user", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 ```
 
-### The report of a failed teardown <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_teardown_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a failed teardown <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_teardown_failure.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Database
@@ -362,20 +403,20 @@ Setup and teardown failures:
 Summary: 1 run, 0 failed, 1 passed, 1 teardown failed in 0ms
 ```
 
-The test passed, and `Setup and teardown failures:` names the hook, where it ran and its message. The summary counts `1 teardown failed`, and with `runner.exit_on_failure()` the exit status is 1. Every other teardown hook still runs. In code, `types.report_hook_failures(report)` gives the failures as `TeardownFailed(hook:, path:, message:)` values, and the JSON reporter writes them in `hook_failures`.
+The test passed, and `Setup and teardown failures:` names the hook, where it ran and its message. The summary counts `1 teardown failed`, and with `runner.set_exit_on_failure()` the exit status is 1. Every other teardown hook still runs. In code, `types.get_hook_failures(report)` gives the failures as `TeardownFailed(hook:, path:, message:)` values, and the JSON reporter writes them in `hook_failures`.
 
 This holds for `after_each`, `after_all`, a context teardown, and the runner hooks `after_each_test`, `after_each_suite` and `after_all_suites`.
 
 ## When a hook hangs
 
-The runner waits for each hook as long as the default timeout, 5000 ms unless you set `runner.default_timeout_ms`. A setup hook that doesn't return in time fails the tests it serves, and the run goes on. Here `before_all` sleeps for a second, and the run allows 200 ms. The module also checks its own report, in `tests()`:
+The runner waits for each hook as long as the default timeout, 5000 ms unless you set `runner.set_default_timeout_ms`. A setup hook that doesn't return in time fails the tests it serves, and the run goes on. Here `before_all` sleeps for a second, and the run allows 200 ms. The module also checks its own report, in `tests()`:
 
-### A setup hook slower than the timeout <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_slow_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### A setup hook slower than the timeout <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/hooks_slow_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/matchers.{match_equal, require_match, should, succeed}
 import dream_test/reporters/summary.{count}
-import dream_test/runner.{default_timeout_ms, new, run, silent}
+import dream_test/runner.{new, run, set_default_timeout_ms, silent}
 import dream_test/types.{type RunReport}
 import dream_test/unit.{before_all, describe, it}
 import gleam/erlang/process.{sleep}
@@ -387,13 +428,19 @@ pub fn slow_setup_tests() {
       sleep(1000)
       Ok(Nil)
     }),
-    it("finds a document", fn() { Ok(succeed()) }),
+    it("finds a document", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 
 pub fn run_with_a_short_timeout() -> RunReport {
   new([slow_setup_tests()])
-  |> default_timeout_ms(200)
+  |> set_default_timeout_ms(200)
   |> silent()
   |> run()
 }
@@ -407,14 +454,14 @@ pub fn tests() {
       // Assert
       count(report).setup_failed
       |> should
-      |> be_equal(1)
-      |> or_fail_with("the test should be SetupFailed")
+      |> match_equal(1)
+      |> require_match("the test should be SetupFailed")
     }),
   ])
 }
 ```
 
-### The report of a setup that timed out <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_timeout.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of a setup that timed out <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_timeout.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 Search index
@@ -443,7 +490,7 @@ On the BEAM, a resource often lives as long as the process that started it: an E
 |---|---|---|
 | `before_all_suites`, `after_all_suites` | one setup process for the whole run | the default timeout, for each hook |
 | `before_each_suite`, `after_each_suite` | one setup process for each suite | the default timeout of the suite, for each hook |
-| the context setup and teardown (`context.setup`, `steps.new_with_setup`) | one setup process for each tree that has them, started after `before_each_suite` | the default timeout of the suite, for each |
+| the context setup and teardown (`context.setup`, `steps.create_with_setup`) | one setup process for each tree that has them, started after `before_each_suite` | the default timeout of the suite, for each |
 | `before_all`, `after_all` | one setup process for each group | the default timeout, for each hook |
 | `before_each_test`, `before_each`, the body, `after_each`, `after_each_test` | one process for each test | the default timeout for each hook, the test timeout for the body |
 
@@ -463,11 +510,11 @@ Hooks don't make tests run one at a time. The tests of a group still run in para
 
 A teardown hook that doesn't clean up passes every test and leaves a mess for the next run. You can check it: run the suite silently, then look at the world it left behind.
 
-### Check that the cleanup hook cleans up <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/guides/hooks_check_cleanup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Check that the cleanup hook cleans up <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/hooks_check_cleanup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
 import dream_test/file.{NotFound, read}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/unit.{describe, it}
 import snippets/guides/hooks_user_files.{alice_file}
@@ -487,8 +534,8 @@ pub fn tests() {
       // Assert
       after_the_run
       |> should
-      |> be_equal(Error(NotFound(alice_file)))
-      |> or_fail_with("after_all should delete the file")
+      |> match_equal(Error(NotFound(alice_file)))
+      |> require_match("after_all should delete the file")
     }),
   ])
 }
@@ -496,7 +543,7 @@ pub fn tests() {
 
 After the run, the file must be gone, so `file.read` gives exactly `Error(NotFound(alice_file))`. If someone removes the `after_all`, this test fails and shows the file's content in place of the error. The report:
 
-### The report of the cleanup check <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_hooks_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### The report of the cleanup check <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_hooks_check.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```text
 The user file hooks
@@ -505,7 +552,7 @@ The user file hooks
 Summary: 1 run, 0 failed, 1 passed in 0ms
 ```
 
-The same shape tests any hook: run the suite with `runner.silent()`, then check what the hooks did, or check the report with `types.report_hook_failures`.
+The same shape tests any hook: run the suite with `runner.silent()`, then check what the hooks did, or check the report with `types.get_hook_failures`.
 
 ## Common pitfalls
 
@@ -517,7 +564,7 @@ The same shape tests any hook: run the suite with `runner.silent()`, then check 
 
 **An empty group for a hook.** *Symptom:* a `before_all` in a group with no tests never runs. *Fix:* hooks run only for tests that run. Put the hook in a group with tests, or use a runner hook.
 
-**A slow setup with the default timeout.** *Symptom:* `hook timed out in ...` on a slow CI machine. *Fix:* raise `runner.default_timeout_ms`, or set a timeout for the suites that need it with `runner.add_suites_with_config`.
+**A slow setup with the default timeout.** *Symptom:* `hook timed out in ...` on a slow CI machine. *Fix:* raise `runner.set_default_timeout_ms`, or set a timeout for the suites that need it with `runner.add_suites_with_config`.
 
 ## Where to go next
 

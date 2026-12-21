@@ -8,16 +8,111 @@
 //// `src` folder of the working directory, and each project needs its own.
 
 import dream_test/child_timeout.{describe_with_child_timeout}
-import dream_test/coverage
-import dream_test/coverage/report
+import dream_test/coverage.{new, omit_lcov, set_source_directory}
 import dream_test/coverage_child_support.{
   add_source, child_project, compile_like_new_gleam, compile_like_old_gleam,
   compile_source, run_in_child,
 }
 import dream_test/coverage_project_support.{measure}
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/coverage_reports/report.{get_inexact_line_files}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/unit.{it}
-import gleam/result
+import gleam/result.{map, map_error}
+
+pub fn tests() {
+  describe_with_child_timeout("coverage line accuracy", [
+    it("marks a .gleam file built from generated Erlang source", fn() {
+      // Act
+      let actual_value =
+        run_in_child(fn() {
+          let _ = child_project("old_gleam")
+          add_source("legacy.gleam", gleam_source())
+          compile_like_old_gleam("legacy", generated_erlang_source())
+          inexact_line_files_of_project()
+        })
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok(Ok(["src/legacy.gleam"])))
+      |> require_match("expected src/legacy.gleam to be marked")
+    }),
+    it("lists marked files sorted by path", fn() {
+      // Act
+      let actual_value =
+        run_in_child(fn() {
+          let _ = child_project("old_gleam_sorted")
+          add_source("zebra.gleam", gleam_source())
+          add_source("apple.gleam", gleam_source())
+          compile_like_old_gleam("zebra", generated_erlang_source_for("zebra"))
+          compile_like_old_gleam("apple", generated_erlang_source_for("apple"))
+          inexact_line_files_of_project()
+        })
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok(Ok(["src/apple.gleam", "src/zebra.gleam"])))
+      |> require_match("expected apple, then zebra")
+    }),
+    it("does not mark a .gleam file built from abstract code", fn() {
+      // Act
+      let actual_value =
+        run_in_child(fn() {
+          let _ = child_project("new_gleam")
+          add_source("legacy.gleam", gleam_source())
+          compile_like_new_gleam(
+            "legacy",
+            generated_erlang_source(),
+            "src/legacy.gleam",
+          )
+          inexact_line_files_of_project()
+        })
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok(Ok([])))
+      |> require_match("expected no marked files")
+    }),
+    it("does not mark an .erl file", fn() {
+      // Act
+      let actual_value =
+        run_in_child(fn() {
+          let _ = child_project("erlang_source")
+          add_source("legacy_ffi.erl", erlang_ffi_source())
+          compile_source("legacy_ffi.erl")
+          inexact_line_files_of_project()
+        })
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok(Ok([])))
+      |> require_match("expected no marked files")
+    }),
+    it("does not mark the fixture modules that Gleam 1.19 built", fn() {
+      // Act
+      let actual_value =
+        run_in_child(fn() {
+          measure(
+            new()
+              |> set_source_directory("test/coverage_fixtures")
+              |> omit_lcov(),
+            fn() { Nil },
+          )
+          |> map(get_inexact_line_files)
+          |> map_error(fn(_error) { "coverage failed" })
+        })
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(Ok(Ok([])))
+      |> require_match("expected no marked fixture files")
+    }),
+  ])
+}
 
 fn gleam_source() -> String {
   "pub fn classify(number: Int) -> String {\n"
@@ -63,81 +158,11 @@ fn erlang_ffi_source() -> String {
 }
 
 fn project_config() {
-  coverage.new() |> coverage.no_lcov()
+  new() |> omit_lcov()
 }
 
 fn inexact_line_files_of_project() -> Result(List(String), String) {
   measure(project_config(), fn() { Nil })
-  |> result.map(report.inexact_line_files)
-  |> result.map_error(fn(_error) { "coverage failed" })
-}
-
-pub fn tests() {
-  describe_with_child_timeout("coverage line accuracy", [
-    it("marks a .gleam file built from generated Erlang source", fn() {
-      run_in_child(fn() {
-        let _ = child_project("old_gleam")
-        add_source("legacy.gleam", gleam_source())
-        compile_like_old_gleam("legacy", generated_erlang_source())
-        inexact_line_files_of_project()
-      })
-      |> should
-      |> be_equal(Ok(Ok(["src/legacy.gleam"])))
-      |> or_fail_with("expected src/legacy.gleam to be marked")
-    }),
-    it("lists marked files sorted by path", fn() {
-      run_in_child(fn() {
-        let _ = child_project("old_gleam_sorted")
-        add_source("zebra.gleam", gleam_source())
-        add_source("apple.gleam", gleam_source())
-        compile_like_old_gleam("zebra", generated_erlang_source_for("zebra"))
-        compile_like_old_gleam("apple", generated_erlang_source_for("apple"))
-        inexact_line_files_of_project()
-      })
-      |> should
-      |> be_equal(Ok(Ok(["src/apple.gleam", "src/zebra.gleam"])))
-      |> or_fail_with("expected apple, then zebra")
-    }),
-    it("does not mark a .gleam file built from abstract code", fn() {
-      run_in_child(fn() {
-        let _ = child_project("new_gleam")
-        add_source("legacy.gleam", gleam_source())
-        compile_like_new_gleam(
-          "legacy",
-          generated_erlang_source(),
-          "src/legacy.gleam",
-        )
-        inexact_line_files_of_project()
-      })
-      |> should
-      |> be_equal(Ok(Ok([])))
-      |> or_fail_with("expected no marked files")
-    }),
-    it("does not mark an .erl file", fn() {
-      run_in_child(fn() {
-        let _ = child_project("erlang_source")
-        add_source("legacy_ffi.erl", erlang_ffi_source())
-        compile_source("legacy_ffi.erl")
-        inexact_line_files_of_project()
-      })
-      |> should
-      |> be_equal(Ok(Ok([])))
-      |> or_fail_with("expected no marked files")
-    }),
-    it("does not mark the fixture modules that Gleam 1.19 built", fn() {
-      run_in_child(fn() {
-        measure(
-          coverage.new()
-            |> coverage.source_directory("test/coverage_fixtures")
-            |> coverage.no_lcov(),
-          fn() { Nil },
-        )
-        |> result.map(report.inexact_line_files)
-        |> result.map_error(fn(_error) { "coverage failed" })
-      })
-      |> should
-      |> be_equal(Ok(Ok([])))
-      |> or_fail_with("expected no marked fixture files")
-    }),
-  ])
+  |> map(get_inexact_line_files)
+  |> map_error(fn(_error) { "coverage failed" })
 }

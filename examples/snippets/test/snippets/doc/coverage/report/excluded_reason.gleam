@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{excluded_file, excluded_reason}
+import dream_test/coverage_reports/report.{excluded_file, get_excluded_reason}
 import gleam/option.{type Option, Some}
 
 pub fn excluded_reason_is_generated_code() -> Option(String) {
@@ -7,6 +7,6 @@ pub fn excluded_reason_is_generated_code() -> Option(String) {
     pattern: "src/app/generated/**",
     reason: Some("generated code"),
   )
-  |> excluded_reason()
+  |> get_excluded_reason()
   // -> Some("generated code")
 }

@@ -10,24 +10,28 @@
 ////
 //// ## Example
 ////
-//// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/context.{value}
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
 //// import dream_test/unit_context.{describe, it}
 ////
-//// fn is_empty(items: List(String)) -> Result(AssertionResult, String) {
-////   items
-////   |> should
-////   |> be_equal([])
-////   |> or_fail_with("expected an empty cart")
+//// pub fn cart_suite() -> TestSuite {
+////   describe("Cart", value([]), [it("starts empty", assert_empty)])
 //// }
 ////
-//// pub fn cart_suite() -> TestSuite {
-////   describe("Cart", value([]), [it("starts empty", is_empty)])
+//// fn assert_empty(items: List(String)) -> Result(AssertionResult, String) {
+////   // Act
+////   let actual_value = items
+////
+////   // Assert
+////   actual_value
+////   |> should
+////   |> match_equal([])
+////   |> require_match("expected an empty cart")
 //// }
 //// ```
 
@@ -56,24 +60,28 @@ pub opaque type Context(a) {
 ///
 /// ## Example
 ///
-/// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Give a suite a fixed context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/context/value.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit_context.{describe, it}
 ///
-/// fn is_empty(items: List(String)) -> Result(AssertionResult, String) {
-///   items
-///   |> should
-///   |> be_equal([])
-///   |> or_fail_with("expected an empty cart")
+/// pub fn cart_suite() -> TestSuite {
+///   describe("Cart", value([]), [it("starts empty", assert_empty)])
 /// }
 ///
-/// pub fn cart_suite() -> TestSuite {
-///   describe("Cart", value([]), [it("starts empty", is_empty)])
+/// fn assert_empty(items: List(String)) -> Result(AssertionResult, String) {
+///   // Act
+///   let actual_value = items
+///
+///   // Assert
+///   actual_value
+///   |> should
+///   |> match_equal([])
+///   |> require_match("expected an empty cart")
 /// }
 /// ```
 pub fn value(value: a) -> Context(a) {
@@ -111,17 +119,23 @@ pub fn value(value: a) -> Context(a) {
 ///
 /// ## Example
 ///
-/// ### Get the context from a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/context/setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Get the context from a setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/context/setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{setup}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
 /// import dream_test/unit_context.{describe, it}
 ///
 /// pub type Server {
 ///   Server(port: Int)
+/// }
+///
+/// pub fn server_suite() -> TestSuite {
+///   describe("Server", setup(start_server, teardown: stop_server), [
+///     it("answers a ping", answers_a_ping),
+///   ])
 /// }
 ///
 /// fn start_server() -> Result(Server, String) {
@@ -133,16 +147,14 @@ pub fn value(value: a) -> Context(a) {
 /// }
 ///
 /// fn answers_a_ping(server: Server) -> Result(AssertionResult, String) {
-///   server.port
-///   |> should
-///   |> be_equal(8080)
-///   |> or_fail_with("expected the server on port 8080")
-/// }
+///   // Act
+///   let actual_value = server.port
 ///
-/// pub fn server_suite() -> TestSuite {
-///   describe("Server", setup(start_server, teardown: stop_server), [
-///     it("answers a ping", answers_a_ping),
-///   ])
+///   // Assert
+///   actual_value
+///   |> should
+///   |> match_equal(8080)
+///   |> require_match("expected the server on port 8080")
 /// }
 /// ```
 pub fn setup(

@@ -7,7 +7,13 @@ import gleam/io.{print, print_error}
 
 pub fn tests() -> TestSuite {
   describe("Example", [
-    it("works", fn() { Ok(succeed()) }),
+    it("works", fn() {
+      // Act
+      let outcome = succeed()
+
+      // Assert
+      Ok(outcome)
+    }),
   ])
 }
 

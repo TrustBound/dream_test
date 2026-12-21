@@ -2,7 +2,7 @@
 //// test runs the code of a step and compares what it prints with the
 //// output file that the guide shows.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe}
 import snippets_child_vm.{it_runs_in_child_vm}
@@ -18,8 +18,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_getting_started_first_run"))
-      |> or_fail_with(
+      |> match_equal(expected_run(0, "guide_getting_started_first_run"))
+      |> require_match(
         "expected test/outputs/guide_getting_started_first_run.txt",
       )
     }),
@@ -31,8 +31,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(1, "guide_getting_started_failing_run"))
-      |> or_fail_with(
+      |> match_equal(expected_run(1, "guide_getting_started_failing_run"))
+      |> require_match(
         "expected test/outputs/guide_getting_started_failing_run.txt",
       )
     }),
@@ -44,8 +44,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(1, "guide_getting_started_wrong_pattern"))
-      |> or_fail_with(
+      |> match_equal(expected_run(1, "guide_getting_started_wrong_pattern"))
+      |> require_match(
         "expected test/outputs/guide_getting_started_wrong_pattern.txt",
       )
     }),
@@ -57,8 +57,8 @@ pub fn tests() -> TestSuite {
       // Assert
       run
       |> should
-      |> be_equal(expected_run(0, "guide_getting_started_discovery"))
-      |> or_fail_with(
+      |> match_equal(expected_run(0, "guide_getting_started_discovery"))
+      |> require_match(
         "expected test/outputs/guide_getting_started_discovery.txt",
       )
     }),

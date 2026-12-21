@@ -86,9 +86,11 @@ Use `feature/` for new features, `fix/` for bug fixes.
 
 ### 3. Test
 
-`make all` runs what CI runs, then the other example projects. `make check` runs only what CI runs, with this script:
+Use `make check BASE=origin/release/4.0.0` on a feature branch targeting that release. Set `BASE` to the actual target for a different branch. The independent `standards/` project runs the full published rules and an extra pass for current assertion names. This keeps Dream Test out of its own development dependency graph. CI also checks the pull request title, labels and completed review checklist.
 
-#### What CI runs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/check.sh"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+`make all` includes the other example projects. Run `make recording` for HTTP and database playback. After the standards checks, `make check` runs the following script.
+
+#### What CI runs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/scripts/check.sh"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```sh
 #!/bin/sh
@@ -107,7 +109,7 @@ gleam format --check
 gleam test
 ```
 
-The other targets: `make test` runs the dream_test tests only, `make snippets` runs the tests of the snippets project, `make check-snippets` runs only the check of the code blocks of the docs, `make examples` runs the other example projects, `make build` compiles, and `make format` formats the code.
+The other targets: `make test` runs the dream_test tests only, `make snippets` runs the tests of the snippets project, `make check-snippets` runs playback and checks the code blocks in the docs, `make examples` runs the other example projects, `make build` compiles, and `make format` formats the code.
 
 ### 4. Commit
 
@@ -184,10 +186,10 @@ Add tests in the appropriate `test/dream_test/` subdirectory matching the source
 
 ### Test structure
 
-#### A test module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/contributing/test_structure.gleam#L1-L17"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### A test module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/contributing/test_structure.gleam#L1-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
-import dream_test/matchers.{fail_with}
+import dream_test/matchers.{build_failure}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type MatchResult, AssertionOk, MatchFailed, MatchOk}
 import dream_test/unit.{describe, it}
@@ -195,11 +197,13 @@ import dream_test/unit.{describe, it}
 pub fn tests() -> TestSuite {
   describe("Feature name", [
     it("does something when condition", fn() {
+      // Act
       let result = some_function()
 
+      // Assert
       case result {
         MatchOk(_) -> Ok(AssertionOk)
-        MatchFailed(_) -> Ok(fail_with("Expected success"))
+        MatchFailed(_) -> Ok(build_failure("Expected success"))
       }
     }),
   ])
@@ -225,7 +229,7 @@ Dream Test maintains high documentation standards. Contributions must match the 
 
 New modules need comprehensive module docs at the top of the file:
 
-#### Module docs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/contributing/module_docs.gleam#L1-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### Module docs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/contributing/module_docs.gleam#L1-L24"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ````gleam
 //// Brief description of what this module does.
@@ -262,7 +266,7 @@ Every public function needs:
 2. **Behavior details** — what it returns, edge cases
 3. **Example** — runnable code showing typical usage
 
-#### Function docs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/contributing/function_docs.gleam#L8-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+#### Function docs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/contributing/function_docs.gleam#L8-L26"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ````gleam
 /// Checks if the value equals the expected value.
@@ -276,13 +280,13 @@ Every public function needs:
 /// 42
 /// |> should
 /// |> be_equal(42)
-/// |> or_fail_with("Should be 42")
+/// |> require_match("Should be 42")
 /// ```
 pub fn be_equal(
   value_or_result value_or_result: MatchResult(a),
   expected expected: a,
 ) -> MatchResult(a) {
-  matchers.be_equal(value_or_result, expected)
+  match_equal(value_or_result, expected)
 }
 ````
 

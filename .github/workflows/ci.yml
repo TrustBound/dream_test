@@ -192,3 +192,43 @@ jobs:
       - name: Run the recording tests in playback mode
         working-directory: examples/recording
         run: sh scripts/playback.sh
+
+  standards:
+    name: Dream Standards and current assertions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          gleam-version: "1.19.2"
+          rebar3-version: "3"
+      # The opened event can precede application of the labels by the client.
+      # Read the current review data before executing any project code.
+      - name: Read the current pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p build
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '{title, body, labels}' > build/pull_request.json
+      - name: Build the package
+        run: |
+          gleam deps download
+          gleam build --warnings-as-errors
+          gleam format --check standards/dev
+      - name: Run the published package and check the 4.x matcher names
+        working-directory: standards
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          gleam run -m our_standards -- check --all --exceptions --branch="$HEAD_REF" --base="origin/$BASE_REF" --pull-request="$GITHUB_WORKSPACE/build/pull_request.json"
+          gleam run -m current_assertions -- check --all --exceptions --branch="$HEAD_REF" --base="origin/$BASE_REF"

@@ -1,4 +1,4 @@
-import dream_test/coverage/report.{type FileCoverage, LineCoverage, file}
+import dream_test/coverage_reports/report.{type FileCoverage, LineCoverage, file}
 
 pub fn cart_file_with_sorted_lines() -> FileCoverage {
   file("src/app/cart.gleam", [

@@ -1,7 +1,7 @@
-import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
+import dream_test/matchers.{match_equal, match_true, require_match, should}
 import dream_test/runner.{new, run, silent}
 import dream_test/types.{
-  type RunReport, type TestResult, failed, is_failure, report_tests,
+  type RunReport, type TestResult, failed, get_tests, is_failure,
 }
 import dream_test/unit.{describe, it}
 import gleam/list.{filter, map}
@@ -19,8 +19,8 @@ pub fn tests() {
       // Assert
       failed(report)
       |> should
-      |> be_true()
-      |> or_fail_with("a failing test should fail the run")
+      |> match_true()
+      |> require_match("a failing test should fail the run")
     }),
     it("report the failing test by its name", fn() {
       // Act
@@ -32,14 +32,14 @@ pub fn tests() {
       // Assert
       failed_test_names(report)
       |> should
-      |> be_equal(["rounds a division up"])
-      |> or_fail_with("only the rounding test should fail")
+      |> match_equal(["rounds a division up"])
+      |> require_match("only the rounding test should fail")
     }),
   ])
 }
 
 fn failed_test_names(report: RunReport) -> List(String) {
-  report_tests(report)
+  get_tests(report)
   |> filter(is_failed)
   |> map(test_name)
 }

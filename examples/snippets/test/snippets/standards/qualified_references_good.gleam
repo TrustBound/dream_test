@@ -1,6 +1,6 @@
 //// The "Do" example of rule 7 of STANDARDS.md: unqualified imports.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{type Node, type Tree, Group, Tree}
 import dream_test/unit.{describe, it}
 
@@ -22,12 +22,12 @@ pub fn tests() {
       // Assert
       tree
       |> should
-      |> be_equal(
+      |> match_equal(
         Tree(initial: Nil, name: "root", tags: [], tests: [
           Group(name: "nested", tags: [], tests: []),
         ]),
       )
-      |> or_fail_with("the tree should hold the nested group")
+      |> require_match("the tree should hold the nested group")
     }),
   ])
 }

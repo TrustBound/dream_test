@@ -6,7 +6,7 @@ A comprehensive example demonstrating all Dream Test features using AAA (Arrange
 
 Each test follows the AAA pattern:
 
-### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/cache_app/test/cache_app_test.gleam#L40-L54"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### An AAA test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/cache_app/test/cache_app_test.gleam#L41-L55"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```gleam
         it("retrieves a stored value", fn() {
@@ -20,9 +20,9 @@ Each test follows the AAA pattern:
           // Assert
           result
           |> should
-          |> be_some()
-          |> be_equal("Alice")
-          |> or_fail_with("get() should return the stored value")
+          |> match_some()
+          |> match_equal("Alice")
+          |> require_match("get() should return the stored value")
         }),
 ```
 
@@ -35,19 +35,19 @@ Tests interact only with the public API — no internal state inspection.
 | Nested `describe`/`it` blocks                              | Throughout                   |
 | `before_all` / `after_all` hooks                           | "Lifecycle hooks demo" suite |
 | `before_each` / `after_each` hooks                         | "Lifecycle hooks demo" suite |
-| Option matchers (`be_some`, `be_none`)                     | Basic operations             |
-| Result matchers (`be_ok`, `be_error`)                      | Convenience functions        |
-| Collection matchers (`contain`, `have_length`, `be_empty`) | Collection operations        |
-| Boolean matchers (`be_true`, `be_false`)                   | Convenience functions        |
-| Comparison matchers (`be_greater_than`)                    | Collection operations        |
-| Equality matchers (`be_equal`)                             | Throughout                   |
-| Assertion chaining (`be_ok() \|> be_equal()`)              | Convenience functions        |
+| Option matchers (`match_some`, `match_none`)                     | Basic operations             |
+| Result matchers (`match_ok`, `match_error`)                      | Convenience functions        |
+| Collection matchers (`contain`, `match_length`, `match_empty`) | Collection operations        |
+| Boolean matchers (`match_true`, `match_false`)                   | Convenience functions        |
+| Comparison matchers (`match_greater_than`)                    | Collection operations        |
+| Equality matchers (`match_equal`)                             | Throughout                   |
+| Assertion chaining (`match_ok() \|> match_equal()`)              | Convenience functions        |
 | Runner (suite-first) (`runner.new` → `runner.run`)         | `cache_app_test.gleam`       |
-| Coverage from the environment (`runner.coverage_from_environment`) | `cache_app_test.gleam` |
+| Coverage from the environment (`runner.load_coverage_settings`) | `cache_app_test.gleam` |
 
 ## Running the Tests
 
-### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/scripts/examples.sh#L21-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+### Run the tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/scripts/examples.sh#L21-L22"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```bash
 cd examples/cache_app
@@ -82,6 +82,6 @@ Key patterns to follow:
 
 1. **Group related tests** in `describe` blocks
 2. **Use lifecycle hooks** for shared setup/teardown
-3. **Chain assertions** for readability (`be_ok() |> be_equal()`)
+3. **Chain assertions** for readability (`match_ok() |> match_equal()`)
 4. **Put `before_all`/`after_all` in the group** whose tests share the resource
 5. **Clean up resources** in tests (stop caches, close connections)

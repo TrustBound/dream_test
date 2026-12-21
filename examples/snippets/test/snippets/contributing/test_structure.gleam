@@ -1,4 +1,4 @@
-import dream_test/matchers.{fail_with}
+import dream_test/matchers.{build_failure}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type MatchResult, AssertionOk, MatchFailed, MatchOk}
 import dream_test/unit.{describe, it}
@@ -6,11 +6,13 @@ import dream_test/unit.{describe, it}
 pub fn tests() -> TestSuite {
   describe("Feature name", [
     it("does something when condition", fn() {
+      // Act
       let result = some_function()
 
+      // Assert
       case result {
         MatchOk(_) -> Ok(AssertionOk)
-        MatchFailed(_) -> Ok(fail_with("Expected success"))
+        MatchFailed(_) -> Ok(build_failure("Expected success"))
       }
     }),
   ])

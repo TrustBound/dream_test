@@ -1,32 +1,37 @@
-import dream_test/coverage.{show_missing, shows_missing}
-import dream_test/matchers.{be_true, or_fail_with, should}
+import dream_test/coverage.{is_showing_missing, set_show_missing}
+import dream_test/matchers.{match_true, require_match, should}
 import dream_test/reporters/bdd
 import dream_test/runner.{
-  coverage_from_environment, exit_on_failure, results_reporters, run,
+  load_coverage_settings, run, set_exit_on_failure, set_results_reporters,
 }
 import dream_test/unit.{describe, it}
 
 pub fn tests() {
   describe("Coverage from the environment", [
     it("shows the missing lines when coverage is on", fn() {
-      coverage_config()
-      |> shows_missing()
+      // Act
+      let actual_value =
+        coverage_config()
+        |> is_showing_missing()
+
+      // Assert
+      actual_value
       |> should
-      |> be_true()
-      |> or_fail_with("show_missing should be on")
+      |> match_true()
+      |> require_match("show_missing should be on")
     }),
   ])
 }
 
-fn coverage_config() {
-  coverage.new()
-  |> show_missing()
-}
-
 pub fn main() {
   runner.new([tests()])
-  |> results_reporters([bdd.new()])
-  |> coverage_from_environment(coverage_config())
-  |> exit_on_failure()
+  |> set_results_reporters([bdd.new()])
+  |> load_coverage_settings(coverage_config())
+  |> set_exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> set_show_missing()
 }

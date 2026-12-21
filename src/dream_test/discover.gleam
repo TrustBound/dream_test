@@ -15,27 +15,27 @@
 ////
 //// ## Example
 ////
-//// ### Discover test modules and run them <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Discover test modules and run them <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/discover.{from_path, to_suites}
+//// import dream_test/discover.{add_path, load_suites}
 //// import dream_test/reporters/bdd
 //// import dream_test/reporters/progress
 //// import dream_test/runner.{
-////   exit_on_failure, progress_reporter, results_reporters, run,
+////   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 //// }
 //// import dream_test/types.{type RunReport}
 ////
 //// pub fn main() -> RunReport {
 ////   let suites =
 ////     discover.new()
-////     |> from_path("snippets/unit/**.gleam")
-////     |> to_suites()
+////     |> add_path("snippets/unit/**.gleam")
+////     |> load_suites()
 ////
 ////   runner.new(suites)
-////   |> progress_reporter(progress.new())
-////   |> results_reporters([bdd.new()])
-////   |> exit_on_failure()
+////   |> set_progress_reporter(progress.new())
+////   |> set_results_reporters([bdd.new()])
+////   |> set_exit_on_failure()
 ////   |> run()
 //// }
 //// ```
@@ -47,10 +47,10 @@ import dream_test/types.{
   type AssertionResult, type Node, AssertionFailed, AssertionFailure, NoInput,
   Test, Tree, Unit,
 }
-import gleam/list
+import gleam/list.{append, contains, fold, is_empty, reverse}
 import gleam/option.{None}
-import gleam/result
-import gleam/string
+import gleam/result.{values}
+import gleam/string.{ends_with, join, replace, trim}
 
 // ============================================================================
 // Types
@@ -66,7 +66,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Load the suites of a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/test_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load the suites of a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/test_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{type LoadResult, load, tests}
@@ -83,7 +83,7 @@ pub opaque type TestDiscovery {
 /// Result of loading suites, containing both successes and errors.
 ///
 /// This is returned by `load` so callers can decide how to handle errors:
-/// return them, log them, or convert them into failing suites via `to_suites`.
+/// return them, log them, or convert them into failing suites via `load_suites`.
 ///
 /// ## Fields
 ///
@@ -92,7 +92,7 @@ pub opaque type TestDiscovery {
 ///
 /// ## Example
 ///
-/// ### Take the loaded suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Take the loaded suites <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/load_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{LoadResult, load, tests}
@@ -106,7 +106,14 @@ pub opaque type TestDiscovery {
 /// }
 /// ```
 pub type LoadResult {
+  /// Keep the suites that loaded alongside any discovery or load errors.
   LoadResult(suites: List(TestSuite), errors: List(String))
+}
+
+/// The errors from all patterns that failed during discovery, in search order.
+pub type DiscoveryError {
+  /// The runtime reports one diagnostic for each pattern it could not search.
+  SearchFailed(reasons: List(String))
 }
 
 // ============================================================================
@@ -123,27 +130,27 @@ pub type LoadResult {
 ///
 /// ## Example
 ///
-/// ### Start an empty discovery and add a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start an empty discovery and add a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{from_path, to_suites}
+/// import dream_test/discover.{add_path, load_suites}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn main() -> RunReport {
 ///   let suites =
 ///     discover.new()
-///     |> from_path("snippets/unit/**.gleam")
-///     |> to_suites()
+///     |> add_path("snippets/unit/**.gleam")
+///     |> load_suites()
 ///
 ///   runner.new(suites)
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
@@ -166,35 +173,35 @@ pub fn new() -> TestDiscovery {
 ///
 /// ## Example
 ///
-/// ### Add a pattern to a discovery <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Add a pattern to a discovery <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{from_path, to_suites}
+/// import dream_test/discover.{add_path, load_suites}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn main() -> RunReport {
 ///   let suites =
 ///     discover.new()
-///     |> from_path("snippets/unit/**.gleam")
-///     |> to_suites()
+///     |> add_path("snippets/unit/**.gleam")
+///     |> load_suites()
 ///
 ///   runner.new(suites)
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
-pub fn from_path(
+pub fn add_path(
   discovery discovery: TestDiscovery,
   pattern pattern: String,
 ) -> TestDiscovery {
-  TestDiscovery(patterns: list.append(discovery.patterns, [pattern]))
+  TestDiscovery(patterns: append(discovery.patterns, [pattern]))
 }
 
 /// Start discovering tests matching a module path glob pattern.
@@ -217,31 +224,31 @@ pub fn from_path(
 ///
 /// ## Example
 ///
-/// ### Discover the tests of one pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/tests_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Discover the tests of one pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/tests_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{tests, to_suites}
+/// import dream_test/discover.{load_suites, tests}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn main() -> RunReport {
 ///   let suites =
 ///     tests("snippets/unit/**.gleam")
-///     |> to_suites()
+///     |> load_suites()
 ///
 ///   runner.new(suites)
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
 pub fn tests(pattern pattern: String) -> TestDiscovery {
-  new() |> from_path(pattern)
+  new() |> add_path(pattern)
 }
 
 /// List module names discovered for the configured pattern.
@@ -257,27 +264,27 @@ pub fn tests(pattern pattern: String) -> TestDiscovery {
 /// ## Returns
 ///
 /// - `Ok(modules)`: A list of discovered module names
-/// - `Error(message)`: A human-readable error message (may contain multiple causes)
+/// - `Error(SearchFailed(reasons))` with every failed search diagnostic
 ///
 /// ## Example
 ///
-/// ### List the discovered modules <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/list_modules.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### List the discovered modules <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/list_modules.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{list_modules, tests}
+/// import dream_test/discover.{type DiscoveryError, find_modules, tests}
 ///
-/// pub fn main() -> Result(List(String), String) {
+/// pub fn main() -> Result(List(String), DiscoveryError) {
 ///   tests("snippets/unit/**.gleam")
-///   |> list_modules()
+///   |> find_modules()
 /// }
 /// ```
-pub fn list_modules(
+pub fn find_modules(
   discovery discovery: TestDiscovery,
-) -> Result(List(String), String) {
-  let #(modules, errors) = discover_all_modules(discovery.patterns)
+) -> Result(List(String), DiscoveryError) {
+  let #(modules, errors) = find_all_modules(discovery.patterns)
   case errors {
     [] -> Ok(modules)
-    _ -> Error(string.join(errors, "; "))
+    _ -> Error(SearchFailed(errors))
   }
 }
 
@@ -310,7 +317,7 @@ pub fn list_modules(
 ///
 /// ## Example
 ///
-/// ### Load the suites and the errors <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load the suites and the errors <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{type LoadResult, load, tests}
@@ -321,12 +328,11 @@ pub fn list_modules(
 /// }
 /// ```
 pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
-  let #(module_names, discover_errors) =
-    discover_all_modules(discovery.patterns)
+  let #(module_names, discover_errors) = find_all_modules(discovery.patterns)
   let LoadResult(suites: suites, errors: load_errors) =
     load_suites_from_modules(module_names, [], [])
 
-  LoadResult(suites: suites, errors: list.append(discover_errors, load_errors))
+  LoadResult(suites: suites, errors: append(discover_errors, load_errors))
 }
 
 /// Load discovered suites and return them as a list.
@@ -345,36 +351,36 @@ pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
 ///
 /// ## Example
 ///
-/// ### Run the discovered suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the discovered suites <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{from_path, to_suites}
+/// import dream_test/discover.{add_path, load_suites}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn main() -> RunReport {
 ///   let suites =
 ///     discover.new()
-///     |> from_path("snippets/unit/**.gleam")
-///     |> to_suites()
+///     |> add_path("snippets/unit/**.gleam")
+///     |> load_suites()
 ///
 ///   runner.new(suites)
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
-pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
+pub fn load_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
   let LoadResult(suites: suites, errors: errors) = load(discovery)
 
-  case list.is_empty(errors) {
+  case is_empty(errors) {
     True -> suites
-    False -> list.append(suites, [errors_suite(errors)])
+    False -> append(suites, [build_error_suite(errors)])
   }
 }
 
@@ -397,49 +403,82 @@ pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
 ///
 /// ## Example
 ///
-/// ### Run the discovered suites as one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the discovered suites as one suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/discover.{tests, to_suite}
+/// import dream_test/discover.{load_suite, tests}
 /// import dream_test/reporters/bdd
 /// import dream_test/reporters/progress
 /// import dream_test/runner.{
-///   exit_on_failure, progress_reporter, results_reporters, run,
+///   run, set_exit_on_failure, set_progress_reporter, set_results_reporters,
 /// }
 /// import dream_test/types.{type RunReport}
 ///
 /// pub fn main() -> RunReport {
 ///   let suite =
 ///     tests("snippets/unit/**.gleam")
-///     |> to_suite("discovered tests")
+///     |> load_suite("discovered tests")
 ///
 ///   runner.new([suite])
-///   |> progress_reporter(progress.new())
-///   |> results_reporters([bdd.new()])
-///   |> exit_on_failure()
+///   |> set_progress_reporter(progress.new())
+///   |> set_results_reporters([bdd.new()])
+///   |> set_exit_on_failure()
 ///   |> run()
 /// }
 /// ```
-pub fn to_suite(
+pub fn load_suite(
   discovery discovery: TestDiscovery,
   suite_name suite_name: String,
 ) -> TestSuite {
   let LoadResult(suites: suites, errors: errors) = load(discovery)
   suite.join(
     name: suite_name,
-    suites: list.append(errors_at_top(suite_name, errors), [
+    suites: append(get_errors_at_top(suite_name, errors), [
       suite.group(name: suite_name, suites: suites),
     ]),
   )
 }
 
+/// Join each diagnostic in the order of the discovery paths.
+///
+/// ## Example
+///
+/// ### Preserve the cause of a discovery error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/errors/discovery_error_to_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_errors.{Failed}
+/// import dream_test/discover.{SearchFailed, format_discovery_error}
+/// import dream_test/errors.{discovery_error_to_error}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/unit.{describe, it}
+///
+/// pub fn tests() {
+///   describe("DiscoveryError", [
+///     it("preserves SearchFailed as the cause", fn() {
+///       // Arrange
+///       let cause = SearchFailed(["first", "second"])
+///       // Act
+///       let mapped = discovery_error_to_error(cause)
+///       // Assert
+///       mapped
+///       |> should
+///       |> match_equal(Failed(format_discovery_error(cause), cause))
+///       |> require_match("expected Failed with the original SearchFailed cause")
+///     }),
+///   ])
+/// }
+/// ```
+pub fn format_discovery_error(error: DiscoveryError) -> String {
+  join(error.reasons, "; ")
+}
+
 /// The load errors as failing tests directly inside the suite `name`, or
 /// no suite when there is no error.
-fn errors_at_top(name: String, errors: List(String)) -> List(TestSuite) {
+fn get_errors_at_top(name: String, errors: List(String)) -> List(TestSuite) {
   case errors {
     [] -> []
     _ -> [
-      suite.from_tree(Tree(
+      suite.build_from_tree(Tree(
         initial: Nil,
         name: name,
         tags: [],
@@ -453,27 +492,27 @@ fn errors_at_top(name: String, errors: List(String)) -> List(TestSuite) {
 // Internal helpers (no anonymous fns)
 // ============================================================================
 
-fn to_beam_glob(pattern: String) -> String {
+fn format_beam_glob(pattern: String) -> String {
   // Convert a module-path glob to a beam filename glob:
   // - "/" -> "@"
   // - "**" -> "*" (module names are flat strings with "@" separators)
   // - ".gleam" -> ".beam" (if present)
   // - otherwise append ".beam"
-  let normalized = pattern |> string.trim() |> string.replace("/", "@")
-  let flattened = normalized |> string.replace("**", "*")
+  let normalized = pattern |> trim() |> replace("/", "@")
+  let flattened = normalized |> replace("**", "*")
 
-  case string.ends_with(flattened, ".gleam") {
-    True -> replace_gleam_extension(flattened)
-    False -> ensure_beam_extension(flattened)
+  case ends_with(flattened, ".gleam") {
+    True -> set_gleam_extension(flattened)
+    False -> require_beam_extension(flattened)
   }
 }
 
-fn replace_gleam_extension(path: String) -> String {
-  path |> string.replace(".gleam", ".beam")
+fn set_gleam_extension(path: String) -> String {
+  path |> replace(".gleam", ".beam")
 }
 
-fn ensure_beam_extension(path: String) -> String {
-  case string.ends_with(path, ".beam") {
+fn require_beam_extension(path: String) -> String {
+  case ends_with(path, ".beam") {
     True -> path
     False -> path <> ".beam"
   }
@@ -485,11 +524,7 @@ fn load_suites_from_modules(
   errors_rev: List(String),
 ) -> LoadResult {
   case module_names {
-    [] ->
-      LoadResult(
-        suites: list.reverse(suites_rev),
-        errors: list.reverse(errors_rev),
-      )
+    [] -> LoadResult(suites: reverse(suites_rev), errors: reverse(errors_rev))
 
     [module_name, ..rest] ->
       load_suites_from_modules_next(module_name, rest, suites_rev, errors_rev)
@@ -502,11 +537,11 @@ fn load_suites_from_modules_next(
   suites_rev: List(TestSuite),
   errors_rev: List(String),
 ) -> LoadResult {
-  case call_tests(module_name) {
+  case run_tests(module_name) {
     Ok(suite) ->
       load_suites_from_modules(
         rest,
-        [suite.with_source(suite: suite, source: module_name), ..suites_rev],
+        [suite.set_source(suite: suite, source: module_name), ..suites_rev],
         errors_rev,
       )
     Error(message) ->
@@ -525,51 +560,39 @@ fn format_discover_error(pattern: String, message: String) -> String {
   pattern <> ": " <> message
 }
 
-fn discover_all_modules(
-  patterns: List(String),
-) -> #(List(String), List(String)) {
-  discover_all_modules_loop(patterns, [], [], [])
+fn find_all_modules(patterns: List(String)) -> #(List(String), List(String)) {
+  find_all_modules_loop(patterns, [], [], [])
 }
 
-fn discover_all_modules_loop(
+fn find_all_modules_loop(
   patterns: List(String),
   seen: List(String),
-  acc_rev: List(String),
+  reversed: List(String),
   errors_rev: List(String),
 ) -> #(List(String), List(String)) {
   case patterns {
-    [] -> #(list.reverse(acc_rev), list.reverse(errors_rev))
+    [] -> #(reverse(reversed), reverse(errors_rev))
     [pattern, ..rest] ->
-      discover_all_modules_loop_next(pattern, rest, seen, acc_rev, errors_rev)
+      find_all_modules_loop_next(pattern, rest, seen, reversed, errors_rev)
   }
 }
 
-fn discover_all_modules_loop_next(
+fn find_all_modules_loop_next(
   pattern: String,
   rest: List(String),
   seen: List(String),
-  acc_rev: List(String),
+  reversed: List(String),
   errors_rev: List(String),
 ) -> #(List(String), List(String)) {
-  let beam_glob = to_beam_glob(pattern)
-  case discover_test_modules(beam_glob) {
+  case find_test_modules(format_beam_glob(pattern)) {
     Ok([]) ->
-      discover_all_modules_loop(rest, seen, acc_rev, [
+      find_all_modules_loop(rest, seen, reversed, [
         format_discover_error(pattern, "no test module matches the pattern"),
         ..errors_rev
       ])
-    Ok(found) -> {
-      let #(seen2, acc2) =
-        add_unique_modules(result.values(found), seen, acc_rev)
-      discover_all_modules_loop(
-        rest,
-        seen2,
-        acc2,
-        list.fold(unloaded_modules(found), errors_rev, add_unique_error),
-      )
-    }
+    Ok(found) -> add_found_modules(found, rest, seen, reversed, errors_rev)
     Error(message) ->
-      discover_all_modules_loop(rest, seen, acc_rev, [
+      find_all_modules_loop(rest, seen, reversed, [
         format_discover_error(pattern, message),
         ..errors_rev
       ])
@@ -580,29 +603,29 @@ fn discover_all_modules_loop_next(
 /// same module, and its load error is reported one time, as the module is
 /// found one time.
 fn add_unique_error(errors_rev: List(String), error: String) -> List(String) {
-  case list.contains(errors_rev, error) {
+  case contains(errors_rev, error) {
     True -> errors_rev
     False -> [error, ..errors_rev]
   }
 }
 
 /// The error of each found module that does not load.
-fn unloaded_modules(found: List(Result(String, String))) -> List(String) {
+fn get_unloaded_modules(found: List(Result(String, String))) -> List(String) {
   case found {
     [] -> []
-    [Ok(_module_name), ..rest] -> unloaded_modules(rest)
-    [Error(message), ..rest] -> [message, ..unloaded_modules(rest)]
+    [Ok(_module_name), ..rest] -> get_unloaded_modules(rest)
+    [Error(message), ..rest] -> [message, ..get_unloaded_modules(rest)]
   }
 }
 
 fn add_unique_modules(
   modules: List(String),
   seen: List(String),
-  acc_rev: List(String),
+  reversed: List(String),
 ) -> #(List(String), List(String)) {
   case modules {
-    [] -> #(seen, acc_rev)
-    [m, ..rest] -> add_unique_modules_next(m, rest, seen, acc_rev)
+    [] -> #(seen, reversed)
+    [m, ..rest] -> add_unique_modules_next(m, rest, seen, reversed)
   }
 }
 
@@ -610,27 +633,27 @@ fn add_unique_modules_next(
   module_name: String,
   rest: List(String),
   seen: List(String),
-  acc_rev: List(String),
+  reversed: List(String),
 ) -> #(List(String), List(String)) {
-  case list.contains(seen, module_name) {
-    True -> add_unique_modules(rest, seen, acc_rev)
+  case contains(seen, module_name) {
+    True -> add_unique_modules(rest, seen, reversed)
     False ->
-      add_unique_modules(rest, [module_name, ..seen], [module_name, ..acc_rev])
+      add_unique_modules(rest, [module_name, ..seen], [module_name, ..reversed])
   }
 }
 
 fn errors_to_nodes(
   errors: List(String),
-  acc_rev: List(Node(Nil)),
+  reversed: List(Node(Nil)),
 ) -> List(Node(Nil)) {
   case errors {
-    [] -> list.reverse(acc_rev)
-    [error, ..rest] -> errors_to_nodes(rest, [error_to_node(error), ..acc_rev])
+    [] -> reverse(reversed)
+    [error, ..rest] -> errors_to_nodes(rest, [error_to_node(error), ..reversed])
   }
 }
 
-fn errors_suite(errors: List(String)) -> TestSuite {
-  suite.from_tree(Tree(
+fn build_error_suite(errors: List(String)) -> TestSuite {
+  suite.build_from_tree(Tree(
     initial: Nil,
     name: "Discovery Errors",
     tags: ["discovery-error"],
@@ -666,9 +689,25 @@ fn discovery_error_assertion() -> AssertionResult {
 // ============================================================================
 
 @external(erlang, "dream_test_test_discovery_ffi", "discover_test_modules")
-fn discover_test_modules(
+fn find_test_modules(
   beam_glob: String,
 ) -> Result(List(Result(String, String)), String)
 
 @external(erlang, "dream_test_test_discovery_ffi", "call_tests")
-fn call_tests(module_name: String) -> Result(TestSuite, String)
+fn run_tests(module_name: String) -> Result(TestSuite, String)
+
+fn add_found_modules(
+  found,
+  rest: List(String),
+  seen: List(String),
+  reversed: List(String),
+  errors_rev: List(String),
+) -> #(List(String), List(String)) {
+  let #(seen2, acc2) = add_unique_modules(values(found), seen, reversed)
+  find_all_modules_loop(
+    rest,
+    seen2,
+    acc2,
+    fold(get_unloaded_modules(found), errors_rev, add_unique_error),
+  )
+}

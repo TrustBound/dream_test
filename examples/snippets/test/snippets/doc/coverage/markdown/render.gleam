@@ -1,5 +1,5 @@
-import dream_test/coverage/markdown.{render}
-import dream_test/coverage/report.{LineCoverage, file, new}
+import dream_test/coverage_reports/markdown.{render}
+import dream_test/coverage_reports/report.{LineCoverage, file, new}
 
 pub fn half_covered_table() -> String {
   new([

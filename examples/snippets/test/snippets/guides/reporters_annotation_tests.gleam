@@ -1,4 +1,4 @@
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{match_equal, require_match, should}
 import dream_test/types.{
   AssertionFailure, Failed, Passed, TestResult, Unit, run_report,
 }
@@ -35,8 +35,10 @@ pub fn tests() {
       // Assert
       text
       |> should
-      |> be_equal("::error title=Checkout > adds the tax::tax should be 20%\n")
-      |> or_fail_with("a failed test should give one annotation line")
+      |> match_equal(
+        "::error title=Checkout > adds the tax::tax should be 20%\n",
+      )
+      |> require_match("a failed test should give one annotation line")
     }),
     it("writes nothing for a run that passed", fn() {
       // Arrange
@@ -59,8 +61,8 @@ pub fn tests() {
       // Assert
       text
       |> should
-      |> be_equal("")
-      |> or_fail_with("a run that passed should give no annotation")
+      |> match_equal("")
+      |> require_match("a run that passed should give no annotation")
     }),
   ])
 }

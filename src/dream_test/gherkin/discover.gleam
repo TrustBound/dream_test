@@ -4,22 +4,37 @@
 //// - find `.feature` files via a glob pattern
 //// - parse them (`load`) for inspection, or
 //// - convert them into runnable `TestSuite`s (`to_suite`) after you attach a
-////   step registry (your Given/When/Then handlers) with `with_registry`.
+////   step registry (your Given/When/Then handlers) with `set_registry`.
 ////
 //// ## Example
 ////
-//// ### Run all cart feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run all cart feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
-//// import dream_test/gherkin/discover.{features, to_suite, with_registry}
-//// import dream_test/gherkin/steps.{type StepContext, get_int}
-//// import dream_test/matchers.{be_equal, or_fail_with, should}
+//// import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
+//// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+//// import dream_test/matchers.{match_equal, require_match, should}
 //// import dream_test/suite.{type TestSuite}
 //// import dream_test/types.{type AssertionResult}
-//// import gleam/result.{try}
+//// import gleam/result.{map_error, try}
 ////
 //// pub type Cart {
 ////   Cart(server_running: Bool, items: Int)
+//// }
+////
+//// pub fn cart_features() -> TestSuite {
+////   // Define the steps and the state each scenario starts from
+////   let steps =
+////     steps.new(initial: Cart(server_running: False, items: 0))
+////     |> steps.given("the server is running", step_server_running)
+////     |> steps.given("the cart is empty", step_empty_cart)
+////     |> steps.when("I add {int} items", step_add_items)
+////     |> steps.then("the cart should have {int} items", step_verify_count)
+////
+////   // Discover and load all .feature files
+////   features("test/*.feature")
+////   |> set_registry(steps)
+////   |> load_feature_suite("cart_features")
 //// }
 ////
 //// fn step_server_running(
@@ -34,7 +49,7 @@
 //// }
 ////
 //// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-////   use added <- try(get_int(context.captures, 0))
+////   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
 ////   Ok(Cart(..cart, items: cart.items + added))
 //// }
 ////
@@ -42,40 +57,30 @@
 ////   cart: Cart,
 ////   context: StepContext,
 //// ) -> Result(AssertionResult, String) {
-////   use expected <- try(get_int(context.captures, 0))
+////   use expected <- try(
+////     get_int(context.captures, 0) |> map_error(format_step_error),
+////   )
 ////   cart.items
 ////   |> should
-////   |> be_equal(expected)
-////   |> or_fail_with("Cart count mismatch")
-//// }
-////
-//// pub fn cart_features() -> TestSuite {
-////   // Define the steps and the state each scenario starts from
-////   let steps =
-////     steps.new(initial: Cart(server_running: False, items: 0))
-////     |> steps.given("the server is running", step_server_running)
-////     |> steps.given("the cart is empty", step_empty_cart)
-////     |> steps.when("I add {int} items", step_add_items)
-////     |> steps.then("the cart should have {int} items", step_verify_count)
-////
-////   // Discover and load all .feature files
-////   features("test/*.feature")
-////   |> with_registry(steps)
-////   |> to_suite("cart_features")
+////   |> match_equal(expected)
+////   |> require_match("Cart count mismatch")
 //// }
 //// ```
 
-import dream_test/gherkin/parser.{type FeatureFileError}
-import dream_test/gherkin/steps.{type StepRegistry}
-import dream_test/gherkin/types as gherkin_types
-import dream_test/suite.{type TestSuite}
-import dream_test/types.{
-  type AssertionResult, type Node, AssertionFailed, AssertionFailure, Test, Tree,
-  Unit,
+import dream_test/gherkin/parser.{
+  type FeatureFileError, InvalidFeatureFilePattern, NoMatchingFeatureFiles,
+  feature_file_error_to_string, parse_file,
 }
-import gleam/list
+import dream_test/gherkin/steps.{type StepRegistry, build_suite}
+import dream_test/gherkin/types as gherkin_types
+import dream_test/suite.{type TestSuite, build_from_tree, join}
+import dream_test/types.{
+  type AssertionResult, type Node, AssertionFailed, AssertionFailure, NoInput,
+  Test, Tree, Unit,
+}
+import gleam/list.{append, fold, map, reverse}
 import gleam/option.{None, Some}
-import gleam/result
+import gleam/result.{unwrap}
 
 // ============================================================================
 // Types
@@ -83,9 +88,9 @@ import gleam/result
 
 /// Builder for discovering and loading feature files.
 ///
-/// Use `features()` to create a discovery. Pipe it into `list_files` or
-/// `load` to inspect the files, or into `with_registry()` and then
-/// `to_suite()` to build a runnable `TestSuite`.
+/// Use `features()` to create a discovery. Pipe it into `find_files` or
+/// `load` to inspect the files, or into `set_registry()` and then
+/// `build_suite()` to build a runnable `TestSuite`.
 ///
 /// This is opaque so callers can’t depend on internal fields that may change.
 pub opaque type FeatureDiscovery {
@@ -97,23 +102,23 @@ pub opaque type FeatureDiscovery {
 
 /// A feature discovery with a step registry attached.
 ///
-/// `with_registry` gives this value, and `to_suite` takes it. A suite thus
+/// `set_registry` gives this value, and `to_suite` takes it. A suite thus
 /// always has the step definitions it needs to run its scenarios.
 ///
 /// ## Example
 ///
-/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
+/// import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
 /// import dream_test/gherkin/steps.{type StepRegistry}
 /// import dream_test/suite.{type TestSuite}
 ///
 /// pub fn cart_features(steps: StepRegistry(state)) -> TestSuite {
 ///   // Discover and load all .feature files
 ///   features("test/*.feature")
-///   |> with_registry(steps)
-///   |> to_suite("cart_features")
+///   |> set_registry(steps)
+///   |> load_feature_suite("cart_features")
 /// }
 /// ```
 ///
@@ -140,9 +145,33 @@ pub opaque type RunnableDiscovery(state) {
 ///   read or parsed. Use `parser.feature_file_error_to_string` to get the
 ///   message (`"path: line N: ..."`).
 pub type LoadResult {
+  /// Keep the suites that loaded alongside any discovery or load errors.
   LoadResult(
     features: List(gherkin_types.Feature),
     errors: List(FeatureFileError),
+  )
+}
+
+/// A pattern that matches no files, or that cannot be searched: the
+/// error, the tag of its failing test, and the run of that test.
+type MissingFiles {
+  MissingFiles(
+    error: FeatureFileError,
+    tag: String,
+    run: fn() -> Result(AssertionResult, String),
+  )
+}
+
+/// A feature file that did not parse: its path and the parser message.
+type ParseFailure {
+  ParseFailure(path: String, error: FeatureFileError)
+}
+
+/// The features that parsed and the files that did not, in file order.
+type ParsedFeatures {
+  ParsedFeatures(
+    features: List(gherkin_types.Feature),
+    failures: List(ParseFailure),
   )
 }
 
@@ -158,7 +187,7 @@ pub type LoadResult {
 ///
 /// ## Example
 ///
-/// ### Find feature files by a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/features.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find feature files by a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/features.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{type FeatureDiscovery, features}
@@ -174,8 +203,8 @@ pub type LoadResult {
 ///
 /// ## Returns
 ///
-/// A `FeatureDiscovery` builder you can pipe into `with_registry`, `load`,
-/// or `list_files`.
+/// A `FeatureDiscovery` builder you can pipe into `set_registry`, `load`,
+/// or `find_files`.
 pub fn features(pattern pattern: String) -> FeatureDiscovery {
   FeatureDiscovery(pattern: pattern)
 }
@@ -188,18 +217,33 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 ///
 /// ## Example
 ///
-/// ### Attach steps and build a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Attach steps and build a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
-/// import dream_test/gherkin/steps.{type StepContext, get_int}
-/// import dream_test/matchers.{be_equal, or_fail_with, should}
+/// import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
+/// import dream_test/gherkin/steps.{type StepContext, format_step_error, get_int}
+/// import dream_test/matchers.{match_equal, require_match, should}
 /// import dream_test/suite.{type TestSuite}
 /// import dream_test/types.{type AssertionResult}
-/// import gleam/result.{try}
+/// import gleam/result.{map_error, try}
 ///
 /// pub type Cart {
 ///   Cart(server_running: Bool, items: Int)
+/// }
+///
+/// pub fn cart_features() -> TestSuite {
+///   // Define the steps and the state each scenario starts from
+///   let steps =
+///     steps.new(initial: Cart(server_running: False, items: 0))
+///     |> steps.given("the server is running", step_server_running)
+///     |> steps.given("the cart is empty", step_empty_cart)
+///     |> steps.when("I add {int} items", step_add_items)
+///     |> steps.then("the cart should have {int} items", step_verify_count)
+///
+///   // Discover and load all .feature files
+///   features("test/*.feature")
+///   |> set_registry(steps)
+///   |> load_feature_suite("cart_features")
 /// }
 ///
 /// fn step_server_running(
@@ -214,7 +258,7 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 /// }
 ///
 /// fn step_add_items(cart: Cart, context: StepContext) -> Result(Cart, String) {
-///   use added <- try(get_int(context.captures, 0))
+///   use added <- try(get_int(context.captures, 0) |> map_error(format_step_error))
 ///   Ok(Cart(..cart, items: cart.items + added))
 /// }
 ///
@@ -222,26 +266,13 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 ///   cart: Cart,
 ///   context: StepContext,
 /// ) -> Result(AssertionResult, String) {
-///   use expected <- try(get_int(context.captures, 0))
+///   use expected <- try(
+///     get_int(context.captures, 0) |> map_error(format_step_error),
+///   )
 ///   cart.items
 ///   |> should
-///   |> be_equal(expected)
-///   |> or_fail_with("Cart count mismatch")
-/// }
-///
-/// pub fn cart_features() -> TestSuite {
-///   // Define the steps and the state each scenario starts from
-///   let steps =
-///     steps.new(initial: Cart(server_running: False, items: 0))
-///     |> steps.given("the server is running", step_server_running)
-///     |> steps.given("the cart is empty", step_empty_cart)
-///     |> steps.when("I add {int} items", step_add_items)
-///     |> steps.then("the cart should have {int} items", step_verify_count)
-///
-///   // Discover and load all .feature files
-///   features("test/*.feature")
-///   |> with_registry(steps)
-///   |> to_suite("cart_features")
+///   |> match_equal(expected)
+///   |> require_match("Cart count mismatch")
 /// }
 /// ```
 ///
@@ -253,7 +284,7 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 /// ## Returns
 ///
 /// A `RunnableDiscovery` to pipe into `to_suite`.
-pub fn with_registry(
+pub fn set_registry(
   discovery discovery: FeatureDiscovery,
   registry registry: StepRegistry(state),
 ) -> RunnableDiscovery(state) {
@@ -277,24 +308,24 @@ pub fn with_registry(
 ///
 /// ## Example
 ///
-/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover.{features, to_suite, with_registry}
+/// import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
 /// import dream_test/gherkin/steps.{type StepRegistry}
 /// import dream_test/suite.{type TestSuite}
 ///
 /// pub fn cart_features(steps: StepRegistry(state)) -> TestSuite {
 ///   // Discover and load all .feature files
 ///   features("test/*.feature")
-///   |> with_registry(steps)
-///   |> to_suite("cart_features")
+///   |> set_registry(steps)
+///   |> load_feature_suite("cart_features")
 /// }
 /// ```
 ///
 /// ## Parameters
 ///
-/// - `discovery`: a `RunnableDiscovery` from `with_registry`
+/// - `discovery`: a `RunnableDiscovery` from `set_registry`
 /// - `suite_name`: name to show for the top-level suite/group in reports
 ///
 /// ## Returns
@@ -303,24 +334,24 @@ pub fn with_registry(
 /// tests for any parse errors (tagged `"parse-error"`), or one failing test
 /// when no file matches (tagged `"no-feature-files"`) or the pattern cannot
 /// be searched (tagged `"invalid-feature-pattern"`).
-pub fn to_suite(
+pub fn load_feature_suite(
   discovery discovery: RunnableDiscovery(state),
   suite_name suite_name: String,
 ) -> TestSuite {
-  let found = discover_files(discovery.pattern)
-  let parsed = parse_all_features(result.unwrap(found, []))
+  let found = load_feature_paths(discovery.pattern)
+  let parsed = parse_all_features(unwrap(found, []))
 
-  let features = list.map(parsed.features, steps.Feature)
+  let features = map(parsed.features, steps.Feature)
   let error_nodes = errors_to_nodes(parsed.failures, [])
-  let missing_nodes = missing_files_nodes(discovery.pattern, found)
-  suite.join(name: suite_name, suites: [
-    suite.from_tree(Tree(
+  let missing_nodes = build_missing_files_nodes(discovery.pattern, found)
+  join(name: suite_name, suites: [
+    build_from_tree(Tree(
       initial: Nil,
       name: suite_name,
       tags: [],
-      tests: list.append(error_nodes, missing_nodes),
+      tests: append(error_nodes, missing_nodes),
     )),
-    steps.to_suite(
+    build_suite(
       registry: discovery.registry,
       name: suite_name,
       tags: [],
@@ -337,11 +368,11 @@ pub fn to_suite(
 ///
 /// ## Example
 ///
-/// ### Load and parse feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load and parse feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, load}
-/// import dream_test/matchers.{have_length, or_fail_with, should}
+/// import dream_test/matchers.{match_length, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn load_parses_one_feature() -> Result(AssertionResult, String) {
@@ -349,8 +380,8 @@ pub fn to_suite(
 ///
 ///   result.features
 ///   |> should
-///   |> have_length(1)
-///   |> or_fail_with("expected one parsed feature")
+///   |> match_length(1)
+///   |> require_match("expected one parsed feature")
 /// }
 /// ```
 ///
@@ -365,13 +396,13 @@ pub fn to_suite(
 /// `parser.NoMatchingFeatureFiles(pattern)`, and a pattern that cannot be
 /// searched gives `parser.InvalidFeatureFilePattern(pattern, reason)`.
 pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
-  let found = discover_files(discovery.pattern)
-  let parsed = parse_all_features(result.unwrap(found, []))
+  let found = load_feature_paths(discovery.pattern)
+  let parsed = parse_all_features(unwrap(found, []))
   LoadResult(
     features: parsed.features,
-    errors: list.append(
-      missing_files_errors(discovery.pattern, found),
-      list.map(parsed.failures, failure_error),
+    errors: append(
+      get_missing_files_errors(discovery.pattern, found),
+      map(parsed.failures, failure_error),
     ),
   )
 }
@@ -382,20 +413,20 @@ pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
 ///
 /// ## Example
 ///
-/// ### List matching feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/list_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### List matching feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/list_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
-/// import dream_test/gherkin/discover.{features, list_files}
-/// import dream_test/matchers.{be_ok, contain, or_fail_with, should}
+/// import dream_test/gherkin/discover.{features, find_files}
+/// import dream_test/matchers.{contain, match_ok, require_match, should}
 /// import dream_test/types.{type AssertionResult}
 ///
 /// pub fn list_files_finds_the_cart_feature() -> Result(AssertionResult, String) {
 ///   features("test/*.feature")
-///   |> list_files()
+///   |> find_files()
 ///   |> should
-///   |> be_ok()
+///   |> match_ok()
 ///   |> contain("test/cart.feature")
-///   |> or_fail_with("expected list_files to include test/cart.feature")
+///   |> require_match("expected list_files to include test/cart.feature")
 /// }
 /// ```
 ///
@@ -408,32 +439,24 @@ pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
 /// `Ok` with the file paths that match the glob pattern. A pattern that
 /// matches no files gives `Ok([])`. A pattern that cannot be searched gives
 /// `Error(parser.InvalidFeatureFilePattern(pattern, reason))`.
-pub fn list_files(
+pub fn find_files(
   discovery discovery: FeatureDiscovery,
 ) -> Result(List(String), FeatureFileError) {
-  discover_files(discovery.pattern)
+  load_feature_paths(discovery.pattern)
 }
 
 // ============================================================================
 // Internal Helpers
 // ============================================================================
 
-fn discover_files(pattern: String) -> Result(List(String), FeatureFileError) {
+fn load_feature_paths(
+  pattern: String,
+) -> Result(List(String), FeatureFileError) {
   case wildcard(pattern) {
     Ok(files) -> Ok(files)
     Error(reason) ->
-      Error(parser.InvalidFeatureFilePattern(pattern: pattern, reason: reason))
+      Error(InvalidFeatureFilePattern(pattern: pattern, reason: reason))
   }
-}
-
-/// A pattern that matches no files, or that cannot be searched: the
-/// error, the tag of its failing test, and the run of that test.
-type MissingFiles {
-  MissingFiles(
-    error: FeatureFileError,
-    tag: String,
-    run: fn() -> Result(AssertionResult, String),
-  )
 }
 
 /// A pattern that matches no files, or that cannot be searched, is an
@@ -441,7 +464,7 @@ type MissingFiles {
 /// The failing test for a pattern that matches no files is tagged
 /// `no-feature-files`. The failing test for a pattern that cannot be
 /// searched is tagged `invalid-feature-pattern`.
-fn missing_files(
+fn get_missing_files(
   pattern: String,
   found: Result(List(String), FeatureFileError),
 ) -> List(MissingFiles) {
@@ -455,7 +478,7 @@ fn missing_files(
     ]
     Ok([]) -> [
       MissingFiles(
-        error: parser.NoMatchingFeatureFiles(pattern: pattern),
+        error: NoMatchingFeatureFiles(pattern: pattern),
         tag: "no-feature-files",
         run: no_feature_files_test_run,
       ),
@@ -464,30 +487,30 @@ fn missing_files(
   }
 }
 
-fn missing_files_errors(
+fn get_missing_files_errors(
   pattern: String,
   found: Result(List(String), FeatureFileError),
 ) -> List(FeatureFileError) {
-  list.map(missing_files(pattern, found), missing_files_error)
+  map(get_missing_files(pattern, found), missing_files_error)
 }
 
 fn missing_files_error(missing: MissingFiles) -> FeatureFileError {
   missing.error
 }
 
-fn missing_files_nodes(
+fn build_missing_files_nodes(
   pattern: String,
   found: Result(List(String), FeatureFileError),
 ) -> List(Node(Nil)) {
-  list.map(missing_files(pattern, found), missing_files_node)
+  map(get_missing_files(pattern, found), build_missing_files_node)
 }
 
-fn missing_files_node(missing: MissingFiles) -> Node(Nil) {
+fn build_missing_files_node(missing: MissingFiles) -> Node(Nil) {
   Test(
-    name: parser.feature_file_error_to_string(missing.error),
+    name: feature_file_error_to_string(missing.error),
     tags: [missing.tag],
     kind: Unit,
-    run: types.NoInput(missing.run),
+    run: NoInput(missing.run),
     timeout_ms: None,
     source: None,
   )
@@ -513,31 +536,18 @@ fn invalid_pattern_test_run() -> Result(AssertionResult, String) {
   )
 }
 
-/// A feature file that did not parse: its path and the parser message.
-type ParseFailure {
-  ParseFailure(path: String, error: FeatureFileError)
-}
-
-/// The features that parsed and the files that did not, in file order.
-type ParsedFeatures {
-  ParsedFeatures(
-    features: List(gherkin_types.Feature),
-    failures: List(ParseFailure),
-  )
-}
-
 fn parse_all_features(files: List(String)) -> ParsedFeatures {
   let reversed =
-    list.fold(files, ParsedFeatures(features: [], failures: []), parse_into)
+    fold(files, ParsedFeatures(features: [], failures: []), parse_into)
   ParsedFeatures(
-    features: list.reverse(reversed.features),
-    failures: list.reverse(reversed.failures),
+    features: reverse(reversed.features),
+    failures: reverse(reversed.failures),
   )
 }
 
 /// Parse one file and put the result at the front of the matching list.
 fn parse_into(parsed: ParsedFeatures, path: String) -> ParsedFeatures {
-  case parser.parse_file(path) {
+  case parse_file(path) {
     Ok(feature) ->
       ParsedFeatures(..parsed, features: [feature, ..parsed.features])
     Error(error) ->
@@ -555,7 +565,7 @@ fn failure_error(failure: ParseFailure) -> FeatureFileError {
 /// A parse error starts with the path, and a read error names the path, so
 /// the message is complete.
 fn format_parse_failure(failure: ParseFailure) -> String {
-  parser.feature_file_error_to_string(failure.error)
+  feature_file_error_to_string(failure.error)
 }
 
 fn error_to_node(failure: ParseFailure) -> Node(Nil) {
@@ -563,7 +573,7 @@ fn error_to_node(failure: ParseFailure) -> Node(Nil) {
     name: "Parse Error: " <> format_parse_failure(failure),
     tags: ["parse-error"],
     kind: Unit,
-    run: types.NoInput(parse_error_test_run),
+    run: NoInput(parse_error_test_run),
     timeout_ms: None,
     source: Some(failure.path),
   )
@@ -583,12 +593,12 @@ fn parse_error_assertion() -> AssertionResult {
 
 fn errors_to_nodes(
   failures: List(ParseFailure),
-  acc_rev: List(Node(Nil)),
+  reversed: List(Node(Nil)),
 ) -> List(Node(Nil)) {
   case failures {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(reversed)
     [failure, ..rest] ->
-      errors_to_nodes(rest, [error_to_node(failure), ..acc_rev])
+      errors_to_nodes(rest, [error_to_node(failure), ..reversed])
   }
 }
 
