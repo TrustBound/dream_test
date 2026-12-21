@@ -25,14 +25,6 @@ pub fn add_items(cart: Int, context: StepContext) -> Result(Int, String) {
   Ok(cart + added)
 }
 
-fn should_have_items(cart: Int, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("the cart should hold the expected number of items")
-}
-
 /// A feature with a scenario that fails at a check, and one with a step
 /// that no definition matches. `tests` checks that both scenarios fail,
 /// so test discovery does not run this feature as a test.
@@ -67,4 +59,12 @@ pub fn tests() {
       |> or_fail_with("a failing check and an undefined step should fail")
     }),
   ])
+}
+
+fn should_have_items(cart: Int, context: StepContext) {
+  use expected <- try(get_int(context.captures, 0))
+  cart
+  |> should
+  |> be_equal(expected)
+  |> or_fail_with("the cart should hold the expected number of items")
 }

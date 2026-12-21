@@ -4,7 +4,7 @@
 //// JSON reporter writes the same counts. Use this module in a custom
 //// reporter to give the same summary as dream_test.
 ////
-//// ### Format the summary line <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Format the summary line <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/reporters/summary.{format}
@@ -26,15 +26,16 @@
 //// filter or the suites selected no test. To allow an empty run, use
 //// runner.allow_no_tests().`
 
-import dream_test/reporters/ansi
-import dream_test/timing
+import dream_test/reporters/ansi.{apply_if, bold, cyan, dim, green, red, yellow}
+import dream_test/timing.{format_duration_ms}
 import dream_test/types.{
   type HookFailure, type RunReport, type TestResult, Failed, Passed, Pending,
-  SetupFailed, Skipped, TimedOut,
+  SetupFailed, SetupStopped, Skipped, TeardownFailed, TimedOut,
+  failed_with_no_tests, report_hook_failures, report_tests,
 }
-import gleam/int
-import gleam/list
-import gleam/string
+import gleam/int.{to_string}
+import gleam/list.{filter, fold, map}
+import gleam/string.{concat, join}
 
 /// The number of tests with each status, the number of teardown hooks that
 /// failed, the number of setups that stopped, and the sum of the test
@@ -44,7 +45,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Count the results of a report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/summary/counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Count the results of a report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/summary/counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/summary.{type Counts, count}
@@ -95,6 +96,16 @@ pub type Counts {
   )
 }
 
+/// One count that shows only when it is not zero.
+type ExtraCount {
+  ExtraCount(
+    count: Int,
+    label: String,
+    style: fn(String) -> String,
+    color: Bool,
+  )
+}
+
 /// Count the test results by status, count the teardown hooks that failed
 /// and the setups that stopped, and add up the test durations.
 ///
@@ -108,7 +119,7 @@ pub type Counts {
 ///
 /// ## Example
 ///
-/// ### Read the failed count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/summary/count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the failed count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/summary/count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/summary.{count}
@@ -121,8 +132,8 @@ pub type Counts {
 /// }
 /// ```
 pub fn count(report report: RunReport) -> Counts {
-  let counts = list.fold(types.report_tests(report), empty_counts(), add_result)
-  list.fold(types.report_hook_failures(report), counts, add_hook_failure)
+  let counts = fold(report_tests(report), empty_counts(), add_result)
+  fold(report_hook_failures(report), counts, add_hook_failure)
 }
 
 /// Format the summary line without colour.
@@ -139,7 +150,7 @@ pub fn count(report report: RunReport) -> Counts {
 ///
 /// ## Example
 ///
-/// ### Format a summary line with a skipped test <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/summary/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a summary line with a skipped test <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/summary/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/summary.{format}
@@ -174,7 +185,7 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// ## Example
 ///
-/// ### Print the summary line in color <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/summary/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print the summary line in color <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/summary/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/summary.{format_in_color}
@@ -195,8 +206,8 @@ const no_tests_text =
 
 /// The `No tests ran` line, or `""` when the run did not fail that way.
 fn format_no_tests(report: RunReport, color: Bool) -> String {
-  case types.failed_with_no_tests(report) {
-    True -> ansi.apply_if(color, ansi.red, no_tests_text) <> "\n"
+  case failed_with_no_tests(report) {
+    True -> apply_if(color, red, no_tests_text) <> "\n"
     False -> ""
   }
 }
@@ -235,33 +246,25 @@ fn add_result(counts: Counts, result: TestResult) -> Counts {
 
 fn add_hook_failure(counts: Counts, failure: HookFailure) -> Counts {
   case failure {
-    types.TeardownFailed(..) ->
+    TeardownFailed(..) ->
       Counts(..counts, teardown_failed: counts.teardown_failed + 1)
-    types.SetupStopped(..) ->
+    SetupStopped(..) ->
       Counts(..counts, setup_stopped: counts.setup_stopped + 1)
   }
 }
 
 fn format_counts(counts: Counts, color: Bool) -> String {
-  string.concat([
-    ansi.apply_if(
-      color,
-      ansi.bold,
-      ansi.apply_if(color, ansi.cyan, "Summary: "),
-    ),
-    ansi.apply_if(color, ansi.cyan, int.to_string(counts.run)),
+  concat([
+    apply_if(color, bold, apply_if(color, cyan, "Summary: ")),
+    apply_if(color, cyan, to_string(counts.run)),
     " run, ",
-    ansi.apply_if(color, ansi.red, int.to_string(counts.failed)),
+    apply_if(color, red, to_string(counts.failed)),
     " failed, ",
-    ansi.apply_if(color, ansi.green, int.to_string(counts.passed)),
+    apply_if(color, green, to_string(counts.passed)),
     " passed",
     format_extra_counts(counts, color),
     " in ",
-    ansi.apply_if(
-      color,
-      ansi.cyan,
-      timing.format_duration_ms(counts.duration_ms),
-    ),
+    apply_if(color, cyan, format_duration_ms(counts.duration_ms)),
     "\n",
   ])
 }
@@ -269,26 +272,16 @@ fn format_counts(counts: Counts, color: Bool) -> String {
 /// The counts that show only when they are not zero, in status order.
 fn format_extra_counts(counts: Counts, color: Bool) -> String {
   [
-    ExtraCount(counts.skipped, " skipped", ansi.yellow, color),
-    ExtraCount(counts.pending, " pending", ansi.yellow, color),
-    ExtraCount(counts.timed_out, " timed out", ansi.red, color),
-    ExtraCount(counts.setup_failed, " setup failed", ansi.red, color),
-    ExtraCount(counts.teardown_failed, " teardown failed", ansi.red, color),
-    ExtraCount(counts.setup_stopped, " setup stopped", ansi.red, color),
+    ExtraCount(counts.skipped, " skipped", yellow, color),
+    ExtraCount(counts.pending, " pending", yellow, color),
+    ExtraCount(counts.timed_out, " timed out", red, color),
+    ExtraCount(counts.setup_failed, " setup failed", red, color),
+    ExtraCount(counts.teardown_failed, " teardown failed", red, color),
+    ExtraCount(counts.setup_stopped, " setup stopped", red, color),
   ]
-  |> list.filter(is_not_zero)
-  |> list.map(format_extra_count)
+  |> filter(is_not_zero)
+  |> map(format_extra_count)
   |> join_extra_counts
-}
-
-/// One count that shows only when it is not zero.
-type ExtraCount {
-  ExtraCount(
-    count: Int,
-    label: String,
-    style: fn(String) -> String,
-    color: Bool,
-  )
 }
 
 fn is_not_zero(extra: ExtraCount) -> Bool {
@@ -296,15 +289,15 @@ fn is_not_zero(extra: ExtraCount) -> Bool {
 }
 
 fn format_extra_count(extra: ExtraCount) -> String {
-  string.concat([
-    ansi.apply_if(extra.color, extra.style, int.to_string(extra.count)),
-    ansi.apply_if(extra.color, ansi.dim, extra.label),
+  concat([
+    apply_if(extra.color, extra.style, to_string(extra.count)),
+    apply_if(extra.color, dim, extra.label),
   ])
 }
 
 fn join_extra_counts(parts: List(String)) -> String {
   case parts {
     [] -> ""
-    _ -> ", " <> string.join(parts, ", ")
+    _ -> ", " <> join(parts, ", ")
   }
 }

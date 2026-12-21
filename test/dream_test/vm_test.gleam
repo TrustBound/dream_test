@@ -25,7 +25,7 @@ import gleam/dict.{from_list}
 import gleam/dynamic.{type Dynamic, int}
 import gleam/erlang/process.{self}
 import gleam/io.{println, println_error}
-import gleam/list.{filter, flat_map, key_find}
+import gleam/list.{filter, flat_map, key_find, map}
 import gleam/result.{map_error, try, unwrap}
 import gleam/string.{contains, inspect, starts_with}
 
@@ -128,7 +128,7 @@ fn cli_path(module: String) -> String {
 /// The lines of the fixture module, where `ran` holds the lines that ran
 /// and how many times.
 fn cli_lines(ran: List(#(Int, Int))) -> List(LineCoverage) {
-  list.map([3, 4, 5, 6, 7], fn(line) {
+  map([3, 4, 5, 6, 7], fn(line) {
     let calls = key_find(ran, line) |> unwrap(0)
     LineCoverage(line: line, calls: calls)
   })

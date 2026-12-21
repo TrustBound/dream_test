@@ -5,18 +5,6 @@ import dream_test/sandbox.{
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 
-fn double(number: Int) -> Int {
-  number * 2
-}
-
-fn loop_forever(_input: Nil) -> Nil {
-  loop_forever(Nil)
-}
-
-fn crash(message: String) -> Int {
-  panic as message
-}
-
 pub fn tests() -> TestSuite {
   describe("Sandboxing", [
     it("run_isolated returns SandboxCompleted(value) on success", fn() {
@@ -57,4 +45,16 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected SandboxCrashed(...)")
     }),
   ])
+}
+
+fn double(number: Int) -> Int {
+  number * 2
+}
+
+fn loop_forever(_input: Nil) -> Nil {
+  loop_forever(Nil)
+}
+
+fn crash(message: String) -> Int {
+  panic as message
 }

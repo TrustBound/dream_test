@@ -4,7 +4,7 @@
 //// get. A suite keeps its typed tree and its context inside it, so one run
 //// can hold a `unit` suite, a `unit_context` suite and a Gherkin feature:
 ////
-//// ### Run suites of different contexts together <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run suites of different contexts together <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/context.{value}
@@ -81,8 +81,8 @@ import dream_test/types.{
   type Node, type SuiteContext, type TestInfo, AfterAll, AfterEach, BeforeAll,
   BeforeEach, FixedContext, Group, Test, TestInfo,
 }
-import gleam/list
-import gleam/option.{type Option, None, Some}
+import gleam/list.{append, flat_map, reverse}
+import gleam/option.{type Option, None, Some, or, unwrap, values}
 
 /// A suite that the runner can run.
 ///
@@ -155,7 +155,7 @@ pub type RunInput {
 ///
 /// ## Example
 ///
-/// ### Make a suite from a tree <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/from_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a suite from a tree <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/from_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -203,7 +203,7 @@ pub fn from_tree(tree tree: types.Tree(context)) -> TestSuite {
 ///
 /// ## Example
 ///
-/// ### Make a suite with a context from a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a suite with a context from a setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -254,7 +254,7 @@ pub fn new(
 ///
 /// ## Example
 ///
-/// ### Read the name of a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the name of a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/name.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/suite.{name}
@@ -277,7 +277,7 @@ pub fn name(suite suite: TestSuite) -> String {
 ///
 /// ## Example
 ///
-/// ### List the test names of a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/tests_of_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### List the test names of a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/tests_of_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -297,7 +297,7 @@ pub fn name(suite suite: TestSuite) -> String {
 /// }
 /// ```
 pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
-  list.flat_map(suite.parts, part_tests)
+  flat_map(suite.parts, part_tests)
 }
 
 /// Put suites in one group with the name `name`.
@@ -310,7 +310,7 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 ///
 /// ## Example
 ///
-/// ### Put suites in one group <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Put suites in one group <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/group.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/context.{value}
@@ -341,7 +341,7 @@ pub fn tests(suite suite: TestSuite) -> List(TestInfo) {
 pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
   TestSuite(
     name: name,
-    parts: put_in_group(list.flat_map(suites, suite_parts), name, []),
+    parts: put_in_group(flat_map(suites, suite_parts), name, []),
   )
 }
 
@@ -353,7 +353,7 @@ pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// ## Example
 ///
-/// ### Join suites into one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/join.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Join suites into one suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/join.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -373,7 +373,7 @@ pub fn group(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 /// }
 /// ```
 pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
-  TestSuite(name: name, parts: list.flat_map(suites, suite_parts))
+  TestSuite(name: name, parts: flat_map(suites, suite_parts))
 }
 
 /// Give each test of the suite that has no source the source `source`,
@@ -383,7 +383,7 @@ pub fn join(name name: String, suites suites: List(TestSuite)) -> TestSuite {
 ///
 /// ## Example
 ///
-/// ### Set the source of the tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/with_source.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set the source of the tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/with_source.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -420,7 +420,7 @@ pub fn with_source(suite suite: TestSuite, source source: String) -> TestSuite {
 ///
 /// ## Example
 ///
-/// ### Run one suite directly <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/suite/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run one suite directly <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/suite/run.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -483,7 +483,7 @@ fn put_in_group(
   moved_rev: List(Part),
 ) -> List(Part) {
   case parts {
-    [] -> list.reverse(moved_rev)
+    [] -> reverse(moved_rev)
     [part, ..rest] ->
       put_in_group(rest, name, [
         move_part(
@@ -503,15 +503,12 @@ fn set_source(
   moved_rev: List(Part),
 ) -> List(Part) {
   case parts {
-    [] -> list.reverse(moved_rev)
+    [] -> reverse(moved_rev)
     [part, ..rest] ->
       set_source(rest, source, [
         move_part(
           part,
-          Place(
-            ..part.place,
-            source: option.or(part.place.source, Some(source)),
-          ),
+          Place(..part.place, source: or(part.place.source, Some(source))),
         ),
         ..moved_rev
       ])
@@ -550,8 +547,8 @@ fn run_next_part(
       ),
     )
   RunTreeParallelWithReporterResult(
-    results: list.append(ran.results, next.results),
-    hook_failures: list.append(ran.hook_failures, next.hook_failures),
+    results: append(ran.results, next.results),
+    hook_failures: append(ran.hook_failures, next.hook_failures),
     completed: next.completed,
     progress_reporter: next.progress_reporter,
     outer_setups: next.outer_setups,
@@ -595,11 +592,11 @@ fn tree_part(tree: Tree(context)) -> Part {
 fn tree_tests(tree: Tree(context), place: Place) -> List(TestInfo) {
   collect_tests(
     placed_tests(tree.tests, place.source),
-    list.append(place.groups, [tree.name]),
+    append(place.groups, [tree.name]),
     tree.tags,
     [],
   )
-  |> list.reverse
+  |> reverse
 }
 
 fn run_tree(
@@ -610,9 +607,9 @@ fn run_tree(
   case
     selected_tests(
       placed_tests(tree.tests, place.source),
-      list.append(place.groups, [tree.name]),
+      append(place.groups, [tree.name]),
       tree.tags,
-      option.unwrap(input.keep, keep_every_test),
+      unwrap(input.keep, keep_every_test),
     )
   {
     None -> nothing_ran(input)
@@ -685,7 +682,7 @@ fn collect_node(
       TestInfo(
         name: name,
         groups: groups,
-        tags: list.append(inherited_tags, tags),
+        tags: append(inherited_tags, tags),
         kind: kind,
         source: source,
       ),
@@ -694,8 +691,8 @@ fn collect_node(
     Group(name: name, tags: tags, tests: tests) ->
       collect_tests(
         tests,
-        list.append(groups, [name]),
-        list.append(inherited_tags, tags),
+        append(groups, [name]),
+        append(inherited_tags, tags),
         tests_rev,
       )
     BeforeAll(..) | BeforeEach(..) | AfterEach(..) | AfterAll(..) -> tests_rev
@@ -744,7 +741,7 @@ fn filter_tests(
 ) -> #(List(Node(context)), Bool) {
   let #(kept_rev, has_tests) =
     filter_each_child(tests, groups, inherited_tags, keep, #([], False))
-  #(list.reverse(kept_rev), has_tests)
+  #(reverse(kept_rev), has_tests)
 }
 
 /// Add each child that `keep` keeps to `filtered`, newest first.
@@ -778,7 +775,7 @@ fn add_filtered(
   let #(kept_rev, has_tests) = filtered
   let #(kept, child_has_tests) =
     filter_node(child, groups, inherited_tags, keep)
-  #(list.append(option.values([kept]), kept_rev), has_tests || child_has_tests)
+  #(append(values([kept]), kept_rev), has_tests || child_has_tests)
 }
 
 fn filter_node(
@@ -794,7 +791,7 @@ fn filter_node(
         keep(TestInfo(
           name: name,
           groups: groups,
-          tags: list.append(inherited_tags, tags),
+          tags: append(inherited_tags, tags),
           kind: kind,
           source: source,
         )),
@@ -805,8 +802,8 @@ fn filter_node(
         tags,
         filter_tests(
           tests,
-          list.append(groups, [name]),
-          list.append(inherited_tags, tags),
+          append(groups, [name]),
+          append(inherited_tags, tags),
           keep,
         ),
       )

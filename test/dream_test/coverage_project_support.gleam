@@ -4,11 +4,28 @@
 //// See test/dream_test_coverage_project_ffi.erl for where the projects live
 //// and how their modules are named.
 
-import dream_test/coverage.{type CoverageConfig, type CoverageError}
+import dream_test/coverage.{
+  type CoverageConfig, type CoverageError, finish, new, no_lcov, start,
+}
 import dream_test/coverage/report.{type CoverageReport}
 import dream_test/file
 import gleam/dynamic.{type Dynamic}
-import gleam/string
+import gleam/string.{replace}
+
+/// The process that `run_old_code` starts.
+pub type OldCodeProcess
+
+/// A process from `start_server`.
+pub type ServerProcess
+
+/// A project for tests that name files by short paths: `src/marked.erl`
+/// for its one compiled module, `src/...` for other source files, `lib/...`
+/// for files that only merged LCOV covers, and `merge.info`. `to_project`
+/// turns the short paths, and `-module(marked).`, into the project's own;
+/// `from_project` turns them back, so expected values stay short.
+pub type MarkedProject {
+  MarkedProject(root: String, source_directory: String, module: String)
+}
 
 /// Create an empty project and return its source directory.
 @external(erlang, "dream_test_coverage_project_ffi", "project")
@@ -54,9 +71,6 @@ pub fn load_module(module: String) -> Nil
 @external(erlang, "dream_test_coverage_project_ffi", "add_line_counters_like_another_tool")
 pub fn add_line_counters_like_another_tool(module: String) -> Nil
 
-/// The process that `run_old_code` starts.
-pub type OldCodeProcess
-
 /// Start a process that runs `module.wait()`, then load `module` again, so
 /// the process runs old code.
 @external(erlang, "dream_test_coverage_project_ffi", "run_old_code")
@@ -85,10 +99,10 @@ pub fn measure(
   config: CoverageConfig,
   work: fn() -> a,
 ) -> Result(CoverageReport, CoverageError) {
-  case coverage.start(config) {
+  case start(config) {
     Ok(session) -> {
       let _ = work()
-      coverage.finish(session)
+      finish(session)
     }
     Error(error) -> Error(error)
   }
@@ -96,13 +110,10 @@ pub fn measure(
 
 /// The coverage settings for a project: its source directory, no LCOV file.
 pub fn project_config(source_directory: String) -> CoverageConfig {
-  coverage.new()
+  new()
   |> coverage.source_directory(source_directory)
-  |> coverage.no_lcov()
+  |> no_lcov()
 }
-
-/// A process from `start_server`.
-pub type ServerProcess
 
 /// Start a process that runs `module.serve()`.
 @external(erlang, "dream_test_coverage_project_ffi", "start_server")
@@ -121,15 +132,6 @@ pub fn is_alive(process: ServerProcess) -> Bool
 @external(erlang, "dream_test_coverage_project_ffi", "call_answer")
 pub fn call_answer(module: String) -> Dynamic
 
-/// A project for tests that name files by short paths: `src/marked.erl`
-/// for its one compiled module, `src/...` for other source files, `lib/...`
-/// for files that only merged LCOV covers, and `merge.info`. `to_project`
-/// turns the short paths, and `-module(marked).`, into the project's own;
-/// `from_project` turns them back, so expected values stay short.
-pub type MarkedProject {
-  MarkedProject(root: String, source_directory: String, module: String)
-}
-
 /// Create a project named `<prefix>_<unique name>`. Its module has the same
 /// name. The name must not repeat in a run: two projects with one module
 /// name share the loaded module and its coverage claim.
@@ -145,24 +147,20 @@ pub fn new_marked_project(prefix: String) -> MarkedProject {
 /// The project's own paths and module name in place of the short ones.
 pub fn to_project(project: MarkedProject, text: String) -> String {
   text
-  |> string.replace("-module(marked).", "-module(" <> project.module <> ").")
-  |> string.replace("src/marked.erl", "src/" <> project.module <> ".erl")
-  |> string.replace("src/", project.source_directory <> "/")
-  |> string.replace("lib/", project.root <> "/lib/")
-  |> string.replace("merge.info", project.root <> "/merge.info")
+  |> replace("-module(marked).", "-module(" <> project.module <> ").")
+  |> replace("src/marked.erl", "src/" <> project.module <> ".erl")
+  |> replace("src/", project.source_directory <> "/")
+  |> replace("lib/", project.root <> "/lib/")
+  |> replace("merge.info", project.root <> "/merge.info")
 }
 
 /// The short paths in place of the project's own paths.
 pub fn from_project(project: MarkedProject, text: String) -> String {
   text
-  |> string.replace(marked_file(project), "src/marked.erl")
-  |> string.replace(project.source_directory <> "/", "src/")
-  |> string.replace(project.root <> "/lib/", "lib/")
-  |> string.replace(project.root <> "/merge.info", "merge.info")
-}
-
-fn marked_file(project: MarkedProject) -> String {
-  project.source_directory <> "/" <> project.module <> ".erl"
+  |> replace(marked_file(project), "src/marked.erl")
+  |> replace(project.source_directory <> "/", "src/")
+  |> replace(project.root <> "/lib/", "lib/")
+  |> replace(project.root <> "/merge.info", "merge.info")
 }
 
 /// Write `source` as src/marked.erl and compile it.
@@ -187,4 +185,8 @@ pub fn add_project_file(
   let assert Ok(Nil) =
     file.write(to_project(project, entry.0), to_project(project, entry.1))
   Nil
+}
+
+fn marked_file(project: MarkedProject) -> String {
+  project.source_directory <> "/" <> project.module <> ".erl"
 }

@@ -1,23 +1,26 @@
 //// The BDD reporter and the Gherkin reporter put the `Feature:` heading on
 //// the same group: the group of the Feature that a scenario came from.
 
-import dream_test/file
-import dream_test/gherkin/discover
-import dream_test/gherkin/feature
-import dream_test/gherkin/parser
+import dream_test/file.{write}
+import dream_test/gherkin/discover.{features, with_registry}
+import dream_test/gherkin/feature.{scenario}
+import dream_test/gherkin/parser.{parse_string}
 import dream_test/gherkin/steps.{
-  type StepContext, type StepRegistry, Feature, Group, Scenarios,
+  type StepContext, type StepRegistry, Feature, Group, Scenarios, feature_suite,
+  get_int,
 }
 import dream_test/gherkin/types as gherkin_types
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
-import dream_test/reporters/gherkin
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
+import dream_test/reporters/bdd.{render}
+import dream_test/reporters/gherkin.{format_scenarios}
+import dream_test/reporters/types.{BddFull, BddReporterConfig} as _
+import dream_test/runner.{silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type RunReport}
+import dream_test/types.{
+  type RunReport, GherkinScenario, Passed, TestResult, report_tests, run_report,
+}
 import dream_test/unit.{describe, group, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None}
 
 pub fn tests() {
@@ -53,10 +56,7 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
     ]),
     group("steps.feature_suite", [
       it("bdd labels the top-level group as the Feature", fn() {
-        bdd_text(steps.feature_suite(
-          registry: registry(),
-          feature: cart_feature(),
-        ))
+        bdd_text(feature_suite(registry: registry(), feature: cart_feature()))
         |> should
         |> be_equal(
           "Feature: Cart
@@ -70,7 +70,7 @@ Summary: 2 run, 0 failed, 2 passed in 0ms
         |> or_fail_with("the top-level group should be Feature: Cart")
       }),
       it("gherkin labels the top-level group as the Feature", fn() {
-        gherkin_text(steps.feature_suite(
+        gherkin_text(feature_suite(
           registry: registry(),
           feature: cart_feature(),
         ))
@@ -173,11 +173,8 @@ Feature: Cart
     ]),
     group("a scenario built with feature: None", [
       it("bdd labels no group", fn() {
-        bdd.render(
-          config: reporter_types.BddReporterConfig(
-            color: False,
-            mode: reporter_types.BddFull,
-          ),
+        render(
+          config: BddReporterConfig(color: False, mode: BddFull),
           report: report_of_scenario_without_feature(),
         )
         |> should
@@ -192,9 +189,7 @@ Summary: 1 run, 0 failed, 1 passed in 0ms
         |> or_fail_with("a scenario in no Feature should have no Feature")
       }),
       it("gherkin writes the groups as the heading", fn() {
-        gherkin.format_scenarios(
-          types.report_tests(report_of_scenario_without_feature()),
-        )
+        format_scenarios(report_tests(report_of_scenario_without_feature()))
         |> should
         |> be_equal("Shop > Billing\n  Scenario: pays ✓\n")
         |> or_fail_with("a scenario in no Feature should have no Feature")
@@ -204,20 +199,16 @@ Summary: 1 run, 0 failed, 1 passed in 0ms
 }
 
 fn report_of_scenario_without_feature() -> RunReport {
-  types.run_report(
+  run_report(
     tests: [
-      types.TestResult(
+      TestResult(
         name: "pays",
         groups: ["Shop", "Billing"],
-        status: types.Passed,
+        status: Passed,
         duration_ms: 0,
         tags: [],
         failures: [],
-        kind: types.GherkinScenario(
-          scenario_id: "pays#1",
-          feature: None,
-          rule: None,
-        ),
+        kind: GherkinScenario(scenario_id: "pays#1", feature: None, rule: None),
       ),
     ],
     hook_failures: [],
@@ -231,13 +222,13 @@ fn report_of_scenario_without_feature() -> RunReport {
 
 fn outer_group_suite() -> TestSuite {
   suite.group(name: "Outer", suites: [
-    steps.feature_suite(registry: registry(), feature: cart_feature()),
+    feature_suite(registry: registry(), feature: cart_feature()),
   ])
 }
 
 fn inline_suite() -> TestSuite {
   feature.feature(name: "Cart", registry: registry(), scenarios: [
-    feature.scenario(name: "has 3 items", inline_steps: [
+    scenario(name: "has 3 items", inline_steps: [
       feature.then("the shop has 3 items"),
     ]),
   ])
@@ -245,17 +236,17 @@ fn inline_suite() -> TestSuite {
 
 fn discovered_suite() -> TestSuite {
   let _ =
-    file.write(
+    write(
       "test/tmp/features/feature_heading_a.feature",
       "Feature: Alpha\nScenario: one\n  Then the shop has 3 items\n",
     )
   let _ =
-    file.write(
+    write(
       "test/tmp/features/feature_heading_b.feature",
       "Feature: Beta\nScenario: one\n  Then the shop has 3 items\n",
     )
-  discover.features("test/tmp/features/feature_heading_*.feature")
-  |> discover.with_registry(registry())
+  features("test/tmp/features/feature_heading_*.feature")
+  |> with_registry(registry())
   |> discover.to_suite("my_tests")
 }
 
@@ -274,7 +265,7 @@ fn registry() -> StepRegistry(Int) {
 
 fn cart_feature() -> gherkin_types.Feature {
   let assert Ok(parsed) =
-    parser.parse_string(
+    parse_string(
       "Feature: Cart\n"
       <> "Scenario: has 3 items\n  Then the shop has 3 items\n"
       <> "Rule: Discounts\n"
@@ -284,7 +275,7 @@ fn cart_feature() -> gherkin_types.Feature {
 }
 
 fn has_items(items: Int, context: StepContext) {
-  case steps.get_int(context.captures, 0) {
+  case get_int(context.captures, 0) {
     Ok(expected) ->
       items
       |> should
@@ -302,11 +293,11 @@ fn has_items(items: Int, context: StepContext) {
 fn run(test_suite: TestSuite) -> RunReport {
   let report =
     runner.new([test_suite])
-    |> runner.silent()
+    |> silent()
     |> runner.run()
-  types.run_report(
-    tests: list.map(types.report_tests(report), fn(result) {
-      types.TestResult(..result, duration_ms: 0)
+  run_report(
+    tests: map(report_tests(report), fn(result) {
+      TestResult(..result, duration_ms: 0)
     }),
     hook_failures: [],
     reporter_crashes: [],
@@ -314,15 +305,12 @@ fn run(test_suite: TestSuite) -> RunReport {
 }
 
 fn bdd_text(test_suite: TestSuite) -> String {
-  bdd.render(
-    config: reporter_types.BddReporterConfig(
-      color: False,
-      mode: reporter_types.BddFull,
-    ),
+  render(
+    config: BddReporterConfig(color: False, mode: BddFull),
     report: run(test_suite),
   )
 }
 
 fn gherkin_text(test_suite: TestSuite) -> String {
-  gherkin.format_scenarios(types.report_tests(run(test_suite)))
+  format_scenarios(report_tests(run(test_suite)))
 }

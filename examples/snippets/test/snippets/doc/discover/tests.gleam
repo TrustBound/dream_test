@@ -13,17 +13,6 @@ import snippets_child_vm.{
   without_progress_and_durations_in,
 }
 
-/// The test modules that the pattern "snippets@unit@**.gleam" finds.
-fn unit_snippet_modules() -> List(String) {
-  [
-    "snippets@unit@chaining", "snippets@unit@dsl_import",
-    "snippets@unit@explicit_failures", "snippets@unit@grouping",
-    "snippets@unit@hero", "snippets@unit@pending_tests",
-    "snippets@unit@quick_start", "snippets@unit@skipping_tests",
-    "snippets@unit@tagging",
-  ]
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: discover", [
     it_runs_in_child_vm("new main runs the discovered unit snippets", fn() {
@@ -235,4 +224,15 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected 9 suites and no error")
     }),
   ])
+}
+
+/// The test modules that the pattern "snippets@unit@**.gleam" finds.
+fn unit_snippet_modules() -> List(String) {
+  [
+    "snippets@unit@chaining", "snippets@unit@dsl_import",
+    "snippets@unit@explicit_failures", "snippets@unit@grouping",
+    "snippets@unit@hero", "snippets@unit@pending_tests",
+    "snippets@unit@quick_start", "snippets@unit@skipping_tests",
+    "snippets@unit@tagging",
+  ]
 }

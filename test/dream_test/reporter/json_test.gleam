@@ -1,132 +1,32 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/bdd
-import dream_test/reporters/json
-import dream_test/reporters/types as reporter_types
-import dream_test/types
+import dream_test/reporters/json.{
+  format, format_pretty, pretty, render, report_pretty,
+}
+import dream_test/reporters/types.{Json, JsonReporterConfig} as _
+import dream_test/types.{
+  type AssertionFailure, type FailurePayload, type Status, type TestKind,
+  type TestResult, AssertionFailed, AssertionFailure, AssertionOk, BeforeAllHook,
+  BooleanFailure, CollectionFailure, ComparisonFailure, CustomMatcherFailure,
+  EqualityFailure, Failed, GherkinScenario, OptionFailure, Passed, Pending,
+  ResultFailure, SetupFailed, SetupStopped, Skipped, SnapshotFailure,
+  StepFailure, StringMatchFailure, TestResult, TimedOut, Unit, run_report,
+}
 import dream_test/unit.{describe, group, it}
 import fixtures/test_results.{report_of, report_with_cleanup_failure}
-import gleam/list
+import gleam/list.{length, map}
 import gleam/option.{None, Some}
-import gleam/string
-
-@external(erlang, "dream_test_reporter_test_ffi", "without_gleam_stdlib_application")
-fn without_gleam_stdlib_application(function: fn() -> a) -> a
-
-fn result_of(
-  name: String,
-  status: types.Status,
-  failures: List(types.AssertionFailure),
-  kind: types.TestKind,
-) -> types.TestResult {
-  types.TestResult(
-    name: name,
-    groups: ["s"],
-    status: status,
-    duration_ms: 2,
-    tags: [],
-    failures: failures,
-    kind: kind,
-  )
-}
-
-fn failure(payload: types.FailurePayload) -> types.AssertionFailure {
-  types.AssertionFailure(
-    operator: "check",
-    message: "m",
-    payload: Some(payload),
-  )
-}
-
-/// One test of each status and kind.
-fn every_status() -> List(types.TestResult) {
-  [
-    result_of("passes", types.Passed, [], types.Unit),
-    result_of(
-      "fails",
-      types.Failed,
-      [types.AssertionFailure(operator: "check", message: "m", payload: None)],
-      types.Unit,
-    ),
-    result_of(
-      "skips",
-      types.Skipped,
-      [],
-      types.GherkinScenario(scenario_id: "f:1", feature: None, rule: None),
-    ),
-    result_of("waits", types.Pending, [], types.Unit),
-    result_of("times out", types.TimedOut, [], types.Unit),
-    result_of("has no setup", types.SetupFailed, [], types.Unit),
-  ]
-}
-
-/// One failure of each payload.
-fn every_payload() -> List(types.AssertionFailure) {
-  [
-    failure(types.EqualityFailure(actual: "1", expected: "2")),
-    failure(types.BooleanFailure(actual: True, expected: False)),
-    failure(types.OptionFailure(actual: "None", expected_some: True)),
-    failure(types.ResultFailure(actual: "Ok(1)", expected_ok: False)),
-    failure(types.CollectionFailure(
-      actual: "[1]",
-      expected: "2",
-      operation: "contain",
-    )),
-    failure(types.ComparisonFailure(actual: "1", expected: "2", operator: ">")),
-    failure(types.StringMatchFailure(
-      actual: "abc",
-      pattern: "x",
-      operation: "start_with",
-    )),
-    failure(types.SnapshotFailure(
-      actual: "new",
-      expected: "old",
-      snapshot_path: "a.snap",
-      is_missing: False,
-    )),
-    failure(types.CustomMatcherFailure(actual: "7", description: "is even")),
-  ]
-}
-
-/// The text after a marker. The report starts with a timestamp and the
-/// system data, so the tests compare only the fixed part after them.
-fn after(text: String, marker: String) -> String {
-  case string.split_once(text, marker) {
-    Ok(#(_before, rest)) -> rest
-    Error(Nil) -> ""
-  }
-}
-
-/// The text between two markers.
-fn between(text: String, start: String, end: String) -> String {
-  case string.split_once(after(text, start), end) {
-    Ok(#(inside, _rest)) -> inside
-    Error(Nil) -> ""
-  }
-}
-
-fn sample_results() -> List(types.TestResult) {
-  [
-    types.TestResult(
-      name: "t1",
-      groups: ["suite"],
-      status: types.Passed,
-      duration_ms: 1,
-      tags: ["tag"],
-      failures: [],
-      kind: types.Unit,
-    ),
-  ]
-}
+import gleam/string.{contains, ends_with, join, split, split_once}
 
 pub fn tests() {
   describe("dream_test/reporters/json", [
     it("format emits JSON containing the test name", fn() {
-      let out = json.format(report_of(sample_results()))
-      case string.contains(out, "\"t1\"") {
-        True -> Ok(types.AssertionOk)
+      let out = format(report_of(sample_results()))
+      case contains(out, "\"t1\"") {
+        True -> Ok(AssertionOk)
         False ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "json.format",
               message: "expected JSON output to include the test name",
               payload: None,
@@ -136,12 +36,12 @@ pub fn tests() {
     }),
 
     it("format_pretty emits JSON containing the test name", fn() {
-      let out = json.format_pretty(report_of(sample_results()))
-      case string.contains(out, "\"t1\"") {
-        True -> Ok(types.AssertionOk)
+      let out = format_pretty(report_of(sample_results()))
+      case contains(out, "\"t1\"") {
+        True -> Ok(AssertionOk)
         False ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "json.format_pretty",
               message: "expected JSON output to include the test name",
               payload: None,
@@ -153,24 +53,22 @@ pub fn tests() {
     it("report and report_pretty do not crash", fn() {
       let write = fn(_s: String) { Nil }
       json.report(report_of(sample_results()), write)
-      json.report_pretty(report_of(sample_results()), write)
-      Ok(types.AssertionOk)
+      report_pretty(report_of(sample_results()), write)
+      Ok(AssertionOk)
     }),
 
     group("builders", [
       it("pretty turns on pretty output", fn() {
         json.new()
-        |> json.pretty()
+        |> pretty()
         |> should
-        |> be_equal(
-          reporter_types.Json(reporter_types.JsonReporterConfig(pretty: True)),
-        )
+        |> be_equal(Json(JsonReporterConfig(pretty: True)))
         |> or_fail_with("pretty should set pretty to True")
       }),
 
       it("pretty leaves a BDD reporter as it is", fn() {
         bdd.new()
-        |> json.pretty()
+        |> pretty()
         |> should
         |> be_equal(bdd.new())
         |> or_fail_with("pretty should change only a JSON reporter")
@@ -179,10 +77,10 @@ pub fn tests() {
 
     group("render", [
       it("writes compact JSON when pretty is off", fn() {
-        json.render(
-          reporter_types.JsonReporterConfig(pretty: False),
+        render(
+          JsonReporterConfig(pretty: False),
           report_of([
-            result_of("passes", types.Passed, [], types.Unit),
+            result_of("passes", Passed, [], Unit),
           ]),
         )
         |> after("\"summary\":")
@@ -194,10 +92,10 @@ pub fn tests() {
       }),
 
       it("writes indented JSON when pretty is on", fn() {
-        json.render(
-          reporter_types.JsonReporterConfig(pretty: True),
+        render(
+          JsonReporterConfig(pretty: True),
           report_of([
-            result_of("passes", types.Passed, [], types.Unit),
+            result_of("passes", Passed, [], Unit),
           ]),
         )
         |> after("\"summary\": ")
@@ -239,7 +137,7 @@ pub fn tests() {
 
     group("format", [
       it("writes schema version 2.0", fn() {
-        json.format(report_of([]))
+        format(report_of([]))
         |> between("\"version\":", ",")
         |> should
         |> be_equal("\"2.0\"")
@@ -247,7 +145,7 @@ pub fn tests() {
       }),
 
       it("counts the teardown failures in the summary", fn() {
-        json.format(report_with_cleanup_failure([]))
+        format(report_with_cleanup_failure([]))
         |> between("\"summary\":", ",\"tests\"")
         |> should
         |> be_equal(
@@ -257,11 +155,11 @@ pub fn tests() {
       }),
 
       it("counts stopped setups apart from failed teardown hooks", fn() {
-        types.run_report(
+        run_report(
           tests: [],
           hook_failures: [
-            types.SetupStopped(
-              setup: types.BeforeAllHook,
+            SetupStopped(
+              setup: BeforeAllHook,
               path: ["root"],
               reason: "Boom",
               not_run: [],
@@ -269,7 +167,7 @@ pub fn tests() {
           ],
           reporter_crashes: [],
         )
-        |> json.format
+        |> format
         |> between("\"summary\":", ",\"tests\"")
         |> should
         |> be_equal(
@@ -279,7 +177,7 @@ pub fn tests() {
       }),
 
       it("writes every hook failure after the tests", fn() {
-        json.format(report_with_cleanup_failure([]))
+        format(report_with_cleanup_failure([]))
         |> after("\"tests\":")
         |> should
         |> be_equal(
@@ -291,11 +189,11 @@ pub fn tests() {
       }),
 
       it("writes a stopped setup with its setup hook and reason", fn() {
-        types.run_report(
+        run_report(
           tests: [],
           hook_failures: [
-            types.SetupStopped(
-              setup: types.BeforeAllHook,
+            SetupStopped(
+              setup: BeforeAllHook,
               path: ["root"],
               reason: "Boom",
               not_run: [["root", "b"], ["root", "c"]],
@@ -303,7 +201,7 @@ pub fn tests() {
           ],
           reporter_crashes: [],
         )
-        |> json.format
+        |> format
         |> after("\"tests\":")
         |> should
         |> be_equal(
@@ -313,7 +211,7 @@ pub fn tests() {
       }),
 
       it("counts every status in the summary", fn() {
-        json.format(report_of(every_status()))
+        format(report_of(every_status()))
         |> between("\"summary\":", ",\"tests\"")
         |> should
         |> be_equal(
@@ -323,13 +221,13 @@ pub fn tests() {
       }),
 
       it("writes the Feature and the Rule of a Gherkin scenario", fn() {
-        json.format(
+        format(
           report_of([
             result_of(
               "sells",
-              types.Passed,
+              Passed,
               [],
-              types.GherkinScenario(
+              GherkinScenario(
                 scenario_id: "F::Rule: Stock::sells#1",
                 feature: Some("F"),
                 rule: Some("Rule: Stock"),
@@ -348,17 +246,13 @@ pub fn tests() {
       }),
 
       it("writes a null Feature for a scenario outside a Feature", fn() {
-        json.format(
+        format(
           report_of([
             result_of(
               "pays",
-              types.Passed,
+              Passed,
               [],
-              types.GherkinScenario(
-                scenario_id: "pays#1",
-                feature: None,
-                rule: None,
-              ),
+              GherkinScenario(scenario_id: "pays#1", feature: None, rule: None),
             ),
           ]),
         )
@@ -373,7 +267,7 @@ pub fn tests() {
       }),
 
       it("writes the status and kind of every test", fn() {
-        json.format(report_of(every_status()))
+        format(report_of(every_status()))
         |> after("\"tests\":")
         |> should
         |> be_equal(
@@ -383,9 +277,9 @@ pub fn tests() {
       }),
 
       it("writes the fields of every failure payload", fn() {
-        json.format(
+        format(
           report_of([
-            result_of("payloads", types.Failed, every_payload(), types.Unit),
+            result_of("payloads", Failed, every_payload(), Unit),
           ]),
         )
         |> after("\"failures\":")
@@ -404,19 +298,16 @@ pub fn tests() {
             report_of([
               result_of(
                 "steps",
-                types.Failed,
+                Failed,
                 [
-                  failure(types.StepFailure(
+                  failure(StepFailure(
                     keyword: "Then",
                     text: "the total is 2",
                     file: Some("cart.feature"),
                     line: Some(3),
-                    cause: Some(types.EqualityFailure(
-                      actual: "1",
-                      expected: "2",
-                    )),
+                    cause: Some(EqualityFailure(actual: "1", expected: "2")),
                   )),
-                  failure(types.StepFailure(
+                  failure(StepFailure(
                     keyword: "When",
                     text: "I pay",
                     file: None,
@@ -424,12 +315,12 @@ pub fn tests() {
                     cause: None,
                   )),
                 ],
-                types.Unit,
+                Unit,
               ),
             ])
 
           // Act
-          let text = json.format(report)
+          let text = format(report)
 
           // Assert
           text
@@ -443,9 +334,9 @@ pub fn tests() {
       ),
 
       it("keeps escaped characters in pretty output", fn() {
-        json.format_pretty(
+        format_pretty(
           report_of([
-            result_of("say \"hi\"\n{a, b}: [c]", types.Passed, [], types.Unit),
+            result_of("say \"hi\"\n{a, b}: [c]", Passed, [], Unit),
           ]),
         )
         |> between("\"name\": ", ",\n")
@@ -457,9 +348,9 @@ pub fn tests() {
       it(
         "keeps a string that starts with a combining mark in pretty output",
         fn() {
-          json.format_pretty(
+          format_pretty(
             report_of([
-              result_of("\u{0301}a, b", types.Passed, [], types.Unit),
+              result_of("\u{0301}a, b", Passed, [], Unit),
             ]),
           )
           |> between("\"name\": ", ",\n")
@@ -472,7 +363,7 @@ pub fn tests() {
       it(
         "writes unknown as the gleam_stdlib version without the gleam_stdlib application",
         fn() {
-          without_gleam_stdlib_application(fn() { json.format(report_of([])) })
+          without_gleam_stdlib_application(fn() { format(report_of([])) })
           |> between("\"gleam_stdlib_version\":", "}")
           |> should
           |> be_equal("\"unknown\"")
@@ -481,7 +372,7 @@ pub fn tests() {
       ),
 
       it("names the system fields for what they report", fn() {
-        json.format(report_of([]))
+        format(report_of([]))
         |> between("\"system\":{", "}")
         |> remove_values
         |> should
@@ -490,25 +381,25 @@ pub fn tests() {
       }),
 
       it("ends the compact report with a newline", fn() {
-        json.format(report_of([]))
-        |> string.ends_with("}\n")
+        format(report_of([]))
+        |> ends_with("}\n")
         |> should
         |> be_equal(True)
         |> or_fail_with("the compact report should end with a newline")
       }),
 
       it("ends the pretty report with a newline", fn() {
-        json.format_pretty(report_of([]))
-        |> string.ends_with("\n}\n")
+        format_pretty(report_of([]))
+        |> ends_with("\n}\n")
         |> should
         |> be_equal(True)
         |> or_fail_with("the pretty report should end with a newline")
       }),
 
       it("has one newline only, at the end of the compact report", fn() {
-        json.format(report_of(sample_results()))
-        |> string.split("\n")
-        |> list.length
+        format(report_of(sample_results()))
+        |> split("\n")
+        |> length
         |> should
         |> be_equal(2)
         |> or_fail_with("the compact report should be one line")
@@ -517,16 +408,121 @@ pub fn tests() {
   ])
 }
 
+@external(erlang, "dream_test_reporter_test_ffi", "without_gleam_stdlib_application")
+fn without_gleam_stdlib_application(function: fn() -> a) -> a
+
+fn result_of(
+  name: String,
+  status: Status,
+  failures: List(AssertionFailure),
+  kind: TestKind,
+) -> TestResult {
+  TestResult(
+    name: name,
+    groups: ["s"],
+    status: status,
+    duration_ms: 2,
+    tags: [],
+    failures: failures,
+    kind: kind,
+  )
+}
+
+fn failure(payload: FailurePayload) -> AssertionFailure {
+  AssertionFailure(operator: "check", message: "m", payload: Some(payload))
+}
+
+/// One test of each status and kind.
+fn every_status() -> List(TestResult) {
+  [
+    result_of("passes", Passed, [], Unit),
+    result_of(
+      "fails",
+      Failed,
+      [AssertionFailure(operator: "check", message: "m", payload: None)],
+      Unit,
+    ),
+    result_of(
+      "skips",
+      Skipped,
+      [],
+      GherkinScenario(scenario_id: "f:1", feature: None, rule: None),
+    ),
+    result_of("waits", Pending, [], Unit),
+    result_of("times out", TimedOut, [], Unit),
+    result_of("has no setup", SetupFailed, [], Unit),
+  ]
+}
+
+/// One failure of each payload.
+fn every_payload() -> List(AssertionFailure) {
+  [
+    failure(EqualityFailure(actual: "1", expected: "2")),
+    failure(BooleanFailure(actual: True, expected: False)),
+    failure(OptionFailure(actual: "None", expected_some: True)),
+    failure(ResultFailure(actual: "Ok(1)", expected_ok: False)),
+    failure(CollectionFailure(
+      actual: "[1]",
+      expected: "2",
+      operation: "contain",
+    )),
+    failure(ComparisonFailure(actual: "1", expected: "2", operator: ">")),
+    failure(StringMatchFailure(
+      actual: "abc",
+      pattern: "x",
+      operation: "start_with",
+    )),
+    failure(SnapshotFailure(
+      actual: "new",
+      expected: "old",
+      snapshot_path: "a.snap",
+      is_missing: False,
+    )),
+    failure(CustomMatcherFailure(actual: "7", description: "is even")),
+  ]
+}
+
+/// The text after a marker. The report starts with a timestamp and the
+/// system data, so the tests compare only the fixed part after them.
+fn after(text: String, marker: String) -> String {
+  case split_once(text, marker) {
+    Ok(#(_before, rest)) -> rest
+    Error(Nil) -> ""
+  }
+}
+
+/// The text between two markers.
+fn between(text: String, start: String, end: String) -> String {
+  case split_once(after(text, start), end) {
+    Ok(#(inside, _rest)) -> inside
+    Error(Nil) -> ""
+  }
+}
+
+fn sample_results() -> List(TestResult) {
+  [
+    TestResult(
+      name: "t1",
+      groups: ["suite"],
+      status: Passed,
+      duration_ms: 1,
+      tags: ["tag"],
+      failures: [],
+      kind: Unit,
+    ),
+  ]
+}
+
 /// The field names of a flat JSON object body, without their values.
 fn remove_values(object_body: String) -> String {
   object_body
-  |> string.split(",")
-  |> list.map(field_name)
-  |> string.join(",")
+  |> split(",")
+  |> map(field_name)
+  |> join(",")
 }
 
 fn field_name(field: String) -> String {
-  case string.split_once(field, ":") {
+  case split_once(field, ":") {
     Ok(#(name, _value)) -> name
     Error(Nil) -> field
   }

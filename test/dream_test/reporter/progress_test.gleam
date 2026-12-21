@@ -1,48 +1,20 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/progress
-import dream_test/types
+import dream_test/reporters/progress.{
+  RunFinishedProgress, RunStartedProgress, TestFinishedProgress, new, render,
+}
+import dream_test/types.{type TestResult, Passed, TestResult, Unit}
 import dream_test/unit.{describe, group, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{type Option, None, Some}
-import gleam/string
-
-@external(erlang, "dream_test_reporter_test_ffi", "with_terminal_columns")
-fn with_terminal_columns(columns: Int, function: fn() -> a) -> a
-
-@external(erlang, "dream_test_reporter_test_ffi", "without_terminal")
-fn without_terminal(function: fn() -> a) -> a
-
-@external(erlang, "dream_test_reporter_test_ffi", "with_columns_variable")
-fn with_columns_variable(value: Option(String), function: fn() -> a) -> a
-
-fn passed(groups: List(String), name: String) -> types.TestResult {
-  types.TestResult(
-    name: name,
-    groups: groups,
-    status: types.Passed,
-    duration_ms: 0,
-    tags: [],
-    failures: [],
-    kind: types.Unit,
-  )
-}
-
-fn run_started_line() -> String {
-  progress.line(progress.new(), progress.RunStartedProgress(total: 4))
-}
-
-/// The width of a line without its carriage return.
-fn line_width(line: String) -> Int {
-  string.length(line) - 1
-}
+import gleam/string.{contains, length, repeat}
 
 pub fn tests() {
   describe("dream_test/reporters/progress", [
     group("render", [
       it("gives the label parent › leaf for a deep test", fn() {
-        progress.render(
+        render(
           40,
-          progress.TestFinishedProgress(
+          TestFinishedProgress(
             completed: 1,
             total: 2,
             result: passed(["root", "group"], "leaf"),
@@ -54,9 +26,9 @@ pub fn tests() {
       }),
 
       it("gives the leaf alone for a test with one name", fn() {
-        progress.render(
+        render(
           40,
-          progress.TestFinishedProgress(
+          TestFinishedProgress(
             completed: 1,
             total: 2,
             result: passed([], "leaf"),
@@ -68,23 +40,23 @@ pub fn tests() {
       }),
 
       it("uses 20 columns when it gets fewer", fn() {
-        progress.render(5, progress.RunStartedProgress(total: 2))
+        render(5, RunStartedProgress(total: 2))
         |> should
         |> be_equal("0/2 [░░░░░░░░░░] 0% ")
         |> or_fail_with("the line should be 20 columns wide")
       }),
 
       it("shows a total of 0 as 0/0 with nothing left to run", fn() {
-        progress.render(30, progress.RunStartedProgress(total: 0))
+        render(30, RunStartedProgress(total: 0))
         |> should
-        |> be_equal("0/0 [" <> string.repeat("█", 18) <> "] 100% ")
+        |> be_equal("0/0 [" <> repeat("█", 18) <> "] 100% ")
         |> or_fail_with("a total of 0 should show as 0/0 and 100%")
       }),
 
       it("shows no more completed tests than the total", fn() {
-        progress.render(
+        render(
           30,
-          progress.RunFinishedProgress(
+          RunFinishedProgress(
             completed: 5,
             total: 2,
             teardown_failed: 0,
@@ -97,9 +69,9 @@ pub fn tests() {
       }),
 
       it("cuts a long label at the line width", fn() {
-        progress.render(
+        render(
           20,
-          progress.TestFinishedProgress(
+          TestFinishedProgress(
             completed: 1,
             total: 1,
             result: passed(["a very long group name"], "a very long test name"),
@@ -111,9 +83,9 @@ pub fn tests() {
       }),
 
       it("counts the teardown failures on the last line", fn() {
-        progress.render(
+        render(
           50,
-          progress.RunFinishedProgress(
+          RunFinishedProgress(
             completed: 2,
             total: 2,
             teardown_failed: 1,
@@ -126,16 +98,16 @@ pub fn tests() {
       }),
 
       it("counts failed teardown hooks and stopped setups apart", fn() {
-        progress.render(
+        render(
           80,
-          progress.RunFinishedProgress(
+          RunFinishedProgress(
             completed: 2,
             total: 2,
             teardown_failed: 1,
             setup_stopped: 2,
           ),
         )
-        |> string.contains("] 100% done, 1 teardown failed, 2 setup stopped ")
+        |> contains("] 100% done, 1 teardown failed, 2 setup stopped ")
         |> should
         |> be_equal(True)
         |> or_fail_with("the last line should show both counts")
@@ -145,7 +117,7 @@ pub fn tests() {
     group("line", [
       it("gives an empty bar when the run starts", fn() {
         with_terminal_columns(30, fn() {
-          progress.line(progress.new(), progress.RunStartedProgress(total: 4))
+          progress.line(new(), RunStartedProgress(total: 4))
         })
         |> should
         |> be_equal("\r0/4 [░░░░░░░░░░░░░░░░░░░░] 0% ")
@@ -155,8 +127,8 @@ pub fn tests() {
       it("names the test that finished", fn() {
         with_terminal_columns(30, fn() {
           progress.line(
-            progress.new(),
-            progress.TestFinishedProgress(
+            new(),
+            TestFinishedProgress(
               completed: 1,
               total: 2,
               result: passed(["root"], "test"),
@@ -171,8 +143,8 @@ pub fn tests() {
       it("ends the last line with a new line", fn() {
         with_terminal_columns(30, fn() {
           progress.line(
-            progress.new(),
-            progress.RunFinishedProgress(
+            new(),
+            RunFinishedProgress(
               completed: 2,
               total: 2,
               teardown_failed: 0,
@@ -188,8 +160,8 @@ pub fn tests() {
       it("names the teardown failures on the last line", fn() {
         with_terminal_columns(60, fn() {
           progress.line(
-            progress.new(),
-            progress.RunFinishedProgress(
+            new(),
+            RunFinishedProgress(
               completed: 2,
               total: 2,
               teardown_failed: 1,
@@ -219,7 +191,7 @@ pub fn tests() {
         // belongs to the whole node and tests run at the same time.
         without_terminal(fn() {
           [Some("60"), Some("60 wide"), Some("0"), Some("wide"), None]
-          |> list.map(fn(value) {
+          |> map(fn(value) {
             with_columns_variable(value, run_started_line)
             |> line_width
           })
@@ -230,4 +202,34 @@ pub fn tests() {
       }),
     ]),
   ])
+}
+
+@external(erlang, "dream_test_reporter_test_ffi", "with_terminal_columns")
+fn with_terminal_columns(columns: Int, function: fn() -> a) -> a
+
+@external(erlang, "dream_test_reporter_test_ffi", "without_terminal")
+fn without_terminal(function: fn() -> a) -> a
+
+@external(erlang, "dream_test_reporter_test_ffi", "with_columns_variable")
+fn with_columns_variable(value: Option(String), function: fn() -> a) -> a
+
+fn passed(groups: List(String), name: String) -> TestResult {
+  TestResult(
+    name: name,
+    groups: groups,
+    status: Passed,
+    duration_ms: 0,
+    tags: [],
+    failures: [],
+    kind: Unit,
+  )
+}
+
+fn run_started_line() -> String {
+  progress.line(new(), RunStartedProgress(total: 4))
+}
+
+/// The width of a line without its carriage return.
+fn line_width(line: String) -> Int {
+  length(line) - 1
 }

@@ -51,7 +51,7 @@
 ////
 //// ## Example
 ////
-//// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/step_trie.{
@@ -86,15 +86,18 @@
 //// }
 //// ```
 
-import dream_test/gherkin/types.{type StepPhase}
-import gleam/dict.{type Dict}
+import dream_test/gherkin/types.{type StepPhase, phase_to_string}
+import gleam/dict.{type Dict, get, has_key}
 import gleam/float
 import gleam/int
-import gleam/list
+import gleam/list.{key_find, key_set, reverse, sort}
 import gleam/option.{type Option, None, Some}
-import gleam/order.{type Order}
-import gleam/result
-import gleam/string
+import gleam/order.{type Order, Eq, break_tie}
+import gleam/result.{try}
+import gleam/string.{
+  drop_end, drop_start, ends_with, first, pop_grapheme, slice, split_once,
+  starts_with,
+}
 
 // ============================================================================
 // Segment Types
@@ -217,7 +220,7 @@ pub opaque type StepTrie(handler) {
 ///
 /// ## Example
 ///
-/// ### Insert a pattern into a new trie <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Insert a pattern into a new trie <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/step_trie.{type StepTrie, insert, new}
@@ -260,7 +263,7 @@ pub fn new() -> StepTrie(handler) {
 ///
 /// ## Example
 ///
-/// ### Insert a pattern with a placeholder <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/insert.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Insert a pattern with a placeholder <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/insert.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/step_trie.{type StepTrie, insert, new}
@@ -287,7 +290,7 @@ pub fn insert(
 
 fn duplicate_definition_message(phase: StepPhase, pattern: String) -> String {
   "Duplicate step definition: "
-  <> types.phase_to_string(phase)
+  <> phase_to_string(phase)
   <> " \""
   <> pattern
   <> "\" is already defined. Each pattern can have one definition for each of Given, When and Then."
@@ -315,7 +318,7 @@ fn insert_handler_at_node(
   phase: StepPhase,
   handler: handler,
 ) -> Result(StepTrieNode(handler), Nil) {
-  case dict.has_key(node.handlers, phase) {
+  case has_key(node.handlers, phase) {
     True -> Error(Nil)
     False ->
       Ok(
@@ -334,7 +337,7 @@ fn insert_literal_word(
   rest: List(List(StepSegment)),
   handler: handler,
 ) -> Result(StepTrieNode(handler), Nil) {
-  let child = existing_or_empty(dict.get(node.literal_children, word))
+  let child = existing_or_empty(get(node.literal_children, word))
   case insert_into_node(child, phase, rest, handler) {
     Ok(updated_child) ->
       Ok(
@@ -358,15 +361,15 @@ fn insert_pattern_word(
   rest: List(List(StepSegment)),
   handler: handler,
 ) -> Result(StepTrieNode(handler), Nil) {
-  let child = existing_or_empty(list.key_find(node.pattern_children, segments))
+  let child = existing_or_empty(key_find(node.pattern_children, segments))
   case insert_into_node(child, phase, rest, handler) {
     Ok(updated_child) ->
       Ok(
         StepTrieNode(
           ..node,
           pattern_children: node.pattern_children
-            |> list.key_set(segments, updated_child)
-            |> list.sort(compare_pattern_children),
+            |> key_set(segments, updated_child)
+            |> sort(compare_pattern_children),
         ),
       )
     Error(Nil) -> Error(Nil)
@@ -389,7 +392,7 @@ fn compare_pattern_children(
   right: #(List(StepSegment), StepTrieNode(handler)),
 ) -> Order {
   int.compare(list.length(right.0), list.length(left.0))
-  |> order.break_tie(compare_segment_lists(left.0, right.0))
+  |> break_tie(compare_segment_lists(left.0, right.0))
 }
 
 /// Compare two segment lists of the same length from left to right.
@@ -400,8 +403,8 @@ fn compare_segment_lists(
   case left, right {
     [left_first, ..left_rest], [right_first, ..right_rest] ->
       compare_segments(left_first, right_first)
-      |> order.break_tie(compare_segment_lists(left_rest, right_rest))
-    _, _ -> order.Eq
+      |> break_tie(compare_segment_lists(left_rest, right_rest))
+    _, _ -> Eq
   }
 }
 
@@ -409,11 +412,8 @@ fn compare_segments(left: StepSegment, right: StepSegment) -> Order {
   let left_text = literal_text(left)
   let right_text = literal_text(right)
   int.compare(segment_rank(left), segment_rank(right))
-  |> order.break_tie(int.compare(
-    string.length(right_text),
-    string.length(left_text),
-  ))
-  |> order.break_tie(string.compare(left_text, right_text))
+  |> break_tie(int.compare(string.length(right_text), string.length(left_text)))
+  |> break_tie(string.compare(left_text, right_text))
 }
 
 fn segment_rank(segment: StepSegment) -> Int {
@@ -470,7 +470,7 @@ fn literal_text(segment: StepSegment) -> String {
 ///
 /// ## Example
 ///
-/// ### Split a pattern into segments <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/parse_step_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Split a pattern into segments <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/parse_step_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/step_trie.{FloatParam, LiteralText, parse_step_pattern}
@@ -507,7 +507,7 @@ pub fn parse_step_pattern(pattern pattern: String) -> List(List(StepSegment)) {
 
 fn parse_pattern_word(word: String) -> List(StepSegment) {
   parse_segments(word, "", [])
-  |> list.reverse
+  |> reverse
 }
 
 /// Walk a pattern word. `literal` holds the literal text since the last
@@ -517,7 +517,7 @@ fn parse_segments(
   literal: String,
   segments: List(StepSegment),
 ) -> List(StepSegment) {
-  case string.split_once(remaining, "{") {
+  case split_once(remaining, "{") {
     Ok(#(before, after)) ->
       parse_placeholder(after, literal <> before, segments)
     Error(Nil) -> add_literal(segments, literal <> remaining)
@@ -582,7 +582,7 @@ fn add_literal(
 ///
 /// ## Example
 ///
-/// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Look up a step with a float capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/lookup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/step_trie.{
@@ -647,7 +647,7 @@ pub fn lookup(
 ///
 /// ## Example
 ///
-/// ### Split step text into words <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/step_trie/tokenize_step_text.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Split step text into words <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/step_trie/tokenize_step_text.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/step_trie.{tokenize_step_text}
@@ -680,7 +680,7 @@ fn tokenize_preserving_quotes(
   word_start: WordStart,
   in_quotes: Bool,
 ) -> List(String) {
-  case string.pop_grapheme(remaining) {
+  case pop_grapheme(remaining) {
     Error(_) -> finalize_tokens(tokens, current)
     Ok(#(char, rest)) ->
       process_char(char, rest, tokens, current, word_start, in_quotes)
@@ -744,7 +744,7 @@ fn word_start_after(word_start: WordStart, char: String) -> WordStart {
 /// True when the text after a quote is empty, or starts with a space or
 /// with punctuation that cannot start a word.
 fn quoted_run_ends_before(rest: String) -> Bool {
-  case string.first(rest) {
+  case first(rest) {
     Error(Nil) -> True
     Ok(next) ->
       list.contains([" ", ",", ".", ")", "]", ";", ":", "!", "?"], next)
@@ -753,7 +753,7 @@ fn quoted_run_ends_before(rest: String) -> Bool {
 
 fn finalize_tokens(tokens: List(String), current: String) -> List(String) {
   add_token_if_non_empty(tokens, current)
-  |> list.reverse
+  |> reverse
 }
 
 fn add_token_if_non_empty(tokens: List(String), token: String) -> List(String) {
@@ -780,8 +780,8 @@ fn lookup_handler_at_node(
   phase: StepPhase,
   captures: List(CapturedValue),
 ) -> Option(StepMatch(handler)) {
-  case dict.get(node.handlers, phase) {
-    Ok(handler) -> Some(StepMatch(handler, list.reverse(captures)))
+  case get(node.handlers, phase) {
+    Ok(handler) -> Some(StepMatch(handler, reverse(captures)))
     Error(Nil) -> None
   }
 }
@@ -807,7 +807,7 @@ fn lookup_word(
 ) -> Option(StepMatch(handler)) {
   let search =
     WordLookup(phase: phase, word: word, rest: rest, captures: captures)
-  case dict.get(node.literal_children, word) {
+  case get(node.literal_children, word) {
     Ok(child) -> lookup_after_literal_word(child, node, search)
     Error(Nil) -> lookup_pattern_children(node.pattern_children, search)
   }
@@ -918,13 +918,9 @@ fn match_literal(
   text: String,
   captures: List(CapturedValue),
 ) -> Option(List(CapturedValue)) {
-  case string.starts_with(text, literal) {
+  case starts_with(text, literal) {
     True ->
-      match_segments(
-        rest,
-        string.drop_start(text, string.length(literal)),
-        captures,
-      )
+      match_segments(rest, drop_start(text, string.length(literal)), captures)
     False -> None
   }
 }
@@ -956,7 +952,7 @@ fn match_placeholder_length(
   attempt: PlaceholderMatch,
   length: Int,
 ) -> Option(List(CapturedValue)) {
-  case attempt.capture(string.slice(attempt.text, 0, length)) {
+  case attempt.capture(slice(attempt.text, 0, length)) {
     Ok(value) -> match_after_placeholder(attempt, length, value)
     Error(Nil) -> match_placeholder(attempt, length - 1)
   }
@@ -967,7 +963,7 @@ fn match_after_placeholder(
   length: Int,
   value: CapturedValue,
 ) -> Option(List(CapturedValue)) {
-  let after = string.drop_start(attempt.text, length)
+  let after = drop_start(attempt.text, length)
   case match_segments(attempt.rest, after, [value, ..attempt.captures]) {
     Some(captures) -> Some(captures)
     None -> match_placeholder(attempt, length - 1)
@@ -988,7 +984,7 @@ fn capture_int(text: String) -> Result(CapturedValue, Nil) {
 /// as `5.`, `1,000` or `NaN`, is not a float.
 fn capture_float(text: String) -> Result(CapturedValue, Nil) {
   float_text(text)
-  |> result.try(float.parse)
+  |> try(float.parse)
   |> result.map(CapturedFloat)
 }
 
@@ -1072,11 +1068,11 @@ fn take_digits(text: String, digits: String) -> #(String, String) {
 
 /// A double quote, any text without a double quote, and a double quote.
 fn capture_string(text: String) -> Result(CapturedValue, Nil) {
-  let inner = text |> string.drop_start(1) |> string.drop_end(1)
+  let inner = text |> drop_start(1) |> drop_end(1)
   let quoted =
     string.length(text) >= 2
-    && string.starts_with(text, "\"")
-    && string.ends_with(text, "\"")
+    && starts_with(text, "\"")
+    && ends_with(text, "\"")
     && !string.contains(inner, "\"")
   case quoted {
     True -> Ok(CapturedString(inner))

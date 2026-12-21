@@ -6,11 +6,6 @@ import dream_test/file.{
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 
-/// A name that no other call gives, in this run or an earlier run that left
-/// files in `test/tmp`.
-@external(erlang, "dream_test_coverage_test_ffi", "unique_name")
-fn unique_name() -> String
-
 pub fn tests() {
   describe("dream_test/file", [
     it("write succeeds", fn() {
@@ -193,6 +188,11 @@ pub fn tests() {
     }),
   ])
 }
+
+/// A name that no other call gives, in this run or an earlier run that left
+/// files in `test/tmp`.
+@external(erlang, "dream_test_coverage_test_ffi", "unique_name")
+fn unique_name() -> String
 
 fn write_hello(path: String) -> Result(Nil, FileError) {
   write(path, "hello")

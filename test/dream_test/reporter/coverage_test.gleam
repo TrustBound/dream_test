@@ -15,180 +15,28 @@ import dream_test/coverage.{
   NestedIgnoreStart, NoDebugInfo, NoLcovFilesMatched, NoSourceFiles,
   NotInstrumented, OldCodeInUse, OnLoadFailed, RecompileFailed,
   SessionAlreadyFinished, SourceDirectoryNotFound,
-  SourceDirectoryOutsideSourceRoot, SourceReadFailed,
+  SourceDirectoryOutsideSourceRoot, SourceReadFailed, color, hide_complete,
+  minimum_percent, no_lcov, show_excluded, show_missing, sort_by_coverage,
 }
-import dream_test/coverage/report.{type LineCoverage, LineCoverage}
+import dream_test/coverage/report.{
+  type LineCoverage, LineCoverage, add_excluded_files, add_ignored_ranges,
+  add_inexact_line_files, excluded_file, ignored_range,
+}
 import dream_test/file.{
   FileSystemError, IsDirectory, NoSpace, NotFound, PermissionDenied,
 }
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/coverage.{RunOutcome} as coverage_reporter
+import dream_test/reporters/coverage.{RunOutcome, render, render_failure} as _
 import dream_test/unit.{describe, group, it}
-import gleam/list
+import gleam/list.{last, map, reverse}
 import gleam/option.{None, Some}
-import gleam/string
-
-fn cart_and_types_report() {
-  report.new([
-    report.file("src/app/cart.gleam", [
-      LineCoverage(line: 3, calls: 2),
-      LineCoverage(line: 4, calls: 0),
-      LineCoverage(line: 5, calls: 0),
-      LineCoverage(line: 9, calls: 1),
-      LineCoverage(line: 12, calls: 0),
-    ]),
-    report.file("src/app/types.gleam", []),
-  ])
-}
-
-/// The cart and types report, with ignored lines 40-44 and 71 in the cart
-/// file, and one excluded file.
-fn excluded_report() {
-  report.new([
-    report.file("src/app/cart.gleam", [
-      LineCoverage(line: 3, calls: 2),
-      LineCoverage(line: 4, calls: 0),
-      LineCoverage(line: 5, calls: 0),
-      LineCoverage(line: 9, calls: 1),
-      LineCoverage(line: 12, calls: 0),
-    ])
-      |> report.add_ignored_ranges([
-        report.ignored_range(
-          first_line: 40,
-          last_line: 44,
-          reason: Some("debug only"),
-        ),
-        report.ignored_range(first_line: 71, last_line: 71, reason: None),
-      ]),
-    report.file("src/app/types.gleam", []),
-  ])
-  |> report.add_excluded_files([
-    report.excluded_file(
-      source_path: "src/app/generated/db.gleam",
-      pattern: "src/app/generated/**",
-      reason: Some("generated code"),
-    ),
-  ])
-}
-
-/// A file with one line that ran, and `ranges` ignored.
-fn file_with_ranges(path: String, ranges: List(#(Int, Int))) {
-  report.file(path, [LineCoverage(line: 1, calls: 1)])
-  |> report.add_ignored_ranges(list.map(ranges, range_without_reason))
-}
-
-fn range_without_reason(range: #(Int, Int)) {
-  report.ignored_range(first_line: range.0, last_line: range.1, reason: None)
-}
-
-/// Lines from..to where odd lines never ran and even lines ran once.
-fn odd_lines_missed(
-  from: Int,
-  to: Int,
-  accumulated: List(LineCoverage),
-) -> List(LineCoverage) {
-  case from > to {
-    True -> list.reverse(accumulated)
-    False ->
-      odd_lines_missed(from + 1, to, [
-        LineCoverage(line: from, calls: { from + 1 } % 2),
-        ..accumulated
-      ])
-  }
-}
-
-fn full_file() {
-  report.file("src/a_full.gleam", [
-    LineCoverage(line: 1, calls: 1),
-    LineCoverage(line: 2, calls: 3),
-  ])
-}
-
-fn half_file() {
-  report.file("src/b_half.gleam", [
-    LineCoverage(line: 1, calls: 1),
-    LineCoverage(line: 2, calls: 0),
-  ])
-}
-
-fn low_file() {
-  report.file("src/c_low.gleam", [
-    LineCoverage(line: 1, calls: 1),
-    LineCoverage(line: 2, calls: 0),
-    LineCoverage(line: 3, calls: 0),
-    LineCoverage(line: 4, calls: 0),
-  ])
-}
-
-fn empty_file() {
-  report.file("src/d_empty.gleam", [])
-}
-
-/// 50.0%, like `half_file`, so it ties with it.
-fn other_half_file() {
-  report.file("src/e_half.gleam", [
-    LineCoverage(line: 1, calls: 1),
-    LineCoverage(line: 2, calls: 0),
-    LineCoverage(line: 3, calls: 2),
-    LineCoverage(line: 4, calls: 0),
-  ])
-}
-
-fn other_full_file() {
-  report.file("src/f_full.gleam", [
-    LineCoverage(line: 1, calls: 1),
-    LineCoverage(line: 2, calls: 1),
-    LineCoverage(line: 3, calls: 1),
-  ])
-}
-
-fn red(text: String) -> String {
-  "\u{1b}[31m" <> text <> "\u{1b}[0m"
-}
-
-fn yellow(text: String) -> String {
-  "\u{1b}[33m" <> text <> "\u{1b}[0m"
-}
-
-fn green(text: String) -> String {
-  "\u{1b}[32m" <> text <> "\u{1b}[0m"
-}
-
-fn passing_outcome() {
-  RunOutcome(
-    passed: 3,
-    failed: 0,
-    teardown_failed: 0,
-    setup_stopped: 0,
-    reporters_crashed: 0,
-    no_tests_ran: False,
-    exit_on_failure: True,
-  )
-}
-
-fn render_failure_for(error: CoverageError) -> String {
-  coverage_reporter.render_failure(error: error, outcome: passing_outcome())
-}
-
-/// The block `render_failure` prints for three passing tests.
-fn failure_block(what: String, reason: String, fix: String) -> String {
-  "\nCoverage failed\n  "
-  <> what
-  <> "\n  Reason: "
-  <> reason
-  <> "\n  Fix: "
-  <> fix
-  <> "\n\nTests: 3 passed. Exit status 1, because coverage was requested and did not complete.\n"
-}
+import gleam/string.{split}
 
 pub fn tests() {
   describe("dream_test/reporters/coverage", [
     group("render", [
       it("renders a row per file, a total and the LCOV path", fn() {
-        coverage_reporter.render(
-          report: cart_and_types_report(),
-          config: coverage.new(),
-        )
+        render(report: cart_and_types_report(), config: coverage.new())
         |> should
         |> be_equal(
           "\nCoverage\n"
@@ -201,9 +49,9 @@ pub fn tests() {
         |> or_fail_with("expected the coverage table")
       }),
       it("warns about files with inexact line numbers after the table", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([report.file("a.gleam", [LineCoverage(1, 1)])])
-            |> report.add_inexact_line_files(["a.gleam", "b/c.gleam"]),
+            |> add_inexact_line_files(["a.gleam", "b/c.gleam"]),
           config: coverage.new(),
         )
         |> should
@@ -222,9 +70,9 @@ pub fn tests() {
         |> or_fail_with("expected the table, then the warning")
       }),
       it("leaves out the LCOV line with no_lcov", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([report.file("a.gleam", [LineCoverage(1, 1)])]),
-          config: coverage.new() |> coverage.no_lcov(),
+          config: coverage.new() |> no_lcov(),
         )
         |> should
         |> be_equal(
@@ -236,7 +84,7 @@ pub fn tests() {
         |> or_fail_with("expected no LCOV line")
       }),
       it("color paints Cover by the minimum and Missing in red", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             full_file(),
             half_file(),
@@ -244,10 +92,10 @@ pub fn tests() {
             empty_file(),
           ]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_missing()
-            |> coverage.minimum_percent(50.0)
-            |> coverage.color(),
+            |> no_lcov()
+            |> show_missing()
+            |> minimum_percent(50.0)
+            |> color(),
         )
         |> should
         |> be_equal(
@@ -274,9 +122,9 @@ pub fn tests() {
         |> or_fail_with("expected green, yellow and red cells")
       }),
       it("color paints Cover by the fixed rule without a minimum", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([full_file(), half_file(), low_file()]),
-          config: coverage.new() |> coverage.no_lcov() |> coverage.color(),
+          config: coverage.new() |> no_lcov() |> color(),
         )
         |> should
         |> be_equal(
@@ -298,12 +146,12 @@ pub fn tests() {
         |> or_fail_with("expected green, yellow from 50.0% and red below")
       }),
       it("color paints Cover by the fixed rule with an invalid minimum", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([full_file(), low_file()]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.minimum_percent(150.0)
-            |> coverage.color(),
+            |> no_lcov()
+            |> minimum_percent(150.0)
+            |> color(),
         )
         |> should
         |> be_equal(
@@ -322,7 +170,7 @@ pub fn tests() {
         |> or_fail_with("expected the fixed rule colours")
       }),
       it("sort_by_coverage lists the lowest coverage first, ties by path", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             empty_file(),
             full_file(),
@@ -330,17 +178,17 @@ pub fn tests() {
             low_file(),
             half_file(),
           ])
-            |> report.add_excluded_files([
-              report.excluded_file(
+            |> add_excluded_files([
+              excluded_file(
                 source_path: "src/gen.gleam",
                 pattern: "src/gen.gleam",
                 reason: None,
               ),
             ]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_excluded()
-            |> coverage.sort_by_coverage(),
+            |> no_lcov()
+            |> show_excluded()
+            |> sort_by_coverage(),
         )
         |> should
         |> be_equal(
@@ -358,7 +206,7 @@ pub fn tests() {
         |> or_fail_with("expected the lowest coverage first")
       }),
       it("hide_complete leaves out files at 100.0% and counts them", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             full_file(),
             half_file(),
@@ -366,8 +214,8 @@ pub fn tests() {
             empty_file(),
           ]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.hide_complete(),
+            |> no_lcov()
+            |> hide_complete(),
         )
         |> should
         |> be_equal(
@@ -381,9 +229,9 @@ pub fn tests() {
         |> or_fail_with("expected two hidden files")
       }),
       it("hide_complete counts one hidden file before the LCOV line", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([full_file(), half_file()]),
-          config: coverage.new() |> coverage.hide_complete(),
+          config: coverage.new() |> hide_complete(),
         )
         |> should
         |> be_equal(
@@ -397,11 +245,11 @@ pub fn tests() {
         |> or_fail_with("expected one hidden file")
       }),
       it("hide_complete prints no Hidden line when no file is complete", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([half_file()]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.hide_complete(),
+            |> no_lcov()
+            |> hide_complete(),
         )
         |> should
         |> be_equal(
@@ -413,15 +261,15 @@ pub fn tests() {
         |> or_fail_with("expected no Hidden line")
       }),
       it("rounds down so a file is 100.0% only when every line ran", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             report.file("a.gleam", [
               LineCoverage(line: 1001, calls: 0),
               ..odd_lines_missed(1, 1000, [])
-              |> list.map(fn(line) { LineCoverage(..line, calls: 1) })
+              |> map(fn(line) { LineCoverage(..line, calls: 1) })
             ]),
           ]),
-          config: coverage.new() |> coverage.no_lcov(),
+          config: coverage.new() |> no_lcov(),
         )
         |> should
         |> be_equal(
@@ -433,7 +281,7 @@ pub fn tests() {
         |> or_fail_with("expected 99.9%, not 100.0%")
       }),
       it("show_missing adds a Missing column with ranges that wrap", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             report.file("src/app/cart.gleam", [
               LineCoverage(line: 3, calls: 1),
@@ -446,8 +294,8 @@ pub fn tests() {
             report.file("src/app/full.gleam", [LineCoverage(line: 2, calls: 1)]),
           ]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_missing(),
+            |> no_lcov()
+            |> show_missing(),
         )
         |> should
         |> be_equal(
@@ -465,11 +313,11 @@ pub fn tests() {
 
     group("render excluded", [
       it("show_excluded adds an Excluded column and excluded file rows", fn() {
-        coverage_reporter.render(
+        render(
           report: excluded_report(),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_excluded(),
+            |> no_lcov()
+            |> show_excluded(),
         )
         |> should
         |> be_equal(
@@ -484,10 +332,7 @@ pub fn tests() {
         |> or_fail_with("expected the Excluded column and the excluded file")
       }),
       it("prints the Excluded count line without show_excluded", fn() {
-        coverage_reporter.render(
-          report: excluded_report(),
-          config: coverage.new(),
-        )
+        render(report: excluded_report(), config: coverage.new())
         |> should
         |> be_equal(
           "\nCoverage\n"
@@ -501,12 +346,12 @@ pub fn tests() {
         |> or_fail_with("expected the count line before the LCOV line")
       }),
       it("pads the Missing column when the Excluded column follows", fn() {
-        coverage_reporter.render(
+        render(
           report: excluded_report(),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_missing()
-            |> coverage.show_excluded(),
+            |> no_lcov()
+            |> show_missing()
+            |> show_excluded(),
         )
         |> should
         |> be_equal(
@@ -521,23 +366,23 @@ pub fn tests() {
         |> or_fail_with("expected the Missing and Excluded columns")
       }),
       it("counts excluded files only, and shows a file without a reason", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([file_with_ranges("src/a.gleam", [])])
-            |> report.add_excluded_files([
-              report.excluded_file(
+            |> add_excluded_files([
+              excluded_file(
                 source_path: "src/b_ffi.erl",
                 pattern: "src/*_ffi.erl",
                 reason: None,
               ),
-              report.excluded_file(
+              excluded_file(
                 source_path: "src/c_ffi.erl",
                 pattern: "src/*_ffi.erl",
                 reason: None,
               ),
             ]),
           config: coverage.new()
-            |> coverage.no_lcov()
-            |> coverage.show_excluded(),
+            |> no_lcov()
+            |> show_excluded(),
         )
         |> should
         |> be_equal(
@@ -552,9 +397,9 @@ pub fn tests() {
         |> or_fail_with("expected two excluded files")
       }),
       it("counts one ignored line in one file", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([file_with_ranges("src/a.gleam", [#(5, 5)])]),
-          config: coverage.new() |> coverage.no_lcov(),
+          config: coverage.new() |> no_lcov(),
         )
         |> should
         |> be_equal(
@@ -567,13 +412,13 @@ pub fn tests() {
         |> or_fail_with("expected 1 line in 1 file")
       }),
       it("counts ignored lines over several files", fn() {
-        coverage_reporter.render(
+        render(
           report: report.new([
             file_with_ranges("src/a.gleam", [#(5, 7), #(9, 9)]),
             file_with_ranges("src/b.gleam", []),
             file_with_ranges("src/c.gleam", [#(2, 4)]),
           ]),
-          config: coverage.new() |> coverage.no_lcov(),
+          config: coverage.new() |> no_lcov(),
         )
         |> should
         |> be_equal(
@@ -1218,7 +1063,7 @@ pub fn tests() {
         |> or_fail_with("expected the InvalidMinimumPercent message")
       }),
       it("names failed tests together with a coverage error", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: NoSourceFiles("lib"),
           outcome: RunOutcome(
             passed: 3,
@@ -1241,7 +1086,7 @@ pub fn tests() {
         |> or_fail_with("expected the block with failed tests")
       }),
       it("names teardown failures together with a coverage error", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: NoSourceFiles("lib"),
           outcome: RunOutcome(
             passed: 3,
@@ -1264,7 +1109,7 @@ pub fn tests() {
         |> or_fail_with("expected the block with a teardown failure")
       }),
       it("names failed tests and teardown failures together", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: NoSourceFiles("lib"),
           outcome: RunOutcome(
             passed: 3,
@@ -1276,8 +1121,8 @@ pub fn tests() {
             exit_on_failure: True,
           ),
         )
-        |> string.split("\n\n")
-        |> list.last
+        |> split("\n\n")
+        |> last
         |> should
         |> be_equal(Ok(
           "Tests: 3 passed, 2 failed, 1 teardown failed. Exit status 1, because tests failed and coverage did not complete.\n",
@@ -1329,7 +1174,7 @@ pub fn tests() {
       it(
         "names a crashed results reporter together with a coverage error",
         fn() {
-          coverage_reporter.render_failure(
+          render_failure(
             error: NoSourceFiles("lib"),
             outcome: RunOutcome(
               passed: 3,
@@ -1341,8 +1186,8 @@ pub fn tests() {
               exit_on_failure: True,
             ),
           )
-          |> string.split("\n\n")
-          |> list.last
+          |> split("\n\n")
+          |> last
           |> should
           |> be_equal(Ok(
             "Tests: 3 passed, 1 teardown failed. Exit status 1, because a teardown hook failed, 2 results reporters crashed and coverage did not complete.\n",
@@ -1353,7 +1198,7 @@ pub fn tests() {
         },
       ),
       it("names one crashed results reporter with a", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: NoSourceFiles("lib"),
           outcome: RunOutcome(
             passed: 3,
@@ -1365,8 +1210,8 @@ pub fn tests() {
             exit_on_failure: True,
           ),
         )
-        |> string.split("\n\n")
-        |> list.last
+        |> split("\n\n")
+        |> last
         |> should
         |> be_equal(Ok(
           "Tests: 3 passed. Exit status 1, because a results reporter crashed and coverage did not complete.\n",
@@ -1376,7 +1221,7 @@ pub fn tests() {
       it("names a run that ran no test as the first cause", fn() {
         // Act
         let block =
-          coverage_reporter.render_failure(
+          render_failure(
             error: NoSourceFiles("lib"),
             outcome: RunOutcome(
               passed: 0,
@@ -1391,8 +1236,8 @@ pub fn tests() {
 
         // Assert
         block
-        |> string.split("\n\n")
-        |> list.last
+        |> split("\n\n")
+        |> last
         |> should
         |> be_equal(Ok(
           "Tests: 0 passed. Exit status 1, because no tests ran and coverage did not complete.\n",
@@ -1400,7 +1245,7 @@ pub fn tests() {
         |> or_fail_with("expected no tests ran as a cause")
       }),
       it("says the exit status is unchanged without exit_on_failure", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: NoSourceFiles("lib"),
           outcome: RunOutcome(
             passed: 3,
@@ -1423,7 +1268,7 @@ pub fn tests() {
         |> or_fail_with("expected the block without exit_on_failure")
       }),
       it("explains exit status 1 for a coverage minimum", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: BelowMinimumPercent(
             hit: 2,
             total: 6,
@@ -1443,7 +1288,7 @@ pub fn tests() {
         |> or_fail_with("expected the below minimum block")
       }),
       it("counts several missing lines for a coverage minimum", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: BelowMinimumPercent(
             hit: 1567,
             total: 2230,
@@ -1463,7 +1308,7 @@ pub fn tests() {
         |> or_fail_with("expected 217 more lines")
       }),
       it("names failed tests together with a coverage minimum", fn() {
-        coverage_reporter.render_failure(
+        render_failure(
           error: BelowMinimumPercent(
             hit: 2,
             total: 6,
@@ -1494,6 +1339,155 @@ pub fn tests() {
   ])
 }
 
+fn cart_and_types_report() {
+  report.new([
+    report.file("src/app/cart.gleam", [
+      LineCoverage(line: 3, calls: 2),
+      LineCoverage(line: 4, calls: 0),
+      LineCoverage(line: 5, calls: 0),
+      LineCoverage(line: 9, calls: 1),
+      LineCoverage(line: 12, calls: 0),
+    ]),
+    report.file("src/app/types.gleam", []),
+  ])
+}
+
+/// The cart and types report, with ignored lines 40-44 and 71 in the cart
+/// file, and one excluded file.
+fn excluded_report() {
+  report.new([
+    report.file("src/app/cart.gleam", [
+      LineCoverage(line: 3, calls: 2),
+      LineCoverage(line: 4, calls: 0),
+      LineCoverage(line: 5, calls: 0),
+      LineCoverage(line: 9, calls: 1),
+      LineCoverage(line: 12, calls: 0),
+    ])
+      |> add_ignored_ranges([
+        ignored_range(first_line: 40, last_line: 44, reason: Some("debug only")),
+        ignored_range(first_line: 71, last_line: 71, reason: None),
+      ]),
+    report.file("src/app/types.gleam", []),
+  ])
+  |> add_excluded_files([
+    excluded_file(
+      source_path: "src/app/generated/db.gleam",
+      pattern: "src/app/generated/**",
+      reason: Some("generated code"),
+    ),
+  ])
+}
+
+/// A file with one line that ran, and `ranges` ignored.
+fn file_with_ranges(path: String, ranges: List(#(Int, Int))) {
+  report.file(path, [LineCoverage(line: 1, calls: 1)])
+  |> add_ignored_ranges(map(ranges, range_without_reason))
+}
+
+fn range_without_reason(range: #(Int, Int)) {
+  ignored_range(first_line: range.0, last_line: range.1, reason: None)
+}
+
+/// Lines from..to where odd lines never ran and even lines ran once.
+fn odd_lines_missed(
+  from: Int,
+  to: Int,
+  accumulated: List(LineCoverage),
+) -> List(LineCoverage) {
+  case from > to {
+    True -> reverse(accumulated)
+    False ->
+      odd_lines_missed(from + 1, to, [
+        LineCoverage(line: from, calls: { from + 1 } % 2),
+        ..accumulated
+      ])
+  }
+}
+
+fn full_file() {
+  report.file("src/a_full.gleam", [
+    LineCoverage(line: 1, calls: 1),
+    LineCoverage(line: 2, calls: 3),
+  ])
+}
+
+fn half_file() {
+  report.file("src/b_half.gleam", [
+    LineCoverage(line: 1, calls: 1),
+    LineCoverage(line: 2, calls: 0),
+  ])
+}
+
+fn low_file() {
+  report.file("src/c_low.gleam", [
+    LineCoverage(line: 1, calls: 1),
+    LineCoverage(line: 2, calls: 0),
+    LineCoverage(line: 3, calls: 0),
+    LineCoverage(line: 4, calls: 0),
+  ])
+}
+
+fn empty_file() {
+  report.file("src/d_empty.gleam", [])
+}
+
+/// 50.0%, like `half_file`, so it ties with it.
+fn other_half_file() {
+  report.file("src/e_half.gleam", [
+    LineCoverage(line: 1, calls: 1),
+    LineCoverage(line: 2, calls: 0),
+    LineCoverage(line: 3, calls: 2),
+    LineCoverage(line: 4, calls: 0),
+  ])
+}
+
+fn other_full_file() {
+  report.file("src/f_full.gleam", [
+    LineCoverage(line: 1, calls: 1),
+    LineCoverage(line: 2, calls: 1),
+    LineCoverage(line: 3, calls: 1),
+  ])
+}
+
+fn red(text: String) -> String {
+  "\u{1b}[31m" <> text <> "\u{1b}[0m"
+}
+
+fn yellow(text: String) -> String {
+  "\u{1b}[33m" <> text <> "\u{1b}[0m"
+}
+
+fn green(text: String) -> String {
+  "\u{1b}[32m" <> text <> "\u{1b}[0m"
+}
+
+fn passing_outcome() {
+  RunOutcome(
+    passed: 3,
+    failed: 0,
+    teardown_failed: 0,
+    setup_stopped: 0,
+    reporters_crashed: 0,
+    no_tests_ran: False,
+    exit_on_failure: True,
+  )
+}
+
+fn render_failure_for(error: CoverageError) -> String {
+  render_failure(error: error, outcome: passing_outcome())
+}
+
+/// The block `render_failure` prints for three passing tests.
+fn failure_block(what: String, reason: String, fix: String) -> String {
+  "\nCoverage failed\n  "
+  <> what
+  <> "\n  Reason: "
+  <> reason
+  <> "\n  Fix: "
+  <> fix
+  <> "\n\nTests: 3 passed. Exit status 1, because coverage was requested and did not complete.\n"
+}
+
 /// The last line of the failure block for 3 passed tests and the given
 /// teardown failures and stopped setups.
 fn last_line(
@@ -1501,7 +1495,7 @@ fn last_line(
   teardown_failed: Int,
   setup_stopped: Int,
 ) -> Result(String, Nil) {
-  coverage_reporter.render_failure(
+  render_failure(
     error: error,
     outcome: RunOutcome(
       passed: 3,
@@ -1513,6 +1507,6 @@ fn last_line(
       exit_on_failure: True,
     ),
   )
-  |> string.split("\n\n")
-  |> list.last
+  |> split("\n\n")
+  |> last
 }

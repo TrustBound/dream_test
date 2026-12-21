@@ -18,18 +18,6 @@ pub fn handle(value1, value2) {
   }
 }
 
-fn do_something(first: Int, second: Int) -> String {
-  to_string(first + second)
-}
-
-fn handle_error(error: String) -> String {
-  "error: " <> error
-}
-
-fn handle_none() -> String {
-  "none"
-}
-
 pub fn tests() {
   describe("STANDARDS.md rule 1, Don't: a nested case", [
     it("handles two values", fn() {
@@ -43,4 +31,16 @@ pub fn tests() {
       |> or_fail_with("the nested case should add the two values")
     }),
   ])
+}
+
+fn do_something(first: Int, second: Int) -> String {
+  to_string(first + second)
+}
+
+fn handle_error(error: String) -> String {
+  "error: " <> error
+}
+
+fn handle_none() -> String {
+  "none"
 }

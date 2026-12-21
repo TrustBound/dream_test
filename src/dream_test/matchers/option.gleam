@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, be_some, or_fail_with, should}
@@ -28,7 +28,7 @@ import dream_test/types.{
   type MatchResult, AssertionFailure, MatchFailed, MatchOk, OptionFailure,
 }
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{inspect}
 
 /// Assert that an `Option` is `Some` and extract its value.
 ///
@@ -37,7 +37,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Some and check the inner value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/option/be_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, be_some, or_fail_with, should}
@@ -72,26 +72,11 @@ pub fn be_some(
   }
 }
 
-fn check_is_some(actual: Option(a)) -> MatchResult(a) {
-  case actual {
-    Some(value) -> MatchOk(value)
-    None -> {
-      let payload = OptionFailure(actual: "None", expected_some: True)
-
-      MatchFailed(AssertionFailure(
-        operator: "be_some",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an `Option` is `None`.
 ///
 /// ## Example
 ///
-/// ### Assert that an option is None <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/option/be_none.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an option is None <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/option/be_none.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_none, or_fail_with, should}
@@ -123,13 +108,28 @@ pub fn be_none(
   }
 }
 
+fn check_is_some(actual: Option(a)) -> MatchResult(a) {
+  case actual {
+    Some(value) -> MatchOk(value)
+    None -> {
+      let payload = OptionFailure(actual: "None", expected_some: True)
+
+      MatchFailed(AssertionFailure(
+        operator: "be_some",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
 fn check_is_none(actual: Option(a)) -> MatchResult(Nil) {
   case actual {
     None -> MatchOk(Nil)
     Some(value) -> {
       let payload =
         OptionFailure(
-          actual: "Some(" <> string.inspect(value) <> ")",
+          actual: "Some(" <> inspect(value) <> ")",
           expected_some: False,
         )
 

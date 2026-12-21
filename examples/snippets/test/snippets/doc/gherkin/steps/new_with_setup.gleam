@@ -10,6 +10,13 @@ pub type Server {
   Server(running: Bool, reply: String)
 }
 
+pub fn server_steps() -> StepRegistry(Server) {
+  new_with_setup(setup: start_server, teardown: stop_server)
+  |> given("the server is running", step_server_running)
+  |> when("I ping the server", step_ping)
+  |> then("the reply is {string}", step_reply_is)
+}
+
 fn start_server() -> Result(Server, String) {
   Ok(Server(running: True, reply: ""))
 }
@@ -41,11 +48,4 @@ fn step_reply_is(
   |> should
   |> be_equal(expected)
   |> or_fail_with("unexpected reply")
-}
-
-pub fn server_steps() -> StepRegistry(Server) {
-  new_with_setup(setup: start_server, teardown: stop_server)
-  |> given("the server is running", step_server_running)
-  |> when("I ping the server", step_ping)
-  |> then("the reply is {string}", step_reply_is)
 }

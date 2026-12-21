@@ -5,17 +5,23 @@
 //// `runner.filter_tests`.
 
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner.{type RunBuilder}
+import dream_test/runner.{
+  type RunBuilder, after_all_suites, after_each_suite, before_all_suites,
+  before_each_suite, filter_tests, new, run, silent,
+}
 import dream_test/suite.{type TestSuite}
-import dream_test/types.{type AssertionResult, type SuiteInfo, AssertionOk}
+import dream_test/types.{
+  type AssertionResult, type RunReport, type SuiteInfo, type TestInfo,
+  AssertionOk,
+}
 import dream_test/unit.{after_all, before_all, describe, group, it}
-import gleam/erlang/process.{type Subject}
-import gleam/list
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{reverse}
 
 pub fn tests() {
   describe("a setup runs only for tests that run", [
     it("a suite with no test runs no before_all or after_all", fn() {
-      let calls = process.new_subject()
+      let calls = new_subject()
       describe("empty", [
         before_all(fn() { record(calls, "before_all") }),
         after_all(fn() { record(calls, "after_all") }),
@@ -28,7 +34,7 @@ pub fn tests() {
     }),
 
     it("a group with no test runs no before_all or after_all", fn() {
-      let calls = process.new_subject()
+      let calls = new_subject()
       describe("suite", [
         group("empty", [
           before_all(fn() { record(calls, "before_all") }),
@@ -44,15 +50,15 @@ pub fn tests() {
     }),
 
     it("a suite with no test runs no before_each_suite", fn() {
-      let calls = process.new_subject()
-      runner.new([
+      let calls = new_subject()
+      new([
         describe("empty", []),
         describe("full", [it("passes", passes)]),
       ])
-      |> runner.before_each_suite(fn(info) { record_suite(calls, info) })
-      |> runner.after_each_suite(fn(info) { record_suite(calls, info) })
-      |> runner.silent()
-      |> runner.run()
+      |> before_each_suite(fn(info) { record_suite(calls, info) })
+      |> after_each_suite(fn(info) { record_suite(calls, info) })
+      |> silent()
+      |> run()
       |> fn(_report) { received(calls, []) }
       |> should
       |> be_equal(["full", "full"])
@@ -62,11 +68,11 @@ pub fn tests() {
     }),
 
     it("a run with no test runs no before_all_suites", fn() {
-      let calls = process.new_subject()
-      runner.new([describe("empty", [])])
+      let calls = new_subject()
+      new([describe("empty", [])])
       |> all_suites_hooks(calls)
-      |> runner.silent()
-      |> runner.run()
+      |> silent()
+      |> run()
       |> fn(_report) { received(calls, []) }
       |> should
       |> be_equal([])
@@ -74,12 +80,12 @@ pub fn tests() {
     }),
 
     it("a filter that keeps no test runs no before_all_suites", fn() {
-      let calls = process.new_subject()
-      runner.new([describe("full", [it("passes", passes)])])
+      let calls = new_subject()
+      new([describe("full", [it("passes", passes)])])
       |> all_suites_hooks(calls)
-      |> runner.filter_tests(keep_no_test)
-      |> runner.silent()
-      |> runner.run()
+      |> filter_tests(keep_no_test)
+      |> silent()
+      |> run()
       |> fn(_report) { received(calls, []) }
       |> should
       |> be_equal([])
@@ -88,20 +94,20 @@ pub fn tests() {
   ])
 }
 
-fn run_silent(suite: TestSuite) -> types.RunReport {
-  runner.new([suite])
-  |> runner.silent()
-  |> runner.run()
+fn run_silent(suite: TestSuite) -> RunReport {
+  new([suite])
+  |> silent()
+  |> run()
 }
 
 fn all_suites_hooks(builder: RunBuilder, calls: Subject(String)) -> RunBuilder {
   builder
-  |> runner.before_all_suites(fn(_suites) { record(calls, "before_all_suites") })
-  |> runner.after_all_suites(fn(_suites) { record(calls, "after_all_suites") })
+  |> before_all_suites(fn(_suites) { record(calls, "before_all_suites") })
+  |> after_all_suites(fn(_suites) { record(calls, "after_all_suites") })
 }
 
 fn record(calls: Subject(String), call: String) -> Result(Nil, String) {
-  process.send(calls, call)
+  send(calls, call)
   Ok(Nil)
 }
 
@@ -117,9 +123,9 @@ fn received(
   calls: Subject(String),
   received_rev: List(String),
 ) -> List(String) {
-  case process.receive(calls, 0) {
+  case receive(calls, 0) {
     Ok(call) -> received(calls, [call, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }
 
@@ -127,6 +133,6 @@ fn passes() -> Result(AssertionResult, String) {
   Ok(AssertionOk)
 }
 
-fn keep_no_test(_info: types.TestInfo) -> Bool {
+fn keep_no_test(_info: TestInfo) -> Bool {
   False
 }

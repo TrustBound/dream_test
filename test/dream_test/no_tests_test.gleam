@@ -5,38 +5,24 @@
 import dream_test/child_timeout.{with_child_timeout}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/parallel.{ParallelConfig}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{render}
 import dream_test/reporters/gherkin
 import dream_test/reporters/json
-import dream_test/reporters/summary
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
-import dream_test/types.{AssertionOk}
+import dream_test/reporters/summary.{format_in_color}
+import dream_test/reporters/types.{
+  type BddOutputMode, BddFailuresOnly, BddFull, BddReporterConfig,
+  BddSummaryOnly,
+} as _
+import dream_test/runner.{
+  type Output, type TestInfo, Output, add_suites_with_config, filter_tests,
+  output, results_reporters, silent,
+}
+import dream_test/types.{AssertionOk, Passed, Skipped, failed_with_no_tests}
 import dream_test/unit.{describe, it, pending, skip}
 import fixtures/test_results.{make_test, report_of}
-import gleam/erlang/process.{type Subject}
-import gleam/list
-import gleam/string
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
-fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
-
-const no_tests_line =
-  "No tests ran. The filter or the suites selected no test. To allow an empty run, use runner.allow_no_tests().\n"
-
-const empty_summary_line = "Summary: 0 run, 0 failed, 0 passed in 0ms\n"
-
-fn cart_tests() {
-  describe("Cart", [it("starts empty", fn() { Ok(AssertionOk) })])
-}
-
-fn keep_no_test(_info: runner.TestInfo) -> Bool {
-  False
-}
-
-fn bdd_config(mode: reporter_types.BddOutputMode) {
-  reporter_types.BddReporterConfig(color: False, mode: mode)
-}
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{reverse}
+import gleam/string.{contains}
 
 pub fn tests() {
   describe("a run that runs no test", [
@@ -86,13 +72,13 @@ pub fn tests() {
 
     it("the runner gives the reporters a report that fails with no tests", fn() {
       // Arrange
-      let lines = process.new_subject()
+      let lines = new_subject()
 
       // Act
       let _ =
         runner.new([])
-        |> runner.results_reporters([bdd.new()])
-        |> runner.output(capture_output(lines))
+        |> results_reporters([bdd.new()])
+        |> output(capture_output(lines))
         |> runner.run()
 
       // Assert
@@ -104,14 +90,14 @@ pub fn tests() {
 
     it("allow_no_tests gives the reporters the report of a passing run", fn() {
       // Arrange
-      let lines = process.new_subject()
+      let lines = new_subject()
 
       // Act
       let _ =
         runner.new([])
-        |> runner.results_reporters([bdd.new()])
+        |> results_reporters([bdd.new()])
         |> runner.allow_no_tests()
-        |> runner.output(capture_output(lines))
+        |> output(capture_output(lines))
         |> runner.run()
 
       // Assert
@@ -126,7 +112,7 @@ pub fn tests() {
       let report =
         runner.new([])
         |> runner.allow_no_tests()
-        |> runner.silent()
+        |> silent()
         |> runner.run()
 
       // Assert
@@ -152,10 +138,10 @@ pub fn tests() {
 
     it("types.failed_with_no_tests is False for a report with a test", fn() {
       // Arrange
-      let report = report_of([make_test("passes", types.Passed)])
+      let report = report_of([make_test("passes", Passed)])
 
       // Act
-      let failed = types.failed_with_no_tests(report)
+      let failed = failed_with_no_tests(report)
 
       // Assert
       failed
@@ -169,7 +155,7 @@ pub fn tests() {
       let report = report_of([]) |> types.allow_no_tests
 
       // Act
-      let failed = types.failed_with_no_tests(report)
+      let failed = failed_with_no_tests(report)
 
       // Assert
       failed
@@ -205,7 +191,7 @@ pub fn tests() {
 
     it("the report of runner.new([]) has failed", fn() {
       // Act
-      let report = runner.new([]) |> runner.silent() |> runner.run()
+      let report = runner.new([]) |> silent() |> runner.run()
 
       // Assert
       types.failed(report)
@@ -223,9 +209,9 @@ pub fn tests() {
         // Act
         let report =
           runner.new([])
-          |> runner.add_suites_with_config(config, [cart_tests()])
-          |> runner.filter_tests(keep_no_test)
-          |> runner.silent()
+          |> add_suites_with_config(config, [cart_tests()])
+          |> filter_tests(keep_no_test)
+          |> silent()
           |> runner.run()
 
         // Assert
@@ -245,7 +231,7 @@ pub fn tests() {
         ])
 
       // Act
-      let report = runner.new([suite]) |> runner.silent() |> runner.run()
+      let report = runner.new([suite]) |> silent() |> runner.run()
 
       // Assert
       types.failed(report)
@@ -256,7 +242,7 @@ pub fn tests() {
 
     it("a report with one skipped test has not failed", fn() {
       // Arrange
-      let report = report_of([make_test("later", types.Skipped)])
+      let report = report_of([make_test("later", Skipped)])
 
       // Act
       let failed = types.failed(report)
@@ -281,7 +267,7 @@ pub fn tests() {
 
     it("summary.format_in_color shows the line in red", fn() {
       // Act
-      let text = summary.format_in_color(report_of([]))
+      let text = format_in_color(report_of([]))
 
       // Assert
       text
@@ -295,7 +281,7 @@ pub fn tests() {
 
     it("the BDD reporter shows the line after the summary line", fn() {
       // Act
-      let text = bdd.render(bdd_config(reporter_types.BddFull), report_of([]))
+      let text = render(bdd_config(BddFull), report_of([]))
 
       // Assert
       text
@@ -306,8 +292,7 @@ pub fn tests() {
 
     it("the failures-only BDD reporter shows the line", fn() {
       // Act
-      let text =
-        bdd.render(bdd_config(reporter_types.BddFailuresOnly), report_of([]))
+      let text = render(bdd_config(BddFailuresOnly), report_of([]))
 
       // Assert
       text
@@ -318,8 +303,7 @@ pub fn tests() {
 
     it("the summary-only BDD reporter shows the line", fn() {
       // Act
-      let text =
-        bdd.render(bdd_config(reporter_types.BddSummaryOnly), report_of([]))
+      let text = render(bdd_config(BddSummaryOnly), report_of([]))
 
       // Assert
       text
@@ -355,7 +339,7 @@ pub fn tests() {
       let text = json.format(report_of([]))
 
       // Assert
-      string.contains(text, "No tests ran")
+      contains(text, "No tests ran")
       |> should
       |> be_equal(False)
       |> or_fail_with("the JSON report should stay JSON")
@@ -363,9 +347,29 @@ pub fn tests() {
   ])
 }
 
-fn capture_output(lines: Subject(String)) -> runner.Output {
-  runner.Output(out: fn(text) { process.send(lines, text) }, error: fn(text) {
-    process.send(lines, text)
+@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
+fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
+
+const no_tests_line =
+  "No tests ran. The filter or the suites selected no test. To allow an empty run, use runner.allow_no_tests().\n"
+
+const empty_summary_line = "Summary: 0 run, 0 failed, 0 passed in 0ms\n"
+
+fn cart_tests() {
+  describe("Cart", [it("starts empty", fn() { Ok(AssertionOk) })])
+}
+
+fn keep_no_test(_info: TestInfo) -> Bool {
+  False
+}
+
+fn bdd_config(mode: BddOutputMode) {
+  BddReporterConfig(color: False, mode: mode)
+}
+
+fn capture_output(lines: Subject(String)) -> Output {
+  Output(out: fn(text) { send(lines, text) }, error: fn(text) {
+    send(lines, text)
   })
 }
 
@@ -375,8 +379,8 @@ fn received(subject: Subject(String)) -> List(String) {
 }
 
 fn received_loop(subject: Subject(String), acc: List(String)) -> List(String) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(text) -> received_loop(subject, [text, ..acc])
-    Error(Nil) -> list.reverse(acc)
+    Error(Nil) -> reverse(acc)
   }
 }

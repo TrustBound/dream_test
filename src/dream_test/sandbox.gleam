@@ -34,7 +34,7 @@
 ////
 //// ## Example
 ////
-//// ### Run functions in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run functions in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -100,15 +100,16 @@
 //// ```
 
 import gleam/dynamic.{type Dynamic}
-import gleam/erlang/atom
+import gleam/erlang/atom.{type Atom, create, to_dynamic}
 import gleam/erlang/process.{
-  type Monitor, type Pid, type Selector, type Subject, demonitor_process, kill,
-  monitor, new_selector, new_subject, receive_forever, select, select_map,
-  select_specific_monitor, selector_receive, selector_receive_forever, send,
-  spawn_unlinked,
+  type Down, type ExitReason, type Monitor, type Pid, type Selector,
+  type Subject, Abnormal, Killed, Normal, demonitor_process, is_alive, kill,
+  monitor, new_selector, new_subject, receive, receive_forever, select,
+  select_map, select_specific_monitor, selector_receive,
+  selector_receive_forever, send, spawn_unlinked,
 }
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{inspect}
 
 /// Configuration for sandboxed test execution.
 ///
@@ -117,7 +118,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Make a sandbox configuration <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/sandbox_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a sandbox configuration <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/sandbox_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/sandbox.{type SandboxConfig, SandboxConfig}
@@ -179,7 +180,7 @@ type WorkerMessage(a) {
 ///
 /// ## Example
 ///
-/// ### Catch a crash in the calling process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_catching.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Catch a crash in the calling process <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/run_catching.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -228,7 +229,7 @@ pub fn run_catching(
 ///
 /// ## Example
 ///
-/// ### Run a function in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a function in an isolated process <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/run_isolated.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -368,7 +369,7 @@ fn build_result_selector(
 }
 
 /// Map a process down event to a WorkerMessage.
-fn map_down_to_message(down: process.Down) -> WorkerMessage(a) {
+fn map_down_to_message(down: Down) -> WorkerMessage(a) {
   let reason = format_exit_reason(down.reason)
   WorkerDown(reason: reason)
 }
@@ -390,7 +391,7 @@ fn map_down_to_message(down: process.Down) -> WorkerMessage(a) {
 ///
 /// ## Example
 ///
-/// ### Format an abnormal exit reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/format_exit_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format an abnormal exit reason <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/format_exit_reason.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -421,18 +422,18 @@ fn map_down_to_message(down: process.Down) -> WorkerMessage(a) {
 /// ## Returns
 ///
 /// The exit reason as text.
-pub fn format_exit_reason(reason: process.ExitReason) -> String {
+pub fn format_exit_reason(reason: ExitReason) -> String {
   case reason {
-    process.Normal -> "normal"
-    process.Killed -> "killed"
-    process.Abnormal(dynamic_reason) -> abnormal_reason_text(dynamic_reason)
+    Normal -> "normal"
+    Killed -> "killed"
+    Abnormal(dynamic_reason) -> abnormal_reason_text(dynamic_reason)
   }
 }
 
 fn abnormal_reason_text(reason: Dynamic) -> String {
-  case reason == atom.to_dynamic(atom.create("noproc")) {
+  case reason == to_dynamic(create("noproc")) {
     True -> "the process had already stopped"
-    False -> string.inspect(reason)
+    False -> inspect(reason)
   }
 }
 
@@ -477,7 +478,7 @@ fn handle_timeout(
   result_subject: Subject(WorkerMessage(a)),
 ) -> SandboxResult(a) {
   kill_and_wait(worker_pid)
-  let _late_result = process.receive(result_subject, 0)
+  let _late_result = receive(result_subject, 0)
   SandboxTimedOut
 }
 
@@ -493,7 +494,7 @@ fn handle_timeout(
 ///
 /// ## Example
 ///
-/// ### Kill a process and wait until it is gone <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/kill_and_wait.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Kill a process and wait until it is gone <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/kill_and_wait.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -548,7 +549,7 @@ pub fn kill_and_wait(pid pid: Pid) -> Nil {
 ///
 /// ## Example
 ///
-/// ### Use the default sandbox settings <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/default_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Use the default sandbox settings <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/default_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/sandbox.{type SandboxConfig, default_config}
@@ -567,7 +568,7 @@ pub fn default_config() -> SandboxConfig {
 ///
 /// ## Example
 ///
-/// ### Turn on crash reports <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/with_crash_reports.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Turn on crash reports <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/with_crash_reports.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/sandbox.{
@@ -693,7 +694,7 @@ type FinishEvent(output) {
 ///
 /// ## Example
 ///
-/// ### Run a function in a new setup process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/run_in_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a function in a new setup process <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/run_in_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -781,7 +782,7 @@ type Watch {
 fn select_watch(
   selector: Selector(message),
   watch: Watch,
-  mapping: fn(process.Down) -> message,
+  mapping: fn(Down) -> message,
 ) -> Selector(message) {
   selector
   |> select_specific_monitor(watch.setup_process_monitor, mapping)
@@ -884,11 +885,11 @@ fn send_setup_process_request(
   }
 }
 
-fn stopped_before_start(down: process.Down) -> StartEvent(input, output) {
+fn stopped_before_start(down: Down) -> StartEvent(input, output) {
   StoppedBeforeStart(reason: format_exit_reason(down.reason))
 }
 
-fn stopped_during_function(down: process.Down) -> FinishEvent(output) {
+fn stopped_during_function(down: Down) -> FinishEvent(output) {
   StoppedDuringFunction(reason: format_exit_reason(down.reason))
 }
 
@@ -913,13 +914,13 @@ fn serve_setup_process(
       send(reply, run_catching(run, input))
       serve_setup_process(requests, receive_forever(requests))
     }
-    StopRequest -> exit(atom.create("shutdown"))
+    StopRequest -> exit(create("shutdown"))
   }
 }
 
 /// Exit the calling process with `reason`.
 @external(erlang, "erlang", "exit")
-fn exit(reason: atom.Atom) -> Nil
+fn exit(reason: Atom) -> Nil
 
 /// Check that a setup process is still alive before the caller gives it more
 /// work.
@@ -931,7 +932,7 @@ fn exit(reason: atom.Atom) -> Nil
 ///
 /// ## Example
 ///
-/// ### Check that a setup process is alive <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/check_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Check that a setup process is alive <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/check_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -993,7 +994,7 @@ fn exit(reason: atom.Atom) -> Nil
 pub fn check_setup_process(
   setup_process setup_process: SetupProcess(input, output),
 ) -> Result(SetupProcess(input, output), String) {
-  case process.is_alive(setup_process.pid) {
+  case is_alive(setup_process.pid) {
     True -> Ok(setup_process)
     False -> Error(wait_for_exit(setup_process))
   }
@@ -1015,7 +1016,7 @@ fn wait_for_exit(setup_process: SetupProcess(input, output)) -> String {
   reason
 }
 
-fn format_down_reason(down: process.Down) -> String {
+fn format_down_reason(down: Down) -> String {
   format_exit_reason(down.reason)
 }
 
@@ -1030,7 +1031,7 @@ fn format_down_reason(down: process.Down) -> String {
 ///
 /// ## Example
 ///
-/// ### Stop a setup process <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/sandbox/stop_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Stop a setup process <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/sandbox/stop_setup_process.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}

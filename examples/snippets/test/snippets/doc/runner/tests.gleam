@@ -4,7 +4,7 @@ import dream_test/types.{
   type RunReport, type Status, type TestResult, Passed, report_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/result
 import snippets/doc/coverage/tests.{uncovered_table}
 import snippets/doc/runner/add_suites.{run_unit_and_integration_suites}
@@ -14,15 +14,6 @@ import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, it_runs_in_child_vm_with_coverage_lock,
   progress_done_line, run, run_with_coverage_lock,
   without_progress_and_durations_in,
-}
-
-fn name_and_status(result: TestResult) -> #(String, Status) {
-  #(result.name, result.status)
-}
-
-fn names_and_statuses(report: RunReport) -> List(#(String, Status)) {
-  report_tests(report)
-  |> list.map(name_and_status)
 }
 
 pub fn tests() -> TestSuite {
@@ -435,4 +426,13 @@ pub fn tests() -> TestSuite {
       },
     ),
   ])
+}
+
+fn name_and_status(result: TestResult) -> #(String, Status) {
+  #(result.name, result.status)
+}
+
+fn names_and_statuses(report: RunReport) -> List(#(String, Status)) {
+  report_tests(report)
+  |> map(name_and_status)
 }

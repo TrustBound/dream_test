@@ -5,6 +5,23 @@ import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
 import gleam/result.{try}
 
+pub fn shopping_cart_feature() -> TestSuite {
+  let steps =
+    steps.new(initial: 0)
+    |> steps.given("I have {int} items in my cart", step_have_items)
+    |> steps.when("I add {int} more items", step_add_items)
+    |> steps.then("I should have {int} items total", step_should_have)
+
+  feature("Shopping Cart", steps, [
+    scenario("Adding items to cart", [
+      given("I have 3 items in my cart"),
+      when("I add 2 more items"),
+      then("I should have 5 items total"),
+      but("I should have 5 items total"),
+    ]),
+  ])
+}
+
 fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
   get_int(context.captures, 0)
 }
@@ -23,21 +40,4 @@ fn step_should_have(
   |> should
   |> be_equal(expected)
   |> or_fail_with("Cart count mismatch")
-}
-
-pub fn shopping_cart_feature() -> TestSuite {
-  let steps =
-    steps.new(initial: 0)
-    |> steps.given("I have {int} items in my cart", step_have_items)
-    |> steps.when("I add {int} more items", step_add_items)
-    |> steps.then("I should have {int} items total", step_should_have)
-
-  feature("Shopping Cart", steps, [
-    scenario("Adding items to cart", [
-      given("I have 3 items in my cart"),
-      when("I add 2 more items"),
-      then("I should have 5 items total"),
-      but("I should have 5 items total"),
-    ]),
-  ])
 }

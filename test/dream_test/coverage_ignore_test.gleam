@@ -7,9 +7,10 @@ import coverage_ignore_fixtures/ignored
 import dream_test/coverage.{
   type CoverageConfig, type CoverageError, IgnoreEndWithoutStart,
   IgnoreFunctionWithoutFunction, IgnoreLineWithoutCode, IgnoreStartWithoutEnd,
-  NestedIgnoreStart, SourceReadFailed,
+  NestedIgnoreStart, SourceReadFailed, check_minimum, merge_lcov,
+  minimum_percent, new, no_lcov, source_directory, start,
 }
-import dream_test/coverage/report.{type CoverageReport, type LineCoverage}
+import dream_test/coverage/report.{type CoverageReport, type LineCoverage, files}
 import dream_test/coverage_project_support.{
   type MarkedProject, add_marked_module, add_project_file, from_project,
   make_unreadable, measure, new_marked_project, to_project, with_fixture_lock,
@@ -17,231 +18,10 @@ import dream_test/coverage_project_support.{
 import dream_test/file.{type FileError, PermissionDenied, read}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, group, it}
-import gleam/int
-import gleam/list
-import gleam/result
-import gleam/string
-
-/// The error with the short paths in place of the project's own paths.
-fn error_from_project(
-  project: MarkedProject,
-  error: CoverageError,
-) -> CoverageError {
-  case error {
-    IgnoreStartWithoutEnd(source_path, line) ->
-      IgnoreStartWithoutEnd(from_project(project, source_path), line)
-    IgnoreEndWithoutStart(source_path, line) ->
-      IgnoreEndWithoutStart(from_project(project, source_path), line)
-    NestedIgnoreStart(source_path, line, open_line) ->
-      NestedIgnoreStart(from_project(project, source_path), line, open_line)
-    IgnoreFunctionWithoutFunction(source_path, line) ->
-      IgnoreFunctionWithoutFunction(from_project(project, source_path), line)
-    IgnoreLineWithoutCode(source_path, line) ->
-      IgnoreLineWithoutCode(from_project(project, source_path), line)
-    SourceReadFailed(path, file_error) ->
-      SourceReadFailed(
-        from_project(project, path),
-        file_error_from_project(project, file_error),
-      )
-    other -> other
-  }
-}
-
-fn file_error_from_project(
-  project: MarkedProject,
-  error: FileError,
-) -> FileError {
-  case error {
-    PermissionDenied(path) -> PermissionDenied(from_project(project, path))
-    other -> other
-  }
-}
-
-/// The settings for a project: its source directory, no LCOV file.
-fn project_config(project: MarkedProject) -> CoverageConfig {
-  coverage.new()
-  |> coverage.source_directory(project.source_directory)
-  |> coverage.no_lcov()
-}
-
-/// The project settings, merging the project's merge.info.
-fn merge_config(project: MarkedProject) -> CoverageConfig {
-  project_config(project)
-  |> coverage.merge_lcov(project.root <> "/merge.info")
-}
-
-fn ignore_fixture_config() -> CoverageConfig {
-  coverage.new()
-  |> coverage.source_directory("test/coverage_ignore_fixtures")
-  |> coverage.no_lcov()
-}
-
-fn marked_path() -> String {
-  "src/marked.erl"
-}
-
-fn outside_path() -> String {
-  "lib/outside.gleam"
-}
-
-/// An Erlang module whose body is `body`, from line 5 on.
-fn marked_module(body: List(String)) -> String {
-  ["-module(marked).", "-export([run/1]).", "", "run(Number) ->", ..body]
-  |> string.join("\n")
-  |> string.append("\n")
-}
-
-/// Executable lines 5, 6, 7 and 8, and no markers.
-fn plain_body() -> List(String) {
-  [
-    "    First = Number + 1,",
-    "    Second = First + 1,",
-    "    Third = Second + 1,",
-    "    Third.",
-  ]
-}
-
-/// Line 7 is ignored. Executable lines 5, 8 and 9 are left.
-fn line_marker_body() -> List(String) {
-  [
-    "    First = Number + 1,",
-    "    %% coverage:ignore",
-    "    Second = First + 1,",
-    "    Third = Second + 1,",
-    "    Third.",
-  ]
-}
-
-/// A Gleam file with an ignore marker on line 2 and code on lines 1 and 3.
-fn outside_source(marker: String) -> String {
-  "pub fn run() {\n  " <> marker <> "\n  helper()\n}\n"
-}
-
-/// Create a project with src/marked.erl, write the files in `extra_files`,
-/// and measure with the settings that `settings` gives.
-fn measure_marked(
-  project: MarkedProject,
-  settings: fn(MarkedProject) -> CoverageConfig,
-  source: String,
-  extra_files: List(#(String, String)),
-) -> Result(CoverageReport, CoverageError) {
-  add_marked_module(project, source)
-  list.each(extra_files, add_project_file(project, _))
-  measure(settings(project), fn() { Nil })
-}
-
-/// The lines of one file of the report of a new project.
-fn file_lines(
-  settings: fn(MarkedProject) -> CoverageConfig,
-  source: String,
-  extra_files: List(#(String, String)),
-  source_path: String,
-) -> Result(List(LineCoverage), String) {
-  let project = new_marked_project("ignore")
-  case measure_marked(project, settings, source, extra_files) {
-    Ok(coverage_report) ->
-      Ok(lines_of(coverage_report, to_project(project, source_path)))
-    Error(error) -> Error(string_of(error))
-  }
-}
-
-/// The line numbers of src/marked.erl.
-fn marked_line_numbers(source: String) -> Result(List(Int), String) {
-  case file_lines(project_config, source, [], marked_path()) {
-    Ok(lines) -> Ok(list.map(lines, line_number))
-    Error(message) -> Error(message)
-  }
-}
-
-fn lines_of(
-  coverage_report: CoverageReport,
-  source_path: String,
-) -> List(LineCoverage) {
-  case
-    list.find(report.files(coverage_report), fn(file) {
-      report.source_path(file) == source_path
-    })
-  {
-    Ok(file) -> report.lines(file)
-    Error(Nil) -> []
-  }
-}
-
-fn line_number(line: LineCoverage) -> Int {
-  line.line
-}
-
-/// Create a project with src/marked.erl and return the error that
-/// measuring it gives.
-fn measure_error(
-  settings: fn(MarkedProject) -> CoverageConfig,
-  source: String,
-  extra_files: List(#(String, String)),
-) -> Result(CoverageError, String) {
-  let project = new_marked_project("ignore")
-  case measure_marked(project, settings, source, extra_files) {
-    Error(error) -> Ok(error_from_project(project, error))
-    Ok(_) -> Error("expected coverage to fail")
-  }
-}
-
-fn outside_erlang_path() -> String {
-  "lib/outside.erl"
-}
-
-/// A merged LCOV record for `path` with a count of 1 on lines 1 to
-/// `line_count`.
-fn lcov_for_every_line(path: String, line_count: Int) -> String {
-  "SF:"
-  <> path
-  <> "\n"
-  <> string.concat(list.map(numbers_to(line_count), da_line))
-  <> "end_of_record\n"
-}
-
-fn numbers_to(last: Int) -> List(Int) {
-  case last {
-    0 -> []
-    _ -> list.append(numbers_to(last - 1), [last])
-  }
-}
-
-fn da_line(line: Int) -> String {
-  "DA:" <> int.to_string(line) <> ",1\n"
-}
-
-/// The lines of the file at `path` with `source_lines` that are left after
-/// its ignore markers, when a merged LCOV file counts every line of it.
-fn outside_lines_left(
-  path: String,
-  source_lines: List(String),
-) -> Result(List(Int), String) {
-  let extra_files = [
-    #(path, string.join(source_lines, "\n")),
-    #("merge.info", lcov_for_every_line(path, list.length(source_lines))),
-  ]
-  case
-    file_lines(merge_config, marked_module(plain_body()), extra_files, path)
-  {
-    Ok(lines) -> Ok(list.map(lines, line_number))
-    Error(message) -> Error(message)
-  }
-}
-
-/// The error that measuring gives when a merged LCOV file covers the file at
-/// `path` with `source_lines`.
-fn outside_error(
-  path: String,
-  source_lines: List(String),
-) -> Result(CoverageError, String) {
-  measure_error(merge_config, marked_module(plain_body()), [
-    #(path, string.join(source_lines, "\n")),
-    #("merge.info", lcov_for_every_line(path, 1)),
-  ])
-}
-
-@external(erlang, "dream_test_coverage_test_ffi", "format")
-fn string_of(value: a) -> String
+import gleam/int.{to_string}
+import gleam/list.{each, find, length}
+import gleam/result.{map_error}
+import gleam/string.{concat, join}
 
 pub fn tests() {
   describe("coverage:ignore markers", [
@@ -334,7 +114,7 @@ pub fn tests() {
           "    Number * 2.",
           "",
         ]
-        |> string.join("\n")
+        |> join("\n")
         |> marked_line_numbers()
         |> should
         |> be_equal(Ok([5, 15]))
@@ -541,7 +321,7 @@ pub fn tests() {
           Ok(_) ->
             read(lcov_path)
             |> result.map(from_project(project, _))
-            |> result.map_error(string_of)
+            |> map_error(string_of)
           Error(error) -> Error(string_of(error))
         }
         |> should
@@ -552,7 +332,7 @@ pub fn tests() {
       }),
       it("leaves ignored lines out of the minimum", fn() {
         let project = new_marked_project("ignore")
-        let config = merge_config(project) |> coverage.minimum_percent(100.0)
+        let config = merge_config(project) |> minimum_percent(100.0)
         case
           measure_marked(
             project,
@@ -566,8 +346,7 @@ pub fn tests() {
             ],
           )
         {
-          Ok(coverage_report) ->
-            Ok(coverage.check_minimum(config, coverage_report))
+          Ok(coverage_report) -> Ok(check_minimum(config, coverage_report))
           Error(error) -> Error(string_of(error))
         }
         |> should
@@ -798,7 +577,7 @@ pub fn tests() {
         let project = new_marked_project("ignore")
         add_marked_module(project, marked_module(plain_body()))
         make_unreadable(project.source_directory, project.module <> ".erl")
-        case coverage.start(project_config(project)) {
+        case start(project_config(project)) {
           Error(error) -> Ok(error_from_project(project, error))
           Ok(_) -> Error("expected start to fail")
         }
@@ -814,3 +593,224 @@ pub fn tests() {
     ]),
   ])
 }
+
+/// The error with the short paths in place of the project's own paths.
+fn error_from_project(
+  project: MarkedProject,
+  error: CoverageError,
+) -> CoverageError {
+  case error {
+    IgnoreStartWithoutEnd(source_path, line) ->
+      IgnoreStartWithoutEnd(from_project(project, source_path), line)
+    IgnoreEndWithoutStart(source_path, line) ->
+      IgnoreEndWithoutStart(from_project(project, source_path), line)
+    NestedIgnoreStart(source_path, line, open_line) ->
+      NestedIgnoreStart(from_project(project, source_path), line, open_line)
+    IgnoreFunctionWithoutFunction(source_path, line) ->
+      IgnoreFunctionWithoutFunction(from_project(project, source_path), line)
+    IgnoreLineWithoutCode(source_path, line) ->
+      IgnoreLineWithoutCode(from_project(project, source_path), line)
+    SourceReadFailed(path, file_error) ->
+      SourceReadFailed(
+        from_project(project, path),
+        file_error_from_project(project, file_error),
+      )
+    other -> other
+  }
+}
+
+fn file_error_from_project(
+  project: MarkedProject,
+  error: FileError,
+) -> FileError {
+  case error {
+    PermissionDenied(path) -> PermissionDenied(from_project(project, path))
+    other -> other
+  }
+}
+
+/// The settings for a project: its source directory, no LCOV file.
+fn project_config(project: MarkedProject) -> CoverageConfig {
+  new()
+  |> source_directory(project.source_directory)
+  |> no_lcov()
+}
+
+/// The project settings, merging the project's merge.info.
+fn merge_config(project: MarkedProject) -> CoverageConfig {
+  project_config(project)
+  |> merge_lcov(project.root <> "/merge.info")
+}
+
+fn ignore_fixture_config() -> CoverageConfig {
+  new()
+  |> source_directory("test/coverage_ignore_fixtures")
+  |> no_lcov()
+}
+
+fn marked_path() -> String {
+  "src/marked.erl"
+}
+
+fn outside_path() -> String {
+  "lib/outside.gleam"
+}
+
+/// An Erlang module whose body is `body`, from line 5 on.
+fn marked_module(body: List(String)) -> String {
+  ["-module(marked).", "-export([run/1]).", "", "run(Number) ->", ..body]
+  |> join("\n")
+  |> string.append("\n")
+}
+
+/// Executable lines 5, 6, 7 and 8, and no markers.
+fn plain_body() -> List(String) {
+  [
+    "    First = Number + 1,",
+    "    Second = First + 1,",
+    "    Third = Second + 1,",
+    "    Third.",
+  ]
+}
+
+/// Line 7 is ignored. Executable lines 5, 8 and 9 are left.
+fn line_marker_body() -> List(String) {
+  [
+    "    First = Number + 1,",
+    "    %% coverage:ignore",
+    "    Second = First + 1,",
+    "    Third = Second + 1,",
+    "    Third.",
+  ]
+}
+
+/// A Gleam file with an ignore marker on line 2 and code on lines 1 and 3.
+fn outside_source(marker: String) -> String {
+  "pub fn run() {\n  " <> marker <> "\n  helper()\n}\n"
+}
+
+/// Create a project with src/marked.erl, write the files in `extra_files`,
+/// and measure with the settings that `settings` gives.
+fn measure_marked(
+  project: MarkedProject,
+  settings: fn(MarkedProject) -> CoverageConfig,
+  source: String,
+  extra_files: List(#(String, String)),
+) -> Result(CoverageReport, CoverageError) {
+  add_marked_module(project, source)
+  each(extra_files, add_project_file(project, _))
+  measure(settings(project), fn() { Nil })
+}
+
+/// The lines of one file of the report of a new project.
+fn file_lines(
+  settings: fn(MarkedProject) -> CoverageConfig,
+  source: String,
+  extra_files: List(#(String, String)),
+  source_path: String,
+) -> Result(List(LineCoverage), String) {
+  let project = new_marked_project("ignore")
+  case measure_marked(project, settings, source, extra_files) {
+    Ok(coverage_report) ->
+      Ok(lines_of(coverage_report, to_project(project, source_path)))
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+/// The line numbers of src/marked.erl.
+fn marked_line_numbers(source: String) -> Result(List(Int), String) {
+  case file_lines(project_config, source, [], marked_path()) {
+    Ok(lines) -> Ok(list.map(lines, line_number))
+    Error(message) -> Error(message)
+  }
+}
+
+fn lines_of(
+  coverage_report: CoverageReport,
+  source_path: String,
+) -> List(LineCoverage) {
+  case
+    find(files(coverage_report), fn(file) {
+      report.source_path(file) == source_path
+    })
+  {
+    Ok(file) -> report.lines(file)
+    Error(Nil) -> []
+  }
+}
+
+fn line_number(line: LineCoverage) -> Int {
+  line.line
+}
+
+/// Create a project with src/marked.erl and return the error that
+/// measuring it gives.
+fn measure_error(
+  settings: fn(MarkedProject) -> CoverageConfig,
+  source: String,
+  extra_files: List(#(String, String)),
+) -> Result(CoverageError, String) {
+  let project = new_marked_project("ignore")
+  case measure_marked(project, settings, source, extra_files) {
+    Error(error) -> Ok(error_from_project(project, error))
+    Ok(_) -> Error("expected coverage to fail")
+  }
+}
+
+fn outside_erlang_path() -> String {
+  "lib/outside.erl"
+}
+
+/// A merged LCOV record for `path` with a count of 1 on lines 1 to
+/// `line_count`.
+fn lcov_for_every_line(path: String, line_count: Int) -> String {
+  "SF:"
+  <> path
+  <> "\n"
+  <> concat(list.map(numbers_to(line_count), da_line))
+  <> "end_of_record\n"
+}
+
+fn numbers_to(last: Int) -> List(Int) {
+  case last {
+    0 -> []
+    _ -> list.append(numbers_to(last - 1), [last])
+  }
+}
+
+fn da_line(line: Int) -> String {
+  "DA:" <> to_string(line) <> ",1\n"
+}
+
+/// The lines of the file at `path` with `source_lines` that are left after
+/// its ignore markers, when a merged LCOV file counts every line of it.
+fn outside_lines_left(
+  path: String,
+  source_lines: List(String),
+) -> Result(List(Int), String) {
+  let extra_files = [
+    #(path, join(source_lines, "\n")),
+    #("merge.info", lcov_for_every_line(path, length(source_lines))),
+  ]
+  case
+    file_lines(merge_config, marked_module(plain_body()), extra_files, path)
+  {
+    Ok(lines) -> Ok(list.map(lines, line_number))
+    Error(message) -> Error(message)
+  }
+}
+
+/// The error that measuring gives when a merged LCOV file covers the file at
+/// `path` with `source_lines`.
+fn outside_error(
+  path: String,
+  source_lines: List(String),
+) -> Result(CoverageError, String) {
+  measure_error(merge_config, marked_module(plain_body()), [
+    #(path, join(source_lines, "\n")),
+    #("merge.info", lcov_for_every_line(path, 1)),
+  ])
+}
+
+@external(erlang, "dream_test_coverage_test_ffi", "format")
+fn string_of(value: a) -> String

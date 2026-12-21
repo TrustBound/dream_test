@@ -3,126 +3,34 @@
 //// reporters.
 
 import dream_test/child_timeout.{with_child_timeout}
-import dream_test/file
-import dream_test/internal/only.{OnlyPath}
+import dream_test/file.{error_to_string, read}
+import dream_test/internal/only.{
+  OnlyPath, check_paths, checked_paths, command, parse_arguments, path,
+  shell_quote,
+}
 import dream_test/matchers.{be_equal, contain_string, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{render}
 import dream_test/reporters/gherkin
 import dream_test/reporters/json
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
-import dream_test/types.{AssertionOk}
+import dream_test/reporters/types.{
+  type BddReporterConfig, BddFull, BddReporterConfig,
+} as _
+import dream_test/runner.{
+  type RunBuilder, type TestInfo, filter_tests, new, run, silent, with_arguments,
+}
+import dream_test/types.{
+  type AssertionFailure, type TestKind, type TestResult, AssertionFailure,
+  AssertionOk, Failed, GherkinScenario, StepFailure, TestResult, Unit, full_name,
+  report_tests,
+}
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it, with_tags,
 }
 import fixtures/test_results.{report_of}
-import gleam/erlang/process.{type Subject}
-import gleam/list
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{contains, map, reverse}
 import gleam/option.{None, Some}
 import gleam/result
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_measured_main_with_arguments_in_new_vm")
-fn run_main_with_arguments(
-  module: String,
-  function: String,
-  arguments: List(String),
-) -> #(Int, String)
-
-const bergen = "Forecast/gives the forecast for Bergen"
-
-fn forecast_tests() {
-  describe("Forecast", [
-    it("gives the forecast for Bergen", fn() { Ok(AssertionOk) }),
-    it("gives the forecast for Oslo", fn() { Ok(AssertionOk) }),
-    group("alerts", [
-      it("warns about wind", fn() { Ok(AssertionOk) })
-        |> with_tags(["smoke"]),
-      it("warns about rain", fn() { Ok(AssertionOk) }),
-    ]),
-  ])
-}
-
-fn tasks_tests() {
-  describe("Tasks", [it("adds a task", fn() { Ok(AssertionOk) })])
-}
-
-/// The paths of the tests that ran with these arguments.
-fn paths_that_ran(
-  builder: runner.RunBuilder,
-  arguments: List(String),
-) -> List(String) {
-  builder
-  |> runner.with_arguments(arguments)
-  |> runner.silent()
-  |> runner.run()
-  |> types.report_tests
-  |> list.map(path_of_result)
-}
-
-fn path_of_result(result: types.TestResult) -> String {
-  only.path(types.full_name(result.groups, result.name))
-}
-
-fn full_config() -> reporter_types.BddReporterConfig {
-  reporter_types.BddReporterConfig(color: False, mode: reporter_types.BddFull)
-}
-
-fn smoke_only(info: runner.TestInfo) -> Bool {
-  list.contains(info.tags, "smoke")
-}
-
-fn failed_result(
-  groups: List(String),
-  name: String,
-  failure: types.AssertionFailure,
-  kind: types.TestKind,
-) -> types.TestResult {
-  types.TestResult(
-    name: name,
-    groups: groups,
-    status: types.Failed,
-    duration_ms: 0,
-    tags: [],
-    failures: [failure],
-    kind: kind,
-  )
-}
-
-fn bergen_failure() -> types.TestResult {
-  failed_result(
-    ["Forecast"],
-    "gives the forecast for Bergen",
-    types.AssertionFailure(
-      operator: "be_ok",
-      message: "Bergen should have a forecast",
-      payload: None,
-    ),
-    types.Unit,
-  )
-}
-
-fn cart_scenario_failure() -> types.TestResult {
-  failed_result(
-    ["Shopping cart"],
-    "adds an item",
-    types.AssertionFailure(
-      operator: "step",
-      message: "expected 2 items",
-      payload: Some(types.StepFailure(
-        keyword: "Then",
-        text: "the cart has 2 items",
-        file: None,
-        line: Some(7),
-        cause: None,
-      )),
-    ),
-    types.GherkinScenario(
-      scenario_id: "cart#1",
-      feature: Some("Shopping cart"),
-      rule: None,
-    ),
-  )
-}
 
 const bergen_failure_text =
   "Forecast
@@ -145,13 +53,13 @@ pub fn tests() {
   describe("--only", [
     group("the command line", [
       it("has no path when it has no --only", fn() {
-        only.parse_arguments([])
+        parse_arguments([])
         |> should
         |> be_equal(Ok([]))
         |> or_fail_with("no argument should select every test")
       }),
       it("reads one path", fn() {
-        only.parse_arguments(["--only", bergen])
+        parse_arguments(["--only", bergen])
         |> should
         |> be_equal(
           Ok([
@@ -164,7 +72,7 @@ pub fn tests() {
         |> or_fail_with("one --only should give one path")
       }),
       it("reads each --only, and ignores other arguments", fn() {
-        only.parse_arguments([
+        parse_arguments([
           "--verbose",
           "--only",
           "Forecast",
@@ -181,7 +89,7 @@ pub fn tests() {
         |> or_fail_with("each --only should give a path, in order")
       }),
       it("reads \\/ as a / and \\\\ as a \\ in a name", fn() {
-        only.parse_arguments(["--only", "Math/1 \\/ 2 is a half/a\\\\b"])
+        parse_arguments(["--only", "Math/1 \\/ 2 is a half/a\\\\b"])
         |> should
         |> be_equal(
           Ok([
@@ -195,7 +103,7 @@ pub fn tests() {
         |> or_fail_with("the escapes should be part of the names")
       }),
       it("gives an error for an empty path", fn() {
-        only.parse_arguments(["--only", ""])
+        parse_arguments(["--only", ""])
         |> should
         |> be_equal(Error(
           "\n--only needs a path\n"
@@ -205,7 +113,7 @@ pub fn tests() {
         |> or_fail_with("an empty path should be an error")
       }),
       it("gives an error for --only at the end", fn() {
-        only.parse_arguments(["--only"])
+        parse_arguments(["--only"])
         |> should
         |> be_equal(Error(
           "\n--only needs a path\n"
@@ -215,7 +123,7 @@ pub fn tests() {
         |> or_fail_with("--only with no path should be an error")
       }),
       it("gives an error for a \\ before another character", fn() {
-        only.parse_arguments(["--only", "Math/a\\b"])
+        parse_arguments(["--only", "Math/a\\b"])
         |> should
         |> be_equal(Error(
           "\n--only path is not correct: 'Math/a\\b'\n"
@@ -227,13 +135,13 @@ pub fn tests() {
     ]),
     group("the printed command", [
       it("escapes \\ and / in each name", fn() {
-        only.path(["Math", "1 / 2", "a\\b"])
+        path(["Math", "1 / 2", "a\\b"])
         |> should
         |> be_equal("Math/1 \\/ 2/a\\\\b")
         |> or_fail_with("the path should escape the names")
       }),
       it("puts a plain path in double quotes", fn() {
-        only.command(["Forecast", "gives the forecast for Bergen"])
+        command(["Forecast", "gives the forecast for Bergen"])
         |> should
         |> be_equal(
           "gleam test -- --only \"Forecast/gives the forecast for Bergen\"",
@@ -241,7 +149,7 @@ pub fn tests() {
         |> or_fail_with("a plain path should be in double quotes")
       }),
       it("keeps a ' in double quotes", fn() {
-        only.shell_quote("Cart/it's empty")
+        shell_quote("Cart/it's empty")
         |> should
         |> be_equal("\"Cart/it's empty\"")
         |> or_fail_with("a ' is safe in double quotes")
@@ -254,7 +162,7 @@ pub fn tests() {
           "1 \\/ 2",
           "wow!",
         ]
-        |> list.map(only.shell_quote)
+        |> map(shell_quote)
         |> should
         |> be_equal([
           "'say \"hi\"'",
@@ -266,7 +174,7 @@ pub fn tests() {
         |> or_fail_with("these characters need single quotes")
       }),
       it("writes a ' in single quotes as '\\''", fn() {
-        only.command(["Cart", "it's $5"])
+        command(["Cart", "it's $5"])
         |> should
         |> be_equal("gleam test -- --only 'Cart/it'\\''s $5'")
         |> or_fail_with("a ' should end and start the single quotes")
@@ -274,14 +182,14 @@ pub fn tests() {
     ]),
     group("the selection", [
       it("runs only the test of a test path", fn() {
-        runner.new([forecast_tests(), tasks_tests()])
+        new([forecast_tests(), tasks_tests()])
         |> paths_that_ran(["--only", bergen])
         |> should
         |> be_equal([bergen])
         |> or_fail_with("only the Bergen test should run")
       }),
       it("runs each test of a group path", fn() {
-        runner.new([forecast_tests(), tasks_tests()])
+        new([forecast_tests(), tasks_tests()])
         |> paths_that_ran(["--only", "Forecast/alerts"])
         |> should
         |> be_equal([
@@ -291,29 +199,29 @@ pub fn tests() {
         |> or_fail_with("the tests of the group should run")
       }),
       it("runs each test of a suite path", fn() {
-        runner.new([tasks_tests(), forecast_tests()])
+        new([tasks_tests(), forecast_tests()])
         |> paths_that_ran(["--only", "Tasks"])
         |> should
         |> be_equal(["Tasks/adds a task"])
         |> or_fail_with("the tests of the suite should run")
       }),
       it("runs the tests of each path", fn() {
-        runner.new([forecast_tests(), tasks_tests()])
+        new([forecast_tests(), tasks_tests()])
         |> paths_that_ran(["--only", "Tasks", "--only", bergen])
         |> should
         |> be_equal([bergen, "Tasks/adds a task"])
         |> or_fail_with("the tests of both paths should run")
       }),
       it("runs only the tests that filter_tests keeps too", fn() {
-        runner.new([forecast_tests(), tasks_tests()])
-        |> runner.filter_tests(smoke_only)
+        new([forecast_tests(), tasks_tests()])
+        |> filter_tests(smoke_only)
         |> paths_that_ran(["--only", "Forecast/alerts"])
         |> should
         |> be_equal(["Forecast/alerts/warns about wind"])
         |> or_fail_with("the path and the filter should both select")
       }),
       it("runs the hooks of the suite and the group of the test", fn() {
-        let events = process.new_subject()
+        let events = new_subject()
         let suite =
           describe("Forecast", [
             before_all(fn() { record(events, "suite before_all") }),
@@ -329,7 +237,7 @@ pub fn tests() {
           ])
 
         let ran =
-          runner.new([suite])
+          new([suite])
           |> paths_that_ran(["--only", "Forecast/alerts/warns about wind"])
 
         #(ran, received(events))
@@ -350,7 +258,7 @@ pub fn tests() {
     group("a path that selects no test", [
       it("gives the error that the runner guide shows", fn() {
         let error =
-          only.check_paths(
+          check_paths(
             [
               OnlyPath(text: "Forecast/gives the forecast for Olso", names: [
                 "Forecast",
@@ -369,8 +277,8 @@ pub fn tests() {
             ],
           )
         let shown =
-          file.read("test/fixtures/only_unknown_path.txt")
-          |> result.map_error(file.error_to_string)
+          read("test/fixtures/only_unknown_path.txt")
+          |> result.map_error(error_to_string)
 
         #(error, shown)
         |> should
@@ -378,7 +286,7 @@ pub fn tests() {
         |> or_fail_with("the error should be the text in the runner guide")
       }),
       it("gives the error of the command line before any check", fn() {
-        only.checked_paths(["--only"], [
+        checked_paths(["--only"], [
           ["Forecast", "gives the forecast for Bergen"],
         ])
         |> should
@@ -390,7 +298,7 @@ pub fn tests() {
         |> or_fail_with("a wrong command line should be an error")
       }),
       it("is an error that shows the closest paths", fn() {
-        only.check_paths(
+        check_paths(
           [
             OnlyPath(text: "Forecast/gives the forcast for Bergen", names: [
               "Forecast",
@@ -415,7 +323,7 @@ pub fn tests() {
         |> or_fail_with("the error should list the three closest paths")
       }),
       it("is an error that says the run has no tests", fn() {
-        only.check_paths([OnlyPath(text: "Forecast", names: ["Forecast"])], [])
+        check_paths([OnlyPath(text: "Forecast", names: ["Forecast"])], [])
         |> should
         |> be_equal(Error(
           "\nNo test has the --only path \"Forecast\"\n"
@@ -429,7 +337,7 @@ pub fn tests() {
       it(
         "bdd prints the command under a failed unit test and in Failures",
         fn() {
-          bdd.render(full_config(), report_of([bergen_failure()]))
+          render(full_config(), report_of([bergen_failure()]))
           |> should
           |> be_equal(
             bergen_failure_text
@@ -441,7 +349,7 @@ pub fn tests() {
         },
       ),
       it("bdd prints the command under a failed scenario", fn() {
-        bdd.render(full_config(), report_of([cart_scenario_failure()]))
+        render(full_config(), report_of([cart_scenario_failure()]))
         |> should
         |> be_equal(
           cart_failure_text
@@ -512,8 +420,111 @@ pub fn tests() {
   ])
 }
 
+@external(erlang, "dream_test_coverage_test_ffi", "run_measured_main_with_arguments_in_new_vm")
+fn run_main_with_arguments(
+  module: String,
+  function: String,
+  arguments: List(String),
+) -> #(Int, String)
+
+const bergen = "Forecast/gives the forecast for Bergen"
+
+fn forecast_tests() {
+  describe("Forecast", [
+    it("gives the forecast for Bergen", fn() { Ok(AssertionOk) }),
+    it("gives the forecast for Oslo", fn() { Ok(AssertionOk) }),
+    group("alerts", [
+      it("warns about wind", fn() { Ok(AssertionOk) })
+        |> with_tags(["smoke"]),
+      it("warns about rain", fn() { Ok(AssertionOk) }),
+    ]),
+  ])
+}
+
+fn tasks_tests() {
+  describe("Tasks", [it("adds a task", fn() { Ok(AssertionOk) })])
+}
+
+/// The paths of the tests that ran with these arguments.
+fn paths_that_ran(
+  builder: RunBuilder,
+  arguments: List(String),
+) -> List(String) {
+  builder
+  |> with_arguments(arguments)
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(path_of_result)
+}
+
+fn path_of_result(result: TestResult) -> String {
+  path(full_name(result.groups, result.name))
+}
+
+fn full_config() -> BddReporterConfig {
+  BddReporterConfig(color: False, mode: BddFull)
+}
+
+fn smoke_only(info: TestInfo) -> Bool {
+  contains(info.tags, "smoke")
+}
+
+fn failed_result(
+  groups: List(String),
+  name: String,
+  failure: AssertionFailure,
+  kind: TestKind,
+) -> TestResult {
+  TestResult(
+    name: name,
+    groups: groups,
+    status: Failed,
+    duration_ms: 0,
+    tags: [],
+    failures: [failure],
+    kind: kind,
+  )
+}
+
+fn bergen_failure() -> TestResult {
+  failed_result(
+    ["Forecast"],
+    "gives the forecast for Bergen",
+    AssertionFailure(
+      operator: "be_ok",
+      message: "Bergen should have a forecast",
+      payload: None,
+    ),
+    Unit,
+  )
+}
+
+fn cart_scenario_failure() -> TestResult {
+  failed_result(
+    ["Shopping cart"],
+    "adds an item",
+    AssertionFailure(
+      operator: "step",
+      message: "expected 2 items",
+      payload: Some(StepFailure(
+        keyword: "Then",
+        text: "the cart has 2 items",
+        file: None,
+        line: Some(7),
+        cause: None,
+      )),
+    ),
+    GherkinScenario(
+      scenario_id: "cart#1",
+      feature: Some("Shopping cart"),
+      rule: None,
+    ),
+  )
+}
+
 fn record(events: Subject(String), event: String) -> Result(Nil, String) {
-  process.send(events, event)
+  send(events, event)
   Ok(Nil)
 }
 
@@ -523,8 +534,8 @@ fn received(subject: Subject(String)) -> List(String) {
 }
 
 fn received_loop(subject: Subject(String), acc: List(String)) -> List(String) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(text) -> received_loop(subject, [text, ..acc])
-    Error(Nil) -> list.reverse(acc)
+    Error(Nil) -> reverse(acc)
   }
 }

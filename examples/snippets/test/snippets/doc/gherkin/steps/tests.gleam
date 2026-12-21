@@ -15,7 +15,7 @@ import dream_test/types.{
   report_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list.{filter}
+import gleam/list.{filter, map}
 import gleam/option.{None}
 import gleam/result
 import gleam/string.{join}
@@ -35,54 +35,6 @@ import snippets/doc/gherkin/steps/then.{count_check_steps}
 import snippets/doc/gherkin/steps/to_suite.{shop_suite}
 import snippets/doc/gherkin/steps/validate.{duplicate_pattern_is_an_error}
 import snippets/doc/gherkin/steps/when.{add_steps}
-
-fn statuses(suite: TestSuite) -> List(Status) {
-  runner.new([suite])
-  |> run()
-  |> report_tests
-  |> list.map(fn(test_result) { test_result.status })
-}
-
-fn passed_names(suite: TestSuite) -> List(String) {
-  runner.new([suite])
-  |> run()
-  |> report_tests
-  |> filter(fn(test_result) { test_result.status == Passed })
-  |> list.map(fn(test_result) {
-    join(full_name(test_result.groups, test_result.name), " > ")
-  })
-}
-
-fn shopping_cart() -> Feature {
-  let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
-  feature
-}
-
-fn check_count(
-  count: Int,
-  context: StepContext,
-) -> Result(AssertionResult, String) {
-  use expected <- result.try(steps.get_int(context.captures, 0))
-  count
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("count mismatch")
-}
-
-fn count_registry() -> StepRegistry(Int) {
-  steps.new(initial: 0) |> steps.then("the count is {int}", check_count)
-}
-
-fn count_feature(name: String, scenario: String) -> Feature {
-  let content =
-    "Feature: "
-    <> name
-    <> "\n  Scenario: "
-    <> scenario
-    <> "\n    Then the count is 0\n"
-  let assert Ok(feature) = parse_string(content)
-  feature
-}
 
 pub fn tests() {
   describe("Doc examples: gherkin/steps", [
@@ -333,4 +285,52 @@ pub fn tests() {
       |> or_fail_with("expected step_word to give the documented result")
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(Status) {
+  runner.new([suite])
+  |> run()
+  |> report_tests
+  |> map(fn(test_result) { test_result.status })
+}
+
+fn passed_names(suite: TestSuite) -> List(String) {
+  runner.new([suite])
+  |> run()
+  |> report_tests
+  |> filter(fn(test_result) { test_result.status == Passed })
+  |> map(fn(test_result) {
+    join(full_name(test_result.groups, test_result.name), " > ")
+  })
+}
+
+fn shopping_cart() -> Feature {
+  let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
+  feature
+}
+
+fn check_count(
+  count: Int,
+  context: StepContext,
+) -> Result(AssertionResult, String) {
+  use expected <- result.try(steps.get_int(context.captures, 0))
+  count
+  |> should
+  |> be_equal(expected)
+  |> or_fail_with("count mismatch")
+}
+
+fn count_registry() -> StepRegistry(Int) {
+  steps.new(initial: 0) |> steps.then("the count is {int}", check_count)
+}
+
+fn count_feature(name: String, scenario: String) -> Feature {
+  let content =
+    "Feature: "
+    <> name
+    <> "\n  Scenario: "
+    <> scenario
+    <> "\n    Then the count is 0\n"
+  let assert Ok(feature) = parse_string(content)
+  feature
 }

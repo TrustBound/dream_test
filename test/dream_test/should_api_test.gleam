@@ -1,5 +1,7 @@
 import dream_test/matchers.{be_equal, fail_with, or_fail_with, should, succeed}
-import dream_test/types
+import dream_test/types.{
+  AssertionFailed, AssertionFailure, AssertionOk, EqualityFailure, MatchOk,
+}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
 
@@ -7,10 +9,10 @@ pub fn tests() {
   describe("dream_test/matchers", [
     it("should wraps values in a MatchOk", fn() {
       case should(123) {
-        types.MatchOk(123) -> Ok(types.AssertionOk)
+        MatchOk(123) -> Ok(AssertionOk)
         _ ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "should",
               message: "expected MatchOk(123)",
               payload: None,
@@ -32,10 +34,10 @@ pub fn tests() {
       |> should
       |> be_equal(
         Ok(
-          types.AssertionFailed(types.AssertionFailure(
+          AssertionFailed(AssertionFailure(
             operator: "be_equal",
             message: "one is not two",
-            payload: Some(types.EqualityFailure(actual: "1", expected: "2")),
+            payload: Some(EqualityFailure(actual: "1", expected: "2")),
           )),
         ),
       )
@@ -48,7 +50,7 @@ pub fn tests() {
       fail_with("nope")
       |> should
       |> be_equal(
-        types.AssertionFailed(types.AssertionFailure(
+        AssertionFailed(AssertionFailure(
           operator: "fail_with",
           message: "nope",
           payload: None,
@@ -60,7 +62,7 @@ pub fn tests() {
     it("succeed produces AssertionOk", fn() {
       succeed()
       |> should
-      |> be_equal(types.AssertionOk)
+      |> be_equal(AssertionOk)
       |> or_fail_with("succeed should return AssertionOk")
     }),
   ])

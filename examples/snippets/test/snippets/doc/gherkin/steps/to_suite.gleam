@@ -7,10 +7,6 @@ import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
 import dream_test/unit_context.{it}
 
-fn answers(_count: Int) -> Result(AssertionResult, String) {
-  Ok(succeed())
-}
-
 pub fn shop_suite(
   steps steps: StepRegistry(Int),
   cart cart: gherkin_types.Feature,
@@ -23,4 +19,8 @@ pub fn shop_suite(
     ]),
     Node(it("the server answers", answers)),
   ])
+}
+
+fn answers(_count: Int) -> Result(AssertionResult, String) {
+  Ok(succeed())
 }

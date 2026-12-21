@@ -20,13 +20,6 @@ import snippets/doc/gherkin/feature/then.{cart_count_step}
 import snippets/doc/gherkin/feature/when
 import snippets/doc/gherkin/feature/with_tags.{smoke_scenario}
 
-fn statuses(suite: TestSuite) -> List(Status) {
-  new([suite])
-  |> run()
-  |> report_tests
-  |> map(fn(test_result) { test_result.status })
-}
-
 pub fn tests() {
   describe("Doc examples: gherkin/feature", [
     it("given.empty_cart_step builds a Given step", fn() {
@@ -187,4 +180,11 @@ pub fn tests() {
       },
     ),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(Status) {
+  new([suite])
+  |> run()
+  |> report_tests
+  |> map(fn(test_result) { test_result.status })
 }

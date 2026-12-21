@@ -6,7 +6,7 @@
 //// the summary line. Use this module in a custom reporter to show the same
 //// section.
 ////
-//// ### Format the hook failure section <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Format the hook failure section <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/reporters/hook_failures.{format}
@@ -18,11 +18,14 @@
 //// }
 //// ```
 
-import dream_test/internal/lines
-import dream_test/reporters/ansi
-import dream_test/types.{type HookFailure, SetupStopped, TeardownFailed}
-import gleam/list
-import gleam/string
+import dream_test/internal/lines.{continue_under}
+import dream_test/reporters/ansi.{apply_if, bold, red}
+import dream_test/types.{
+  type HookFailure, SetupStopped, TeardownFailed, setup_hook_name,
+  teardown_hook_name,
+}
+import gleam/list.{map}
+import gleam/string.{concat, join}
 
 /// Format the setup and teardown failures of a run without colour.
 ///
@@ -48,7 +51,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Format a setup that stopped <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a setup that stopped <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/hook_failures.{format}
@@ -84,7 +87,7 @@ pub fn format(failures failures: List(HookFailure)) -> String {
 ///
 /// ## Example
 ///
-/// ### Print the hook failures in color <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print the hook failures in color <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/hook_failures/format_in_color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/hook_failures.{format_in_color}
@@ -103,11 +106,11 @@ fn format_section(failures: List(HookFailure), color: Bool) -> String {
   case failures {
     [] -> ""
     _ ->
-      string.concat([
-        ansi.apply_if(
+      concat([
+        apply_if(
           color,
-          ansi.bold,
-          ansi.apply_if(color, ansi.red, "Setup and teardown failures:"),
+          bold,
+          apply_if(color, red, "Setup and teardown failures:"),
         ),
         "\n",
         ..format_failures(color, failures)
@@ -129,13 +132,13 @@ fn format_failures(color: Bool, failures: List(HookFailure)) -> List(String) {
 fn format_failure(color: Bool, failure: HookFailure) -> String {
   case failure {
     TeardownFailed(hook: hook, path: path, message: message) ->
-      failure_lines(color, with_path(types.teardown_hook_name(hook), path), [
+      failure_lines(color, with_path(teardown_hook_name(hook), path), [
         message,
       ])
     SetupStopped(setup: setup, path: path, reason: reason, not_run: not_run) ->
       failure_lines(
         color,
-        types.setup_hook_name(setup)
+        setup_hook_name(setup)
           <> quoted_path(path)
           <> " stopped: the process that keeps its setup alive exited with "
           <> reason
@@ -147,18 +150,13 @@ fn format_failure(color: Bool, failure: HookFailure) -> String {
 
 /// The first line of a failure in red, then each detail line.
 fn failure_lines(color: Bool, title: String, details: List(String)) -> String {
-  string.concat([
-    "  ",
-    ansi.apply_if(color, ansi.red, title),
-    "\n",
-    ..list.map(details, detail_line)
-  ])
+  concat(["  ", apply_if(color, red, title), "\n", ..map(details, detail_line)])
 }
 
 /// One detail line of a failure, indented under its first line. Each line
 /// of a detail of more than one line keeps the indent.
 fn detail_line(detail: String) -> String {
-  "    " <> lines.continue_under(detail, "    ") <> "\n"
+  "    " <> continue_under(detail, "    ") <> "\n"
 }
 
 /// The lines that name the tests that a stopped setup did not run, or no
@@ -168,26 +166,26 @@ fn not_run_lines(not_run: List(List(String))) -> List(String) {
     [] -> []
     _ -> [
       "These tests had not started and were not run:",
-      ..list.map(not_run, not_run_name)
+      ..map(not_run, not_run_name)
     ]
   }
 }
 
 /// The full name of a test that did not run, indented under its heading.
 fn not_run_name(full_name: List(String)) -> String {
-  "  " <> string.join(full_name, " > ")
+  "  " <> join(full_name, " > ")
 }
 
 fn quoted_path(path: List(String)) -> String {
   case path {
     [] -> ""
-    _ -> " in \"" <> string.join(path, " > ") <> "\""
+    _ -> " in \"" <> join(path, " > ") <> "\""
   }
 }
 
 fn with_path(name: String, path: List(String)) -> String {
   case path {
     [] -> name
-    _ -> name <> " in " <> string.join(path, " > ")
+    _ -> name <> " in " <> join(path, " > ")
   }
 }

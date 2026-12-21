@@ -1,5 +1,7 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/matchers/string
+import dream_test/matchers/string.{
+  contain_string, end_with, match_regex, start_with,
+}
 import dream_test/types.{AssertionFailure, MatchFailed, StringMatchFailure}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
@@ -10,28 +12,28 @@ pub fn tests() {
     it("start_with passes when the prefix matches", fn() {
       "hello world"
       |> should
-      |> string.start_with("hello")
+      |> start_with("hello")
       |> or_fail_with("should start with hello")
     }),
 
     it("end_with passes when the suffix matches", fn() {
       "hello world"
       |> should
-      |> string.end_with("world")
+      |> end_with("world")
       |> or_fail_with("should end with world")
     }),
 
     it("contain_string passes when substring exists", fn() {
       "hello world"
       |> should
-      |> string.contain_string("lo wo")
+      |> contain_string("lo wo")
       |> or_fail_with("should contain substring")
     }),
 
     it("start_with reports a missing prefix", fn() {
       "hello world"
       |> should
-      |> string.start_with("world")
+      |> start_with("world")
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -49,7 +51,7 @@ pub fn tests() {
 
     it("start_with passes an earlier failure through", fn() {
       prior_failure()
-      |> string.start_with("a")
+      |> start_with("a")
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("start_with should keep the earlier failure")
@@ -58,7 +60,7 @@ pub fn tests() {
     it("end_with reports a missing suffix", fn() {
       "hello world"
       |> should
-      |> string.end_with("hello")
+      |> end_with("hello")
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -76,7 +78,7 @@ pub fn tests() {
 
     it("end_with passes an earlier failure through", fn() {
       prior_failure()
-      |> string.end_with("a")
+      |> end_with("a")
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("end_with should keep the earlier failure")
@@ -85,7 +87,7 @@ pub fn tests() {
     it("contain_string reports a missing substring", fn() {
       "hello world"
       |> should
-      |> string.contain_string("xyz")
+      |> contain_string("xyz")
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -103,7 +105,7 @@ pub fn tests() {
 
     it("contain_string passes an earlier failure through", fn() {
       prior_failure()
-      |> string.contain_string("a")
+      |> contain_string("a")
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("contain_string should keep the earlier failure")
@@ -112,14 +114,14 @@ pub fn tests() {
     it("match_regex passes when the pattern matches", fn() {
       "order-42"
       |> should
-      |> string.match_regex("^order-[0-9]+$")
+      |> match_regex("^order-[0-9]+$")
       |> or_fail_with("order-42 should match the pattern")
     }),
 
     it("match_regex reports a value that does not match", fn() {
       "order-x"
       |> should
-      |> string.match_regex("^order-[0-9]+$")
+      |> match_regex("^order-[0-9]+$")
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -138,7 +140,7 @@ pub fn tests() {
     it("match_regex reports an invalid pattern", fn() {
       "anything"
       |> should
-      |> string.match_regex("(")
+      |> match_regex("(")
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -152,7 +154,7 @@ pub fn tests() {
 
     it("match_regex passes an earlier failure through", fn() {
       prior_failure()
-      |> string.match_regex("a")
+      |> match_regex("a")
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("match_regex should keep the earlier failure")

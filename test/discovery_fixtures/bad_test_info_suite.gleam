@@ -1,18 +1,12 @@
 //// A test module whose `tests()` returns a value with the shape of a
 //// suite and a test that is not a `TestInfo`, for discovery load errors.
 
-import gleam/erlang/atom
+import gleam/erlang/atom.{create}
 import gleam/option.{None}
 
 pub fn tests() {
-  #(atom.create("test_suite"), "bad_test_info_suite", [
-    #(
-      atom.create("part"),
-      #(atom.create("place"), [], None),
-      [Nil],
-      tests_at,
-      run,
-    ),
+  #(create("test_suite"), "bad_test_info_suite", [
+    #(create("part"), #(create("place"), [], None), [Nil], tests_at, run),
   ])
 }
 

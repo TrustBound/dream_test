@@ -1,11 +1,12 @@
 //// Black-box tests of `coverage.exclude`.
 
-import coverage_fixtures/sample
+import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
   type CoverageConfig, type CoverageError, EverySourceFileExcluded,
-  ExcludeMatchedNothing,
+  ExcludeMatchedNothing, check_minimum, exclude, lcov_path, merge_lcov,
+  minimum_percent, new, no_lcov, start,
 }
-import dream_test/coverage/report.{type CoverageReport}
+import dream_test/coverage/report.{type CoverageReport, files, source_path}
 import dream_test/coverage_project_support.{
   add_damaged_beam, add_source, compile_source, measure, project, project_config,
   unique_name, with_fixture_lock,
@@ -13,59 +14,14 @@ import dream_test/coverage_project_support.{
 import dream_test/file.{read, write}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, group, it}
-import gleam/list
-
-fn fixture_config() -> CoverageConfig {
-  coverage.new()
-  |> coverage.source_directory("test/coverage_fixtures")
-  |> coverage.no_lcov()
-}
-
-fn nested_pattern() -> String {
-  "test/coverage_fixtures/nested/**"
-}
-
-fn ffi_pattern() -> String {
-  "test/**/*_ffi.erl"
-}
-
-/// A new, empty directory for one test's files.
-fn test_directory() -> String {
-  "build/coverage/exclude_tests/" <> unique_name()
-}
-
-/// Measure `classify(1)` with `config`, and list the paths of the report's
-/// files.
-fn measured_paths(config: CoverageConfig) -> Result(List(String), String) {
-  case
-    with_fixture_lock(fn() { measure(config, fn() { sample.classify(1) }) })
-  {
-    Ok(coverage_report) -> Ok(source_paths(coverage_report))
-    Error(error) -> Error(string_of(error))
-  }
-}
-
-fn source_paths(coverage_report: CoverageReport) -> List(String) {
-  list.map(report.files(coverage_report), report.source_path)
-}
-
-/// Start coverage with `config`, and return the start error.
-fn start_error(config: CoverageConfig) -> Result(CoverageError, String) {
-  case with_fixture_lock(fn() { coverage.start(config) }) {
-    Error(error) -> Ok(error)
-    Ok(_) -> Error("expected start to fail")
-  }
-}
-
-@external(erlang, "dream_test_coverage_test_ffi", "format")
-fn string_of(value: a) -> String
+import gleam/list.{length, map}
 
 pub fn tests() {
   describe("coverage.exclude", [
     group("excluding", [
       it("leaves files that match a ** pattern out of the report", fn() {
         fixture_config()
-        |> coverage.exclude(nested_pattern())
+        |> exclude(nested_pattern())
         |> measured_paths()
         |> should
         |> be_equal(
@@ -78,7 +34,7 @@ pub fn tests() {
       }),
       it("matches file names inside any folder", fn() {
         fixture_config()
-        |> coverage.exclude(ffi_pattern())
+        |> exclude(ffi_pattern())
         |> measured_paths()
         |> should
         |> be_equal(
@@ -91,7 +47,7 @@ pub fn tests() {
       }),
       it("accepts a pattern that starts with ./", fn() {
         fixture_config()
-        |> coverage.exclude("./test/coverage_fixtures/sample.gleam")
+        |> exclude("./test/coverage_fixtures/sample.gleam")
         |> measured_paths()
         |> should
         |> be_equal(
@@ -104,8 +60,8 @@ pub fn tests() {
       }),
       it("excludes the files of every pattern", fn() {
         fixture_config()
-        |> coverage.exclude(nested_pattern())
-        |> coverage.exclude(ffi_pattern())
+        |> exclude(nested_pattern())
+        |> exclude(ffi_pattern())
         |> measured_paths()
         |> should
         |> be_equal(Ok(["test/coverage_fixtures/sample.gleam"]))
@@ -113,8 +69,8 @@ pub fn tests() {
       }),
       it("accepts a pattern whose files an earlier pattern excluded", fn() {
         fixture_config()
-        |> coverage.exclude("test/coverage_fixtures/**/*.gleam")
-        |> coverage.exclude("test/coverage_fixtures/sample.gleam")
+        |> exclude("test/coverage_fixtures/**/*.gleam")
+        |> exclude("test/coverage_fixtures/sample.gleam")
         |> measured_paths()
         |> should
         |> be_equal(Ok(["test/coverage_fixtures/coverage_fixture_ffi.erl"]))
@@ -137,7 +93,7 @@ pub fn tests() {
         case
           measure(
             project_config(source_directory)
-              |> coverage.exclude(
+              |> exclude(
                 "test/../build/coverage/projects/excluded/src/exclude_damaged.erl",
               ),
             fn() { Nil },
@@ -158,10 +114,10 @@ pub fn tests() {
           with_fixture_lock(fn() {
             measure(
               fixture_config()
-                |> coverage.lcov_path(path)
-                |> coverage.exclude(nested_pattern())
-                |> coverage.exclude(ffi_pattern()),
-              fn() { sample.classify(1) },
+                |> lcov_path(path)
+                |> exclude(nested_pattern())
+                |> exclude(ffi_pattern()),
+              fn() { classify(1) },
             )
           })
         read(path)
@@ -174,13 +130,13 @@ pub fn tests() {
       it("leaves excluded files out of the minimum", fn() {
         let config =
           fixture_config()
-          |> coverage.minimum_percent(50.0)
-          |> coverage.exclude(nested_pattern())
-          |> coverage.exclude(ffi_pattern())
+          |> minimum_percent(50.0)
+          |> exclude(nested_pattern())
+          |> exclude(ffi_pattern())
         with_fixture_lock(fn() {
-          case measure(config, fn() { sample.classify(1) }) {
+          case measure(config, fn() { classify(1) }) {
             Ok(coverage_report) ->
-              coverage.check_minimum(config: config, report: coverage_report)
+              check_minimum(config: config, report: coverage_report)
             Error(error) -> Error(error)
           }
         })
@@ -196,8 +152,8 @@ pub fn tests() {
             "SF:test/coverage_fixtures/nested/deep.gleam\nDA:4,3\nend_of_record\n",
           )
         fixture_config()
-        |> coverage.merge_lcov(directory <> "/*.info")
-        |> coverage.exclude(nested_pattern())
+        |> merge_lcov(directory <> "/*.info")
+        |> exclude(nested_pattern())
         |> measured_paths()
         |> should
         |> be_equal(
@@ -218,8 +174,8 @@ pub fn tests() {
               "SF:./test/coverage_fixtures//nested/deep.gleam\nDA:4,3\nend_of_record\n",
             )
           fixture_config()
-          |> coverage.merge_lcov(directory <> "/*.info")
-          |> coverage.exclude(nested_pattern())
+          |> merge_lcov(directory <> "/*.info")
+          |> exclude(nested_pattern())
           |> measured_paths()
           |> should
           |> be_equal(
@@ -236,7 +192,7 @@ pub fn tests() {
     group("errors", [
       it("returns ExcludeMatchedNothing when no file matches", fn() {
         fixture_config()
-        |> coverage.exclude("test/coverage_fixtures/generated/**")
+        |> exclude("test/coverage_fixtures/generated/**")
         |> start_error()
         |> should
         |> be_equal(
@@ -251,7 +207,7 @@ pub fn tests() {
         "returns ExcludeMatchedNothing for a file outside the source directory",
         fn() {
           fixture_config()
-          |> coverage.exclude("src/dream_test/coverage.gleam")
+          |> exclude("src/dream_test/coverage.gleam")
           |> start_error()
           |> should
           |> be_equal(
@@ -265,7 +221,7 @@ pub fn tests() {
       ),
       it("returns ExcludeMatchedNothing for a folder without **", fn() {
         fixture_config()
-        |> coverage.exclude("test/coverage_fixtures/nested")
+        |> exclude("test/coverage_fixtures/nested")
         |> start_error()
         |> should
         |> be_equal(
@@ -280,11 +236,10 @@ pub fn tests() {
         with_fixture_lock(fn() {
           let _ =
             fixture_config()
-            |> coverage.exclude("test/coverage_fixtures/generated/**")
-            |> coverage.start()
-          case measure(fixture_config(), fn() { sample.classify(1) }) {
-            Ok(coverage_report) ->
-              Ok(list.length(report.files(coverage_report)))
+            |> exclude("test/coverage_fixtures/generated/**")
+            |> start()
+          case measure(fixture_config(), fn() { classify(1) }) {
+            Ok(coverage_report) -> Ok(length(files(coverage_report)))
             Error(error) -> Error(string_of(error))
           }
         })
@@ -294,7 +249,7 @@ pub fn tests() {
       }),
       it("returns EverySourceFileExcluded when no file is left", fn() {
         fixture_config()
-        |> coverage.exclude("test/coverage_fixtures/**")
+        |> exclude("test/coverage_fixtures/**")
         |> start_error()
         |> should
         |> be_equal(Ok(EverySourceFileExcluded("test/coverage_fixtures")))
@@ -303,3 +258,46 @@ pub fn tests() {
     ]),
   ])
 }
+
+fn fixture_config() -> CoverageConfig {
+  new()
+  |> coverage.source_directory("test/coverage_fixtures")
+  |> no_lcov()
+}
+
+fn nested_pattern() -> String {
+  "test/coverage_fixtures/nested/**"
+}
+
+fn ffi_pattern() -> String {
+  "test/**/*_ffi.erl"
+}
+
+/// A new, empty directory for one test's files.
+fn test_directory() -> String {
+  "build/coverage/exclude_tests/" <> unique_name()
+}
+
+/// Measure `classify(1)` with `config`, and list the paths of the report's
+/// files.
+fn measured_paths(config: CoverageConfig) -> Result(List(String), String) {
+  case with_fixture_lock(fn() { measure(config, fn() { classify(1) }) }) {
+    Ok(coverage_report) -> Ok(source_paths(coverage_report))
+    Error(error) -> Error(string_of(error))
+  }
+}
+
+fn source_paths(coverage_report: CoverageReport) -> List(String) {
+  map(files(coverage_report), source_path)
+}
+
+/// Start coverage with `config`, and return the start error.
+fn start_error(config: CoverageConfig) -> Result(CoverageError, String) {
+  case with_fixture_lock(fn() { start(config) }) {
+    Error(error) -> Ok(error)
+    Ok(_) -> Error("expected start to fail")
+  }
+}
+
+@external(erlang, "dream_test_coverage_test_ffi", "format")
+fn string_of(value: a) -> String

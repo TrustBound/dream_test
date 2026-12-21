@@ -11,10 +11,6 @@ pub type Context {
   Context(counter: Int)
 }
 
-fn increment_counter(context: Context) {
-  Ok(Context(counter: context.counter + 1))
-}
-
 pub fn tests() {
   describe("Context-aware suite", context.value(Context(counter: 0)), [
     before_each(increment_counter),
@@ -44,4 +40,8 @@ pub fn main() {
   |> results_reporters([bdd.new()])
   |> exit_on_failure()
   |> run()
+}
+
+fn increment_counter(context: Context) {
+  Ok(Context(counter: context.counter + 1))
 }

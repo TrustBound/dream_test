@@ -1,20 +1,23 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/hook_failures
-import dream_test/types
+import dream_test/reporters/hook_failures.{format, format_in_color}
+import dream_test/types.{
+  AfterAllHook, AfterAllSuitesHook, AfterEachHook, BeforeAllHook,
+  BeforeAllSuitesHook, SetupStopped, TeardownFailed,
+}
 import dream_test/unit.{describe, it}
 import fixtures/test_results.{cleanup_failure}
 
 pub fn tests() {
   describe("dream_test/reporters/hook_failures", [
     it("format gives no text when no teardown failed", fn() {
-      hook_failures.format([])
+      format([])
       |> should
       |> be_equal("")
       |> or_fail_with("no hook failures should give no text")
     }),
 
     it("format gives a header, the hook and scope, and the message", fn() {
-      hook_failures.format([cleanup_failure()])
+      format([cleanup_failure()])
       |> should
       |> be_equal(
         "Setup and teardown failures:\n  after_all in root\n    no cleanup\n",
@@ -23,9 +26,9 @@ pub fn tests() {
     }),
 
     it("format shows a hook of the whole run without a scope", fn() {
-      hook_failures.format([
-        types.TeardownFailed(
-          hook: types.AfterAllSuitesHook,
+      format([
+        TeardownFailed(
+          hook: AfterAllSuitesHook,
           path: [],
           message: "pool still running",
         ),
@@ -38,9 +41,9 @@ pub fn tests() {
     }),
 
     it("format puts each line of a message under its first line", fn() {
-      hook_failures.format([
-        types.TeardownFailed(
-          hook: types.AfterAllHook,
+      format([
+        TeardownFailed(
+          hook: AfterAllHook,
           path: ["root"],
           message: "pool still running\n  worker 1\r\n\n  worker 2",
         ),
@@ -58,9 +61,9 @@ pub fn tests() {
     }),
 
     it("format shows a stopped setup without a list when all tests ran", fn() {
-      hook_failures.format([
-        types.SetupStopped(
-          setup: types.BeforeAllHook,
+      format([
+        SetupStopped(
+          setup: BeforeAllHook,
           path: ["root", "pool"],
           reason: "Boom",
           not_run: [],
@@ -74,9 +77,9 @@ pub fn tests() {
     }),
 
     it("format lists the tests that a stopped setup did not run", fn() {
-      hook_failures.format([
-        types.SetupStopped(
-          setup: types.BeforeAllHook,
+      format([
+        SetupStopped(
+          setup: BeforeAllHook,
           path: ["root"],
           reason: "Boom",
           not_run: [["root", "b"], ["root", "c"]],
@@ -90,9 +93,9 @@ pub fn tests() {
     }),
 
     it("format shows a stopped setup of the whole run without a scope", fn() {
-      hook_failures.format([
-        types.SetupStopped(
-          setup: types.BeforeAllSuitesHook,
+      format([
+        SetupStopped(
+          setup: BeforeAllSuitesHook,
           path: [],
           reason: "Boom",
           not_run: [["suite", "a"]],
@@ -106,9 +109,9 @@ pub fn tests() {
     }),
 
     it("format joins a scope of more than one name with >", fn() {
-      hook_failures.format([
-        types.TeardownFailed(
-          hook: types.AfterEachHook,
+      format([
+        TeardownFailed(
+          hook: AfterEachHook,
           path: ["root", "adds"],
           message: "no teardown",
         ),
@@ -121,7 +124,7 @@ pub fn tests() {
     }),
 
     it("format_in_color makes the header bold red and the hook red", fn() {
-      hook_failures.format_in_color([cleanup_failure()])
+      format_in_color([cleanup_failure()])
       |> should
       |> be_equal(
         "\u{1b}[1m\u{1b}[31mSetup and teardown failures:\u{1b}[0m\u{1b}[0m\n  \u{1b}[31mafter_all in root\u{1b}[0m\n    no cleanup\n",
@@ -130,9 +133,9 @@ pub fn tests() {
     }),
 
     it("format_in_color makes a stopped setup red and its list plain", fn() {
-      hook_failures.format_in_color([
-        types.SetupStopped(
-          setup: types.BeforeAllHook,
+      format_in_color([
+        SetupStopped(
+          setup: BeforeAllHook,
           path: ["root"],
           reason: "Boom",
           not_run: [["root", "b"]],
@@ -146,7 +149,7 @@ pub fn tests() {
     }),
 
     it("format_in_color gives no text when no teardown failed", fn() {
-      hook_failures.format_in_color([])
+      format_in_color([])
       |> should
       |> be_equal("")
       |> or_fail_with("no hook failures should give no text")

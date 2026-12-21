@@ -12,13 +12,13 @@ pub fn math_tests() -> TestSuite {
   ])
 }
 
+pub fn tests() -> TestSuite {
+  math_tests()
+}
+
 fn adds_numbers_test() -> Result(AssertionResult, String) {
   1 + 2
   |> should
   |> be_equal(3)
   |> or_fail_with("1 + 2 should be 3")
-}
-
-pub fn tests() -> TestSuite {
-  math_tests()
 }

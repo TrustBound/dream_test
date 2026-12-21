@@ -1,19 +1,29 @@
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
-import dream_test/runner
-import dream_test/suite
-import dream_test/types.{type Status, type TestInfo, type TestResult, Passed}
-import dream_test/unit.{describe, it}
+import dream_test/parallel.{
+  type RunTreeParallelWithReporterResult, default_config,
+}
+import dream_test/runner.{
+  before_each_suite, before_each_test, filter_tests, max_concurrency, new,
+  silent,
+}
+import dream_test/suite.{
+  type TestSuite, RunInput, from_tree, group, join, with_source,
+}
+import dream_test/types.{
+  type Status, type SuiteInfo, type TestInfo, type TestResult, AssertionOk,
+  NoInput, Passed, Test, Unit, report_tests, tree,
+}
+import dream_test/unit.{before_all, describe, it}
 import dream_test/unit_context
-import gleam/erlang/process.{type Subject}
-import gleam/list
-import gleam/option.{None, Some}
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{map, reverse}
+import gleam/option.{type Option, None, Some}
 
 pub fn tests() {
   describe("dream_test/suite", [
     it("from_tree makes a suite with the name and tests of the tree", fn() {
       let made = number_suite()
-      #(suite.name(made), list.map(suite.tests(made), full_name))
+      #(suite.name(made), map(suite.tests(made), full_name))
       |> should
       |> be_equal(#("number", [["number", "gets 41"]]))
       |> or_fail_with("the suite should hold the tree")
@@ -27,8 +37,7 @@ pub fn tests() {
     }),
 
     it("group puts each suite in a group with its own context", fn() {
-      let grouped =
-        suite.group(name: "all", suites: [plain_suite(), number_suite()])
+      let grouped = group(name: "all", suites: [plain_suite(), number_suite()])
       #(suite.name(grouped), run_all([grouped]))
       |> should
       |> be_equal(
@@ -41,13 +50,13 @@ pub fn tests() {
     }),
 
     it("group gives the group name to the runner hooks", fn() {
-      let names = process.new_subject()
-      runner.new([
-        suite.group(name: "all", suites: [plain_suite(), number_suite()]),
+      let names = new_subject()
+      new([
+        group(name: "all", suites: [plain_suite(), number_suite()]),
       ])
-      |> runner.max_concurrency(1)
-      |> runner.before_each_test(fn(info) { send_name(names, info) })
-      |> runner.silent()
+      |> max_concurrency(1)
+      |> before_each_test(fn(info) { send_name(names, info) })
+      |> silent()
       |> runner.run()
       receive_all(names, [])
       |> should
@@ -56,18 +65,16 @@ pub fn tests() {
     }),
 
     it("join keeps the groups of each test in one suite", fn() {
-      let suite_names = process.new_subject()
+      let suite_names = new_subject()
       let joined =
-        suite.join(name: "checkout", suites: [plain_suite(), number_suite()])
+        join(name: "checkout", suites: [plain_suite(), number_suite()])
       let results =
-        runner.new([joined])
-        |> runner.before_each_suite(fn(info) {
-          send_suite_name(suite_names, info)
-        })
-        |> runner.silent()
+        new([joined])
+        |> before_each_suite(fn(info) { send_suite_name(suite_names, info) })
+        |> silent()
         |> runner.run()
-        |> types.report_tests
-        |> list.map(full_name_and_status)
+        |> report_tests
+        |> map(full_name_and_status)
       #(suite.name(joined), results, receive_all(suite_names, []))
       |> should
       |> be_equal(
@@ -81,10 +88,10 @@ pub fn tests() {
     }),
 
     it("with_source gives each test the source", fn() {
-      suite.group(name: "all", suites: [plain_suite(), number_suite()])
-      |> suite.with_source(source: "module_test")
+      group(name: "all", suites: [plain_suite(), number_suite()])
+      |> with_source(source: "module_test")
       |> suite.tests
-      |> list.map(source)
+      |> map(source)
       |> should
       |> be_equal([Some("module_test"), Some("module_test")])
       |> or_fail_with("each test should have the source")
@@ -92,15 +99,15 @@ pub fn tests() {
 
     it("with_source keeps a source that a test already has", fn() {
       let sourced =
-        suite.with_source(suite: feature_file_suite(), source: "module_test")
+        with_source(suite: feature_file_suite(), source: "module_test")
       let ran =
-        runner.new([sourced])
-        |> runner.filter_tests(has_source(_, "cart.feature"))
-        |> runner.silent()
+        new([sourced])
+        |> filter_tests(has_source(_, "cart.feature"))
+        |> silent()
         |> runner.run()
-        |> types.report_tests
-        |> list.map(full_name_and_status)
-      #(list.map(suite.tests(sourced), source), ran)
+        |> report_tests
+        |> map(full_name_and_status)
+      #(map(suite.tests(sourced), source), ran)
       |> should
       |> be_equal(
         #([Some("cart.feature"), Some("module_test")], [
@@ -112,29 +119,29 @@ pub fn tests() {
 
     it("with_source keeps the source of an earlier with_source", fn() {
       plain_suite()
-      |> suite.with_source(source: "custom")
-      |> suite.with_source(source: "module_test")
+      |> with_source(source: "custom")
+      |> with_source(source: "module_test")
       |> suite.tests
-      |> list.map(source)
+      |> map(source)
       |> should
       |> be_equal([Some("custom")])
       |> or_fail_with("the first source should stay")
     }),
 
     it("a filter that keeps no test of a tree does not run the tree", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let results =
-        runner.new([
-          suite.group(name: "all", suites: [
+        new([
+          group(name: "all", suites: [
             hooked_suite("first", events),
             hooked_suite("second", events),
           ]),
         ])
-        |> runner.filter_tests(is_named(_, "second test"))
-        |> runner.silent()
+        |> filter_tests(is_named(_, "second test"))
+        |> silent()
         |> runner.run()
-        |> types.report_tests
-        |> list.map(full_name_and_status)
+        |> report_tests
+        |> map(full_name_and_status)
       #(results, receive_all(events, []))
       |> should
       |> be_equal(
@@ -145,9 +152,9 @@ pub fn tests() {
 
     it("run runs each tree of the suite", fn() {
       suite.run(
-        suite.group(name: "all", suites: [plain_suite(), number_suite()]),
-        suite.RunInput(
-          config: parallel.default_config(),
+        group(name: "all", suites: [plain_suite(), number_suite()]),
+        RunInput(
+          config: default_config(),
           keep: None,
           progress_reporter: None,
           write: ignore,
@@ -177,9 +184,7 @@ fn plain_suite() {
 }
 
 fn number_suite() {
-  suite.from_tree(
-    types.tree("number", 41, [unit_context.it("gets 41", check_number)]),
-  )
+  from_tree(tree("number", 41, [unit_context.it("gets 41", check_number)]))
 }
 
 fn check_number(number: Int) {
@@ -192,13 +197,13 @@ fn check_number(number: Int) {
 /// A suite whose `before_all` hook sends its name to `events`.
 fn hooked_suite(name: String, events: Subject(List(String))) {
   describe(name, [
-    unit.before_all(fn() { send_list(events, [name]) }),
+    before_all(fn() { send_list(events, [name]) }),
     it(name <> " test", fn() { Ok(succeed()) }),
   ])
 }
 
 fn send_list(events: Subject(List(String)), names: List(String)) {
-  process.send(events, names)
+  send(events, names)
   Ok(Nil)
 }
 
@@ -206,25 +211,25 @@ fn is_named(info: TestInfo, name: String) -> Bool {
   info.name == name
 }
 
-fn run_all(suites: List(suite.TestSuite)) -> List(#(List(String), Status)) {
-  runner.new(suites)
-  |> runner.silent()
+fn run_all(suites: List(TestSuite)) -> List(#(List(String), Status)) {
+  new(suites)
+  |> silent()
   |> runner.run()
-  |> types.report_tests
-  |> list.map(full_name_and_status)
+  |> report_tests
+  |> map(full_name_and_status)
 }
 
 fn run_summary(
-  ran: parallel.RunTreeParallelWithReporterResult,
+  ran: RunTreeParallelWithReporterResult,
 ) -> #(List(#(List(String), Status)), Int) {
-  #(list.map(ran.results, full_name_and_status), ran.completed)
+  #(map(ran.results, full_name_and_status), ran.completed)
 }
 
 fn full_name(info: TestInfo) -> List(String) {
   types.full_name(info.groups, info.name)
 }
 
-fn source(info: TestInfo) -> option.Option(String) {
+fn source(info: TestInfo) -> Option(String) {
   info.source
 }
 
@@ -236,7 +241,7 @@ fn send_name(names: Subject(List(String)), info: TestInfo) {
   send_list(names, full_name(info))
 }
 
-fn send_suite_name(names: Subject(List(String)), info: types.SuiteInfo) {
+fn send_suite_name(names: Subject(List(String)), info: SuiteInfo) {
   send_list(names, [info.name])
 }
 
@@ -244,9 +249,9 @@ fn receive_all(
   subject: Subject(List(String)),
   received_rev: List(List(String)),
 ) -> List(List(String)) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(item) -> receive_all(subject, [item, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }
 
@@ -256,22 +261,22 @@ fn ignore(_text: String) -> Nil {
 
 /// A suite with one test that has the source `cart.feature` and one test
 /// with no source.
-fn feature_file_suite() -> suite.TestSuite {
-  suite.from_tree(
-    types.tree(name: "cart", initial: Nil, tests: [
-      types.Test(
+fn feature_file_suite() -> TestSuite {
+  from_tree(
+    tree(name: "cart", initial: Nil, tests: [
+      Test(
         name: "from the file",
         tags: [],
-        kind: types.Unit,
-        run: types.NoInput(fn() { Ok(types.AssertionOk) }),
+        kind: Unit,
+        run: NoInput(fn() { Ok(AssertionOk) }),
         timeout_ms: None,
         source: Some("cart.feature"),
       ),
-      types.Test(
+      Test(
         name: "with no file",
         tags: [],
-        kind: types.Unit,
-        run: types.NoInput(fn() { Ok(types.AssertionOk) }),
+        kind: Unit,
+        run: NoInput(fn() { Ok(AssertionOk) }),
         timeout_ms: None,
         source: None,
       ),

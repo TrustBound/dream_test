@@ -8,11 +8,13 @@
 //// The runner reads the option, and the text reporters print the command
 //// that runs one failed test alone.
 
-import gleam/int
-import gleam/list
-import gleam/order
+import gleam/int.{compare, min}
+import gleam/list.{
+  any, contains, flat_map, fold, length, map, reverse, sort, take, unique,
+}
+import gleam/order.{type Order}
 import gleam/result
-import gleam/string
+import gleam/string.{concat, join, to_graphemes}
 
 /// One `--only` path: the text from the command line and the names in it.
 pub type OnlyPath {
@@ -33,12 +35,79 @@ pub fn parse_arguments(
   parse_arguments_loop(arguments, [])
 }
 
+/// The names in the path `text`, or the error text.
+pub fn parse_path(text: String) -> Result(List(String), String) {
+  case text {
+    "" -> Error(missing_path_error("The path after --only is empty."))
+    _ -> parse_names(text, to_graphemes(text), "", [])
+  }
+}
+
+/// The path of the names: each name with `\` and `/` escaped, joined
+/// with `/`.
+pub fn path(names: List(String)) -> String {
+  names
+  |> map(escape_name)
+  |> join("/")
+}
+
+/// The command that runs only the test, group or suite with these names.
+pub fn command(names: List(String)) -> String {
+  "gleam test -- --only " <> shell_quote(path(names))
+}
+
+/// `text` as one word of a POSIX shell. Text with no `"`, `$`, `` ` ``,
+/// `\` or `!` goes in double quotes. Other text goes in single quotes,
+/// and each `'` in it becomes `'\''`.
+pub fn shell_quote(text: String) -> String {
+  case any(to_graphemes(text), is_special_in_double_quotes) {
+    True -> "'" <> string.replace(text, "'", "'\\''") <> "'"
+    False -> "\"" <> text <> "\""
+  }
+}
+
+/// Whether one of the paths selects the test with these names: the path
+/// is the names of the test, or of a group or suite around it.
+pub fn selects(paths: List(OnlyPath), names: List(String)) -> Bool {
+  case paths {
+    [] -> False
+    [only_path, ..rest] ->
+      path_selects(only_path, names) || selects(rest, names)
+  }
+}
+
+/// The `--only` paths in `arguments`, when each one selects at least one
+/// of the tests, else the error text. `tests` holds the names of each
+/// test, before any filter.
+pub fn checked_paths(
+  arguments: List(String),
+  tests: List(List(String)),
+) -> Result(List(OnlyPath), String) {
+  case parse_arguments(arguments) {
+    Ok(paths) -> result.replace(check_paths(paths, tests), paths)
+    Error(text) -> Error(text)
+  }
+}
+
+/// `Ok(Nil)` when each path selects at least one of the tests, else the
+/// error text for each path that selects no test. `tests` holds the
+/// names of each test, before any filter.
+pub fn check_paths(
+  paths: List(OnlyPath),
+  tests: List(List(String)),
+) -> Result(Nil, String) {
+  case unknown_path_errors(paths, tests, []) {
+    [] -> Ok(Nil)
+    errors -> Error(concat(errors))
+  }
+}
+
 fn parse_arguments_loop(
   arguments: List(String),
   paths_rev: List(OnlyPath),
 ) -> Result(List(OnlyPath), String) {
   case arguments {
-    [] -> Ok(list.reverse(paths_rev))
+    [] -> Ok(reverse(paths_rev))
     ["--only"] ->
       Error(missing_path_error("The command line ends after --only."))
     ["--only", text, ..rest] ->
@@ -63,14 +132,6 @@ fn add_parsed_path(
   }
 }
 
-/// The names in the path `text`, or the error text.
-pub fn parse_path(text: String) -> Result(List(String), String) {
-  case text {
-    "" -> Error(missing_path_error("The path after --only is empty."))
-    _ -> parse_names(text, string.to_graphemes(text), "", [])
-  }
-}
-
 fn parse_names(
   text: String,
   characters: List(String),
@@ -78,7 +139,7 @@ fn parse_names(
   names_rev: List(String),
 ) -> Result(List(String), String) {
   case characters {
-    [] -> Ok(list.reverse([name, ..names_rev]))
+    [] -> Ok(reverse([name, ..names_rev]))
     ["\\", "/", ..rest] -> parse_names(text, rest, name <> "/", names_rev)
     ["\\", "\\", ..rest] -> parse_names(text, rest, name <> "\\", names_rev)
     ["\\", ..] -> Error(escape_error(text))
@@ -105,79 +166,20 @@ fn escape_error(text: String) -> String {
   <> "  Fix: write a / in a name as \\/, and a \\ in a name as \\\\.\n\n"
 }
 
-/// The path of the names: each name with `\` and `/` escaped, joined
-/// with `/`.
-pub fn path(names: List(String)) -> String {
-  names
-  |> list.map(escape_name)
-  |> string.join("/")
-}
-
 fn escape_name(name: String) -> String {
   name
   |> string.replace("\\", "\\\\")
   |> string.replace("/", "\\/")
 }
 
-/// The command that runs only the test, group or suite with these names.
-pub fn command(names: List(String)) -> String {
-  "gleam test -- --only " <> shell_quote(path(names))
-}
-
-/// `text` as one word of a POSIX shell. Text with no `"`, `$`, `` ` ``,
-/// `\` or `!` goes in double quotes. Other text goes in single quotes,
-/// and each `'` in it becomes `'\''`.
-pub fn shell_quote(text: String) -> String {
-  case list.any(string.to_graphemes(text), is_special_in_double_quotes) {
-    True -> "'" <> string.replace(text, "'", "'\\''") <> "'"
-    False -> "\"" <> text <> "\""
-  }
-}
-
 fn is_special_in_double_quotes(character: String) -> Bool {
-  list.contains(["\"", "$", "`", "\\", "!"], character)
-}
-
-/// Whether one of the paths selects the test with these names: the path
-/// is the names of the test, or of a group or suite around it.
-pub fn selects(paths: List(OnlyPath), names: List(String)) -> Bool {
-  case paths {
-    [] -> False
-    [only_path, ..rest] ->
-      path_selects(only_path, names) || selects(rest, names)
-  }
+  contains(["\"", "$", "`", "\\", "!"], character)
 }
 
 /// Whether the path is the names of the test, or of a group or suite
 /// around it.
 fn path_selects(only_path: OnlyPath, names: List(String)) -> Bool {
-  list.take(names, list.length(only_path.names)) == only_path.names
-}
-
-/// The `--only` paths in `arguments`, when each one selects at least one
-/// of the tests, else the error text. `tests` holds the names of each
-/// test, before any filter.
-pub fn checked_paths(
-  arguments: List(String),
-  tests: List(List(String)),
-) -> Result(List(OnlyPath), String) {
-  case parse_arguments(arguments) {
-    Ok(paths) -> result.replace(check_paths(paths, tests), paths)
-    Error(text) -> Error(text)
-  }
-}
-
-/// `Ok(Nil)` when each path selects at least one of the tests, else the
-/// error text for each path that selects no test. `tests` holds the
-/// names of each test, before any filter.
-pub fn check_paths(
-  paths: List(OnlyPath),
-  tests: List(List(String)),
-) -> Result(Nil, String) {
-  case unknown_path_errors(paths, tests, []) {
-    [] -> Ok(Nil)
-    errors -> Error(string.concat(errors))
-  }
+  take(names, length(only_path.names)) == only_path.names
 }
 
 fn unknown_path_errors(
@@ -186,7 +188,7 @@ fn unknown_path_errors(
   errors_rev: List(String),
 ) -> List(String) {
   case paths {
-    [] -> list.reverse(errors_rev)
+    [] -> reverse(errors_rev)
     [only_path, ..rest] ->
       unknown_path_errors(
         rest,
@@ -229,7 +231,7 @@ fn unknown_path_error(
 fn closest_lines(closest: List(List(String))) -> String {
   case closest {
     [] -> "  The run has no tests.\n"
-    _ -> "  Closest paths:\n" <> string.concat(list.map(closest, closest_line))
+    _ -> "  Closest paths:\n" <> concat(map(closest, closest_line))
   }
 }
 
@@ -245,12 +247,12 @@ fn closest_paths(
 ) -> List(List(String)) {
   let candidates =
     tests
-    |> list.flat_map(name_prefixes)
-    |> list.unique
+    |> flat_map(name_prefixes)
+    |> unique
   with_distances(text, candidates, [])
-  |> list.sort(by_distance)
-  |> list.take(closest_count)
-  |> list.map(names_of_pair)
+  |> sort(by_distance)
+  |> take(closest_count)
+  |> map(names_of_pair)
 }
 
 /// The names of each suite and group around a test, then the test.
@@ -264,11 +266,11 @@ fn name_prefixes_loop(
   prefixes_rev: List(List(String)),
 ) -> List(List(String)) {
   case names {
-    [] -> list.reverse(prefixes_rev)
+    [] -> reverse(prefixes_rev)
     [name, ..rest] -> {
       let next_prefix_rev = [name, ..prefix_rev]
       name_prefixes_loop(rest, next_prefix_rev, [
-        list.reverse(next_prefix_rev),
+        reverse(next_prefix_rev),
         ..prefixes_rev
       ])
     }
@@ -282,7 +284,7 @@ fn with_distances(
   pairs_rev: List(#(Int, List(String))),
 ) -> List(#(Int, List(String))) {
   case candidates {
-    [] -> list.reverse(pairs_rev)
+    [] -> reverse(pairs_rev)
     [names, ..rest] ->
       with_distances(text, rest, [
         #(distance(text, path(names)), names),
@@ -294,8 +296,8 @@ fn with_distances(
 fn by_distance(
   first: #(Int, List(String)),
   second: #(Int, List(String)),
-) -> order.Order {
-  int.compare(first.0, second.0)
+) -> Order {
+  compare(first.0, second.0)
 }
 
 fn names_of_pair(pair: #(Int, List(String))) -> List(String) {
@@ -304,9 +306,9 @@ fn names_of_pair(pair: #(Int, List(String))) -> List(String) {
 
 /// The edit distance (Levenshtein) between two texts, in graphemes.
 fn distance(first: String, second: String) -> Int {
-  let second_characters = string.to_graphemes(second)
-  let first_row = numbers_down_to_zero(list.length(second_characters), [])
-  distance_rows(string.to_graphemes(first), second_characters, first_row, 1)
+  let second_characters = to_graphemes(second)
+  let first_row = numbers_down_to_zero(length(second_characters), [])
+  distance_rows(to_graphemes(first), second_characters, first_row, 1)
 }
 
 fn distance_rows(
@@ -338,8 +340,8 @@ fn next_row(
   case above, second_characters {
     [diagonal, up, ..above_rest], [second_character, ..second_rest] -> {
       let value =
-        int.min(
-          int.min(up + 1, left + 1),
+        min(
+          min(up + 1, left + 1),
           diagonal + change_cost(character, second_character),
         )
       next_row([up, ..above_rest], second_rest, character, value, [
@@ -347,7 +349,7 @@ fn next_row(
         ..row_rev
       ])
     }
-    _, _ -> list.reverse(row_rev)
+    _, _ -> reverse(row_rev)
   }
 }
 
@@ -368,7 +370,7 @@ fn change_cost(first: String, second: String) -> Int {
 
 /// The last number of a row. A row is never empty.
 fn last_of_row(row: List(Int)) -> Int {
-  list.fold(row, 0, keep_second)
+  fold(row, 0, keep_second)
 }
 
 fn keep_second(_first: Int, second: Int) -> Int {

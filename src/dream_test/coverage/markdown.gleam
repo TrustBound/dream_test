@@ -5,7 +5,7 @@
 //// `coverage.markdown_path`. Call `render` yourself to get the text without
 //// a file, for example to post it as a pull request comment.
 ////
-//// ### Write the table to the job summary <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write the table to the job summary <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/markdown/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageConfig, markdown_path, new}
@@ -37,7 +37,7 @@
 ////
 //// ## Import Style
 ////
-//// ### Import the Markdown module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Import the Markdown module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/markdown/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/markdown.{render}
@@ -48,13 +48,17 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
-import dream_test/coverage/report.{
-  type CoverageReport, type ExcludedFile, type FileCoverage,
+import dream_test/coverage/format.{
+  excluded_file, ignored_range, line_counts, missed_lines, percent,
 }
-import gleam/list
+import dream_test/coverage/report.{
+  type CoverageReport, type ExcludedFile, type FileCoverage, excluded_files,
+  excluded_source_path, executable_line_count, files, hit_line_count,
+  ignored_ranges, source_path, total_executable_line_count, total_hit_line_count,
+}
+import gleam/list.{fold, map}
 import gleam/option.{None, Some}
-import gleam/string
+import gleam/string.{concat, join, replace}
 
 /// Render a coverage report as a Markdown table.
 ///
@@ -69,7 +73,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Render a report as a Markdown table <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/markdown/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a report as a Markdown table <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/markdown/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/markdown.{render}
@@ -87,21 +91,18 @@ import gleam/string
 /// }
 /// ```
 pub fn render(report coverage_report: CoverageReport) -> String {
-  let hit = report.total_hit_line_count(coverage_report)
-  let total = report.total_executable_line_count(coverage_report)
-  string.concat([
+  let hit = total_hit_line_count(coverage_report)
+  let total = total_executable_line_count(coverage_report)
+  concat([
     "## Coverage\n\n",
     "| File | Lines | Cover | Missing | Excluded |\n",
     "| --- | ---: | ---: | --- | --- |\n",
-    string.concat(list.map(report.files(coverage_report), file_row)),
-    string.concat(list.map(
-      report.excluded_files(coverage_report),
-      excluded_file_row,
-    )),
+    concat(map(files(coverage_report), file_row)),
+    concat(map(excluded_files(coverage_report), excluded_file_row)),
     row([
       "Total",
-      format.line_counts(hit: hit, total: total),
-      format.percent(hit: hit, total: total),
+      line_counts(hit: hit, total: total),
+      percent(hit: hit, total: total),
       "",
       "",
     ]),
@@ -110,32 +111,29 @@ pub fn render(report coverage_report: CoverageReport) -> String {
 }
 
 fn file_row(file: FileCoverage) -> String {
-  let hit = report.hit_line_count(file)
-  let total = report.executable_line_count(file)
+  let hit = hit_line_count(file)
+  let total = executable_line_count(file)
   row([
-    report.source_path(file),
-    format.line_counts(hit: hit, total: total),
-    format.percent(hit: hit, total: total),
-    string.join(format.missed_lines(file), ", "),
-    string.join(
-      list.map(report.ignored_ranges(file), format.ignored_range),
-      ", ",
-    ),
+    source_path(file),
+    line_counts(hit: hit, total: total),
+    percent(hit: hit, total: total),
+    join(missed_lines(file), ", "),
+    join(map(ignored_ranges(file), ignored_range), ", "),
   ])
 }
 
 fn excluded_file_row(file: ExcludedFile) -> String {
   row([
-    report.excluded_source_path(file),
+    excluded_source_path(file),
     "",
     "",
     "",
-    format.excluded_file(file),
+    excluded_file(file),
   ])
 }
 
 fn row(cells: List(String)) -> String {
-  "| " <> string.join(list.map(cells, escape), " | ") <> " |\n"
+  "| " <> join(map(cells, escape), " | ") <> " |\n"
 }
 
 fn excluded_summary(coverage_report: CoverageReport) -> String {
@@ -148,7 +146,7 @@ fn excluded_summary(coverage_report: CoverageReport) -> String {
 /// Put a `\` before each character that Markdown or a table cell gives a
 /// meaning to. The backslash goes first, so it is not escaped twice.
 fn escape(text: String) -> String {
-  list.fold(markdown_characters, text, escape_character)
+  fold(markdown_characters, text, escape_character)
 }
 
 const markdown_characters = [
@@ -156,5 +154,5 @@ const markdown_characters = [
 ]
 
 fn escape_character(text: String, character: String) -> String {
-  string.replace(text, character, "\\" <> character)
+  replace(text, character, "\\" <> character)
 }

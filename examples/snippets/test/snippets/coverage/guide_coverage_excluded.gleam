@@ -16,17 +16,6 @@ pub fn main() {
   |> run()
 }
 
-fn coverage_config() {
-  coverage.new()
-  |> source_directory("src/app")
-  |> show_missing()
-  |> minimum_percent(90.0)
-  |> exclude_with_reason("src/app/generated/**", "generated code")
-  |> exclude_with_reason("src/app/internal/**", "debug helpers")
-  |> show_excluded()
-  |> json_path("build/coverage/guide_coverage.json")
-}
-
 pub fn tests() {
   describe("The coverage gate with exclusions", [
     it("shows the excluded files", fn() {
@@ -40,4 +29,15 @@ pub fn tests() {
       |> or_fail_with("show_excluded should be on")
     }),
   ])
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> source_directory("src/app")
+  |> show_missing()
+  |> minimum_percent(90.0)
+  |> exclude_with_reason("src/app/generated/**", "generated code")
+  |> exclude_with_reason("src/app/internal/**", "debug helpers")
+  |> show_excluded()
+  |> json_path("build/coverage/guide_coverage.json")
 }

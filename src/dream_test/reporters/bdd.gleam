@@ -7,27 +7,33 @@
 //// (e.g. snapshot tests) or when you’re formatting results incrementally in a
 //// custom runner.
 
-import dream_test/internal/lines
-import dream_test/internal/only
-import dream_test/reporters/ansi
-import dream_test/reporters/diff
-import dream_test/reporters/gherkin as gherkin_reporter
-import dream_test/reporters/hook_failures
-import dream_test/reporters/summary
-import dream_test/reporters/types as reporter_types
-import dream_test/timing
-import dream_test/types.{
-  type AssertionFailure, type RunReport, type Status, type TestResult,
-  BooleanFailure, CollectionFailure, ComparisonFailure, CustomMatcherFailure,
-  EqualityFailure, Failed, OptionFailure, Passed, Pending, ResultFailure,
-  SetupFailed, Skipped, SnapshotFailure, StepFailure, StringMatchFailure,
-  TimedOut,
+import dream_test/internal/lines.{continue_under, margin_after}
+import dream_test/internal/only.{command}
+import dream_test/reporters/ansi.{
+  apply_if, bold, cyan, dim, green, magenta, red, yellow,
 }
-import gleam/int
-import gleam/list
+import dream_test/reporters/diff.{should_diff}
+import dream_test/reporters/gherkin.{format_scenarios, is_gherkin_result}
+import dream_test/reporters/hook_failures.{format_in_color}
+import dream_test/reporters/summary
+import dream_test/reporters/types.{
+  type BddOutputMode, type BddReporterConfig, type ResultsReporter, Bdd,
+  BddFailuresOnly, BddFull, BddReporterConfig, BddSummaryOnly,
+} as _
+import dream_test/timing.{format_duration_ms}
+import dream_test/types.{
+  type AssertionFailure, type FailurePayload, type RunReport, type Status,
+  type TestResult, BooleanFailure, CollectionFailure, ComparisonFailure,
+  CustomMatcherFailure, EqualityFailure, Failed, GherkinScenario, OptionFailure,
+  Passed, Pending, ResultFailure, SetupFailed, Skipped, SnapshotFailure,
+  StepFailure, StringMatchFailure, TimedOut, full_name, is_failure,
+  report_hook_failures, report_tests,
+}
+import gleam/int.{to_string}
+import gleam/list.{drop, length, partition, reverse, sort}
 import gleam/option.{type Option, None, Some}
-import gleam/order
-import gleam/string
+import gleam/order.{type Order, Eq, Gt, Lt}
+import gleam/string.{compare, concat}
 
 /// The result of formatting a single test result incrementally.
 ///
@@ -67,7 +73,7 @@ pub type FormatIncrementalPartsResult {
 ///
 /// ## Example
 ///
-/// ### Print the bdd report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print the bdd report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -86,18 +92,15 @@ pub type FormatIncrementalPartsResult {
 ///   |> run()
 /// }
 /// ```
-pub fn new() -> reporter_types.ResultsReporter {
-  reporter_types.Bdd(reporter_types.BddReporterConfig(
-    color: False,
-    mode: reporter_types.BddFull,
-  ))
+pub fn new() -> ResultsReporter {
+  Bdd(BddReporterConfig(color: False, mode: BddFull))
 }
 
 /// Enable ANSI color output for the BDD report.
 ///
 /// ## Example
 ///
-/// ### Print the bdd report in colour <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print the bdd report in colour <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/color.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -116,15 +119,10 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///   |> run()
 /// }
 /// ```
-pub fn color(
-  reporter reporter: reporter_types.ResultsReporter,
-) -> reporter_types.ResultsReporter {
+pub fn color(reporter reporter: ResultsReporter) -> ResultsReporter {
   case reporter {
-    reporter_types.Bdd(reporter_types.BddReporterConfig(color: _c, mode: mode)) ->
-      reporter_types.Bdd(reporter_types.BddReporterConfig(
-        color: True,
-        mode: mode,
-      ))
+    Bdd(BddReporterConfig(color: _c, mode: mode)) ->
+      Bdd(BddReporterConfig(color: True, mode: mode))
     other -> other
   }
 }
@@ -135,7 +133,7 @@ pub fn color(
 ///
 /// ## Example
 ///
-/// ### Print only the summary line <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/summary_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print only the summary line <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/summary_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -155,15 +153,10 @@ pub fn color(
 ///   |> run()
 /// }
 /// ```
-pub fn summary_only(
-  reporter reporter: reporter_types.ResultsReporter,
-) -> reporter_types.ResultsReporter {
+pub fn summary_only(reporter reporter: ResultsReporter) -> ResultsReporter {
   case reporter {
-    reporter_types.Bdd(reporter_types.BddReporterConfig(color: color, mode: _)) ->
-      reporter_types.Bdd(reporter_types.BddReporterConfig(
-        color: color,
-        mode: reporter_types.BddSummaryOnly,
-      ))
+    Bdd(BddReporterConfig(color: color, mode: _)) ->
+      Bdd(BddReporterConfig(color: color, mode: BddSummaryOnly))
     other -> other
   }
 }
@@ -175,7 +168,7 @@ pub fn summary_only(
 ///
 /// ## Example
 ///
-/// ### Print only the failed tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/failures_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print only the failed tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/failures_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
@@ -200,15 +193,10 @@ pub fn summary_only(
 ///   |> run()
 /// }
 /// ```
-pub fn failures_only(
-  reporter reporter: reporter_types.ResultsReporter,
-) -> reporter_types.ResultsReporter {
+pub fn failures_only(reporter reporter: ResultsReporter) -> ResultsReporter {
   case reporter {
-    reporter_types.Bdd(reporter_types.BddReporterConfig(color: color, mode: _)) ->
-      reporter_types.Bdd(reporter_types.BddReporterConfig(
-        color: color,
-        mode: reporter_types.BddFailuresOnly,
-      ))
+    Bdd(BddReporterConfig(color: color, mode: _)) ->
+      Bdd(BddReporterConfig(color: color, mode: BddFailuresOnly))
     other -> other
   }
 }
@@ -221,7 +209,7 @@ pub fn failures_only(
 ///
 /// ## Example
 ///
-/// ### Render the summary line of a report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render the summary line of a report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/bdd.{render}
@@ -252,31 +240,30 @@ pub fn failures_only(
 /// }
 /// ```
 pub fn render(
-  config config: reporter_types.BddReporterConfig,
+  config config: BddReporterConfig,
   report report: RunReport,
 ) -> String {
-  let reporter_types.BddReporterConfig(color: color, mode: mode) = config
+  let BddReporterConfig(color: color, mode: mode) = config
   render_bdd_sections(color, mode, report)
 }
 
 fn render_bdd_sections(
   color: Bool,
-  mode: reporter_types.BddOutputMode,
+  mode: BddOutputMode,
   report: RunReport,
 ) -> String {
   let summary = format_summary(color, report)
-  let results = types.report_tests(report)
+  let results = report_tests(report)
   let teardown_text = format_teardown_section(color, report)
 
   case mode {
-    reporter_types.BddSummaryOnly ->
-      summary_with_teardown(teardown_text, summary)
-    reporter_types.BddFailuresOnly -> {
+    BddSummaryOnly -> summary_with_teardown(teardown_text, summary)
+    BddFailuresOnly -> {
       let failures = filter_failures(results, [])
       let failures_text = format_all_results(color, failures, [], "")
-      string.concat([failures_text, teardown_text, "\n", summary])
+      concat([failures_text, teardown_text, "\n", summary])
     }
-    reporter_types.BddFull -> {
+    BddFull -> {
       let results_text = format_all_results(color, results, [], "")
       let failures = filter_failures(results, [])
       let failures_text = case failures {
@@ -287,7 +274,7 @@ fn render_bdd_sections(
           <> "\n"
           <> format_all_results(color, failures, [], "")
       }
-      string.concat([results_text, failures_text, teardown_text, "\n", summary])
+      concat([results_text, failures_text, teardown_text, "\n", summary])
     }
   }
 }
@@ -305,9 +292,9 @@ fn filter_failures(
   acc_rev: List(TestResult),
 ) -> List(TestResult) {
   case results {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [result, ..rest] -> {
-      case types.is_failure(result.status) {
+      case is_failure(result.status) {
         True -> filter_failures(rest, [result, ..acc_rev])
         False -> filter_failures(rest, acc_rev)
       }
@@ -325,16 +312,15 @@ fn format_summary(color: Bool, report: RunReport) -> String {
 /// The teardown section with a blank line before it, or `""` when no
 /// teardown hook failed.
 fn format_teardown_section(color: Bool, report: RunReport) -> String {
-  case types.report_hook_failures(report), color {
+  case report_hook_failures(report), color {
     [], _ -> ""
-    _, True ->
-      "\n" <> hook_failures.format_in_color(types.report_hook_failures(report))
-    _, False -> "\n" <> hook_failures.format(types.report_hook_failures(report))
+    _, True -> "\n" <> format_in_color(report_hook_failures(report))
+    _, False -> "\n" <> hook_failures.format(report_hook_failures(report))
   }
 }
 
 fn format_failures_header(color: Bool) -> String {
-  ansi.apply_if(color, ansi.bold, ansi.apply_if(color, ansi.red, "Failures:"))
+  apply_if(color, bold, apply_if(color, red, "Failures:"))
 }
 
 /// Format test results as a BDD-style report string.
@@ -360,7 +346,7 @@ fn format_failures_header(color: Bool) -> String {
 ///
 /// ## Example
 ///
-/// ### Format a report as text <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a report as text <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -402,23 +388,22 @@ fn format_failures_header(color: Bool) -> String {
 ///
 pub fn format(report report: RunReport) -> String {
   // Split results by kind
-  let #(gherkin_results, unit_results) =
-    partition_by_kind(types.report_tests(report))
+  let #(gherkin_results, unit_results) = partition_by_kind(report_tests(report))
 
   // Format each group with appropriate reporter
   let unit_text = format_unit_results(False, unit_results)
-  let gherkin_text = gherkin_reporter.format_scenarios(gherkin_results)
+  let gherkin_text = format_scenarios(gherkin_results)
 
   // Combine with single summary
   let summary_text = summary.format(report)
   let teardown_text = format_teardown_section(False, report)
-  string.concat([unit_text, gherkin_text, teardown_text, "\n", summary_text])
+  concat([unit_text, gherkin_text, teardown_text, "\n", summary_text])
 }
 
 fn partition_by_kind(
   results: List(TestResult),
 ) -> #(List(TestResult), List(TestResult)) {
-  list.partition(results, gherkin_reporter.is_gherkin_result)
+  partition(results, is_gherkin_result)
 }
 
 fn format_unit_results(color: Bool, results: List(TestResult)) -> String {
@@ -427,27 +412,24 @@ fn format_unit_results(color: Bool, results: List(TestResult)) -> String {
     _ -> {
       // Sort results by full_name to group tests from the same describe block together.
       // This ensures consistent output regardless of parallel execution order.
-      let sorted = list.sort(results, compare_by_full_name)
+      let sorted = sort(results, compare_by_full_name)
       format_all_results(color, sorted, [], "")
     }
   }
 }
 
-fn compare_by_full_name(a: TestResult, b: TestResult) -> order.Order {
-  compare_string_lists(
-    types.full_name(a.groups, a.name),
-    types.full_name(b.groups, b.name),
-  )
+fn compare_by_full_name(a: TestResult, b: TestResult) -> Order {
+  compare_string_lists(full_name(a.groups, a.name), full_name(b.groups, b.name))
 }
 
-fn compare_string_lists(a: List(String), b: List(String)) -> order.Order {
+fn compare_string_lists(a: List(String), b: List(String)) -> Order {
   case a, b {
-    [], [] -> order.Eq
-    [], _ -> order.Lt
-    _, [] -> order.Gt
+    [], [] -> Eq
+    [], _ -> Lt
+    _, [] -> Gt
     [head_a, ..rest_a], [head_b, ..rest_b] ->
-      case string.compare(head_a, head_b) {
-        order.Eq -> compare_string_lists(rest_a, rest_b)
+      case compare(head_a, head_b) {
+        Eq -> compare_string_lists(rest_a, rest_b)
         other -> other
       }
   }
@@ -461,7 +443,7 @@ fn compare_string_lists(a: List(String), b: List(String)) -> order.Order {
 ///
 /// ## Example
 ///
-/// ### Write a report with a writer function <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/report.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a report with a writer function <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/report.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -549,7 +531,7 @@ pub fn report(
 ///
 /// ## Example
 ///
-/// ### Get the describe path of a result <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Get the describe path of a result <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -605,7 +587,7 @@ pub fn format_incremental(
 ///
 /// ## Example
 ///
-/// ### Format one result as it finishes <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental_with_test_indent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format one result as it finishes <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental_with_test_indent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -677,7 +659,7 @@ pub fn format_incremental_with_test_indent(
 ///
 /// ## Example
 ///
-/// ### Format the header and the test line apart <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental_parts_with_test_indent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format the header and the test line apart <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/format_incremental_parts_with_test_indent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -752,7 +734,7 @@ pub fn format_incremental_parts_with_test_indent(
 ///
 /// ## Example
 ///
-/// ### Format only the summary line <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/bdd/format_summary_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format only the summary line <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/bdd/format_summary_only.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -803,7 +785,7 @@ fn format_all_results(
     [] -> accumulated
     [result, ..rest] -> {
       let formatted = format_one_result(color, result, previous_path)
-      let updated = string.concat([accumulated, formatted])
+      let updated = concat([accumulated, formatted])
       let new_path = result.groups
       format_all_results(color, rest, new_path, updated)
     }
@@ -823,7 +805,7 @@ fn format_one_result_with_test_indent(
       previous_path,
       extra_test_indent,
     )
-  string.concat([headers, test_line])
+  concat([headers, test_line])
 }
 
 fn format_one_result(
@@ -842,8 +824,8 @@ fn format_one_result_parts_with_test_indent(
 ) -> #(String, String) {
   let current_path = result.groups
   let common_depth = count_common_prefix(previous_path, current_path, 0)
-  let new_segments = list.drop(current_path, common_depth)
-  let is_gherkin = gherkin_reporter.is_gherkin_result(result)
+  let new_segments = drop(current_path, common_depth)
+  let is_gherkin = is_gherkin_result(result)
   let headers =
     format_header_segments_for_kind(
       color,
@@ -877,10 +859,9 @@ fn format_header_segments_for_kind(
         True -> "Feature: " <> segment
         False -> segment
       }
-      let styled =
-        ansi.apply_if(color, ansi.bold, ansi.apply_if(color, ansi.cyan, label))
-      let header = string.concat([indent, styled, "\n"])
-      let updated = string.concat([accumulated, header])
+      let styled = apply_if(color, bold, apply_if(color, cyan, label))
+      let header = concat([indent, styled, "\n"])
+      let updated = concat([accumulated, header])
       format_header_segments_for_kind(
         color,
         rest,
@@ -929,7 +910,7 @@ fn format_test_line_with_indent_for_kind(
   extra_indent: Int,
   is_gherkin: Bool,
 ) -> String {
-  let depth = list.length(result.groups)
+  let depth = length(result.groups)
   let indent = build_indent(depth + extra_indent)
   let marker = status_marker(color, result.status)
   let name = case is_gherkin {
@@ -939,23 +920,22 @@ fn format_test_line_with_indent_for_kind(
   let duration = format_duration(result.duration_ms)
   let colored_name = case result.status {
     Passed -> name
-    Failed -> ansi.apply_if(color, ansi.red, name)
-    SetupFailed -> ansi.apply_if(color, ansi.red, name)
-    TimedOut -> ansi.apply_if(color, ansi.red, name)
-    Skipped -> ansi.apply_if(color, ansi.yellow, name)
-    Pending -> ansi.apply_if(color, ansi.yellow, name)
+    Failed -> apply_if(color, red, name)
+    SetupFailed -> apply_if(color, red, name)
+    TimedOut -> apply_if(color, red, name)
+    Skipped -> apply_if(color, yellow, name)
+    Pending -> apply_if(color, yellow, name)
   }
-  let test_line =
-    string.concat([indent, marker, " ", colored_name, duration, "\n"])
+  let test_line = concat([indent, marker, " ", colored_name, duration, "\n"])
   let failure_text = format_failure_details(color, result, depth + extra_indent)
-  string.concat([test_line, failure_text])
+  concat([test_line, failure_text])
 }
 
 fn format_duration(duration_ms: Int) -> String {
   case duration_ms {
     // Don't show timing for very fast tests (< 1ms)
     ms if ms <= 0 -> ""
-    ms -> " (" <> timing.format_duration_ms(ms) <> ")"
+    ms -> " (" <> format_duration_ms(ms) <> ")"
   }
 }
 
@@ -966,18 +946,18 @@ fn build_indent(level: Int) -> String {
 fn build_indent_recursive(level: Int, accumulated: String) -> String {
   case level {
     0 -> accumulated
-    n -> build_indent_recursive(n - 1, string.concat([accumulated, "  "]))
+    n -> build_indent_recursive(n - 1, concat([accumulated, "  "]))
   }
 }
 
 fn status_marker(color: Bool, status: Status) -> String {
   case status {
-    Passed -> ansi.apply_if(color, ansi.green, "✓")
-    Failed -> ansi.apply_if(color, ansi.red, "✗")
-    Skipped -> ansi.apply_if(color, ansi.yellow, "-")
-    Pending -> ansi.apply_if(color, ansi.yellow, "~")
-    TimedOut -> ansi.apply_if(color, ansi.red, "!")
-    SetupFailed -> ansi.apply_if(color, ansi.red, "⚠")
+    Passed -> apply_if(color, green, "✓")
+    Failed -> apply_if(color, red, "✗")
+    Skipped -> apply_if(color, yellow, "-")
+    Pending -> apply_if(color, yellow, "~")
+    TimedOut -> apply_if(color, red, "!")
+    SetupFailed -> apply_if(color, red, "⚠")
   }
 }
 
@@ -986,7 +966,7 @@ fn format_failure_details(
   result: TestResult,
   indent_level: Int,
 ) -> String {
-  case types.is_failure(result.status) {
+  case is_failure(result.status) {
     True ->
       format_all_failures(color, result.failures, indent_level, "")
       <> format_run_alone(color, result, indent_level)
@@ -1001,11 +981,11 @@ fn format_run_alone(
   result: TestResult,
   indent_level: Int,
 ) -> String {
-  string.concat([
+  concat([
     build_indent(indent_level),
     "  ",
-    ansi.apply_if(color, ansi.dim, "Run it alone: "),
-    only.command(types.full_name(result.groups, result.name)),
+    apply_if(color, dim, "Run it alone: "),
+    command(full_name(result.groups, result.name)),
     "\n",
   ])
 }
@@ -1020,7 +1000,7 @@ fn format_all_failures(
     [] -> accumulated
     [failure, ..rest] -> {
       let formatted = format_one_failure(color, failure, indent_level)
-      let updated = string.concat([accumulated, formatted])
+      let updated = concat([accumulated, formatted])
       format_all_failures(color, rest, indent_level, updated)
     }
   }
@@ -1034,24 +1014,20 @@ fn format_one_failure(
   let base_indent = build_indent(indent_level)
 
   let operator_text =
-    ansi.apply_if(
-      color,
-      ansi.bold,
-      ansi.apply_if(color, ansi.magenta, failure.operator),
-    )
-  let header = string.concat([base_indent, "  ", operator_text, "\n"])
+    apply_if(color, bold, apply_if(color, magenta, failure.operator))
+  let header = concat([base_indent, "  ", operator_text, "\n"])
   let step_text = format_step_line(color, failure.payload, base_indent)
   let message_text = format_failure_message(color, failure.message, base_indent)
   let payload_text =
     format_failure_payload(color, step_cause(failure.payload), base_indent)
 
-  string.concat([header, step_text, message_text, payload_text])
+  concat([header, step_text, message_text, payload_text])
 }
 
 /// The `Step:` line of a failure in a Gherkin step, or `""`.
 fn format_step_line(
   color: Bool,
-  payload: Option(types.FailurePayload),
+  payload: Option(FailurePayload),
   base_indent: String,
 ) -> String {
   case payload {
@@ -1060,7 +1036,7 @@ fn format_step_line(
         color,
         base_indent,
         "    Step: ",
-        ansi.cyan,
+        cyan,
         keyword <> " " <> text <> step_place(file, line),
       )
     _ -> ""
@@ -1071,18 +1047,16 @@ fn format_step_line(
 /// ` (line N)`, or `""` when neither is known.
 fn step_place(file: Option(String), line: Option(Int)) -> String {
   case file, line {
-    Some(file), Some(line) -> " (" <> file <> ":" <> int.to_string(line) <> ")"
+    Some(file), Some(line) -> " (" <> file <> ":" <> to_string(line) <> ")"
     Some(file), None -> " (" <> file <> ")"
-    None, Some(line) -> " (line " <> int.to_string(line) <> ")"
+    None, Some(line) -> " (line " <> to_string(line) <> ")"
     None, None -> ""
   }
 }
 
 /// The payload to show under the message: the payload inside a step
 /// failure, or the payload itself.
-fn step_cause(
-  payload: Option(types.FailurePayload),
-) -> Option(types.FailurePayload) {
+fn step_cause(payload: Option(FailurePayload)) -> Option(FailurePayload) {
   case payload {
     Some(StepFailure(cause:, ..)) -> cause
     _ -> payload
@@ -1096,7 +1070,7 @@ fn format_failure_message(
 ) -> String {
   case message {
     "" -> ""
-    _ -> labelled_line(color, base_indent, "    Message: ", ansi.red, message)
+    _ -> labelled_line(color, base_indent, "    Message: ", red, message)
   }
 }
 
@@ -1110,18 +1084,18 @@ fn labelled_line(
   style: fn(String) -> String,
   value: String,
 ) -> String {
-  let margin = base_indent <> lines.margin_after(label)
-  string.concat([
+  let margin = base_indent <> margin_after(label)
+  concat([
     base_indent,
-    ansi.apply_if(color, ansi.dim, label),
-    ansi.apply_if(color, style, lines.continue_under(value, margin)),
+    apply_if(color, dim, label),
+    apply_if(color, style, continue_under(value, margin)),
     "\n",
   ])
 }
 
 fn format_failure_payload(
   color: Bool,
-  payload: option.Option(types.FailurePayload),
+  payload: option.Option(FailurePayload),
   base_indent: String,
 ) -> String {
   case payload {
@@ -1155,35 +1129,29 @@ fn format_failure_payload(
     Some(CollectionFailure(actual, expected, operation)) -> {
       let op_line =
         base_indent
-        <> ansi.apply_if(color, ansi.dim, "    Operation: ")
-        <> ansi.apply_if(color, ansi.cyan, operation)
+        <> apply_if(color, dim, "    Operation: ")
+        <> apply_if(color, cyan, operation)
         <> "\n"
       op_line <> format_expected_actual(color, base_indent, expected, actual)
     }
     Some(ComparisonFailure(actual, expected, operator)) -> {
       let op_line =
         base_indent
-        <> ansi.apply_if(color, ansi.dim, "    Operator: ")
-        <> ansi.apply_if(color, ansi.cyan, operator)
+        <> apply_if(color, dim, "    Operator: ")
+        <> apply_if(color, cyan, operator)
         <> "\n"
       op_line <> format_expected_actual(color, base_indent, expected, actual)
     }
     Some(StringMatchFailure(actual, pattern, operation)) -> {
       let op_line =
         base_indent
-        <> ansi.apply_if(color, ansi.dim, "    Operation: ")
-        <> ansi.apply_if(color, ansi.cyan, operation)
+        <> apply_if(color, dim, "    Operation: ")
+        <> apply_if(color, cyan, operation)
         <> "\n"
       let pat_line =
-        labelled_line(
-          color,
-          base_indent,
-          "    Pattern:   ",
-          ansi.green,
-          pattern,
-        )
+        labelled_line(color, base_indent, "    Pattern:   ", green, pattern)
       let actual_line =
-        labelled_line(color, base_indent, "    Actual:    ", ansi.red, actual)
+        labelled_line(color, base_indent, "    Actual:    ", red, actual)
       op_line <> pat_line <> actual_line
     }
     Some(SnapshotFailure(actual, expected, snapshot_path, is_missing)) ->
@@ -1201,11 +1169,11 @@ fn format_failure_payload(
           color,
           base_indent,
           "    Description: ",
-          ansi.cyan,
+          cyan,
           description,
         )
       let actual_line =
-        labelled_line(color, base_indent, "    Actual:      ", ansi.red, actual)
+        labelled_line(color, base_indent, "    Actual:      ", red, actual)
       desc_line <> actual_line
     }
     _ -> ""
@@ -1218,7 +1186,7 @@ fn format_expected_actual(
   expected: String,
   actual: String,
 ) -> String {
-  case diff.should_diff(expected: expected, actual: actual) {
+  case should_diff(expected: expected, actual: actual) {
     True ->
       diff.format(
         expected: expected,
@@ -1236,16 +1204,16 @@ fn format_expected_actual_lines(
   expected: String,
   actual: String,
 ) -> String {
-  let expected_label = ansi.apply_if(color, ansi.dim, "    Expected: ")
-  let actual_label = ansi.apply_if(color, ansi.dim, "    Actual:   ")
-  string.concat([
+  let expected_label = apply_if(color, dim, "    Expected: ")
+  let actual_label = apply_if(color, dim, "    Actual:   ")
+  concat([
     base_indent,
     expected_label,
-    ansi.apply_if(color, ansi.green, expected),
+    apply_if(color, green, expected),
     "\n",
     base_indent,
     actual_label,
-    ansi.apply_if(color, ansi.red, actual),
+    apply_if(color, red, actual),
     "\n",
   ])
 }
@@ -1260,17 +1228,17 @@ fn format_snapshot_failure(
 ) -> String {
   case is_missing {
     True ->
-      string.concat([
+      concat([
         base_indent,
-        ansi.apply_if(color, ansi.dim, "    Snapshot missing: "),
-        ansi.apply_if(color, ansi.yellow, snapshot_path),
+        apply_if(color, dim, "    Snapshot missing: "),
+        apply_if(color, yellow, snapshot_path),
         "\n",
       ])
     False ->
-      string.concat([
+      concat([
         base_indent,
-        ansi.apply_if(color, ansi.dim, "    Snapshot: "),
-        ansi.apply_if(color, ansi.cyan, snapshot_path),
+        apply_if(color, dim, "    Snapshot: "),
+        apply_if(color, cyan, snapshot_path),
         "\n",
         format_expected_actual(color, base_indent, expected, actual),
       ])
@@ -1281,11 +1249,10 @@ fn format_snapshot_failure(
 /// group, or its last group outside a Rule. `None` when the result is in
 /// no Feature group: a unit test, or a scenario with `feature: None`.
 fn feature_depth(result: TestResult) -> Option(Int) {
-  let depth = list.length(result.groups)
+  let depth = length(result.groups)
   case result.kind {
-    types.GherkinScenario(feature: Some(_), rule: Some(_), ..) ->
-      Some(depth - 2)
-    types.GherkinScenario(feature: Some(_), rule: None, ..) -> Some(depth - 1)
+    GherkinScenario(feature: Some(_), rule: Some(_), ..) -> Some(depth - 2)
+    GherkinScenario(feature: Some(_), rule: None, ..) -> Some(depth - 1)
     _ -> None
   }
 }

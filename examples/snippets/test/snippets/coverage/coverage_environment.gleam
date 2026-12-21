@@ -18,15 +18,15 @@ pub fn tests() {
   ])
 }
 
-fn coverage_config() {
-  coverage.new()
-  |> show_missing()
-}
-
 pub fn main() {
   runner.new([tests()])
   |> results_reporters([bdd.new()])
   |> coverage_from_environment(coverage_config())
   |> exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> show_missing()
 }

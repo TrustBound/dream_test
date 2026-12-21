@@ -1,13 +1,16 @@
-import dream_test/types
+import dream_test/types.{
+  type AssertionFailure, type MatchResult, AssertionFailure, MatchFailed,
+  MatchOk,
+}
 import gleam/option.{None}
 
 pub fn have_failure_operator(
-  result: types.MatchResult(a),
+  result: MatchResult(a),
   expected_operator: String,
-) -> types.MatchResult(types.AssertionFailure) {
+) -> MatchResult(AssertionFailure) {
   case result {
-    types.MatchOk(_) ->
-      types.MatchFailed(types.AssertionFailure(
+    MatchOk(_) ->
+      MatchFailed(AssertionFailure(
         operator: "have_failure_operator",
         message: "expected MatchFailed("
           <> expected_operator
@@ -15,11 +18,11 @@ pub fn have_failure_operator(
         payload: None,
       ))
 
-    types.MatchFailed(failure) ->
+    MatchFailed(failure) ->
       case failure.operator == expected_operator {
-        True -> types.MatchOk(failure)
+        True -> MatchOk(failure)
         False ->
-          types.MatchFailed(types.AssertionFailure(
+          MatchFailed(AssertionFailure(
             operator: "have_failure_operator",
             message: "expected operator "
               <> expected_operator

@@ -9,7 +9,7 @@
 ////
 //// ## Example (inline DSL)
 ////
-//// ### Build a feature with a background <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/feature_with_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Build a feature with a background <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/feature_with_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/feature.{
@@ -80,10 +80,13 @@
 //// }
 //// ```
 
-import dream_test/gherkin/steps.{type StepRegistry}
-import dream_test/gherkin/types as gherkin_types
+import dream_test/gherkin/steps.{type StepRegistry, feature_suite}
+import dream_test/gherkin/types.{
+  type Scenario, type Step, type StepKeyword, And, Asterisk, Background, But,
+  Feature, Given, KeywordScenario, Scenario, Step, Then, When,
+}
 import dream_test/suite.{type TestSuite}
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None, Some}
 
 // ============================================================================
@@ -113,7 +116,7 @@ pub type InlineScenario {
 ///
 /// ## Example
 ///
-/// ### Build an inline step by hand <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/inline_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build an inline step by hand <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/inline_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, InlineStep}
@@ -127,7 +130,7 @@ pub type InlineScenario {
 pub type InlineStep {
   InlineStep(
     /// The step keyword (Given, When, Then, And, But, *)
-    keyword: gherkin_types.StepKeyword,
+    keyword: StepKeyword,
     /// Step text after the keyword
     text: String,
   )
@@ -154,7 +157,7 @@ pub type InlineStep {
 ///
 /// ## Example
 ///
-/// ### Build an inline feature <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/feature.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build an inline feature <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/feature.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{but, feature, given, scenario, then, when}
@@ -206,9 +209,9 @@ pub fn feature(
   registry registry: StepRegistry(state),
   scenarios scenarios: List(InlineScenario),
 ) -> TestSuite {
-  let parsed_scenarios = list.map(scenarios, inline_to_parsed_scenario)
+  let parsed_scenarios = map(scenarios, inline_to_parsed_scenario)
   let parsed_feature =
-    gherkin_types.Feature(
+    Feature(
       name: name,
       source: None,
       description: None,
@@ -218,7 +221,7 @@ pub fn feature(
       rules: [],
     )
 
-  steps.feature_suite(registry: registry, feature: parsed_feature)
+  feature_suite(registry: registry, feature: parsed_feature)
 }
 
 /// Define an inline scenario.
@@ -230,7 +233,7 @@ pub fn feature(
 ///
 /// ## Example
 ///
-/// ### Build an inline scenario <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/scenario.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build an inline scenario <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/scenario.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{
@@ -258,7 +261,7 @@ pub fn scenario(
 ///
 /// ## Example
 ///
-/// ### Tag a scenario <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Tag a scenario <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/with_tags.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{
@@ -291,7 +294,7 @@ pub fn with_tags(
 ///
 /// ## Example
 ///
-/// ### Write a Given step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a Given step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, given}
@@ -302,14 +305,14 @@ pub fn with_tags(
 /// ```
 ///
 pub fn given(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.Given, text: text)
+  InlineStep(keyword: Given, text: text)
 }
 
 /// Create a When step for inline DSL.
 ///
 /// ## Example
 ///
-/// ### Write a When step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a When step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, when}
@@ -320,14 +323,14 @@ pub fn given(text text: String) -> InlineStep {
 /// ```
 ///
 pub fn when(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.When, text: text)
+  InlineStep(keyword: When, text: text)
 }
 
 /// Create a Then step for inline DSL.
 ///
 /// ## Example
 ///
-/// ### Write a Then step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a Then step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, then}
@@ -338,14 +341,14 @@ pub fn when(text text: String) -> InlineStep {
 /// ```
 ///
 pub fn then(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.Then, text: text)
+  InlineStep(keyword: Then, text: text)
 }
 
 /// Create an And step for inline DSL.
 ///
 /// ## Example
 ///
-/// ### Write an And step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/and.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write an And step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/and.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, and}
@@ -356,14 +359,14 @@ pub fn then(text text: String) -> InlineStep {
 /// ```
 ///
 pub fn and(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.And, text: text)
+  InlineStep(keyword: And, text: text)
 }
 
 /// Create a But step for inline DSL.
 ///
 /// ## Example
 ///
-/// ### Write a But step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/but.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a But step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/but.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, but}
@@ -374,7 +377,7 @@ pub fn and(text text: String) -> InlineStep {
 /// ```
 ///
 pub fn but(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.But, text: text)
+  InlineStep(keyword: But, text: text)
 }
 
 /// Create a `*` step for inline DSL.
@@ -384,7 +387,7 @@ pub fn but(text text: String) -> InlineStep {
 ///
 /// ## Example
 ///
-/// ### Write an asterisk step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/asterisk.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write an asterisk step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/asterisk.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{type InlineStep, asterisk}
@@ -395,13 +398,13 @@ pub fn but(text text: String) -> InlineStep {
 /// ```
 ///
 pub fn asterisk(text text: String) -> InlineStep {
-  InlineStep(keyword: gherkin_types.Asterisk, text: text)
+  InlineStep(keyword: Asterisk, text: text)
 }
 
-fn inline_to_parsed_scenario(inline: InlineScenario) -> gherkin_types.Scenario {
-  let parsed_steps = list.map(inline.steps, inline_to_parsed_step)
-  gherkin_types.Scenario(
-    keyword: gherkin_types.KeywordScenario,
+fn inline_to_parsed_scenario(inline: InlineScenario) -> Scenario {
+  let parsed_steps = map(inline.steps, inline_to_parsed_step)
+  Scenario(
+    keyword: KeywordScenario,
     name: inline.name,
     description: None,
     tags: inline.tags,
@@ -410,8 +413,8 @@ fn inline_to_parsed_scenario(inline: InlineScenario) -> gherkin_types.Scenario {
   )
 }
 
-fn inline_to_parsed_step(inline: InlineStep) -> gherkin_types.Step {
-  gherkin_types.Step(
+fn inline_to_parsed_step(inline: InlineStep) -> Step {
+  Step(
     keyword: inline.keyword,
     text: inline.text,
     doc_string: None,
@@ -430,7 +433,7 @@ fn inline_to_parsed_step(inline: InlineStep) -> gherkin_types.Step {
 ///
 /// ## Example
 ///
-/// ### Build background steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build background steps <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{background, given}
@@ -441,10 +444,8 @@ fn inline_to_parsed_step(inline: InlineStep) -> gherkin_types.Step {
 /// }
 /// ```
 ///
-pub fn background(
-  inline_steps inline_steps: List(InlineStep),
-) -> List(gherkin_types.Step) {
-  list.map(inline_steps, inline_to_parsed_step)
+pub fn background(inline_steps inline_steps: List(InlineStep)) -> List(Step) {
+  map(inline_steps, inline_to_parsed_step)
 }
 
 /// Define a feature with a background.
@@ -458,7 +459,7 @@ pub fn background(
 ///
 /// ## Example
 ///
-/// ### Build a feature with a background <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/feature/feature_with_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a feature with a background <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/feature/feature_with_background.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/feature.{
@@ -531,17 +532,17 @@ pub fn background(
 pub fn feature_with_background(
   name name: String,
   registry registry: StepRegistry(state),
-  background_steps background_steps: List(gherkin_types.Step),
+  background_steps background_steps: List(Step),
   scenarios scenarios: List(InlineScenario),
 ) -> TestSuite {
-  let parsed_scenarios = list.map(scenarios, inline_to_parsed_scenario)
+  let parsed_scenarios = map(scenarios, inline_to_parsed_scenario)
   let parsed_feature =
-    gherkin_types.Feature(
+    Feature(
       name: name,
       source: None,
       description: None,
       tags: [],
-      background: Some(gherkin_types.Background(
+      background: Some(Background(
         name: "",
         description: None,
         steps: background_steps,
@@ -550,5 +551,5 @@ pub fn feature_with_background(
       rules: [],
     )
 
-  steps.feature_suite(registry: registry, feature: parsed_feature)
+  feature_suite(registry: registry, feature: parsed_feature)
 }

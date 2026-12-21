@@ -14,13 +14,6 @@ pub fn main() {
   |> run()
 }
 
-fn coverage_config() {
-  coverage.new()
-  |> source_directory("src/app")
-  |> show_missing()
-  |> minimum_percent(90.0)
-}
-
 pub fn tests() {
   describe("The coverage gate", [
     it("sets a minimum of 90%", fn() {
@@ -34,4 +27,11 @@ pub fn tests() {
       |> or_fail_with("the minimum should be 90.0")
     }),
   ])
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> source_directory("src/app")
+  |> show_missing()
+  |> minimum_percent(90.0)
 }

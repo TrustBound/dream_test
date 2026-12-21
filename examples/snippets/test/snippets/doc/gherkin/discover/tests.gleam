@@ -14,13 +14,6 @@ import snippets/doc/gherkin/discover/load.{load_parses_one_feature}
 import snippets/doc/gherkin/discover/module
 import snippets/doc/gherkin/discover/to_suite
 
-fn statuses(suite: TestSuite) -> List(Status) {
-  runner.new([suite])
-  |> run()
-  |> report_tests
-  |> map(fn(test_result) { test_result.status })
-}
-
 pub fn tests() {
   describe("Doc examples: gherkin/discover", [
     it("cart_features runs both cart scenarios and they pass", fn() {
@@ -82,4 +75,11 @@ pub fn tests() {
       )
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(Status) {
+  runner.new([suite])
+  |> run()
+  |> report_tests
+  |> map(fn(test_result) { test_result.status })
 }

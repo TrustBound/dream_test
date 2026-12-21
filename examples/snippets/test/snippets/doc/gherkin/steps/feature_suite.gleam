@@ -7,6 +7,18 @@ import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult}
 import gleam/result.{try}
 
+pub fn cart_feature_suite() -> TestSuite {
+  let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
+
+  let registry =
+    new(initial: 0)
+    |> given("I have {int} items in my cart", step_have_items)
+    |> when("I add {int} more items", step_add_items)
+    |> then("I should have {int} items total", step_should_have)
+
+  feature_suite(registry: registry, feature: feature)
+}
+
 fn step_have_items(_count: Int, context: StepContext) -> Result(Int, String) {
   get_int(context.captures, 0)
 }
@@ -25,16 +37,4 @@ fn step_should_have(
   |> should
   |> be_equal(expected)
   |> or_fail_with("Cart count mismatch")
-}
-
-pub fn cart_feature_suite() -> TestSuite {
-  let assert Ok(feature) = parse_file("test/features/shopping_cart.feature")
-
-  let registry =
-    new(initial: 0)
-    |> given("I have {int} items in my cart", step_have_items)
-    |> when("I add {int} more items", step_add_items)
-    |> then("I should have {int} items total", step_should_have)
-
-  feature_suite(registry: registry, feature: feature)
 }

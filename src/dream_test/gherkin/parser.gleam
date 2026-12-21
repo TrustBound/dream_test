@@ -27,18 +27,22 @@
 //// - A file must contain a Feature. Only English is supported, so a
 ////   `# language:` line must name `en`.
 
-import dream_test/file.{type FileError}
+import dream_test/file.{type FileError, error_to_string, read}
 import dream_test/gherkin/types.{
   type Background, type DocString, type Examples, type Feature, type Rule,
   type Scenario, type ScenarioKeyword, type Step, type StepKeyword, And,
   Asterisk, Background, But, DataTable, DocString, Examples, ExamplesTable,
   Feature, Given, KeywordExample, KeywordScenario, KeywordScenarioOutline,
-  KeywordScenarioTemplate, Rule, Scenario, Step, Then, When,
+  KeywordScenarioTemplate, Rule, Scenario, Step, Then, When, keyword_to_string,
+  resolve_phase,
 }
-import gleam/int
-import gleam/list
+import gleam/int.{to_string}
+import gleam/list.{all, append, drop_while, filter, map, reverse}
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{
+  concat, contains, drop_end, drop_start, ends_with, join, replace, split,
+  split_once, starts_with, to_graphemes, trim, trim_end, trim_start,
+}
 
 // ============================================================================
 // Public Types
@@ -51,7 +55,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Describe a token kind <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Describe a token kind <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{ScenarioLine, token_kind_to_string}
@@ -95,7 +99,7 @@ pub type TokenKind {
 ///
 /// ## Example
 ///
-/// ### Parse an And step with no step before it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_problem.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Parse an And step with no step before it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_problem.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{MissingPreviousStep, ParseError, parse_string}
@@ -151,7 +155,7 @@ pub type ParseProblem {
 ///
 /// ## Example
 ///
-/// ### Render a parse error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a parse error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{
@@ -176,7 +180,7 @@ pub type ParseError {
 ///
 /// ## Example
 ///
-/// ### Parse a file that does not exist <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Parse a file that does not exist <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/file.{NotFound}
@@ -230,7 +234,7 @@ pub type FeatureFileError {
 ///
 /// ## Example
 ///
-/// ### Parse a feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Parse a feature file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{parse_file}
@@ -243,7 +247,7 @@ pub type FeatureFileError {
 /// ```
 ///
 pub fn parse_file(path path: String) -> Result(Feature, FeatureFileError) {
-  case file.read(path) {
+  case read(path) {
     Ok(content) -> parse_file_content(path, content)
     Error(error) -> Error(UnreadableFeatureFile(error: error))
   }
@@ -272,7 +276,7 @@ fn parse_file_content(
 ///
 /// ## Example
 ///
-/// ### Parse a feature from a string <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Parse a feature from a string <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{parse_string}
@@ -306,7 +310,7 @@ pub fn parse_string(content content: String) -> Result(Feature, ParseError) {
 ///
 /// ## Example
 ///
-/// ### Describe the end of the file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Describe the end of the file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/token_kind_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{EndOfFile, token_kind_to_string}
@@ -340,7 +344,7 @@ pub fn token_kind_to_string(kind kind: TokenKind) -> String {
 ///
 /// ## Example
 ///
-/// ### Describe a parse problem <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/problem_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Describe a parse problem <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/problem_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{RepeatedDocString, problem_to_string}
@@ -364,13 +368,13 @@ pub fn problem_to_string(problem problem: ParseProblem) -> String {
       "The file ends here, but expected " <> join_or(expected) <> "."
     UnclosedDocString(opened_on_line) ->
       "The DocString that starts on line "
-      <> int.to_string(opened_on_line)
+      <> to_string(opened_on_line)
       <> " is not closed"
     InconsistentCellCount(expected_cells, found_cells) ->
       "This table row has "
-      <> int.to_string(found_cells)
+      <> to_string(found_cells)
       <> " cells, but the first row of the table has "
-      <> int.to_string(expected_cells)
+      <> to_string(expected_cells)
       <> " cells"
     TagContainsWhitespace(tag) ->
       "The tag \"@"
@@ -383,7 +387,7 @@ pub fn problem_to_string(problem problem: ParseProblem) -> String {
     RepeatedDocString -> "Step cannot have more than one DocString"
     MissingPreviousStep(keyword, text) ->
       "\""
-      <> types.keyword_to_string(keyword)
+      <> keyword_to_string(keyword)
       <> " "
       <> text
       <> "\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then."
@@ -394,7 +398,7 @@ pub fn problem_to_string(problem problem: ParseProblem) -> String {
 ///
 /// ## Example
 ///
-/// ### Render a missing Feature error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a missing Feature error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/parse_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{
@@ -412,10 +416,7 @@ pub fn problem_to_string(problem problem: ParseProblem) -> String {
 /// ```
 ///
 pub fn parse_error_to_string(error error: ParseError) -> String {
-  "line "
-  <> int.to_string(error.line)
-  <> ": "
-  <> problem_to_string(error.problem)
+  "line " <> to_string(error.line) <> ": " <> problem_to_string(error.problem)
 }
 
 /// Render a `FeatureFileError` as a human-readable message.
@@ -428,7 +429,7 @@ pub fn parse_error_to_string(error error: ParseError) -> String {
 ///
 /// ## Example
 ///
-/// ### Render a feature file error <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a feature file error <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/parser/feature_file_error_to_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{
@@ -451,7 +452,7 @@ pub fn parse_error_to_string(error error: ParseError) -> String {
 pub fn feature_file_error_to_string(error error: FeatureFileError) -> String {
   case error {
     UnreadableFeatureFile(error) ->
-      "Failed to read feature file: " <> file.error_to_string(error)
+      "Failed to read feature file: " <> error_to_string(error)
     InvalidFeatureFile(path, error) ->
       path <> ": " <> parse_error_to_string(error)
     NoMatchingFeatureFiles(pattern) ->
@@ -507,16 +508,16 @@ type Stream {
 fn tokenize(content: String) -> Stream {
   let lines =
     content
-    |> string.split("\n")
-    |> list.map(drop_carriage_return)
-    |> list.reverse
+    |> split("\n")
+    |> map(drop_carriage_return)
+    |> reverse
     |> drop_blank_last_line
   build_stream(lines, End(line: list.length(lines) + 1))
 }
 
 fn drop_carriage_return(line: String) -> String {
-  case string.ends_with(line, "\r") {
-    True -> string.drop_end(line, 1)
+  case ends_with(line, "\r") {
+    True -> drop_end(line, 1)
     False -> line
   }
 }
@@ -524,13 +525,13 @@ fn drop_carriage_return(line: String) -> String {
 /// Takes the lines newest first and gives them in file order.
 fn drop_blank_last_line(lines_newest_first: List(String)) -> List(String) {
   case lines_newest_first {
-    [last, ..rest] if last == "" -> list.reverse(rest)
-    _ -> list.reverse(lines_newest_first)
+    [last, ..rest] if last == "" -> reverse(rest)
+    _ -> reverse(lines_newest_first)
   }
 }
 
 fn build_stream(lines: List(String), end: Stream) -> Stream {
-  build_stream_loop(list.reverse(lines), list.length(lines), end)
+  build_stream_loop(reverse(lines), list.length(lines), end)
 }
 
 fn build_stream_loop(
@@ -550,33 +551,33 @@ fn build_stream_loop(
 }
 
 fn classify(text: String) -> Kind {
-  let trimmed = string.trim_start(text)
+  let trimmed = trim_start(text)
   case trimmed {
     "" -> Empty
     "#" <> _ -> Comment
     "@" <> _ -> Tags
     "|" <> _ -> TableToken(cells: table_cells(trimmed))
-    "\"\"\"" <> rest -> DocStringToken("\"\"\"", string.trim(rest))
-    "```" <> rest -> DocStringToken("```", string.trim(rest))
-    "Feature:" <> rest -> FeatureHeader(string.trim(rest))
-    "Business Need:" <> rest -> FeatureHeader(string.trim(rest))
-    "Ability:" <> rest -> FeatureHeader(string.trim(rest))
-    "Rule:" <> rest -> RuleHeader(string.trim(rest))
-    "Background:" <> rest -> BackgroundHeader(string.trim(rest))
+    "\"\"\"" <> rest -> DocStringToken("\"\"\"", trim(rest))
+    "```" <> rest -> DocStringToken("```", trim(rest))
+    "Feature:" <> rest -> FeatureHeader(trim(rest))
+    "Business Need:" <> rest -> FeatureHeader(trim(rest))
+    "Ability:" <> rest -> FeatureHeader(trim(rest))
+    "Rule:" <> rest -> RuleHeader(trim(rest))
+    "Background:" <> rest -> BackgroundHeader(trim(rest))
     "Scenario Outline:" <> rest ->
-      ScenarioHeader(KeywordScenarioOutline, string.trim(rest))
+      ScenarioHeader(KeywordScenarioOutline, trim(rest))
     "Scenario Template:" <> rest ->
-      ScenarioHeader(KeywordScenarioTemplate, string.trim(rest))
-    "Scenario:" <> rest -> ScenarioHeader(KeywordScenario, string.trim(rest))
-    "Example:" <> rest -> ScenarioHeader(KeywordExample, string.trim(rest))
-    "Examples:" <> rest -> ExamplesHeader(string.trim(rest))
-    "Scenarios:" <> rest -> ExamplesHeader(string.trim(rest))
-    "Given " <> rest -> StepToken(Given, string.trim(rest))
-    "When " <> rest -> StepToken(When, string.trim(rest))
-    "Then " <> rest -> StepToken(Then, string.trim(rest))
-    "And " <> rest -> StepToken(And, string.trim(rest))
-    "But " <> rest -> StepToken(But, string.trim(rest))
-    "* " <> rest -> StepToken(Asterisk, string.trim(rest))
+      ScenarioHeader(KeywordScenarioTemplate, trim(rest))
+    "Scenario:" <> rest -> ScenarioHeader(KeywordScenario, trim(rest))
+    "Example:" <> rest -> ScenarioHeader(KeywordExample, trim(rest))
+    "Examples:" <> rest -> ExamplesHeader(trim(rest))
+    "Scenarios:" <> rest -> ExamplesHeader(trim(rest))
+    "Given " <> rest -> StepToken(Given, trim(rest))
+    "When " <> rest -> StepToken(When, trim(rest))
+    "Then " <> rest -> StepToken(Then, trim(rest))
+    "And " <> rest -> StepToken(And, trim(rest))
+    "But " <> rest -> StepToken(But, trim(rest))
+    "* " <> rest -> StepToken(Asterisk, trim(rest))
     _ -> Other
   }
 }
@@ -604,12 +605,12 @@ type CellScan {
 /// Split a table row into cells. The text before the first `|` and after the
 /// last `|` is not part of the table. `\|`, `\\` and `\n` are escapes.
 fn table_cells(row: String) -> List(String) {
-  scan_cells(string.to_graphemes(row), CellScan(False, [], []))
+  scan_cells(to_graphemes(row), CellScan(False, [], []))
 }
 
 fn scan_cells(characters: List(String), scan: CellScan) -> List(String) {
   case characters {
-    [] -> list.reverse(scan.cells_newest_first)
+    [] -> reverse(scan.cells_newest_first)
     ["|", ..rest] -> scan_cells(rest, close_cell(scan))
     ["\\", "n", ..rest] -> scan_cells(rest, add_to_cell(scan, "\n"))
     ["\\", "|", ..rest] -> scan_cells(rest, add_to_cell(scan, "|"))
@@ -635,10 +636,10 @@ fn close_cell(scan: CellScan) -> CellScan {
 
 fn finish_cell(cell_newest_first: List(String)) -> String {
   cell_newest_first
-  |> list.drop_while(is_cell_space)
-  |> list.reverse
-  |> list.drop_while(is_cell_space)
-  |> string.concat
+  |> drop_while(is_cell_space)
+  |> reverse
+  |> drop_while(is_cell_space)
+  |> concat
 }
 
 fn is_cell_space(character: String) -> Bool {
@@ -655,17 +656,17 @@ fn is_cell_space(character: String) -> Bool {
 
 fn parse_tag_line(token: Token) -> Result(List(String), ParseError) {
   token.text
-  |> string.trim_start
-  |> string.replace("\t#", " #")
+  |> trim_start
+  |> replace("\t#", " #")
   |> remove_tag_comment
-  |> string.split("@")
-  |> list.map(string.trim_end)
-  |> list.filter(is_not_empty)
+  |> split("@")
+  |> map(trim_end)
+  |> filter(is_not_empty)
   |> check_tags(token.line, [])
 }
 
 fn remove_tag_comment(text: String) -> String {
-  case string.split_once(text, " #") {
+  case split_once(text, " #") {
     Ok(#(tags, _comment)) -> tags
     Error(Nil) -> text
   }
@@ -681,9 +682,9 @@ fn check_tags(
   checked_newest_first: List(String),
 ) -> Result(List(String), ParseError) {
   case tags {
-    [] -> Ok(list.reverse(checked_newest_first))
+    [] -> Ok(reverse(checked_newest_first))
     [tag, ..rest] ->
-      check_tag(tag, string.contains(tag, " ") || string.contains(tag, "\t"))
+      check_tag(tag, contains(tag, " ") || contains(tag, "\t"))
       |> add_checked_tag(rest, line, checked_newest_first)
   }
 }
@@ -725,7 +726,7 @@ fn add_tags(
   collected: List(String),
 ) -> Result(#(List(String), Stream), ParseError) {
   case tags {
-    Ok(tags) -> take_tags(rest, list.append(collected, tags))
+    Ok(tags) -> take_tags(rest, append(collected, tags))
     Error(error) -> Error(error)
   }
 }
@@ -760,7 +761,7 @@ fn check_language(
 /// The language of a `# language: xx` comment.
 fn language_name(comment: String) -> Result(String, Nil) {
   comment
-  |> string.trim
+  |> trim
   |> drop_prefix("#")
   |> drop_prefix_after_space("language")
   |> drop_prefix_after_space(":")
@@ -768,8 +769,8 @@ fn language_name(comment: String) -> Result(String, Nil) {
 }
 
 fn drop_prefix(text: String, prefix: String) -> Result(String, Nil) {
-  case string.starts_with(text, prefix) {
-    True -> Ok(string.drop_start(text, string.length(prefix)))
+  case starts_with(text, prefix) {
+    True -> Ok(drop_start(text, string.length(prefix)))
     False -> Error(Nil)
   }
 }
@@ -779,32 +780,27 @@ fn drop_prefix_after_space(
   prefix: String,
 ) -> Result(String, Nil) {
   case text {
-    Ok(text) -> drop_prefix(string.trim_start(text), prefix)
+    Ok(text) -> drop_prefix(trim_start(text), prefix)
     Error(Nil) -> Error(Nil)
   }
 }
 
 fn language_code(text: Result(String, Nil)) -> Result(String, Nil) {
   case text {
-    Ok(text) -> valid_language_code(string.trim(text))
+    Ok(text) -> valid_language_code(trim(text))
     Error(Nil) -> Error(Nil)
   }
 }
 
 fn valid_language_code(code: String) -> Result(String, Nil) {
-  case
-    code != "" && list.all(string.to_graphemes(code), is_language_character)
-  {
+  case code != "" && all(to_graphemes(code), is_language_character) {
     True -> Ok(code)
     False -> Error(Nil)
   }
 }
 
 fn is_language_character(character: String) -> Bool {
-  string.contains(
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_",
-    character,
-  )
+  contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_", character)
 }
 
 // ============================================================================
@@ -871,14 +867,14 @@ fn ends_description(owner: DescriptionOwner, kind: Kind) -> Bool {
 }
 
 fn finish_description(lines_newest_first: List(String)) -> Option(String) {
-  case list.drop_while(lines_newest_first, is_blank) {
+  case drop_while(lines_newest_first, is_blank) {
     [] -> None
-    lines -> Some(string.join(list.reverse(lines), "\n"))
+    lines -> Some(join(reverse(lines), "\n"))
   }
 }
 
 fn is_blank(line: String) -> Bool {
-  string.trim(line) == ""
+  trim(line) == ""
 }
 
 // ============================================================================
@@ -906,7 +902,7 @@ fn parse_steps(
         has_previous_step || steps_newest_first != [],
       )
       |> add_step(rest, has_previous_step, steps_newest_first)
-    other -> Ok(#(list.reverse(steps_newest_first), other))
+    other -> Ok(#(reverse(steps_newest_first), other))
   }
 }
 
@@ -915,7 +911,7 @@ fn check_first_step(
   line: Int,
   has_previous_step: Bool,
 ) -> Result(Step, ParseError) {
-  case has_previous_step, types.resolve_phase(step.keyword, None) {
+  case has_previous_step, resolve_phase(step.keyword, None) {
     False, Error(Nil) ->
       Error(ParseError(line, MissingPreviousStep(step.keyword, step.text)))
     _, _ -> Ok(step)
@@ -1074,7 +1070,7 @@ fn take_table_rows(
   case skip_ignored(stream) {
     Next(Token(kind: TableToken(cells), line: line, ..), rest) ->
       add_table_row(cells, line, rest, width, rows_newest_first)
-    other -> Ok(#(list.reverse(rows_newest_first), other))
+    other -> Ok(#(reverse(rows_newest_first), other))
   }
 }
 
@@ -1130,7 +1126,7 @@ fn take_doc_string(
         token,
         rest,
         draft,
-        string.starts_with(string.trim_start(token.text), draft.separator),
+        starts_with(trim_start(token.text), draft.separator),
       )
     End(line) ->
       Error(ParseError(line, UnclosedDocString(draft.opened_on_line)))
@@ -1158,7 +1154,7 @@ fn doc_string_line(
 
 fn finish_doc_string(draft: DocStringDraft) -> DocString {
   DocString(
-    content: string.join(list.reverse(draft.lines_newest_first), "\n"),
+    content: join(reverse(draft.lines_newest_first), "\n"),
     content_type: media_type_option(draft.media_type),
   )
 }
@@ -1181,20 +1177,20 @@ fn doc_string_content(line: String, draft: DocStringDraft) -> String {
 
 fn remove_indentation(line: String, indentation: Int) -> String {
   case indentation_of(line) >= indentation {
-    True -> string.drop_start(line, indentation)
-    False -> string.trim_start(line)
+    True -> drop_start(line, indentation)
+    False -> trim_start(line)
   }
 }
 
 fn indentation_of(line: String) -> Int {
-  string.length(line) - string.length(string.trim_start(line))
+  string.length(line) - string.length(trim_start(line))
 }
 
 fn escaped_separator(separator: String) -> String {
   separator
-  |> string.to_graphemes
-  |> list.map(escape_character)
-  |> string.concat
+  |> to_graphemes
+  |> map(escape_character)
+  |> concat
 }
 
 fn escape_character(character: String) -> String {
@@ -1206,7 +1202,7 @@ fn unescape_separator(
   escaped: String,
   separator: String,
 ) -> String {
-  string.replace(in: line, each: escaped, with: separator)
+  replace(in: line, each: escaped, with: separator)
 }
 
 // ============================================================================
@@ -1264,7 +1260,7 @@ fn unexpected(stream: Stream, expected: List(TokenKind)) -> ParseError {
     Next(token, _) ->
       ParseError(
         token.line,
-        UnexpectedLine(text: string.trim(token.text), expected: expected),
+        UnexpectedLine(text: trim(token.text), expected: expected),
       )
     End(line) -> ParseError(line, UnexpectedEndOfFile(expected: expected))
   }
@@ -1462,7 +1458,7 @@ fn parse_scenario_list(
         has_previous_step,
       )
       |> continue_scenarios(has_previous_step, scenarios_newest_first)
-    _ -> Ok(#(list.reverse(scenarios_newest_first), pending))
+    _ -> Ok(#(reverse(scenarios_newest_first), pending))
   }
 }
 
@@ -1547,7 +1543,7 @@ fn finish_scenario(
     description: draft.description,
     tags: draft.tags,
     steps: draft.steps,
-    examples: list.reverse(examples_newest_first),
+    examples: reverse(examples_newest_first),
   )
 }
 
@@ -1605,7 +1601,7 @@ fn parse_rule_list(
     Next(Token(kind: RuleHeader(name), ..), rest) ->
       parse_rule(name, pending.tags, rest, feature_has_steps)
       |> continue_rules(feature_has_steps, rules_newest_first)
-    _ -> Ok(#(list.reverse(rules_newest_first), pending))
+    _ -> Ok(#(reverse(rules_newest_first), pending))
   }
 }
 

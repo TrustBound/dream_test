@@ -15,7 +15,7 @@
 ////
 //// ## Example
 ////
-//// ### Discover test modules and run them <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Discover test modules and run them <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/discover.{from_path, to_suites}
@@ -47,10 +47,10 @@ import dream_test/types.{
   type AssertionResult, type Node, AssertionFailed, AssertionFailure, NoInput,
   Test, Tree, Unit,
 }
-import gleam/list
+import gleam/list.{append, contains, fold, is_empty, reverse}
 import gleam/option.{None}
-import gleam/result
-import gleam/string
+import gleam/result.{values}
+import gleam/string.{ends_with, join, replace, trim}
 
 // ============================================================================
 // Types
@@ -66,7 +66,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Load the suites of a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/test_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load the suites of a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/test_discovery.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{type LoadResult, load, tests}
@@ -92,7 +92,7 @@ pub opaque type TestDiscovery {
 ///
 /// ## Example
 ///
-/// ### Take the loaded suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Take the loaded suites <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/load_result.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{LoadResult, load, tests}
@@ -123,7 +123,7 @@ pub type LoadResult {
 ///
 /// ## Example
 ///
-/// ### Start an empty discovery and add a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start an empty discovery and add a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{from_path, to_suites}
@@ -166,7 +166,7 @@ pub fn new() -> TestDiscovery {
 ///
 /// ## Example
 ///
-/// ### Add a pattern to a discovery <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Add a pattern to a discovery <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{from_path, to_suites}
@@ -194,7 +194,7 @@ pub fn from_path(
   discovery discovery: TestDiscovery,
   pattern pattern: String,
 ) -> TestDiscovery {
-  TestDiscovery(patterns: list.append(discovery.patterns, [pattern]))
+  TestDiscovery(patterns: append(discovery.patterns, [pattern]))
 }
 
 /// Start discovering tests matching a module path glob pattern.
@@ -217,7 +217,7 @@ pub fn from_path(
 ///
 /// ## Example
 ///
-/// ### Discover the tests of one pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/tests_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Discover the tests of one pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/tests_pattern.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{tests, to_suites}
@@ -261,7 +261,7 @@ pub fn tests(pattern pattern: String) -> TestDiscovery {
 ///
 /// ## Example
 ///
-/// ### List the discovered modules <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/list_modules.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### List the discovered modules <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/list_modules.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{list_modules, tests}
@@ -277,7 +277,7 @@ pub fn list_modules(
   let #(modules, errors) = discover_all_modules(discovery.patterns)
   case errors {
     [] -> Ok(modules)
-    _ -> Error(string.join(errors, "; "))
+    _ -> Error(join(errors, "; "))
   }
 }
 
@@ -310,7 +310,7 @@ pub fn list_modules(
 ///
 /// ## Example
 ///
-/// ### Load the suites and the errors <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load the suites and the errors <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{type LoadResult, load, tests}
@@ -326,7 +326,7 @@ pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
   let LoadResult(suites: suites, errors: load_errors) =
     load_suites_from_modules(module_names, [], [])
 
-  LoadResult(suites: suites, errors: list.append(discover_errors, load_errors))
+  LoadResult(suites: suites, errors: append(discover_errors, load_errors))
 }
 
 /// Load discovered suites and return them as a list.
@@ -345,7 +345,7 @@ pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
 ///
 /// ## Example
 ///
-/// ### Run the discovered suites <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the discovered suites <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{from_path, to_suites}
@@ -372,9 +372,9 @@ pub fn load(discovery discovery: TestDiscovery) -> LoadResult {
 pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
   let LoadResult(suites: suites, errors: errors) = load(discovery)
 
-  case list.is_empty(errors) {
+  case is_empty(errors) {
     True -> suites
-    False -> list.append(suites, [errors_suite(errors)])
+    False -> append(suites, [errors_suite(errors)])
   }
 }
 
@@ -397,7 +397,7 @@ pub fn to_suites(discovery discovery: TestDiscovery) -> List(TestSuite) {
 ///
 /// ## Example
 ///
-/// ### Run the discovered suites as one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the discovered suites as one suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/discover.{tests, to_suite}
@@ -427,7 +427,7 @@ pub fn to_suite(
   let LoadResult(suites: suites, errors: errors) = load(discovery)
   suite.join(
     name: suite_name,
-    suites: list.append(errors_at_top(suite_name, errors), [
+    suites: append(errors_at_top(suite_name, errors), [
       suite.group(name: suite_name, suites: suites),
     ]),
   )
@@ -459,21 +459,21 @@ fn to_beam_glob(pattern: String) -> String {
   // - "**" -> "*" (module names are flat strings with "@" separators)
   // - ".gleam" -> ".beam" (if present)
   // - otherwise append ".beam"
-  let normalized = pattern |> string.trim() |> string.replace("/", "@")
-  let flattened = normalized |> string.replace("**", "*")
+  let normalized = pattern |> trim() |> replace("/", "@")
+  let flattened = normalized |> replace("**", "*")
 
-  case string.ends_with(flattened, ".gleam") {
+  case ends_with(flattened, ".gleam") {
     True -> replace_gleam_extension(flattened)
     False -> ensure_beam_extension(flattened)
   }
 }
 
 fn replace_gleam_extension(path: String) -> String {
-  path |> string.replace(".gleam", ".beam")
+  path |> replace(".gleam", ".beam")
 }
 
 fn ensure_beam_extension(path: String) -> String {
-  case string.ends_with(path, ".beam") {
+  case ends_with(path, ".beam") {
     True -> path
     False -> path <> ".beam"
   }
@@ -485,11 +485,7 @@ fn load_suites_from_modules(
   errors_rev: List(String),
 ) -> LoadResult {
   case module_names {
-    [] ->
-      LoadResult(
-        suites: list.reverse(suites_rev),
-        errors: list.reverse(errors_rev),
-      )
+    [] -> LoadResult(suites: reverse(suites_rev), errors: reverse(errors_rev))
 
     [module_name, ..rest] ->
       load_suites_from_modules_next(module_name, rest, suites_rev, errors_rev)
@@ -538,7 +534,7 @@ fn discover_all_modules_loop(
   errors_rev: List(String),
 ) -> #(List(String), List(String)) {
   case patterns {
-    [] -> #(list.reverse(acc_rev), list.reverse(errors_rev))
+    [] -> #(reverse(acc_rev), reverse(errors_rev))
     [pattern, ..rest] ->
       discover_all_modules_loop_next(pattern, rest, seen, acc_rev, errors_rev)
   }
@@ -559,13 +555,12 @@ fn discover_all_modules_loop_next(
         ..errors_rev
       ])
     Ok(found) -> {
-      let #(seen2, acc2) =
-        add_unique_modules(result.values(found), seen, acc_rev)
+      let #(seen2, acc2) = add_unique_modules(values(found), seen, acc_rev)
       discover_all_modules_loop(
         rest,
         seen2,
         acc2,
-        list.fold(unloaded_modules(found), errors_rev, add_unique_error),
+        fold(unloaded_modules(found), errors_rev, add_unique_error),
       )
     }
     Error(message) ->
@@ -580,7 +575,7 @@ fn discover_all_modules_loop_next(
 /// same module, and its load error is reported one time, as the module is
 /// found one time.
 fn add_unique_error(errors_rev: List(String), error: String) -> List(String) {
-  case list.contains(errors_rev, error) {
+  case contains(errors_rev, error) {
     True -> errors_rev
     False -> [error, ..errors_rev]
   }
@@ -612,7 +607,7 @@ fn add_unique_modules_next(
   seen: List(String),
   acc_rev: List(String),
 ) -> #(List(String), List(String)) {
-  case list.contains(seen, module_name) {
+  case contains(seen, module_name) {
     True -> add_unique_modules(rest, seen, acc_rev)
     False ->
       add_unique_modules(rest, [module_name, ..seen], [module_name, ..acc_rev])
@@ -624,7 +619,7 @@ fn errors_to_nodes(
   acc_rev: List(Node(Nil)),
 ) -> List(Node(Nil)) {
   case errors {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [error, ..rest] -> errors_to_nodes(rest, [error_to_node(error), ..acc_rev])
   }
 }

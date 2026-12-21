@@ -1,63 +1,17 @@
 //// Black-box tests of `coverage.merge_lcov`.
 
-import coverage_fixtures/sample
+import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
   type CoverageError, LcovReadFailed, LcovSourceNotFound, MalformedLcov,
-  NoLcovFilesMatched,
+  NoLcovFilesMatched, merge_lcov, no_lcov, source_directory,
 }
-import dream_test/coverage/report.{type CoverageReport, LineCoverage}
+import dream_test/coverage/report.{
+  type CoverageReport, LineCoverage, total_hit_line_count,
+}
 import dream_test/coverage_project_support.{measure, with_fixture_lock}
 import dream_test/file.{IsDirectory, write}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, group, it}
-
-/// A new, empty directory for one test's LCOV files.
-fn merge_directory() -> String {
-  "build/coverage/merge_tests/" <> unique_name()
-}
-
-@external(erlang, "dream_test_coverage_test_ffi", "unique_name")
-fn unique_name() -> String
-
-@external(erlang, "dream_test_coverage_test_ffi", "working_directory")
-fn working_directory() -> String
-
-/// Measure `classify(1)` on the fixtures, merging `<directory>/*.info`.
-fn measure_with_merge(
-  directory: String,
-) -> Result(CoverageReport, CoverageError) {
-  with_fixture_lock(fn() {
-    measure(
-      coverage.new()
-        |> coverage.source_directory("test/coverage_fixtures")
-        |> coverage.no_lcov()
-        |> coverage.merge_lcov(directory <> "/*.info"),
-      fn() { sample.classify(1) },
-    )
-  })
-}
-
-/// Merge one LCOV file holding `text`, and return the finish error.
-fn merge_error(text: String) -> #(String, Result(CoverageError, String)) {
-  let directory = merge_directory()
-  let _ = write(directory <> "/part.info", text)
-  #(directory, case measure_with_merge(directory) {
-    Error(error) -> Ok(error)
-    other -> Error(string_of(other))
-  })
-}
-
-@external(erlang, "dream_test_coverage_test_ffi", "format")
-fn string_of(value: a) -> String
-
-fn malformed(
-  directory: String,
-  line_number: Int,
-  line: String,
-  problem: String,
-) -> Result(CoverageError, String) {
-  Ok(MalformedLcov(directory <> "/part.info", line_number, line, problem))
-}
 
 pub fn tests() {
   describe("coverage.merge_lcov", [
@@ -112,8 +66,7 @@ pub fn tests() {
               <> "end_of_record\n",
           )
         case measure_with_merge(directory) {
-          Ok(coverage_report) ->
-            Ok(report.total_hit_line_count(coverage_report))
+          Ok(coverage_report) -> Ok(total_hit_line_count(coverage_report))
           other -> Error(string_of(other))
         }
         |> should
@@ -287,4 +240,52 @@ pub fn tests() {
       }),
     ]),
   ])
+}
+
+/// A new, empty directory for one test's LCOV files.
+fn merge_directory() -> String {
+  "build/coverage/merge_tests/" <> unique_name()
+}
+
+@external(erlang, "dream_test_coverage_test_ffi", "unique_name")
+fn unique_name() -> String
+
+@external(erlang, "dream_test_coverage_test_ffi", "working_directory")
+fn working_directory() -> String
+
+/// Measure `classify(1)` on the fixtures, merging `<directory>/*.info`.
+fn measure_with_merge(
+  directory: String,
+) -> Result(CoverageReport, CoverageError) {
+  with_fixture_lock(fn() {
+    measure(
+      coverage.new()
+        |> source_directory("test/coverage_fixtures")
+        |> no_lcov()
+        |> merge_lcov(directory <> "/*.info"),
+      fn() { classify(1) },
+    )
+  })
+}
+
+/// Merge one LCOV file holding `text`, and return the finish error.
+fn merge_error(text: String) -> #(String, Result(CoverageError, String)) {
+  let directory = merge_directory()
+  let _ = write(directory <> "/part.info", text)
+  #(directory, case measure_with_merge(directory) {
+    Error(error) -> Ok(error)
+    other -> Error(string_of(other))
+  })
+}
+
+@external(erlang, "dream_test_coverage_test_ffi", "format")
+fn string_of(value: a) -> String
+
+fn malformed(
+  directory: String,
+  line_number: Int,
+  line: String,
+  problem: String,
+) -> Result(CoverageError, String) {
+  Ok(MalformedLcov(directory <> "/part.info", line_number, line, problem))
 }

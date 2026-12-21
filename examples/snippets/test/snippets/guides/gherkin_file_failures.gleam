@@ -21,10 +21,6 @@ pub fn failing_feature_file() -> TestSuite {
   feature_suite(registry: registry, feature: feature)
 }
 
-fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
-  panic as "the cart broke"
-}
-
 pub fn tests() {
   describe("The failing cart feature file", [
     it("fails every scenario", fn() {
@@ -43,4 +39,8 @@ pub fn tests() {
       )
     }),
   ])
+}
+
+fn break_cart(_cart: Int, _context: StepContext) -> Result(Int, String) {
+  panic as "the cart broke"
 }

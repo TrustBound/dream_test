@@ -7,6 +7,18 @@ import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/option.{None}
 
+pub fn tests() -> TestSuite {
+  describe("Setup processes", [
+    it("check_setup_process gives back a setup process that is alive", fn() {
+      run_in_setup_process(None, 100, double, 21)
+      |> still_alive
+      |> should
+      |> be_equal(True)
+      |> or_fail_with("expected the setup process to be alive")
+    }),
+  ])
+}
+
 fn double(number: Int) -> Int {
   number * 2
 }
@@ -27,16 +39,4 @@ fn still_alive(result: SetupProcessResult(Int, Int)) -> Bool {
     }
     _ -> False
   }
-}
-
-pub fn tests() -> TestSuite {
-  describe("Setup processes", [
-    it("check_setup_process gives back a setup process that is alive", fn() {
-      run_in_setup_process(None, 100, double, 21)
-      |> still_alive
-      |> should
-      |> be_equal(True)
-      |> or_fail_with("expected the setup process to be alive")
-    }),
-  ])
 }

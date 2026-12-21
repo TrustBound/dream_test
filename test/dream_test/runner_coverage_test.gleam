@@ -9,135 +9,12 @@
 import dream_test/child_timeout.{describe_with_child_timeout}
 import dream_test/coverage
 import dream_test/coverage_child_support.{run_in_child}
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner.{Output}
+import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/runner.{Output, coverage_from_environment, output, run}
 import dream_test/unit.{describe, group, it}
-import gleam/erlang/process.{type Subject}
-import gleam/list
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{reverse}
 import gleam/option.{type Option, None, Some}
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
-fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
-
-/// Like `run_main_in_new_vm`, but the new process also measures `src`. Only
-/// the mains that run the `DREAM_TEST_COVERAGE` value paths use it, because
-/// no other test reaches these runner lines.
-@external(erlang, "dream_test_coverage_test_ffi", "run_measured_main_in_new_vm")
-fn run_measured_main_in_new_vm(
-  module: String,
-  function: String,
-  environment: List(#(String, Option(String))),
-) -> #(Int, String)
-
-@external(erlang, "dream_test_coverage_test_ffi", "set_environment_variable")
-fn set_environment_variable(name: String, value: String) -> Nil
-
-@external(erlang, "dream_test_coverage_test_ffi", "unset_environment_variable")
-fn unset_environment_variable(name: String) -> Nil
-
-/// How `runner.coverage_from_environment` reads a variable.
-@external(erlang, "dream_test_coverage_ffi", "environment_variable")
-fn environment_variable(name: String) -> Result(String, Nil)
-
-fn run_main(function: String) -> #(Int, String) {
-  run_main_in_new_vm("dream_test@coverage_runner_mains", function)
-}
-
-/// Run the `coverage_from_environment` main with DREAM_TEST_COVERAGE set
-/// to `value`, or removed for `None`.
-fn run_with_coverage_variable(value: Option(String)) -> #(Int, String) {
-  run_measured_main_in_new_vm(
-    "dream_test@coverage_runner_mains",
-    "coverage_from_environment_with_exit_on_failure",
-    [#("DREAM_TEST_COVERAGE", value)],
-  )
-}
-
-fn invalid_value_failure(value: String) -> String {
-  "\nCoverage failed\n"
-  <> "  The environment variable DREAM_TEST_COVERAGE has the value \""
-  <> value
-  <> "\", which does not turn coverage on or off.\n"
-  <> "  Reason: runner.coverage_from_environment(...) turns coverage on for 1 or true and off for 0 or false, and it does not guess what other values mean.\n"
-  <> "  Fix: set DREAM_TEST_COVERAGE to 1 or true to measure coverage, or set it to 0 or false (or remove it) to run without coverage.\n"
-  <> "\n"
-}
-
-/// In a child node: set DREAM_TEST_COVERAGE to `value` (or remove it for
-/// `None`), run one passing test with `coverage_from_environment`, and
-/// return the error output.
-fn error_output_in_child(value: Option(String)) -> List(String) {
-  change_coverage_variable(value)
-  let errors = process.new_subject()
-  let _ =
-    runner.new([
-      describe("child", [it("passes", fn() { Ok(matchers.succeed()) })]),
-    ])
-    |> runner.output(
-      Output(out: fn(_text) { Nil }, error: fn(text) {
-        process.send(errors, text)
-      }),
-    )
-    |> runner.coverage_from_environment(coverage.new())
-    |> runner.run()
-  received_texts(errors, [])
-}
-
-fn change_coverage_variable(value: Option(String)) -> Nil {
-  case value {
-    Some(text) -> set_environment_variable("DREAM_TEST_COVERAGE", text)
-    None -> unset_environment_variable("DREAM_TEST_COVERAGE")
-  }
-}
-
-fn received_texts(
-  subject: Subject(String),
-  texts: List(String),
-) -> List(String) {
-  case process.receive(subject, 0) {
-    Ok(text) -> received_texts(subject, [text, ..texts])
-    Error(Nil) -> list.reverse(texts)
-  }
-}
-
-fn table() -> String {
-  "\nCoverage\n"
-  <> "File                                             Lines  Cover\n"
-  <> "test/coverage_fixtures/coverage_fixture_ffi.erl  0/1    0.0%\n"
-  <> "test/coverage_fixtures/nested/deep.gleam         0/1    0.0%\n"
-  <> "test/coverage_fixtures/sample.gleam              2/4    50.0%\n"
-  <> "Total                                            2/6    33.3%\n"
-}
-
-fn below_minimum() -> String {
-  "\nCoverage failed\n"
-  <> "  Coverage 33.3% is below the minimum 50.0% (needs 1 more line).\n"
-  <> "  Reason: 2 of 6 executable lines ran, and the minimum needs 3.\n"
-  <> "  Fix: add tests for the lines that did not run (coverage.show_missing() lists them), or lower coverage.minimum_percent(...).\n"
-  <> "\n"
-}
-
-fn below_minimum_per_file() -> String {
-  "\nCoverage failed\n"
-  <> "  Coverage of 2 files is below the per-file minimum 50.0%:\n"
-  <> "    test/coverage_fixtures/coverage_fixture_ffi.erl 0.0%, 0 of 1 lines ran (needs 1 more line)\n"
-  <> "    test/coverage_fixtures/nested/deep.gleam 0.0%, 0 of 1 lines ran (needs 1 more line)\n"
-  <> "  Reason: coverage.minimum_percent_per_file(...) needs each measured file to reach the minimum, and too few executable lines ran in these files.\n"
-  <> "  Fix: add tests for the lines that did not run in these files (coverage.show_missing() lists them), or lower coverage.minimum_percent_per_file(...).\n"
-  <> "\n"
-}
-
-fn reporter_crash() -> String {
-  "\nResults reporter failed\n"
-  <> "  The Custom results reporter at position 1 in runner.results_reporters crashed: error:custom_render_crashed\n"
-  <> "  Reason: its render function crashed, so this reporter wrote no report.\n"
-  <> "  Fix: make the render function return a String for every RunReport.\n"
-  <> "\n"
-}
-
-fn below_minimum_exit_line() -> String {
-  "Tests: 1 passed. Exit status 1, because coverage is below the minimum.\n"
-}
 
 pub fn tests() {
   describe_with_child_timeout("runner.coverage", [
@@ -410,4 +287,125 @@ pub fn tests() {
       ),
     ]),
   ])
+}
+
+@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
+fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
+
+/// Like `run_main_in_new_vm`, but the new process also measures `src`. Only
+/// the mains that run the `DREAM_TEST_COVERAGE` value paths use it, because
+/// no other test reaches these runner lines.
+@external(erlang, "dream_test_coverage_test_ffi", "run_measured_main_in_new_vm")
+fn run_measured_main_in_new_vm(
+  module: String,
+  function: String,
+  environment: List(#(String, Option(String))),
+) -> #(Int, String)
+
+@external(erlang, "dream_test_coverage_test_ffi", "set_environment_variable")
+fn set_environment_variable(name: String, value: String) -> Nil
+
+@external(erlang, "dream_test_coverage_test_ffi", "unset_environment_variable")
+fn unset_environment_variable(name: String) -> Nil
+
+/// How `runner.coverage_from_environment` reads a variable.
+@external(erlang, "dream_test_coverage_ffi", "environment_variable")
+fn environment_variable(name: String) -> Result(String, Nil)
+
+fn run_main(function: String) -> #(Int, String) {
+  run_main_in_new_vm("dream_test@coverage_runner_mains", function)
+}
+
+/// Run the `coverage_from_environment` main with DREAM_TEST_COVERAGE set
+/// to `value`, or removed for `None`.
+fn run_with_coverage_variable(value: Option(String)) -> #(Int, String) {
+  run_measured_main_in_new_vm(
+    "dream_test@coverage_runner_mains",
+    "coverage_from_environment_with_exit_on_failure",
+    [#("DREAM_TEST_COVERAGE", value)],
+  )
+}
+
+fn invalid_value_failure(value: String) -> String {
+  "\nCoverage failed\n"
+  <> "  The environment variable DREAM_TEST_COVERAGE has the value \""
+  <> value
+  <> "\", which does not turn coverage on or off.\n"
+  <> "  Reason: runner.coverage_from_environment(...) turns coverage on for 1 or true and off for 0 or false, and it does not guess what other values mean.\n"
+  <> "  Fix: set DREAM_TEST_COVERAGE to 1 or true to measure coverage, or set it to 0 or false (or remove it) to run without coverage.\n"
+  <> "\n"
+}
+
+/// In a child node: set DREAM_TEST_COVERAGE to `value` (or remove it for
+/// `None`), run one passing test with `coverage_from_environment`, and
+/// return the error output.
+fn error_output_in_child(value: Option(String)) -> List(String) {
+  change_coverage_variable(value)
+  let errors = new_subject()
+  let _ =
+    runner.new([
+      describe("child", [it("passes", fn() { Ok(succeed()) })]),
+    ])
+    |> output(
+      Output(out: fn(_text) { Nil }, error: fn(text) { send(errors, text) }),
+    )
+    |> coverage_from_environment(coverage.new())
+    |> run()
+  received_texts(errors, [])
+}
+
+fn change_coverage_variable(value: Option(String)) -> Nil {
+  case value {
+    Some(text) -> set_environment_variable("DREAM_TEST_COVERAGE", text)
+    None -> unset_environment_variable("DREAM_TEST_COVERAGE")
+  }
+}
+
+fn received_texts(
+  subject: Subject(String),
+  texts: List(String),
+) -> List(String) {
+  case receive(subject, 0) {
+    Ok(text) -> received_texts(subject, [text, ..texts])
+    Error(Nil) -> reverse(texts)
+  }
+}
+
+fn table() -> String {
+  "\nCoverage\n"
+  <> "File                                             Lines  Cover\n"
+  <> "test/coverage_fixtures/coverage_fixture_ffi.erl  0/1    0.0%\n"
+  <> "test/coverage_fixtures/nested/deep.gleam         0/1    0.0%\n"
+  <> "test/coverage_fixtures/sample.gleam              2/4    50.0%\n"
+  <> "Total                                            2/6    33.3%\n"
+}
+
+fn below_minimum() -> String {
+  "\nCoverage failed\n"
+  <> "  Coverage 33.3% is below the minimum 50.0% (needs 1 more line).\n"
+  <> "  Reason: 2 of 6 executable lines ran, and the minimum needs 3.\n"
+  <> "  Fix: add tests for the lines that did not run (coverage.show_missing() lists them), or lower coverage.minimum_percent(...).\n"
+  <> "\n"
+}
+
+fn below_minimum_per_file() -> String {
+  "\nCoverage failed\n"
+  <> "  Coverage of 2 files is below the per-file minimum 50.0%:\n"
+  <> "    test/coverage_fixtures/coverage_fixture_ffi.erl 0.0%, 0 of 1 lines ran (needs 1 more line)\n"
+  <> "    test/coverage_fixtures/nested/deep.gleam 0.0%, 0 of 1 lines ran (needs 1 more line)\n"
+  <> "  Reason: coverage.minimum_percent_per_file(...) needs each measured file to reach the minimum, and too few executable lines ran in these files.\n"
+  <> "  Fix: add tests for the lines that did not run in these files (coverage.show_missing() lists them), or lower coverage.minimum_percent_per_file(...).\n"
+  <> "\n"
+}
+
+fn reporter_crash() -> String {
+  "\nResults reporter failed\n"
+  <> "  The Custom results reporter at position 1 in runner.results_reporters crashed: error:custom_render_crashed\n"
+  <> "  Reason: its render function crashed, so this reporter wrote no report.\n"
+  <> "  Fix: make the render function return a String for every RunReport.\n"
+  <> "\n"
+}
+
+fn below_minimum_exit_line() -> String {
+  "Tests: 1 passed. Exit status 1, because coverage is below the minimum.\n"
 }

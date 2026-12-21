@@ -1,14 +1,15 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{new, run}
 import dream_test/types.{
-  type Status, type TestResult, AssertionFailed, AssertionFailure, AssertionOk,
-  Failed, Passed, SetupFailed, Skipped, Unit,
+  type AssertionResult, type Status, type TestResult, AfterAll, AfterEach,
+  AssertionFailed, AssertionFailure, AssertionOk, BeforeAll, BeforeEach, Failed,
+  NoInput, Passed, SetupFailed, Skipped, Test, Unit, full_name, report_tests,
 }
 import dream_test/unit.{
   after_all, after_each, before_all, before_each, describe, group, it, skip,
   with_tags,
 }
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{None}
 
 pub fn tests() {
@@ -21,14 +22,14 @@ pub fn tests() {
         ])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       #(
         r.name,
-        types.full_name(r.groups, r.name),
+        full_name(r.groups, r.name),
         r.status,
         r.tags,
         r.failures,
@@ -53,9 +54,9 @@ pub fn tests() {
         ])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       r.tags
@@ -79,9 +80,9 @@ pub fn tests() {
         ])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       r.status
@@ -98,9 +99,9 @@ pub fn tests() {
         ])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       #(r.status, r.failures)
@@ -124,9 +125,9 @@ pub fn tests() {
         describe("root", [skip("skipped", fn() { panic as "should not run" })])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       #(r.name, r.status, r.failures)
@@ -142,9 +143,9 @@ pub fn tests() {
           it("runs", fn() { Ok(AssertionOk) }),
         ])
 
-      runner.new([suite])
-      |> runner.run()
-      |> types.report_tests
+      new([suite])
+      |> run()
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([Passed])
@@ -158,9 +159,9 @@ pub fn tests() {
           it("runs", fn() { Ok(AssertionOk) }),
         ])
 
-      runner.new([suite])
-      |> runner.run()
-      |> types.report_tests
+      new([suite])
+      |> run()
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([Passed])
@@ -175,9 +176,9 @@ pub fn tests() {
         ])
 
       let results =
-        runner.new([suite])
-        |> runner.run()
-        |> types.report_tests
+        new([suite])
+        |> run()
+        |> report_tests
       let assert [r] = results
 
       #(r.status, r.failures)
@@ -202,9 +203,9 @@ pub fn tests() {
           it("runs", fn() { Ok(AssertionOk) }),
         ])
 
-      runner.new([suite])
-      |> runner.run()
-      |> types.report_tests
+      new([suite])
+      |> run()
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([Passed])
@@ -223,39 +224,39 @@ pub fn tests() {
     it("before_all stores the setup function as the user wrote it", fn() {
       before_all(setup_ok)
       |> should
-      |> be_equal(types.BeforeAll(types.NoInput(setup_ok)))
+      |> be_equal(BeforeAll(NoInput(setup_ok)))
       |> or_fail_with("before_all should store setup_ok with no adapter")
     }),
 
     it("before_each stores the setup function as the user wrote it", fn() {
       before_each(setup_ok)
       |> should
-      |> be_equal(types.BeforeEach(types.NoInput(setup_ok)))
+      |> be_equal(BeforeEach(NoInput(setup_ok)))
       |> or_fail_with("before_each should store setup_ok with no adapter")
     }),
 
     it("after_each stores the teardown function as the user wrote it", fn() {
       after_each(setup_ok)
       |> should
-      |> be_equal(types.AfterEach(types.NoInput(setup_ok)))
+      |> be_equal(AfterEach(NoInput(setup_ok)))
       |> or_fail_with("after_each should store setup_ok with no adapter")
     }),
 
     it("after_all stores the teardown function as the user wrote it", fn() {
       after_all(setup_ok)
       |> should
-      |> be_equal(types.AfterAll(types.NoInput(setup_ok)))
+      |> be_equal(AfterAll(NoInput(setup_ok)))
       |> or_fail_with("after_all should store setup_ok with no adapter")
     }),
 
     it("it stores the test body as the user wrote it", fn() {
       it("body", passing_body)
       |> should
-      |> be_equal(types.Test(
+      |> be_equal(Test(
         name: "body",
         tags: [],
         kind: Unit,
-        run: types.NoInput(passing_body),
+        run: NoInput(passing_body),
         timeout_ms: None,
         source: None,
       ))
@@ -265,13 +266,13 @@ pub fn tests() {
 }
 
 fn statuses(results: List(TestResult)) -> List(Status) {
-  list.map(results, fn(result) { result.status })
+  map(results, fn(result) { result.status })
 }
 
 fn setup_ok() -> Result(Nil, String) {
   Ok(Nil)
 }
 
-fn passing_body() -> Result(types.AssertionResult, String) {
+fn passing_body() -> Result(AssertionResult, String) {
   Ok(AssertionOk)
 }

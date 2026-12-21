@@ -42,18 +42,6 @@ pub fn forecast(
   }
 }
 
-fn decode_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
-  let decoder = {
-    use city <- field("city", decode.string)
-    use high <- field("high", decode.int)
-    use low <- field("low", decode.int)
-    use summary <- field("summary", decode.string)
-    success(Forecast(city:, high:, low:, summary:))
-  }
-  parse_bits(body, decoder)
-  |> map_error(fn(error) { BadBody(inspect(error)) })
-}
-
 /// The message of each alert in the feed at `GET /stream/json`, which
 /// sends one JSON object for each line, as the alerts happen.
 pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
@@ -80,4 +68,16 @@ pub fn alert_messages(api: ClientRequest) -> Result(List(String), String) {
     parse(line, at(["message"], decode.string))
     |> map_error(inspect)
   })
+}
+
+fn decode_forecast(body: BitArray) -> Result(Forecast, ForecastError) {
+  let decoder = {
+    use city <- field("city", decode.string)
+    use high <- field("high", decode.int)
+    use low <- field("low", decode.int)
+    use summary <- field("summary", decode.string)
+    success(Forecast(city:, high:, low:, summary:))
+  }
+  parse_bits(body, decoder)
+  |> map_error(fn(error) { BadBody(inspect(error)) })
 }

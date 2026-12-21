@@ -1,38 +1,33 @@
 //// Black-box tests of runner paths: exit_on_failure without
 //// failures, silent, filters with hooks, suite hooks and suite info.
 
-import coverage_fixtures/sample
+import coverage_fixtures/sample.{classify}
 import dream_test/child_timeout.{with_child_timeout}
-import dream_test/coverage.{type CoverageConfig}
+import dream_test/coverage.{
+  type CoverageConfig, merge_lcov, minimum_percent, minimum_percent_per_file,
+  no_lcov, source_directory,
+}
 import dream_test/coverage_project_support.{with_fixture_lock}
-import dream_test/coverage_runner_mains
+import dream_test/coverage_runner_mains.{after_run_marker}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/progress
-import dream_test/runner
+import dream_test/runner.{
+  Output, after_all_suites, before_all_suites, before_each_suite,
+  coverage_from_environment, exit_on_failure, filter_tests, output,
+  progress_reporter, silent,
+}
 import dream_test/suite
 import dream_test/types.{
-  type Status, type TestResult, AssertionOk, Passed, Test, Tree, Unit,
+  type Status, type TestResult, AssertionOk, Passed, Test, Tree, Unit, WithInput,
+  full_name, report_tests,
 }
-import dream_test/unit.{describe, it}
-import gleam/erlang/process.{type Subject}
-import gleam/list
+import dream_test/unit.{
+  after_all, after_each, before_all, before_each, describe, group, it,
+}
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{index_map, map, reverse}
 import gleam/option.{type Option, None, Some}
-import gleam/string
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
-fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_main_like_new_gleam_in_new_vm")
-fn run_main_like_new_gleam_in_new_vm(
-  module: String,
-  function: String,
-) -> #(Int, String)
-
-/// The exit status, and whether the output has the marker that the mains
-/// write after a failed run.
-fn status_and_marker(run: #(Int, String)) -> #(Int, Bool) {
-  #(run.0, string.contains(run.1, coverage_runner_mains.after_run_marker))
-}
+import gleam/string.{contains, inspect, split_once}
 
 pub fn tests() {
   describe("dream_test/runner paths", [
@@ -91,10 +86,10 @@ pub fn tests() {
 
     it("exit_on_failure returns the results when every test passes", fn() {
       runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-      |> runner.exit_on_failure()
-      |> runner.silent()
+      |> exit_on_failure()
+      |> silent()
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([Passed])
@@ -106,10 +101,10 @@ pub fn tests() {
         describe("kept", [it("keep", fn() { Ok(AssertionOk) })]),
         describe("dropped", [it("drop", fn() { Ok(AssertionOk) })]),
       ])
-      |> runner.filter_tests(fn(info) { info.name == "keep" })
-      |> runner.silent()
+      |> filter_tests(fn(info) { info.name == "keep" })
+      |> silent()
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> full_names
       |> should
       |> be_equal([["kept", "keep"]])
@@ -119,16 +114,16 @@ pub fn tests() {
     it("filter_tests keeps a selected test in a nested group", fn() {
       runner.new([
         describe("root", [
-          unit.group("inner", [
+          group("inner", [
             it("keep", fn() { Ok(AssertionOk) }),
             it("drop", fn() { Ok(AssertionOk) }),
           ]),
         ]),
       ])
-      |> runner.filter_tests(fn(info) { info.name == "keep" })
-      |> runner.silent()
+      |> filter_tests(fn(info) { info.name == "keep" })
+      |> silent()
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> full_names
       |> should
       |> be_equal([["root", "inner", "keep"]])
@@ -138,19 +133,19 @@ pub fn tests() {
     it("filter_tests keeps the hooks of a selected group", fn() {
       let suite =
         describe("root", [
-          unit.before_all(fn() { Ok(Nil) }),
-          unit.before_each(fn() { Ok(Nil) }),
-          unit.after_each(fn() { Ok(Nil) }),
-          unit.after_all(fn() { Ok(Nil) }),
-          unit.group("empty", [it("drop", fn() { Ok(AssertionOk) })]),
+          before_all(fn() { Ok(Nil) }),
+          before_each(fn() { Ok(Nil) }),
+          after_each(fn() { Ok(Nil) }),
+          after_all(fn() { Ok(Nil) }),
+          group("empty", [it("drop", fn() { Ok(AssertionOk) })]),
           it("keep", fn() { Ok(AssertionOk) }),
         ])
 
       runner.new([suite])
-      |> runner.filter_tests(fn(info) { info.name == "keep" })
-      |> runner.silent()
+      |> filter_tests(fn(info) { info.name == "keep" })
+      |> silent()
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> full_names
       |> should
       |> be_equal([["root", "keep"]])
@@ -158,14 +153,14 @@ pub fn tests() {
     }),
 
     it("runs every before_all_suites hook in order", fn() {
-      let calls = process.new_subject()
+      let calls = new_subject()
       let _ =
         runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-        |> runner.before_all_suites(fn(_suites) { record(calls, "first") })
-        |> runner.before_all_suites(fn(_suites) { record(calls, "second") })
-        |> runner.silent()
+        |> before_all_suites(fn(_suites) { record(calls, "first") })
+        |> before_all_suites(fn(_suites) { record(calls, "second") })
+        |> silent()
         |> runner.run()
-        |> types.report_tests
+        |> report_tests
 
       received(calls)
       |> should
@@ -174,14 +169,14 @@ pub fn tests() {
     }),
 
     it("runs every after_all_suites hook in order", fn() {
-      let calls = process.new_subject()
+      let calls = new_subject()
       let _ =
         runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-        |> runner.after_all_suites(fn(_suites) { record(calls, "first") })
-        |> runner.after_all_suites(fn(_suites) { record(calls, "second") })
-        |> runner.silent()
+        |> after_all_suites(fn(_suites) { record(calls, "first") })
+        |> after_all_suites(fn(_suites) { record(calls, "second") })
+        |> silent()
         |> runner.run()
-        |> types.report_tests
+        |> report_tests
 
       received(calls)
       |> should
@@ -226,22 +221,21 @@ pub fn tests() {
     }),
 
     it("reports a before_each_suite failure to the progress reporter", fn() {
-      let lines = process.new_subject()
+      let lines = new_subject()
       let _ =
         runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-        |> runner.before_each_suite(fn(_info) { Error("no suite") })
-        |> runner.progress_reporter(progress.new())
-        |> runner.output(
-          runner.Output(
-            out: fn(text) { process.send(lines, text) },
-            error: fn(text) { process.send(lines, text) },
-          ),
+        |> before_each_suite(fn(_info) { Error("no suite") })
+        |> progress_reporter(progress.new())
+        |> output(
+          Output(out: fn(text) { send(lines, text) }, error: fn(text) {
+            send(lines, text)
+          }),
         )
         |> runner.run()
-        |> types.report_tests
+        |> report_tests
 
       received(lines)
-      |> list.map(after_bar)
+      |> map(after_bar)
       |> should
       |> be_equal(["0% ", "100% root › passes ", "100% done \n"])
       |> or_fail_with("the progress line of the failed test should be written")
@@ -249,10 +243,10 @@ pub fn tests() {
 
     it("silent discards the progress output", fn() {
       runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-      |> runner.progress_reporter(progress.new())
-      |> runner.silent()
+      |> progress_reporter(progress.new())
+      |> silent()
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([Passed])
@@ -267,9 +261,7 @@ pub fn tests() {
     }),
 
     it("coverage reports a total below the minimum", fn() {
-      fixture_coverage_run(
-        fixture_coverage() |> coverage.minimum_percent(100.0),
-      )
+      fixture_coverage_run(fixture_coverage() |> minimum_percent(100.0))
       |> should
       |> be_equal(
         #([Passed], [
@@ -281,7 +273,7 @@ pub fn tests() {
 
     it("coverage reports a file below the per-file minimum", fn() {
       fixture_coverage_run(
-        fixture_coverage() |> coverage.minimum_percent_per_file(100.0),
+        fixture_coverage() |> minimum_percent_per_file(100.0),
       )
       |> should
       |> be_equal(
@@ -295,8 +287,8 @@ pub fn tests() {
     it("coverage reports a source directory it cannot start with", fn() {
       fixture_coverage_run(
         coverage.new()
-        |> coverage.source_directory("test/no_such_coverage_directory")
-        |> coverage.no_lcov(),
+        |> source_directory("test/no_such_coverage_directory")
+        |> no_lcov(),
       )
       |> should
       |> be_equal(
@@ -310,7 +302,7 @@ pub fn tests() {
     it("coverage reports an error when it finishes", fn() {
       fixture_coverage_run(
         fixture_coverage()
-        |> coverage.merge_lcov("build/coverage/runner_paths_none/*.info"),
+        |> merge_lcov("build/coverage/runner_paths_none/*.info"),
       )
       |> should
       |> be_equal(
@@ -322,16 +314,14 @@ pub fn tests() {
     }),
 
     it("coverage_from_environment runs without coverage when unset", fn() {
-      let errors = process.new_subject()
+      let errors = new_subject()
       runner.new([describe("root", [it("passes", fn() { Ok(AssertionOk) })])])
-      |> runner.coverage_from_environment(fixture_coverage())
-      |> runner.output(
-        runner.Output(out: fn(_text) { Nil }, error: fn(text) {
-          process.send(errors, text)
-        }),
+      |> coverage_from_environment(fixture_coverage())
+      |> output(
+        Output(out: fn(_text) { Nil }, error: fn(text) { send(errors, text) }),
       )
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
       |> statuses
       |> fn(result) { #(result, received(errors)) }
       |> should
@@ -341,11 +331,26 @@ pub fn tests() {
   ])
 }
 
+@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
+fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
+
+@external(erlang, "dream_test_coverage_test_ffi", "run_main_like_new_gleam_in_new_vm")
+fn run_main_like_new_gleam_in_new_vm(
+  module: String,
+  function: String,
+) -> #(Int, String)
+
+/// The exit status, and whether the output has the marker that the mains
+/// write after a failed run.
+fn status_and_marker(run: #(Int, String)) -> #(Int, Bool) {
+  #(run.0, contains(run.1, after_run_marker))
+}
+
 /// Coverage of the fixture modules, without an LCOV file.
 fn fixture_coverage() -> CoverageConfig {
   coverage.new()
-  |> coverage.source_directory("test/coverage_fixtures")
-  |> coverage.no_lcov()
+  |> source_directory("test/coverage_fixtures")
+  |> no_lcov()
 }
 
 /// Run one test that calls `sample.classify(1)` with `config`, and return
@@ -354,24 +359,22 @@ fn fixture_coverage_run(
   config: CoverageConfig,
 ) -> #(List(Status), List(String)) {
   with_fixture_lock(fn() {
-    let errors = process.new_subject()
+    let errors = new_subject()
     let results =
       runner.new([
         describe("root", [
           it("classifies", fn() {
-            let _ = sample.classify(1)
+            let _ = classify(1)
             Ok(AssertionOk)
           }),
         ]),
       ])
       |> runner.coverage(config)
-      |> runner.output(
-        runner.Output(out: fn(_text) { Nil }, error: fn(text) {
-          process.send(errors, text)
-        }),
+      |> output(
+        Output(out: fn(_text) { Nil }, error: fn(text) { send(errors, text) }),
       )
       |> runner.run()
-      |> types.report_tests
+      |> report_tests
     #(statuses(results), received(errors))
   })
 }
@@ -379,43 +382,41 @@ fn fixture_coverage_run(
 /// The source the runner gives a suite whose tests have `sources`.
 fn suite_source(sources: List(Option(String))) -> String {
   let tests =
-    list.index_map(sources, fn(source, index) {
+    index_map(sources, fn(source, index) {
       Test(
-        name: "t" <> string.inspect(index),
+        name: "t" <> inspect(index),
         tags: [],
         kind: Unit,
-        run: types.WithInput(fn(_nil) { Ok(AssertionOk) }),
+        run: WithInput(fn(_nil) { Ok(AssertionOk) }),
         timeout_ms: None,
         source: source,
       )
     })
-  let seen = process.new_subject()
+  let seen = new_subject()
   let _ =
     runner.new([
       suite.from_tree(Tree(initial: Nil, name: "s", tags: [], tests: tests)),
     ])
-    |> runner.before_each_suite(fn(info) {
-      record(seen, string.inspect(info.source))
-    })
-    |> runner.silent()
+    |> before_each_suite(fn(info) { record(seen, inspect(info.source)) })
+    |> silent()
     |> runner.run()
-    |> types.report_tests
+    |> report_tests
   case received(seen) {
     [source] -> source
-    other -> string.inspect(other)
+    other -> inspect(other)
   }
 }
 
 /// The text after the progress bar of a progress line.
 fn after_bar(line: String) -> String {
-  case string.split_once(line, "] ") {
+  case split_once(line, "] ") {
     Ok(#(_bar, text)) -> text
     Error(Nil) -> line
   }
 }
 
 fn record(subject: Subject(String), text: String) -> Result(Nil, String) {
-  process.send(subject, text)
+  send(subject, text)
   Ok(Nil)
 }
 
@@ -425,16 +426,16 @@ fn received(subject: Subject(String)) -> List(String) {
 }
 
 fn received_loop(subject: Subject(String), acc: List(String)) -> List(String) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(text) -> received_loop(subject, [text, ..acc])
-    Error(Nil) -> list.reverse(acc)
+    Error(Nil) -> reverse(acc)
   }
 }
 
 fn statuses(results: List(TestResult)) -> List(Status) {
-  list.map(results, fn(result) { result.status })
+  map(results, fn(result) { result.status })
 }
 
 fn full_names(results: List(TestResult)) -> List(List(String)) {
-  list.map(results, fn(result) { types.full_name(result.groups, result.name) })
+  map(results, fn(result) { full_name(result.groups, result.name) })
 }

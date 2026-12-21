@@ -1,19 +1,27 @@
-import dream_test/file
-import dream_test/gherkin/feature as gfeature
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps
-import dream_test/gherkin/types as gherkin_types
+import dream_test/file.{write}
+import dream_test/gherkin/feature.{
+  InlineStep, and, asterisk, background, but, feature_with_background, scenario,
+  with_tags,
+} as gfeature
+import dream_test/gherkin/parser.{parse_file, parse_string}
+import dream_test/gherkin/steps.{type StepContext, type StepRegistry, get_int}
+import dream_test/gherkin/types.{And, Asterisk, But, Given, Then, When} as _
 import dream_test/matchers.{be_equal, fail_with, or_fail_with, should}
-import dream_test/reporters/gherkin as gherkin_reporter
-import dream_test/runner
+import dream_test/reporters/gherkin.{format_scenarios}
+import dream_test/runner.{filter_tests, max_concurrency, run, silent}
 import dream_test/suite.{type TestSuite}
-import dream_test/types as test_types
+import dream_test/types.{
+  type AssertionFailure, type AssertionResult, type FailurePayload, type Status,
+  type TestInfo, type TestResult, AssertionFailure, AssertionOk,
+  AssertionPending, EqualityFailure, GherkinScenario, Passed, Pending,
+  StepFailure, TestResult, report_tests,
+} as _
 import dream_test/unit.{describe, it}
-import gleam/int
-import gleam/list
-import gleam/option.{None, Some}
+import gleam/int.{parse}
+import gleam/list.{append, flat_map, flatten, map, take, unique}
+import gleam/option.{type Option, None, Some}
 import gleam/result
-import gleam/string
+import gleam/string.{concat, drop_start, inspect, join, split, starts_with}
 
 pub fn tests() {
   describe("dream_test/gherkin/feature", [
@@ -26,7 +34,7 @@ pub fn tests() {
 
       let suite =
         gfeature.feature("Inline Feature", registry, [
-          gfeature.scenario("Scenario 1", [
+          scenario("Scenario 1", [
             gfeature.given("a thing"),
             gfeature.then("it works"),
           ]),
@@ -35,22 +43,22 @@ pub fn tests() {
       // Act
       let results =
         runner.new([suite])
-        |> runner.run()
-        |> test_types.report_tests
+        |> run()
+        |> report_tests
 
       // Assert
       case results {
         [
-          test_types.TestResult(
+          TestResult(
             name: "Scenario 1",
             groups: _,
-            status: test_types.Passed,
+            status: Passed,
             duration_ms: _,
             tags: _,
             failures: _,
             kind: _,
           ),
-        ] -> Ok(test_types.AssertionOk)
+        ] -> Ok(AssertionOk)
         _ -> Ok(fail_with("unexpected results"))
       }
     }),
@@ -63,20 +71,20 @@ pub fn tests() {
 
       let suite =
         gfeature.feature("Inline Tags", registry, [
-          gfeature.scenario("Scenario 1", [gfeature.given("a thing")])
-          |> gfeature.with_tags(["smoke"]),
+          scenario("Scenario 1", [gfeature.given("a thing")])
+          |> with_tags(["smoke"]),
         ])
 
       // Act
       let results =
         runner.new([suite])
-        |> runner.run()
-        |> test_types.report_tests
+        |> run()
+        |> report_tests
 
       // Assert
       case results {
         [
-          test_types.TestResult(
+          TestResult(
             name: _,
             groups: _,
             status: _,
@@ -108,18 +116,18 @@ pub fn tests() {
         |> steps.given("the value is {int}", gherkin_step_ok)
 
       run_parsed(content, registry)
-      |> list.map(name_path_and_status)
+      |> map(name_path_and_status)
       |> should
       |> be_equal([
-        #("F::O (Example 1)", test_types.Passed),
-        #("F::O (Example 2)", test_types.Passed),
+        #("F::O (Example 1)", Passed),
+        #("F::O (Example 2)", Passed),
       ])
       |> or_fail_with("each examples row should run with its value")
     }),
 
     it("feature_suite puts each Rule in a group named Rule: <name>", fn() {
       run_parsed(rules_feature(), rules_registry())
-      |> list.map(group_and_name)
+      |> map(group_and_name)
       |> should
       |> be_equal([
         #(["F"], "Outside"),
@@ -131,7 +139,7 @@ pub fn tests() {
 
     it("feature_suite gives a Rule scenario the Feature and Rule tags", fn() {
       run_parsed(rules_feature(), rules_registry())
-      |> list.map(result_tags)
+      |> map(result_tags)
       |> should
       |> be_equal([["f", "outside"], ["f", "r", "sell"], ["f"]])
       |> or_fail_with(
@@ -141,7 +149,7 @@ pub fn tests() {
 
     it("a tag filter sees the Rule tags on each test of the Rule", fn() {
       run_parsed_filtered(rules_feature(), rules_registry(), has_rule_tag)
-      |> list.map(result_name)
+      |> map(result_name)
       |> should
       |> be_equal(["Sell"])
       |> or_fail_with("only the scenario in the Rule should run")
@@ -149,7 +157,7 @@ pub fn tests() {
 
     it("a tag filter sees the Feature tags on each test", fn() {
       run_parsed_filtered(rules_feature(), rules_registry(), has_feature_tag)
-      |> list.map(result_name)
+      |> map(result_name)
       |> should
       |> be_equal(["Outside", "Sell", "Nameless"])
       |> or_fail_with("every scenario should run")
@@ -159,16 +167,16 @@ pub fn tests() {
       "feature_suite runs the Feature Background, then the Rule Background",
       fn() {
         run_parsed(rules_feature(), rules_registry())
-        |> list.map(result_status)
+        |> map(result_status)
         |> should
-        |> be_equal([test_types.Passed, test_types.Passed, test_types.Passed])
+        |> be_equal([Passed, Passed, Passed])
         |> or_fail_with("expected the Background steps to run in order")
       },
     ),
 
     it("feature_suite gives the Rule scenario id the Rule group", fn() {
       run_parsed(rules_feature(), rules_registry())
-      |> list.map(scenario_name_path)
+      |> map(scenario_name_path)
       |> should
       |> be_equal(["F::Outside", "F::Rule: Stock::Sell", "F::Rule:::Nameless"])
       |> or_fail_with("expected the Rule group in each id")
@@ -176,7 +184,7 @@ pub fn tests() {
 
     it("feature_suite gives a scenario in a Rule the Rule in its kind", fn() {
       run_parsed(rules_feature(), rules_registry())
-      |> list.map(scenario_rule)
+      |> map(scenario_rule)
       |> should
       |> be_equal([None, Some("Rule: Stock"), Some("Rule:")])
       |> or_fail_with(
@@ -186,8 +194,8 @@ pub fn tests() {
 
     it("the Gherkin report prints a Rule and a scenario outside it", fn() {
       run_parsed(rules_feature(), rules_registry())
-      |> list.map(without_duration)
-      |> gherkin_reporter.format_scenarios
+      |> map(without_duration)
+      |> format_scenarios
       |> should
       |> be_equal(
         "Feature: F
@@ -209,12 +217,12 @@ pub fn tests() {
           |> steps.then("done", gherkin_check_ok)
         let suite =
           gfeature.feature("Rule: refunds", registry, [
-            gfeature.scenario("Paying back", [gfeature.then("done")]),
+            scenario("Paying back", [gfeature.then("done")]),
           ])
 
         run_suites([suite])
-        |> list.map(without_duration)
-        |> gherkin_reporter.format_scenarios
+        |> map(without_duration)
+        |> format_scenarios
         |> should
         |> be_equal("Feature: Rule: refunds\n  Scenario: Paying back ✓\n")
         |> or_fail_with("a Feature named like a Rule should print as a Feature")
@@ -223,7 +231,7 @@ pub fn tests() {
 
     it("feature_suite names example rows after their Examples section", fn() {
       run_parsed(examples_feature(), examples_registry())
-      |> list.map(result_name)
+      |> map(result_name)
       |> should
       |> be_equal([
         "O (Small, Example 1)",
@@ -235,7 +243,7 @@ pub fn tests() {
 
     it("feature_suite gives example rows the Examples tags", fn() {
       run_parsed(examples_feature(), examples_registry())
-      |> list.map(result_tags)
+      |> map(result_tags)
       |> should
       |> be_equal([["o", "small"], ["o", "small"], ["o", "big"]])
       |> or_fail_with("expected the scenario tags, then the Examples tags")
@@ -256,7 +264,7 @@ pub fn tests() {
         "Feature: F\n  Scenario Outline: O\n    Given the value is 1\n",
         examples_registry(),
       )
-      |> list.map(result_name)
+      |> map(result_name)
       |> should
       |> be_equal(["O"])
       |> or_fail_with("expected one test")
@@ -278,7 +286,7 @@ pub fn tests() {
         |> steps.then("a doc string", expect_doc_string)
 
       run_parsed(content, registry)
-      |> list.map(fn(result) { result.failures })
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([[]])
       |> or_fail_with("handlers should get the step arguments")
@@ -293,7 +301,7 @@ pub fn tests() {
         conformance_directory <> "step_with_datatable_and_docstring.feature",
         registry,
       )
-      |> list.map(result_failures)
+      |> map(result_failures)
       |> should
       |> be_equal([[], []])
       |> or_fail_with("expected the handler to get both arguments")
@@ -304,7 +312,7 @@ pub fn tests() {
         conformance_directory <> "example_tokens_everywhere.feature",
         steps.new(initial: Nil),
       )
-      |> list.map(result_name)
+      |> map(result_name)
       |> should
       |> be_equal(["the un (Example 1)", "the uno (Example 2)"])
       |> or_fail_with("expected the example values in the names")
@@ -319,7 +327,7 @@ pub fn tests() {
         conformance_directory <> "example_tokens_everywhere.feature",
         registry,
       )
-      |> list.map(result_failure_messages)
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["trois"], ["tres"]])
       |> or_fail_with("expected the example values in the DocString")
@@ -336,7 +344,7 @@ pub fn tests() {
           conformance_directory <> "scenario_outline_with_docstring.feature",
           registry,
         )
-        |> list.map(result_failure_messages)
+        |> map(result_failure_messages)
         |> should
         |> be_equal([["Greeting:Hello"], ["Greeting:Bonjour"]])
         |> or_fail_with("expected the example values in the DocString")
@@ -352,7 +360,7 @@ pub fn tests() {
         conformance_directory <> "example_tokens_everywhere.feature",
         registry,
       )
-      |> list.map(result_failure_messages)
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["cinq"], ["cinco"]])
       |> or_fail_with("expected the example values in the DataTable")
@@ -363,7 +371,7 @@ pub fn tests() {
         "Feature: F\n  Scenario Outline: O\n    Given <x>\n    Examples:\n      | x | x |\n      | 1 | 2 |\n",
         steps.new(initial: Nil),
       )
-      |> list.map(result_failure_messages)
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["Undefined step: Given 1"]])
       |> or_fail_with("expected the headers to replace in column order")
@@ -376,9 +384,9 @@ pub fn tests() {
           "Feature: F\n  Background:\n    Given missing\n  Scenario: S\n",
           steps.new(initial: Nil),
         )
-        |> list.map(result_status)
+        |> map(result_status)
         |> should
-        |> be_equal([test_types.Passed])
+        |> be_equal([Passed])
         |> or_fail_with("expected the Background to be left out")
       },
     ),
@@ -390,9 +398,9 @@ pub fn tests() {
           "Feature: F\n  Background:\n    Given missing\n  Scenario Outline: O\n    Examples:\n      | n |\n      | 1 |\n",
           steps.new(initial: Nil),
         )
-        |> list.map(result_status)
+        |> map(result_status)
         |> should
-        |> be_equal([test_types.Passed])
+        |> be_equal([Passed])
         |> or_fail_with("expected the Background to be left out")
       },
     ),
@@ -400,20 +408,20 @@ pub fn tests() {
     it("a scenario fails with the message of an undefined step", fn() {
       let suite =
         gfeature.feature("F", steps.new(initial: Nil), [
-          gfeature.scenario("S", [gfeature.given("missing")]),
+          scenario("S", [gfeature.given("missing")]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.failures })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([
         [
-          test_types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "Undefined step: Given missing",
-            payload: Some(test_types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "Given",
               text: "missing",
               file: None,
@@ -433,23 +441,23 @@ pub fn tests() {
         |> steps.then("never runs", gherkin_check_ok)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.given("it breaks"),
             gfeature.then("never runs"),
           ]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.failures })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([
         [
-          test_types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "boom",
-            payload: Some(test_types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "Given",
               text: "it breaks",
               file: None,
@@ -466,28 +474,28 @@ pub fn tests() {
       // Arrange
       let suite =
         gfeature.feature("F", counter_registry(), [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.given("the count is 3"),
             gfeature.then("the count should be 5"),
           ]),
         ])
 
       // Act
-      let failures = list.flat_map(run_suites([suite]), result_failures)
+      let failures = flat_map(run_suites([suite]), result_failures)
 
       // Assert
       failures
       |> should
       |> be_equal([
-        test_types.AssertionFailure(
+        AssertionFailure(
           operator: "be_equal",
           message: "the count should match",
-          payload: Some(test_types.StepFailure(
+          payload: Some(StepFailure(
             keyword: "Then",
             text: "the count should be 5",
             file: None,
             line: None,
-            cause: Some(test_types.EqualityFailure(actual: "3", expected: "5")),
+            cause: Some(EqualityFailure(actual: "3", expected: "5")),
           )),
         ),
       ])
@@ -501,16 +509,16 @@ pub fn tests() {
         |> steps.then("it is not written yet", gherkin_check_pending)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.then("it is not written yet")]),
+          scenario("S", [gfeature.then("it is not written yet")]),
         ])
 
       // Act
-      let statuses = list.map(run_suites([suite]), result_status)
+      let statuses = map(run_suites([suite]), result_status)
 
       // Assert
       statuses
       |> should
-      |> be_equal([test_types.Pending])
+      |> be_equal([Pending])
       |> or_fail_with("a pending check should make the scenario pending")
     }),
 
@@ -521,20 +529,20 @@ pub fn tests() {
         |> steps.given("it blows up", gherkin_step_crash)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.given("it blows up")]),
+          scenario("S", [gfeature.given("it blows up")]),
         ])
 
       // Act
-      let failures = list.flat_map(run_suites([suite]), result_failures)
+      let failures = flat_map(run_suites([suite]), result_failures)
 
       // Assert
-      list.map(failures, crash_summary)
+      map(failures, crash_summary)
       |> should
       |> be_equal([
         #(
           "crash",
           True,
-          Some(test_types.StepFailure(
+          Some(StepFailure(
             keyword: "Given",
             text: "it blows up",
             file: None,
@@ -553,16 +561,16 @@ pub fn tests() {
           "Feature: F\n  Background:\n    Given missing\n  Scenario: S\n    Then x\n",
           steps.new(initial: Nil),
         )
-        |> list.flat_map(result_failures)
+        |> flat_map(result_failures)
 
       // Assert
       failures
       |> should
       |> be_equal([
-        test_types.AssertionFailure(
+        AssertionFailure(
           operator: "step",
           message: "Undefined step: Given missing",
-          payload: Some(test_types.StepFailure(
+          payload: Some(StepFailure(
             keyword: "Given",
             text: "missing",
             file: None,
@@ -578,7 +586,7 @@ pub fn tests() {
       // Arrange
       let path = "test/tmp/features/step_place.feature"
       let _ =
-        file.write(
+        write(
           path,
           "Feature: F\n\n  Scenario Outline: S\n    When I add <n>\n    Examples:\n      | n |\n      | 2 |\n",
         )
@@ -586,16 +594,16 @@ pub fn tests() {
       // Act
       let failures =
         run_file_at(path, steps.new(initial: Nil))
-        |> list.flat_map(result_failures)
+        |> flat_map(result_failures)
 
       // Assert
       failures
       |> should
       |> be_equal([
-        test_types.AssertionFailure(
+        AssertionFailure(
           operator: "step",
           message: "Undefined step: When I add 2",
-          payload: Some(test_types.StepFailure(
+          payload: Some(StepFailure(
             keyword: "When",
             text: "I add 2",
             file: Some(path),
@@ -613,13 +621,13 @@ pub fn tests() {
         |> steps.given("I add {word}", add_an_int_capture)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.given("I add apples")]),
+          scenario("S", [gfeature.given("I add apples")]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(result_failure_messages)
+      |> run()
+      |> report_tests
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["Capture 0 is the word \"apples\", not an integer"]])
       |> or_fail_with("a capture error should fail the scenario")
@@ -634,73 +642,61 @@ pub fn tests() {
         |> steps.when("I do not stop", gherkin_step_ok)
         |> steps.then("it works", gherkin_check_ok)
       let suite =
-        gfeature.feature_with_background(
+        feature_with_background(
           "F",
           registry,
-          gfeature.background([gfeature.given("a base")]),
+          background([gfeature.given("a base")]),
           [
-            gfeature.scenario("S", [
+            scenario("S", [
               gfeature.when("I act"),
-              gfeature.and("I act more"),
-              gfeature.but("I do not stop"),
+              and("I act more"),
+              but("I do not stop"),
               gfeature.then("it works"),
             ]),
           ],
         )
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.status })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.status })
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("background and scenario steps should all pass")
     }),
 
     it("given builds an InlineStep with the Given keyword", fn() {
       gfeature.given("a thing")
       |> should
-      |> be_equal(gfeature.InlineStep(
-        keyword: gherkin_types.Given,
-        text: "a thing",
-      ))
+      |> be_equal(InlineStep(keyword: Given, text: "a thing"))
       |> or_fail_with("given should use the Given keyword")
     }),
 
     it("when builds an InlineStep with the When keyword", fn() {
       gfeature.when("I act")
       |> should
-      |> be_equal(gfeature.InlineStep(
-        keyword: gherkin_types.When,
-        text: "I act",
-      ))
+      |> be_equal(InlineStep(keyword: When, text: "I act"))
       |> or_fail_with("when should use the When keyword")
     }),
 
     it("then builds an InlineStep with the Then keyword", fn() {
       gfeature.then("it works")
       |> should
-      |> be_equal(gfeature.InlineStep(
-        keyword: gherkin_types.Then,
-        text: "it works",
-      ))
+      |> be_equal(InlineStep(keyword: Then, text: "it works"))
       |> or_fail_with("then should use the Then keyword")
     }),
 
     it("and builds an InlineStep with the And keyword", fn() {
-      gfeature.and("more")
+      and("more")
       |> should
-      |> be_equal(gfeature.InlineStep(keyword: gherkin_types.And, text: "more"))
+      |> be_equal(InlineStep(keyword: And, text: "more"))
       |> or_fail_with("and should use the And keyword")
     }),
 
     it("but builds an InlineStep with the But keyword", fn() {
-      gfeature.but("not this")
+      but("not this")
       |> should
-      |> be_equal(gfeature.InlineStep(
-        keyword: gherkin_types.But,
-        text: "not this",
-      ))
+      |> be_equal(InlineStep(keyword: But, text: "not this"))
       |> or_fail_with("but should use the But keyword")
     }),
 
@@ -710,26 +706,23 @@ pub fn tests() {
         |> steps.then("it works", gherkin_check_ok)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [
-            gfeature.InlineStep(keyword: gherkin_types.Then, text: "it works"),
+          scenario("S", [
+            InlineStep(keyword: Then, text: "it works"),
           ]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.status })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.status })
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("a hand-built Then step should match the Then handler")
     }),
     it("asterisk builds an InlineStep with the Asterisk keyword", fn() {
-      gfeature.asterisk("I pack a passport")
+      asterisk("I pack a passport")
       |> should
-      |> be_equal(gfeature.InlineStep(
-        keyword: gherkin_types.Asterisk,
-        text: "I pack a passport",
-      ))
+      |> be_equal(InlineStep(keyword: Asterisk, text: "I pack a passport"))
       |> or_fail_with("asterisk should use the Asterisk keyword")
     }),
 
@@ -740,18 +733,18 @@ pub fn tests() {
         |> steps.given("I pack a passport", gherkin_step_ok)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.given("a trip"),
-            gfeature.asterisk("I pack a passport"),
+            asterisk("I pack a passport"),
           ]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.status })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.status })
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("a * step after Given should match a Given handler")
     }),
 
@@ -763,19 +756,19 @@ pub fn tests() {
           |> steps.given("a base", gherkin_step_ok)
           |> steps.given("another base", gherkin_step_ok)
         let suite =
-          gfeature.feature_with_background(
+          feature_with_background(
             "F",
             registry,
-            gfeature.background([gfeature.given("a base")]),
-            [gfeature.scenario("S", [gfeature.and("another base")])],
+            background([gfeature.given("a base")]),
+            [scenario("S", [and("another base")])],
           )
 
         runner.new([suite])
-        |> runner.run()
-        |> test_types.report_tests
-        |> list.map(fn(result) { result.status })
+        |> run()
+        |> report_tests
+        |> map(fn(result) { result.status })
         |> should
-        |> be_equal([test_types.Passed])
+        |> be_equal([Passed])
         |> or_fail_with("a leading And should take the Given phase")
       },
     ),
@@ -790,9 +783,9 @@ pub fn tests() {
         "Feature: F\nBackground:\n  Given a base\nScenario: S\n  And another base\n",
         registry,
       )
-      |> list.map(fn(result) { result.status })
+      |> map(fn(result) { result.status })
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("a leading And should take the Given phase")
     }),
 
@@ -802,20 +795,20 @@ pub fn tests() {
         |> steps.given("a base", gherkin_step_ok)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.and("a base")]),
+          scenario("S", [and("a base")]),
         ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.failures })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([
         [
-          test_types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "\"And a base\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.",
-            payload: Some(test_types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "And",
               text: "a base",
               file: None,
@@ -833,24 +826,21 @@ pub fn tests() {
         steps.new(initial: Nil)
         |> steps.given("a base", gherkin_step_ok)
       let suite =
-        gfeature.feature_with_background(
-          "F",
-          registry,
-          gfeature.background([gfeature.but("a base")]),
-          [gfeature.scenario("S", [gfeature.given("a base")])],
-        )
+        feature_with_background("F", registry, background([but("a base")]), [
+          scenario("S", [gfeature.given("a base")]),
+        ])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.failures })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([
         [
-          test_types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "\"But a base\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then.",
-            payload: Some(test_types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "But",
               text: "a base",
               file: None,
@@ -866,7 +856,7 @@ pub fn tests() {
     it("an Action gives its state to the next step", fn() {
       let suite =
         gfeature.feature("F", counter_registry(), [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.given("the count is 3"),
             gfeature.when("I add 2"),
             gfeature.then("the count should be 5"),
@@ -874,9 +864,9 @@ pub fn tests() {
         ])
 
       run_suites([suite])
-      |> list.map(result_status)
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("the state should go from Given to When to Then")
     }),
 
@@ -886,51 +876,51 @@ pub fn tests() {
         |> steps.then("the count should be {int}", expect_count)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.then("the count should be 10")]),
+          scenario("S", [gfeature.then("the count should be 10")]),
         ])
 
       run_suites([suite])
-      |> list.map(result_status)
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("the scenario should start from the initial state")
     }),
 
     it("two scenarios that run in parallel do not share state", fn() {
       let suite =
         gfeature.feature("F", counter_registry(), [
-          gfeature.scenario("First", [
+          scenario("First", [
             gfeature.when("I add 2"),
             gfeature.then("the count should be 2"),
           ]),
-          gfeature.scenario("Second", [
+          scenario("Second", [
             gfeature.when("I add 3"),
             gfeature.then("the count should be 3"),
           ]),
         ])
 
       runner.new([suite])
-      |> runner.max_concurrency(2)
-      |> runner.silent
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(result_status)
+      |> max_concurrency(2)
+      |> silent
+      |> run()
+      |> report_tests
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed, test_types.Passed])
+      |> be_equal([Passed, Passed])
       |> or_fail_with("each scenario should have its own state")
     }),
 
     it("a Check that fails gives its message to the scenario", fn() {
       let suite =
         gfeature.feature("F", counter_registry(), [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.given("the count is 3"),
             gfeature.then("the count should be 9"),
           ]),
         ])
 
       run_suites([suite])
-      |> list.map(result_failure_messages)
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["the count should match"]])
       |> or_fail_with("the Check message should fail the scenario")
@@ -938,12 +928,12 @@ pub fn tests() {
 
     it("the Background state goes to the scenario", fn() {
       let suite =
-        gfeature.feature_with_background(
+        feature_with_background(
           "F",
           counter_registry(),
-          gfeature.background([gfeature.given("the count is 4")]),
+          background([gfeature.given("the count is 4")]),
           [
-            gfeature.scenario("S", [
+            scenario("S", [
               gfeature.when("I add 1"),
               gfeature.then("the count should be 5"),
             ]),
@@ -951,9 +941,9 @@ pub fn tests() {
         )
 
       run_suites([suite])
-      |> list.map(result_status)
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("the Background state should reach the scenario")
     }),
 
@@ -964,14 +954,14 @@ pub fn tests() {
         |> steps.then("never runs", check_never_runs)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [
+          scenario("S", [
             gfeature.when("the shop is closed"),
             gfeature.then("never runs"),
           ]),
         ])
 
       run_suites([suite])
-      |> list.map(result_failure_messages)
+      |> map(result_failure_messages)
       |> should
       |> be_equal([["the shop is closed"]])
       |> or_fail_with("the Action Error should fail the scenario")
@@ -983,7 +973,7 @@ pub fn tests() {
         |> steps.then("the id is right", fail_with_scenario_id)
       let suite =
         gfeature.feature("F", registry, [
-          gfeature.scenario("S", [gfeature.then("the id is right")]),
+          scenario("S", [gfeature.then("the id is right")]),
         ])
 
       run_suites([suite])
@@ -998,8 +988,8 @@ pub fn tests() {
       fn() {
         let suite =
           gfeature.feature("F", scenario_id_registry(), [
-            gfeature.scenario("S", [gfeature.then("the id is right")]),
-            gfeature.scenario("S", [gfeature.then("the id is right")]),
+            scenario("S", [gfeature.then("the id is right")]),
+            scenario("S", [gfeature.then("the id is right")]),
           ])
 
         run_suites([suite])
@@ -1013,11 +1003,11 @@ pub fn tests() {
     it("scenarios with the same name in two features get different ids", fn() {
       let first =
         gfeature.feature("F", scenario_id_registry(), [
-          gfeature.scenario("S", [gfeature.then("the id is right")]),
+          scenario("S", [gfeature.then("the id is right")]),
         ])
       let second =
         gfeature.feature("F", scenario_id_registry(), [
-          gfeature.scenario("S", [gfeature.then("the id is right")]),
+          scenario("S", [gfeature.then("the id is right")]),
         ])
 
       run_suites([first, second])
@@ -1031,7 +1021,7 @@ pub fn tests() {
       let content = "Feature: F\n  Scenario: S\n    Then the id is right\n"
       let registry = scenario_id_registry()
 
-      list.append(run_parsed(content, registry), run_parsed(content, registry))
+      append(run_parsed(content, registry), run_parsed(content, registry))
       |> scenario_id_check("F::S#")
       |> should
       |> be_equal(#([True, True], 2))
@@ -1041,15 +1031,14 @@ pub fn tests() {
     it("a feature suite runs with a unit suite in one runner", fn() {
       let feature_suite =
         gfeature.feature("F", counter_registry(), [
-          gfeature.scenario("S", [gfeature.then("the count should be 0")]),
+          scenario("S", [gfeature.then("the count should be 0")]),
         ])
-      let unit_suite =
-        describe("U", [it("passes", fn() { Ok(test_types.AssertionOk) })])
+      let unit_suite = describe("U", [it("passes", fn() { Ok(AssertionOk) })])
 
       run_suites([feature_suite, unit_suite])
-      |> list.map(result_status)
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed, test_types.Passed])
+      |> be_equal([Passed, Passed])
       |> or_fail_with("both suites should run")
     }),
 
@@ -1058,16 +1047,16 @@ pub fn tests() {
         steps.new(initial: Nil)
         |> steps.then("it works", gherkin_check_ok)
         |> steps.then("it works", gherkin_check_ok)
-      let suite = gfeature.feature("F", registry, [gfeature.scenario("S", [])])
+      let suite = gfeature.feature("F", registry, [scenario("S", [])])
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(fn(result) { result.failures })
+      |> run()
+      |> report_tests
+      |> map(fn(result) { result.failures })
       |> should
       |> be_equal([
         [
-          test_types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "Duplicate step definition: Then \"it works\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
             payload: None,
@@ -1079,52 +1068,52 @@ pub fn tests() {
   ])
 }
 
-fn run_suites(suites: List(TestSuite)) -> List(test_types.TestResult) {
+fn run_suites(suites: List(TestSuite)) -> List(TestResult) {
   runner.new(suites)
-  |> runner.silent
-  |> runner.run()
-  |> test_types.report_tests
+  |> silent
+  |> run()
+  |> report_tests
 }
 
-fn counter_registry() -> steps.StepRegistry(Int) {
+fn counter_registry() -> StepRegistry(Int) {
   steps.new(initial: 0)
   |> steps.given("the count is {int}", set_count)
   |> steps.when("I add {int}", add_to_count)
   |> steps.then("the count should be {int}", expect_count)
 }
 
-fn set_count(_count: Int, context: steps.StepContext) -> Result(Int, String) {
-  steps.get_int(context.captures, 0)
+fn set_count(_count: Int, context: StepContext) -> Result(Int, String) {
+  get_int(context.captures, 0)
 }
 
-fn add_to_count(count: Int, context: steps.StepContext) -> Result(Int, String) {
-  use amount <- result.try(steps.get_int(context.captures, 0))
+fn add_to_count(count: Int, context: StepContext) -> Result(Int, String) {
+  use amount <- result.try(get_int(context.captures, 0))
   Ok(count + amount)
 }
 
 fn expect_count(
   count: Int,
-  context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
-  use expected <- result.try(steps.get_int(context.captures, 0))
+  context: StepContext,
+) -> Result(AssertionResult, String) {
+  use expected <- result.try(get_int(context.captures, 0))
   count
   |> should
   |> be_equal(expected)
   |> or_fail_with("the count should match")
 }
 
-fn close_shop(_count: Int, _context: steps.StepContext) -> Result(Int, String) {
+fn close_shop(_count: Int, _context: StepContext) -> Result(Int, String) {
   Error("the shop is closed")
 }
 
 fn check_never_runs(
   _count: Int,
-  _context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
+  _context: StepContext,
+) -> Result(AssertionResult, String) {
   Error("this step should not run")
 }
 
-fn scenario_id_registry() -> steps.StepRegistry(Nil) {
+fn scenario_id_registry() -> StepRegistry(Nil) {
   steps.new(initial: Nil)
   |> steps.then("the id is right", fail_with_scenario_id)
 }
@@ -1133,39 +1122,33 @@ fn scenario_id_registry() -> steps.StepRegistry(Nil) {
 /// result kind, starts with `prefix` and ends with a positive number. Also
 /// the count of different ids.
 fn scenario_id_check(
-  results: List(test_types.TestResult),
+  results: List(TestResult),
   prefix: String,
 ) -> #(List(Bool), Int) {
-  let ids = list.map(results, step_scenario_id)
-  #(
-    list.map(results, has_scenario_id_shape(_, prefix)),
-    list.length(list.unique(ids)),
-  )
+  let ids = map(results, step_scenario_id)
+  #(map(results, has_scenario_id_shape(_, prefix)), list.length(unique(ids)))
 }
 
-fn step_scenario_id(result: test_types.TestResult) -> String {
-  string.concat(result_failure_messages(result))
+fn step_scenario_id(result: TestResult) -> String {
+  concat(result_failure_messages(result))
 }
 
-fn has_scenario_id_shape(
-  result: test_types.TestResult,
-  prefix: String,
-) -> Bool {
+fn has_scenario_id_shape(result: TestResult, prefix: String) -> Bool {
   let id = step_scenario_id(result)
   case result.kind {
-    test_types.GherkinScenario(scenario_id: kind_id, rule: None, ..) ->
+    GherkinScenario(scenario_id: kind_id, rule: None, ..) ->
       kind_id == id && has_number_after(id, prefix)
     _ -> False
   }
 }
 
 fn has_number_after(id: String, prefix: String) -> Bool {
-  string.starts_with(id, prefix)
-  && is_positive_number(string.drop_start(id, string.length(prefix)))
+  starts_with(id, prefix)
+  && is_positive_number(drop_start(id, string.length(prefix)))
 }
 
 fn is_positive_number(text: String) -> Bool {
-  int.parse(text)
+  parse(text)
   |> result.map(is_above_zero)
   |> result.unwrap(False)
 }
@@ -1176,62 +1159,56 @@ fn is_above_zero(number: Int) -> Bool {
 
 fn fail_with_scenario_id(
   _count: a,
-  context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
+  context: StepContext,
+) -> Result(AssertionResult, String) {
   Error(context.scenario_id)
 }
 
 fn run_parsed(
   content: String,
-  registry: steps.StepRegistry(Nil),
-) -> List(test_types.TestResult) {
-  case parser.parse_string(content) {
+  registry: StepRegistry(Nil),
+) -> List(TestResult) {
+  case parse_string(content) {
     Ok(feature) ->
       runner.new([
         steps.feature_suite(registry: registry, feature: feature),
       ])
-      |> runner.run()
-      |> test_types.report_tests
+      |> run()
+      |> report_tests
     Error(_) -> []
   }
 }
 
 const conformance_directory = "test/fixtures/gherkin_conformance/good/"
 
-fn run_file(
-  path: String,
-  registry: steps.StepRegistry(Nil),
-) -> List(test_types.TestResult) {
-  case parser.parse_file(path) {
+fn run_file(path: String, registry: StepRegistry(Nil)) -> List(TestResult) {
+  case parse_file(path) {
     Ok(feature) ->
       runner.new([
         steps.feature_suite(registry: registry, feature: feature),
       ])
-      |> runner.run()
-      |> test_types.report_tests
+      |> run()
+      |> report_tests
     Error(_) -> []
   }
 }
 
 fn expect_both_arguments(
   _state: Nil,
-  context: steps.StepContext,
+  context: StepContext,
 ) -> Result(Nil, String) {
   case context.table, context.doc_string {
     Some([["id", "name"], ["1", "bob"]]), Some("hello") -> Ok(Nil)
     table, doc_string ->
       Error(
-        "unexpected arguments: "
-        <> string.inspect(table)
-        <> " "
-        <> string.inspect(doc_string),
+        "unexpected arguments: " <> inspect(table) <> " " <> inspect(doc_string),
       )
   }
 }
 
 fn fail_with_doc_string(
   _state: Nil,
-  context: steps.StepContext,
+  context: StepContext,
 ) -> Result(Nil, String) {
   case context.doc_string {
     Some(content) -> Error(content)
@@ -1239,101 +1216,90 @@ fn fail_with_doc_string(
   }
 }
 
-fn fail_with_table(
-  _state: Nil,
-  context: steps.StepContext,
-) -> Result(Nil, String) {
+fn fail_with_table(_state: Nil, context: StepContext) -> Result(Nil, String) {
   case context.table {
-    Some(rows) -> Error(string.join(list.flatten(rows), ","))
+    Some(rows) -> Error(join(flatten(rows), ","))
     None -> Ok(Nil)
   }
 }
 
-fn result_failures(
-  result: test_types.TestResult,
-) -> List(test_types.AssertionFailure) {
+fn result_failures(result: TestResult) -> List(AssertionFailure) {
   result.failures
 }
 
-fn result_failure_messages(result: test_types.TestResult) -> List(String) {
-  list.map(result.failures, failure_message)
+fn result_failure_messages(result: TestResult) -> List(String) {
+  map(result.failures, failure_message)
 }
 
-fn failure_message(failure: test_types.AssertionFailure) -> String {
+fn failure_message(failure: AssertionFailure) -> String {
   failure.message
 }
 
 fn add_an_int_capture(
   _state: Nil,
-  context: steps.StepContext,
+  context: StepContext,
 ) -> Result(Nil, String) {
-  use _count <- result.try(steps.get_int(context.captures, 0))
+  use _count <- result.try(get_int(context.captures, 0))
   Ok(Nil)
 }
 
 fn gherkin_step_error(
   _state: Nil,
-  _context: steps.StepContext,
+  _context: StepContext,
 ) -> Result(Nil, String) {
   Error("boom")
 }
 
-fn expect_table(
-  _state: Nil,
-  context: steps.StepContext,
-) -> Result(Nil, String) {
+fn expect_table(_state: Nil, context: StepContext) -> Result(Nil, String) {
   case context.table {
     Some([["a", "b"]]) -> Ok(Nil)
-    other -> Error("unexpected table: " <> string.inspect(other))
+    other -> Error("unexpected table: " <> inspect(other))
   }
 }
 
 fn expect_doc_string(
   _state: Nil,
-  context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
+  context: StepContext,
+) -> Result(AssertionResult, String) {
   case context.doc_string {
-    Some("hello") -> Ok(test_types.AssertionOk)
-    other -> Error("unexpected doc string: " <> string.inspect(other))
+    Some("hello") -> Ok(AssertionOk)
+    other -> Error("unexpected doc string: " <> inspect(other))
   }
 }
 
 fn gherkin_check_ok(
   _state: Nil,
-  _context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
-  Ok(test_types.AssertionOk)
+  _context: StepContext,
+) -> Result(AssertionResult, String) {
+  Ok(AssertionOk)
 }
 
-fn gherkin_step_ok(
-  _state: Nil,
-  _context: steps.StepContext,
-) -> Result(Nil, String) {
+fn gherkin_step_ok(_state: Nil, _context: StepContext) -> Result(Nil, String) {
   Ok(Nil)
 }
 
 fn run_parsed_filtered(
   content: String,
-  registry: steps.StepRegistry(Nil),
-  predicate: fn(test_types.TestInfo) -> Bool,
-) -> List(test_types.TestResult) {
-  case parser.parse_string(content) {
+  registry: StepRegistry(Nil),
+  predicate: fn(TestInfo) -> Bool,
+) -> List(TestResult) {
+  case parse_string(content) {
     Ok(feature) ->
       runner.new([
         steps.feature_suite(registry: registry, feature: feature),
       ])
-      |> runner.filter_tests(predicate)
-      |> runner.run()
-      |> test_types.report_tests
+      |> filter_tests(predicate)
+      |> run()
+      |> report_tests
     Error(_) -> []
   }
 }
 
-fn has_rule_tag(info: test_types.TestInfo) -> Bool {
+fn has_rule_tag(info: TestInfo) -> Bool {
   list.contains(info.tags, "r")
 }
 
-fn has_feature_tag(info: test_types.TestInfo) -> Bool {
+fn has_feature_tag(info: TestInfo) -> Bool {
   list.contains(info.tags, "f")
 }
 
@@ -1362,7 +1328,7 @@ Feature: F
 "
 }
 
-fn rules_registry() -> steps.StepRegistry(Nil) {
+fn rules_registry() -> StepRegistry(Nil) {
   steps.new(initial: Nil)
   |> steps.given("feature setup", gherkin_step_ok)
   |> steps.given("rule setup", gherkin_step_ok)
@@ -1390,66 +1356,64 @@ fn examples_feature() -> String {
 "
 }
 
-fn examples_registry() -> steps.StepRegistry(Nil) {
+fn examples_registry() -> StepRegistry(Nil) {
   steps.new(initial: Nil)
   |> steps.given("the value is {int}", gherkin_step_ok)
 }
 
-fn group_and_name(result: test_types.TestResult) -> #(List(String), String) {
+fn group_and_name(result: TestResult) -> #(List(String), String) {
   #(result.groups, result.name)
 }
 
-fn result_name(result: test_types.TestResult) -> String {
+fn result_name(result: TestResult) -> String {
   result.name
 }
 
-fn result_tags(result: test_types.TestResult) -> List(String) {
+fn result_tags(result: TestResult) -> List(String) {
   result.tags
 }
 
-fn result_status(result: test_types.TestResult) -> test_types.Status {
+fn result_status(result: TestResult) -> Status {
   result.status
 }
 
-fn name_path_and_status(
-  result: test_types.TestResult,
-) -> #(String, test_types.Status) {
+fn name_path_and_status(result: TestResult) -> #(String, Status) {
   #(scenario_name_path(result), result.status)
 }
 
 /// The scenario id of a Gherkin result without its `#<number>` end: the
 /// Feature, Rule and scenario names joined with `::`. Another kind gives
 /// `""`.
-fn scenario_name_path(result: test_types.TestResult) -> String {
+fn scenario_name_path(result: TestResult) -> String {
   case result.kind {
-    test_types.GherkinScenario(scenario_id: id, ..) -> without_number(id)
+    GherkinScenario(scenario_id: id, ..) -> without_number(id)
     _ -> ""
   }
 }
 
 /// The result with a duration of 0, so the report has no duration text.
-fn without_duration(result: test_types.TestResult) -> test_types.TestResult {
-  test_types.TestResult(..result, duration_ms: 0)
+fn without_duration(result: TestResult) -> TestResult {
+  TestResult(..result, duration_ms: 0)
 }
 
 /// The Rule in the kind of a Gherkin result. Another kind gives `None`.
-fn scenario_rule(result: test_types.TestResult) -> option.Option(String) {
+fn scenario_rule(result: TestResult) -> Option(String) {
   case result.kind {
-    test_types.GherkinScenario(rule: rule, ..) -> rule
+    GherkinScenario(rule: rule, ..) -> rule
     _ -> None
   }
 }
 
 fn without_number(id: String) -> String {
-  let parts = string.split(id, "#")
-  list.take(parts, list.length(parts) - 1)
-  |> string.join("#")
+  let parts = split(id, "#")
+  take(parts, list.length(parts) - 1)
+  |> join("#")
 }
 
 /// The operator, whether the message has the panic text, and the payload.
 fn crash_summary(
-  failure: test_types.AssertionFailure,
-) -> #(String, Bool, option.Option(test_types.FailurePayload)) {
+  failure: AssertionFailure,
+) -> #(String, Bool, Option(FailurePayload)) {
   #(
     failure.operator,
     string.contains(failure.message, "the step blew up"),
@@ -1459,28 +1423,25 @@ fn crash_summary(
 
 fn gherkin_step_crash(
   _state: Nil,
-  _context: steps.StepContext,
+  _context: StepContext,
 ) -> Result(Nil, String) {
   panic as "the step blew up"
 }
 
-fn run_file_at(
-  path: String,
-  registry: steps.StepRegistry(Nil),
-) -> List(test_types.TestResult) {
-  case parser.parse_file(path) {
+fn run_file_at(path: String, registry: StepRegistry(Nil)) -> List(TestResult) {
+  case parse_file(path) {
     Ok(feature) ->
       runner.new([steps.feature_suite(registry: registry, feature: feature)])
-      |> runner.silent
-      |> runner.run()
-      |> test_types.report_tests
+      |> silent
+      |> run()
+      |> report_tests
     Error(_) -> []
   }
 }
 
 fn gherkin_check_pending(
   _state: Nil,
-  _context: steps.StepContext,
-) -> Result(test_types.AssertionResult, String) {
-  Ok(test_types.AssertionPending)
+  _context: StepContext,
+) -> Result(AssertionResult, String) {
+  Ok(AssertionPending)
 }

@@ -6,6 +6,23 @@ import dream_test/types.{
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
 
+pub fn tests() {
+  describe("Gherkin formatting", [
+    it("format returns a report string", fn() {
+      format(
+        run_report(
+          tests: sample_results(),
+          hook_failures: [],
+          reporter_crashes: [],
+        ),
+      )
+      |> should
+      |> match_snapshot("./test/snapshots/gherkin_format_report.snap")
+      |> or_fail_with("expected formatted report snapshot match")
+    }),
+  ])
+}
+
 fn sample_results() -> List(TestResult) {
   [
     TestResult(
@@ -22,21 +39,4 @@ fn sample_results() -> List(TestResult) {
       ),
     ),
   ]
-}
-
-pub fn tests() {
-  describe("Gherkin formatting", [
-    it("format returns a report string", fn() {
-      format(
-        run_report(
-          tests: sample_results(),
-          hook_failures: [],
-          reporter_crashes: [],
-        ),
-      )
-      |> should
-      |> match_snapshot("./test/snapshots/gherkin_format_report.snap")
-      |> or_fail_with("expected formatted report snapshot match")
-    }),
-  ])
 }

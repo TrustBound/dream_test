@@ -9,6 +9,13 @@ import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 import gleam/result.{try}
 
+pub fn tests() -> TestSuite {
+  case parse_string(cart_text), parse_string(stock_text) {
+    Ok(cart), Ok(stock) -> shop_suite(cart, stock)
+    _, _ -> describe("Shop", [it("parses", parse_failed)])
+  }
+}
+
 const cart_text =
   "Feature: Cart
   Scenario: The shop is open
@@ -50,13 +57,6 @@ fn shop_suite(cart: types.Feature, stock: types.Feature) -> TestSuite {
       Feature(stock),
     ]),
   ])
-}
-
-pub fn tests() -> TestSuite {
-  case parse_string(cart_text), parse_string(stock_text) {
-    Ok(cart), Ok(stock) -> shop_suite(cart, stock)
-    _, _ -> describe("Shop", [it("parses", parse_failed)])
-  }
 }
 
 fn parse_failed() {

@@ -28,23 +28,6 @@ pub fn stop_store(store: Subject(Message)) -> Result(Nil, String) {
   Ok(Nil)
 }
 
-fn serve(started: Subject(Subject(Message))) -> Nil {
-  let messages = new_subject()
-  send(started, messages)
-  answer(messages, new())
-}
-
-fn answer(messages: Subject(Message), names: Dict(Int, String)) -> Nil {
-  case receive_forever(messages) {
-    Put(id:, name:) -> answer(messages, insert(names, id, name))
-    Get(id:, reply_to:) -> {
-      send(reply_to, get(names, id))
-      answer(messages, names)
-    }
-    Stop -> Nil
-  }
-}
-
 pub fn tests() {
   describe("User store", setup(start_store, teardown: stop_store), [
     before_each(put_alice),
@@ -61,6 +44,23 @@ pub fn tests() {
       |> or_fail_with("the store should not hold user 2")
     }),
   ])
+}
+
+fn serve(started: Subject(Subject(Message))) -> Nil {
+  let messages = new_subject()
+  send(started, messages)
+  answer(messages, new())
+}
+
+fn answer(messages: Subject(Message), names: Dict(Int, String)) -> Nil {
+  case receive_forever(messages) {
+    Put(id:, name:) -> answer(messages, insert(names, id, name))
+    Get(id:, reply_to:) -> {
+      send(reply_to, get(names, id))
+      answer(messages, names)
+    }
+    Stop -> Nil
+  }
 }
 
 fn put_alice(store: Subject(Message)) -> Result(Subject(Message), String) {

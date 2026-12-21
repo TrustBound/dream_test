@@ -3,20 +3,6 @@ import dream_test/reporters/bdd.{format}
 import dream_test/types.{type TestResult, Passed, TestResult, Unit, run_report}
 import dream_test/unit.{describe, it}
 
-fn sample_results() -> List(TestResult) {
-  [
-    TestResult(
-      name: "passes",
-      groups: ["Example Suite"],
-      status: Passed,
-      duration_ms: 0,
-      tags: [],
-      failures: [],
-      kind: Unit,
-    ),
-  ]
-}
-
 pub fn tests() {
   describe("BDD formatting", [
     it("format returns a report string", fn() {
@@ -35,4 +21,18 @@ pub fn tests() {
       |> or_fail_with("expected formatted report snapshot match")
     }),
   ])
+}
+
+fn sample_results() -> List(TestResult) {
+  [
+    TestResult(
+      name: "passes",
+      groups: ["Example Suite"],
+      status: Passed,
+      duration_ms: 0,
+      tags: [],
+      failures: [],
+      kind: Unit,
+    ),
+  ]
 }

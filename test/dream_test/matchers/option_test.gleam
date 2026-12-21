@@ -1,5 +1,5 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/matchers/option as option_matcher
+import dream_test/matchers/option.{be_none, be_some} as _
 import dream_test/types.{AssertionFailure, MatchFailed, MatchOk, OptionFailure}
 import dream_test/unit.{describe, it}
 import gleam/option.{None, Some}
@@ -10,14 +10,14 @@ pub fn tests() {
     it("be_some passes for Some", fn() {
       Some(123)
       |> should
-      |> option_matcher.be_some()
+      |> be_some()
       |> or_fail_with("Some(123) should be some")
     }),
 
     it("be_some unwraps the inner value", fn() {
       Some(123)
       |> should
-      |> option_matcher.be_some()
+      |> be_some()
       |> should
       |> be_equal(MatchOk(123))
       |> or_fail_with("be_some should give the inner value")
@@ -26,7 +26,7 @@ pub fn tests() {
     it("be_some reports an OptionFailure for None", fn() {
       None
       |> should
-      |> option_matcher.be_some()
+      |> be_some()
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -40,7 +40,7 @@ pub fn tests() {
 
     it("be_some passes an earlier failure through", fn() {
       prior_failure()
-      |> option_matcher.be_some()
+      |> be_some()
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("be_some should keep the earlier failure")
@@ -49,14 +49,14 @@ pub fn tests() {
     it("be_none passes for None", fn() {
       None
       |> should
-      |> option_matcher.be_none()
+      |> be_none()
       |> or_fail_with("None should be none")
     }),
 
     it("be_none reports an OptionFailure for Some", fn() {
       Some("x")
       |> should
-      |> option_matcher.be_none()
+      |> be_none()
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -73,7 +73,7 @@ pub fn tests() {
 
     it("be_none passes an earlier failure through", fn() {
       prior_failure()
-      |> option_matcher.be_none()
+      |> be_none()
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("be_none should keep the earlier failure")

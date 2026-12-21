@@ -2,11 +2,16 @@ import dream_test/context.{value}
 import dream_test/gherkin/feature.{feature, given, scenario, then}
 import dream_test/gherkin/steps.{type StepContext}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/runner.{run}
+import dream_test/runner.{new, run}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{type AssertionResult, type RunReport}
 import dream_test/unit
 import dream_test/unit_context
+
+pub fn run_all_suites() -> RunReport {
+  new([plain_suite(), number_suite(), word_feature()])
+  |> run()
+}
 
 fn plain_suite() -> TestSuite {
   unit.describe("Plain", [unit.it("passes", fn() { Ok(succeed()) })])
@@ -49,9 +54,4 @@ fn word_feature() -> TestSuite {
       then("the word is hello"),
     ]),
   ])
-}
-
-pub fn run_all_suites() -> RunReport {
-  runner.new([plain_suite(), number_suite(), word_feature()])
-  |> run()
 }

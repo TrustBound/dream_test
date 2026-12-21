@@ -7,7 +7,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_true, or_fail_with, should}
@@ -33,7 +33,7 @@ import gleam/option.{Some}
 ///
 /// ## Example
 ///
-/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a value is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_true.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_true, or_fail_with, should}
@@ -64,21 +64,6 @@ pub fn be_true(
   }
 }
 
-fn check_is_true(actual: Bool) -> MatchResult(Bool) {
-  case actual {
-    True -> MatchOk(True)
-    False -> {
-      let payload = BooleanFailure(actual: False, expected: True)
-
-      MatchFailed(AssertionFailure(
-        operator: "be_true",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a value is `False`.
 ///
 /// Use this when your value is expected to be `False` and you want a useful
@@ -86,7 +71,7 @@ fn check_is_true(actual: Bool) -> MatchResult(Bool) {
 ///
 /// ## Example
 ///
-/// ### Assert that a value is false <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/boolean/be_false.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a value is false <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/boolean/be_false.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_false, or_fail_with, should}
@@ -114,6 +99,21 @@ pub fn be_false(
   case value_or_result {
     MatchFailed(failure) -> MatchFailed(failure)
     MatchOk(actual) -> check_is_false(actual)
+  }
+}
+
+fn check_is_true(actual: Bool) -> MatchResult(Bool) {
+  case actual {
+    True -> MatchOk(True)
+    False -> {
+      let payload = BooleanFailure(actual: False, expected: True)
+
+      MatchFailed(AssertionFailure(
+        operator: "be_true",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
   }
 }
 

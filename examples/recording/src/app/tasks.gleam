@@ -52,6 +52,16 @@ pub fn complete_tasks(
   try_each(ids, fn(id) { complete_task(transaction, id) })
 }
 
+/// The secret token of the share link of a task.
+pub fn share_token(db: Connection, id: Int) -> Result(String, QueryError) {
+  query("SELECT share_token FROM tasks WHERE id = $1")
+  |> parameter(dream_postgres_client.int(id))
+  |> returning(at([0], string))
+  |> execute(db)
+  |> map(fn(returned) { returned.rows })
+  |> try(first_row)
+}
+
 fn complete_task(db: Connection, id: Int) -> Result(Nil, CompleteError) {
   let updated =
     query("UPDATE tasks SET done = true WHERE id = $1")
@@ -62,16 +72,6 @@ fn complete_task(db: Connection, id: Int) -> Result(Nil, CompleteError) {
     Ok(_) -> Error(NoSuchTask(id))
     Error(error) -> Error(CompleteFailed(error))
   }
-}
-
-/// The secret token of the share link of a task.
-pub fn share_token(db: Connection, id: Int) -> Result(String, QueryError) {
-  query("SELECT share_token FROM tasks WHERE id = $1")
-  |> parameter(dream_postgres_client.int(id))
-  |> returning(at([0], string))
-  |> execute(db)
-  |> map(fn(returned) { returned.rows })
-  |> try(first_row)
 }
 
 // No row is an error here, so a test sees it.

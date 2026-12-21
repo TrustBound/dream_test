@@ -8,6 +8,12 @@ pub type Server {
   Server(port: Int)
 }
 
+pub fn server_suite() -> TestSuite {
+  describe("Server", setup(start_server, teardown: stop_server), [
+    it("answers a ping", answers_a_ping),
+  ])
+}
+
 fn start_server() -> Result(Server, String) {
   Ok(Server(port: 8080))
 }
@@ -21,10 +27,4 @@ fn answers_a_ping(server: Server) -> Result(AssertionResult, String) {
   |> should
   |> be_equal(8080)
   |> or_fail_with("expected the server on port 8080")
-}
-
-pub fn server_suite() -> TestSuite {
-  describe("Server", setup(start_server, teardown: stop_server), [
-    it("answers a ping", answers_a_ping),
-  ])
 }

@@ -7,10 +7,6 @@ import dream_test/unit.{describe, it}
 import gleam/list.{map}
 import gleam/string.{join}
 
-fn full_name(result: TestResult) -> String {
-  join(types.full_name(result.groups, result.name), " > ")
-}
-
 pub fn tests() {
   describe("Gherkin Rules and Examples", [
     it("names each test after its Rule and its Examples section", fn() {
@@ -33,4 +29,8 @@ pub fn tests() {
       |> or_fail_with("expected the Rule group and the Examples name")
     }),
   ])
+}
+
+fn full_name(result: TestResult) -> String {
+  join(types.full_name(result.groups, result.name), " > ")
 }

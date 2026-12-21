@@ -25,10 +25,6 @@ pub fn start_worker(
   })
 }
 
-fn double(number: Int) -> Int {
-  number * 2
-}
-
 pub fn tests() {
   describe("STANDARDS.md rule 2, Don't: logic in a process start closure", [
     it("sends the result of the worker", fn() {
@@ -46,4 +42,8 @@ pub fn tests() {
       |> or_fail_with("the worker should send 42")
     }),
   ])
+}
+
+fn double(number: Int) -> Int {
+  number * 2
 }

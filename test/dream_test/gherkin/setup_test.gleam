@@ -1,31 +1,35 @@
 //// A Gherkin registry whose scenarios start from the value of a setup:
 //// `steps.new_with_setup`.
 
-import dream_test/file
-import dream_test/gherkin/discover
+import dream_test/file.{write}
+import dream_test/gherkin/discover.{features, with_registry}
 import dream_test/gherkin/feature.{feature, given, scenario, then, when}
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps.{type StepContext, type StepRegistry}
+import dream_test/gherkin/parser.{parse_string}
+import dream_test/gherkin/steps.{
+  type StepContext, type StepRegistry, Group, Node, Scenarios, get_int,
+  new_with_setup,
+}
 import dream_test/gherkin/types as gherkin_types
-import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/suite.{type TestSuite}
+import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
+import dream_test/runner.{filter_tests, max_concurrency, silent}
+import dream_test/suite.{type TestSuite, join}
 import dream_test/types.{
-  type AssertionFailure, type Status, type TestInfo, type TestResult,
-  AssertionFailure, Failed, GherkinScenario, Passed, SetupFailed,
+  type AssertionFailure, type RunReport, type Status, type TestInfo,
+  type TestResult, AssertionFailure, Failed, GherkinScenario, Passed,
+  SetupFailed, full_name, report_tests,
 }
 import dream_test/unit.{describe, it}
-import dream_test/unit_context
-import gleam/erlang/process.{type Subject}
-import gleam/int
-import gleam/list
+import dream_test/unit_context.{before_each}
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/int.{to_string}
+import gleam/list.{map, reverse}
 import gleam/option.{None}
 import gleam/result
 
 pub fn tests() {
   describe("steps.new_with_setup", [
     it("runs the setup once; each scenario starts from its value", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report = run([counter_feature(counter_steps(events, Ok(10)))])
       #(statuses(report), receive_all(events, []))
       |> should
@@ -42,14 +46,14 @@ pub fn tests() {
     }),
 
     it("does not run the setup when no scenario runs", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
         runner.new([
           counter_feature(counter_steps(events, Ok(10))),
-          describe("plain", [it("passes", fn() { Ok(matchers.succeed()) })]),
+          describe("plain", [it("passes", fn() { Ok(succeed()) })]),
         ])
-        |> runner.filter_tests(is_unit)
-        |> runner.silent()
+        |> filter_tests(is_unit)
+        |> silent()
         |> runner.run()
       #(statuses(report), receive_all(events, []))
       |> should
@@ -58,7 +62,7 @@ pub fn tests() {
     }),
 
     it("a setup error gives SetupFailed to each scenario", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
         run([counter_feature(counter_steps(events, Error("no counter")))])
       #(failures(report), receive_all(events, []))
@@ -81,7 +85,7 @@ pub fn tests() {
           registry: steps.new(initial: 7),
           name: "start",
           tags: [],
-          tests: [steps.Node(unit_context.it("gets 7", is_7))],
+          tests: [Node(unit_context.it("gets 7", is_7))],
         ),
       ])
       |> statuses
@@ -91,14 +95,14 @@ pub fn tests() {
     }),
 
     it("to_suite gives each test the value of the setup", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
         run([
           steps.to_suite(
             registry: counter_steps(events, Ok(7)),
             name: "start",
             tags: [],
-            tests: [steps.Node(unit_context.it("gets 7", is_7))],
+            tests: [Node(unit_context.it("gets 7", is_7))],
           ),
         ])
       #(statuses(report), receive_all(events, []))
@@ -115,26 +119,22 @@ pub fn tests() {
       // before_each. The setup runs one time; before_each runs before each
       // of the four tests. The tests
       // directly in the suite run before the tests of its groups.
-      let events = process.new_subject()
+      let events = new_subject()
       let registry = counter_steps(events, Ok(10))
       let report =
         run([
           steps.to_suite(registry: registry, name: "Shop", tags: [], tests: [
-            steps.Node(
-              unit_context.before_each(fn(value) {
-                record_before_each(events, value)
-              }),
-            ),
+            Node(before_each(fn(value) { record_before_each(events, value) })),
             steps.Feature(counter_parsed("Cart")),
-            steps.Scenarios(counter_parsed("Stock")),
-            steps.Group(name: "Billing", tags: ["billing"], tests: [
+            Scenarios(counter_parsed("Stock")),
+            Group(name: "Billing", tags: ["billing"], tests: [
               steps.Feature(counter_parsed("Invoice")),
             ]),
-            steps.Node(unit_context.it("gets 10", is_10)),
+            Node(unit_context.it("gets 10", is_10)),
           ]),
         ])
       #(
-        list.map(types.report_tests(report), full_name_status_and_tags),
+        map(report_tests(report), full_name_status_and_tags),
         receive_all(events, []),
       )
       |> should
@@ -160,11 +160,11 @@ pub fn tests() {
     }),
 
     it("two registries in two joined suites each set up their own", fn() {
-      let cart_events = process.new_subject()
-      let stock_events = process.new_subject()
+      let cart_events = new_subject()
+      let stock_events = new_subject()
       let report =
         run([
-          suite.join(name: "all", suites: [
+          join(name: "all", suites: [
             steps.to_suite(
               registry: counter_steps(cart_events, Ok(10)),
               name: "Cart suite",
@@ -204,7 +204,7 @@ pub fn tests() {
         // The nearest misuse that compiles: both Features under the registry
         // of the counter. The Feature of the shop uses steps that only another
         // registry has, so its scenario fails; it does not run silently.
-        let events = process.new_subject()
+        let events = new_subject()
         let report =
           run([
             steps.to_suite(
@@ -217,7 +217,7 @@ pub fn tests() {
               ],
             ),
           ])
-        list.map(types.report_tests(report), full_name_status_and_messages)
+        map(report_tests(report), full_name_status_and_messages)
         |> should
         |> be_equal([
           #(["Shop", "Cart", "adds one"], Passed, []),
@@ -230,13 +230,13 @@ pub fn tests() {
     ),
 
     it("discover.to_suite runs the setup once for all files", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       write_counter_file("setup_a")
       write_counter_file("setup_b")
       let report =
         run([
-          discover.features("test/tmp/features/setup_[ab].feature")
-          |> discover.with_registry(counter_steps(events, Ok(10)))
+          features("test/tmp/features/setup_[ab].feature")
+          |> with_registry(counter_steps(events, Ok(10)))
           |> discover.to_suite("Features"),
         ])
       #(statuses(report), receive_all(events, []))
@@ -254,19 +254,19 @@ pub fn tests() {
     }),
 
     it("discover.to_suite runs a parse error test without the setup", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       write_counter_file("setup_good")
-      let _ = file.write("test/tmp/features/setup_bad.feature", "NOT\n")
+      let _ = write("test/tmp/features/setup_bad.feature", "NOT\n")
       let report =
         runner.new([
-          discover.features("test/tmp/features/setup_{good,bad}.feature")
-          |> discover.with_registry(counter_steps(events, Ok(10)))
+          features("test/tmp/features/setup_{good,bad}.feature")
+          |> with_registry(counter_steps(events, Ok(10)))
           |> discover.to_suite("Features"),
         ])
-        |> runner.filter_tests(is_unit)
-        |> runner.silent()
+        |> filter_tests(is_unit)
+        |> silent()
         |> runner.run()
-      #(list.map(statuses(report), status_of), receive_all(events, []))
+      #(map(statuses(report), status_of), receive_all(events, []))
       |> should
       |> be_equal(#([Failed], []))
       |> or_fail_with("the parse error should fail without the setup")
@@ -279,7 +279,7 @@ fn counter_steps(
   events: Subject(String),
   start: Result(Int, String),
 ) -> StepRegistry(Int) {
-  steps.new_with_setup(
+  new_with_setup(
     setup: fn() { send_and_give(events, start) },
     teardown: fn(value: Int) { send_teardown(events, value) },
   )
@@ -305,16 +305,14 @@ fn counter_feature(registry: StepRegistry(Int)) -> TestSuite {
 
 /// The parsed Feature named `name` with one scenario.
 fn counter_parsed(name: String) -> gherkin_types.Feature {
-  let assert Ok(parsed) = parser.parse_string(counter_text(name))
+  let assert Ok(parsed) = parse_string(counter_text(name))
   parsed
 }
 
 /// A Feature whose step only another registry has.
 fn shop_parsed() -> gherkin_types.Feature {
   let assert Ok(parsed) =
-    parser.parse_string(
-      "Feature: Shelf\nScenario: opens\n  Given the shop opens\n",
-    )
+    parse_string("Feature: Shelf\nScenario: opens\n  Given the shop opens\n")
   parsed
 }
 
@@ -322,7 +320,7 @@ fn record_before_each(
   events: Subject(String),
   value: Int,
 ) -> Result(Int, String) {
-  process.send(events, "before_each")
+  send(events, "before_each")
   Ok(value)
 }
 
@@ -336,16 +334,16 @@ fn is_10(value: Int) {
 fn full_name_status_and_tags(
   result: TestResult,
 ) -> #(List(String), Status, List(String)) {
-  #(types.full_name(result.groups, result.name), result.status, result.tags)
+  #(full_name(result.groups, result.name), result.status, result.tags)
 }
 
 fn full_name_status_and_messages(
   result: TestResult,
 ) -> #(List(String), Status, List(String)) {
   #(
-    types.full_name(result.groups, result.name),
+    full_name(result.groups, result.name),
     result.status,
-    list.map(result.failures, failure_message),
+    map(result.failures, failure_message),
   )
 }
 
@@ -360,8 +358,7 @@ fn counter_text(name: String) -> String {
 }
 
 fn write_counter_file(name: String) -> Nil {
-  let _ =
-    file.write("test/tmp/features/" <> name <> ".feature", counter_text(name))
+  let _ = write("test/tmp/features/" <> name <> ".feature", counter_text(name))
   Nil
 }
 
@@ -377,12 +374,12 @@ fn keep(value: Int, _context: StepContext) -> Result(Int, String) {
 }
 
 fn add(value: Int, context: StepContext) -> Result(Int, String) {
-  use amount <- result.try(steps.get_int(context.captures, 0))
+  use amount <- result.try(get_int(context.captures, 0))
   Ok(value + amount)
 }
 
 fn counter_is(value: Int, context: StepContext) {
-  use expected <- result.try(steps.get_int(context.captures, 0))
+  use expected <- result.try(get_int(context.captures, 0))
   value
   |> should
   |> be_equal(expected)
@@ -393,12 +390,12 @@ fn send_and_give(
   events: Subject(String),
   start: Result(Int, String),
 ) -> Result(Int, String) {
-  process.send(events, "setup")
+  send(events, "setup")
   start
 }
 
 fn send_teardown(events: Subject(String), value: Int) -> Result(Nil, String) {
-  process.send(events, "teardown got " <> int.to_string(value))
+  send(events, "teardown got " <> to_string(value))
   Ok(Nil)
 }
 
@@ -409,10 +406,10 @@ fn is_unit(info: TestInfo) -> Bool {
   }
 }
 
-fn run(suites: List(TestSuite)) -> types.RunReport {
+fn run(suites: List(TestSuite)) -> RunReport {
   runner.new(suites)
-  |> runner.max_concurrency(1)
-  |> runner.silent()
+  |> max_concurrency(1)
+  |> silent()
   |> runner.run()
 }
 
@@ -420,8 +417,8 @@ fn failure(message: String) -> AssertionFailure {
   AssertionFailure(operator: "context setup", message: message, payload: None)
 }
 
-fn statuses(report: types.RunReport) -> List(#(List(String), Status)) {
-  list.map(types.report_tests(report), full_name_and_status)
+fn statuses(report: RunReport) -> List(#(List(String), Status)) {
+  map(report_tests(report), full_name_and_status)
 }
 
 fn status_of(entry: #(List(String), Status)) -> Status {
@@ -429,27 +426,27 @@ fn status_of(entry: #(List(String), Status)) -> Status {
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(types.full_name(result.groups, result.name), result.status)
+  #(full_name(result.groups, result.name), result.status)
 }
 
 fn failures(
-  report: types.RunReport,
+  report: RunReport,
 ) -> List(#(List(String), Status, List(AssertionFailure))) {
-  list.map(types.report_tests(report), full_name_status_and_failures)
+  map(report_tests(report), full_name_status_and_failures)
 }
 
 fn full_name_status_and_failures(
   result: TestResult,
 ) -> #(List(String), Status, List(AssertionFailure)) {
-  #(types.full_name(result.groups, result.name), result.status, result.failures)
+  #(full_name(result.groups, result.name), result.status, result.failures)
 }
 
 fn receive_all(
   subject: Subject(String),
   received_rev: List(String),
 ) -> List(String) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(item) -> receive_all(subject, [item, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }

@@ -15,7 +15,7 @@
 ////
 //// ## Example
 ////
-//// ### Format one and a half seconds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/timing/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Format one and a half seconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -30,8 +30,8 @@
 //// }
 //// ```
 
-import gleam/float
-import gleam/int
+import gleam/float.{round}
+import gleam/int.{to_float, to_string}
 
 // ============================================================================
 // Public API
@@ -47,7 +47,7 @@ import gleam/int
 ///
 /// ## Example
 ///
-/// ### Format a duration in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/timing/format_duration_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a duration in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/format_duration_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -80,7 +80,7 @@ pub fn format_duration_ms(duration_ms duration_ms: Int) -> String {
     ms if ms <= 0 -> "0ms"
 
     // Under 1 second: show milliseconds
-    ms if ms < 1000 -> int.to_string(ms) <> "ms"
+    ms if ms < 1000 -> to_string(ms) <> "ms"
 
     // Under 1 minute: show seconds with one decimal
     ms if ms < 60_000 -> format_seconds(ms)
@@ -100,7 +100,7 @@ pub fn format_duration_ms(duration_ms duration_ms: Int) -> String {
 ///
 /// ## Examples
 ///
-/// ### Format a duration in microseconds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/timing/format_duration_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a duration in microseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/format_duration_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -143,7 +143,7 @@ pub fn format_duration_us(duration_us duration_us: Int) -> String {
 ///
 /// ## Example
 ///
-/// ### Read the monotonic clock in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/timing/now_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the monotonic clock in milliseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/now_ms.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -175,7 +175,7 @@ pub fn now_ms() -> Int {
 ///
 /// ## Example
 ///
-/// ### Read the monotonic clock in microseconds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/timing/now_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the monotonic clock in microseconds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/timing/now_us.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -206,12 +206,12 @@ pub fn now_us() -> Int {
 // ============================================================================
 
 fn format_sub_millisecond(us: Int) -> String {
-  let ms_float = int.to_float(us) /. 1000.0
+  let ms_float = to_float(us) /. 1000.0
   format_float_one_decimal(ms_float) <> "ms"
 }
 
 fn format_seconds(ms: Int) -> String {
-  let seconds_float = int.to_float(ms) /. 1000.0
+  let seconds_float = to_float(ms) /. 1000.0
   format_float_one_decimal(seconds_float) <> "s"
 }
 
@@ -221,8 +221,8 @@ fn format_minutes_seconds(ms: Int) -> String {
   let seconds = total_seconds % 60
 
   case seconds {
-    0 -> int.to_string(minutes) <> "m"
-    s -> int.to_string(minutes) <> "m " <> int.to_string(s) <> "s"
+    0 -> to_string(minutes) <> "m"
+    s -> to_string(minutes) <> "m " <> to_string(s) <> "s"
   }
 }
 
@@ -232,16 +232,16 @@ fn format_hours_minutes(ms: Int) -> String {
   let minutes = total_minutes % 60
 
   case minutes {
-    0 -> int.to_string(hours) <> "h"
-    m -> int.to_string(hours) <> "h " <> int.to_string(m) <> "m"
+    0 -> to_string(hours) <> "h"
+    m -> to_string(hours) <> "h " <> to_string(m) <> "m"
   }
 }
 
 /// The value with one decimal place, rounded. The callers never pass a
 /// negative value.
 fn format_float_one_decimal(value: Float) -> String {
-  let tenths = float.round(value *. 10.0)
-  int.to_string(tenths / 10) <> "." <> int.to_string(tenths % 10)
+  let tenths = round(value *. 10.0)
+  to_string(tenths / 10) <> "." <> to_string(tenths % 10)
 }
 
 // ============================================================================

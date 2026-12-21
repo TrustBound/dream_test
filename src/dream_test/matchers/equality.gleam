@@ -5,7 +5,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -23,7 +23,7 @@ import dream_test/types.{
   type MatchResult, AssertionFailure, EqualityFailure, MatchFailed, MatchOk,
 }
 import gleam/option.{Some}
-import gleam/string
+import gleam/string.{inspect}
 
 /// Assert that a value equals the expected value.
 ///
@@ -32,7 +32,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that two values are equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/be_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -67,32 +67,13 @@ pub fn be_equal(
   }
 }
 
-fn check_equal(actual: a, expected: a) -> MatchResult(a) {
-  case actual == expected {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        EqualityFailure(
-          actual: inspect_value(actual),
-          expected: inspect_value(expected),
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_equal",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a value does not equal the unexpected value.
 ///
 /// Uses Gleam's structural inequality (`!=`).
 ///
 /// ## Example
 ///
-/// ### Assert that two values are not equal <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/equality/not_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that two values are not equal <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/equality/not_equal.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{not_equal, or_fail_with, should}
@@ -127,6 +108,25 @@ pub fn not_equal(
   }
 }
 
+fn check_equal(actual: a, expected: a) -> MatchResult(a) {
+  case actual == expected {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        EqualityFailure(
+          actual: inspect_value(actual),
+          expected: inspect_value(expected),
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_equal",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
 fn check_not_equal(actual: a, unexpected: a) -> MatchResult(a) {
   case actual != unexpected {
     True -> MatchOk(actual)
@@ -147,5 +147,5 @@ fn check_not_equal(actual: a, unexpected: a) -> MatchResult(a) {
 }
 
 fn inspect_value(value: a) -> String {
-  string.inspect(value)
+  inspect(value)
 }

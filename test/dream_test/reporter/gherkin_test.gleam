@@ -1,91 +1,23 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/gherkin
-import dream_test/types
+import dream_test/reporters/gherkin.{
+  format, format_scenarios, is_gherkin_result, report,
+}
+import dream_test/types.{
+  type AssertionFailure, type FailurePayload, type Status, type TestResult,
+  AssertionFailed, AssertionFailure, AssertionOk, BooleanFailure,
+  EqualityFailure, Failed, GherkinScenario, Passed, Pending, SetupFailed,
+  Skipped, SnapshotFailure, StepFailure, TestResult, TimedOut, Unit,
+}
 import dream_test/unit.{describe, group, it}
 import fixtures/test_results.{report_of, report_with_cleanup_failure}
-import gleam/list
-import gleam/option.{type Option, None, Some}
-
-fn scenario(
-  groups: List(String),
-  name: String,
-  status: types.Status,
-  failures: List(types.AssertionFailure),
-) -> types.TestResult {
-  types.TestResult(
-    name: name,
-    groups: groups,
-    status: status,
-    duration_ms: 0,
-    tags: [],
-    failures: failures,
-    kind: types.GherkinScenario(
-      scenario_id: "id",
-      feature: option.from_result(list.last(groups)),
-      rule: None,
-    ),
-  )
-}
-
-/// A passed scenario under the groups `groups` that is in no Feature.
-fn scenario_without_feature(
-  groups: List(String),
-  name: String,
-) -> types.TestResult {
-  types.TestResult(
-    ..scenario(groups, name, types.Passed, []),
-    kind: types.GherkinScenario(scenario_id: "id", feature: None, rule: None),
-  )
-}
-
-/// A passed scenario inside the Rule `rule`, under the groups `groups`.
-fn scenario_in_rule(
-  groups: List(String),
-  rule: String,
-  name: String,
-) -> types.TestResult {
-  types.TestResult(
-    ..scenario(list.append(groups, [rule]), name, types.Passed, []),
-    kind: types.GherkinScenario(
-      scenario_id: "id",
-      feature: option.from_result(list.last(groups)),
-      rule: Some(rule),
-    ),
-  )
-}
-
-fn failure(
-  message: String,
-  payload: Option(types.FailurePayload),
-) -> types.AssertionFailure {
-  types.AssertionFailure(operator: "check", message: message, payload: payload)
-}
-
-/// Two features, one scenario of each status.
-fn every_status() -> List(types.TestResult) {
-  [
-    scenario(["Cart"], "adds", types.Passed, []),
-    scenario(["Cart"], "removes", types.Failed, [
-      failure("bad", Some(types.EqualityFailure(actual: "1", expected: "2"))),
-      failure("", Some(types.BooleanFailure(actual: True, expected: False))),
-      failure("", None),
-    ]),
-    scenario(["Cart"], "empties", types.Skipped, []),
-    scenario(["Checkout"], "pays", types.Pending, []),
-    scenario(["Checkout"], "waits", types.TimedOut, [
-      failure("too slow", None),
-    ]),
-    scenario(["Checkout"], "ships", types.SetupFailed, [
-      failure("no db", None),
-    ]),
-  ]
-}
+import gleam/list.{append, last}
+import gleam/option.{type Option, None, Some, from_result}
 
 pub fn tests() {
   describe("dream_test/reporters/gherkin", [
     it("format_scenarios prints a Rule heading under its Feature", fn() {
-      gherkin.format_scenarios([
-        scenario(["Suite", "F"], "Outside", types.Passed, []),
+      format_scenarios([
+        scenario(["Suite", "F"], "Outside", Passed, []),
         scenario_in_rule(["Suite", "F"], "Rule: A", "One"),
         scenario_in_rule(["Suite", "F"], "Rule: A", "Two"),
         scenario_in_rule(["Suite", "F"], "Rule: B", "Three"),
@@ -112,8 +44,8 @@ Rule: D
     }),
 
     it("format_scenarios prints a Feature named like a Rule as a Feature", fn() {
-      gherkin.format_scenarios([
-        scenario(["Rule: refunds"], "Paying back", types.Passed, []),
+      format_scenarios([
+        scenario(["Rule: refunds"], "Paying back", Passed, []),
       ])
       |> should
       |> be_equal("Feature: Rule: refunds\n  Scenario: Paying back ✓\n")
@@ -122,51 +54,51 @@ Rule: D
 
     it("is_gherkin_result is false for non-gherkin kinds", fn() {
       let result =
-        types.TestResult(
+        TestResult(
           name: "t",
           groups: ["suite"],
-          status: types.Passed,
+          status: Passed,
           duration_ms: 1,
           tags: [],
           failures: [],
-          kind: types.Unit,
+          kind: Unit,
         )
-      case gherkin.is_gherkin_result(result) {
+      case is_gherkin_result(result) {
         True ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "gherkin.is_gherkin_result",
               message: "expected false for Unit tests",
               payload: None,
             )),
           )
-        False -> Ok(types.AssertionOk)
+        False -> Ok(AssertionOk)
       }
     }),
 
     it("format emits some text for a list (even if empty)", fn() {
-      let out = gherkin.format(report_of([]))
+      let out = format(report_of([]))
       case out == "" {
         True ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "gherkin.format",
               message: "expected non-empty output",
               payload: None,
             )),
           )
-        False -> Ok(types.AssertionOk)
+        False -> Ok(AssertionOk)
       }
     }),
 
     it("report does not crash", fn() {
       let write = fn(_s: String) { Nil }
-      gherkin.report(report_of([]), write)
-      Ok(types.AssertionOk)
+      report(report_of([]), write)
+      Ok(AssertionOk)
     }),
 
     it("is_gherkin_result is true for a Gherkin scenario", fn() {
-      gherkin.is_gherkin_result(scenario(["F"], "s", types.Passed, []))
+      is_gherkin_result(scenario(["F"], "s", Passed, []))
       |> should
       |> be_equal(True)
       |> or_fail_with("a GherkinScenario result is a Gherkin result")
@@ -174,9 +106,9 @@ Rule: D
 
     group("format", [
       it("writes the hook failures before the summary", fn() {
-        gherkin.format(
+        format(
           report_with_cleanup_failure([
-            scenario(["Cart"], "adds", types.Passed, []),
+            scenario(["Cart"], "adds", Passed, []),
           ]),
         )
         |> should
@@ -194,7 +126,7 @@ Rule: D
       }),
 
       it("writes every status and the failures", fn() {
-        gherkin.format(report_of(every_status()))
+        format(report_of(every_status()))
         |> should
         |> be_equal(
           "Feature: Cart\n"
@@ -225,7 +157,7 @@ Rule: D
       }),
 
       it("writes no heading for a scenario with no Feature and no group", fn() {
-        gherkin.format(report_of([scenario([], "alone", types.Passed, [])]))
+        format(report_of([scenario([], "alone", Passed, [])]))
         |> should
         |> be_equal(
           "Scenario: alone ✓\n"
@@ -238,7 +170,7 @@ Rule: D
       }),
 
       it("writes the groups of a scenario in no Feature as its heading", fn() {
-        gherkin.format_scenarios([
+        format_scenarios([
           scenario_without_feature(["Shop", "Billing"], "pays"),
         ])
         |> should
@@ -247,10 +179,10 @@ Rule: D
       }),
 
       it("writes the groups of a unit test as its heading", fn() {
-        gherkin.format_scenarios([
-          types.TestResult(
-            ..scenario(["math", "add"], "sums", types.Passed, []),
-            kind: types.Unit,
+        format_scenarios([
+          TestResult(
+            ..scenario(["math", "add"], "sums", Passed, []),
+            kind: Unit,
           ),
         ])
         |> should
@@ -259,9 +191,9 @@ Rule: D
       }),
 
       it("format_scenarios writes the scenarios without a summary", fn() {
-        gherkin.format_scenarios([
-          scenario(["Cart"], "adds", types.Passed, []),
-          scenario(["Cart"], "removes", types.Failed, [failure("bad", None)]),
+        format_scenarios([
+          scenario(["Cart"], "adds", Passed, []),
+          scenario(["Cart"], "removes", Failed, [failure("bad", None)]),
         ])
         |> should
         |> be_equal(
@@ -276,11 +208,11 @@ Rule: D
       }),
 
       it("puts each line of a message or step under its first line", fn() {
-        gherkin.format_scenarios([
-          scenario(["Cart"], "misses", types.Failed, [
+        format_scenarios([
+          scenario(["Cart"], "misses", Failed, [
             failure(
               "No recording matches GET /a\nNearest recording: a.json\n  origin:\n\n  - x\r\n  + y",
-              Some(types.StepFailure(
+              Some(StepFailure(
                 keyword: "Then",
                 text: "the text is\nlong",
                 file: None,
@@ -311,19 +243,16 @@ Rule: D
       }),
 
       it("format_scenarios gives no text for no results", fn() {
-        gherkin.format_scenarios([])
+        format_scenarios([])
         |> should
         |> be_equal("")
         |> or_fail_with("no results should give no text")
       }),
 
       it("shows the duration of a slow scenario", fn() {
-        gherkin.format(
+        format(
           report_of([
-            types.TestResult(
-              ..scenario(["F"], "slow", types.Passed, []),
-              duration_ms: 1500,
-            ),
+            TestResult(..scenario(["F"], "slow", Passed, []), duration_ms: 1500),
           ]),
         )
         |> should
@@ -340,25 +269,22 @@ Rule: D
       it("names the step, its file and its line before the message", fn() {
         // Arrange
         let failed =
-          types.AssertionFailure(
+          AssertionFailure(
             operator: "be_equal",
             message: "the total should match",
-            payload: Some(types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "Then",
               text: "the total is 15.00",
               file: Some("test/cart.feature"),
               line: Some(7),
-              cause: Some(types.EqualityFailure(
-                actual: "14.0",
-                expected: "15.0",
-              )),
+              cause: Some(EqualityFailure(actual: "14.0", expected: "15.0")),
             )),
           )
 
         // Act
         let text =
-          gherkin.format_scenarios([
-            scenario(["Cart"], "totals", types.Failed, [failed]),
+          format_scenarios([
+            scenario(["Cart"], "totals", Failed, [failed]),
           ])
 
         // Assert
@@ -379,10 +305,10 @@ Rule: D
       it("names the step with the place that is known", fn() {
         // Arrange
         let step_failure = fn(file, line) {
-          types.AssertionFailure(
+          AssertionFailure(
             operator: "step",
             message: "Undefined step: When I pay",
-            payload: Some(types.StepFailure(
+            payload: Some(StepFailure(
               keyword: "When",
               text: "I pay",
               file: file,
@@ -394,8 +320,8 @@ Rule: D
 
         // Act
         let text =
-          gherkin.format_scenarios([
-            scenario(["Cart"], "pays", types.Failed, [
+          format_scenarios([
+            scenario(["Cart"], "pays", Failed, [
               step_failure(None, Some(4)),
               step_failure(Some("pay.feature"), None),
               step_failure(None, None),
@@ -426,7 +352,7 @@ Rule: D
         let failed =
           failure(
             "the receipt should match",
-            Some(types.SnapshotFailure(
+            Some(SnapshotFailure(
               actual: "a\nB",
               expected: "a\nb",
               snapshot_path: "r.snap",
@@ -436,8 +362,8 @@ Rule: D
 
         // Act
         let text =
-          gherkin.format_scenarios([
-            scenario(["Cart"], "prints", types.Failed, [failed]),
+          format_scenarios([
+            scenario(["Cart"], "prints", Failed, [failed]),
           ])
 
         // Assert
@@ -462,7 +388,7 @@ Rule: D
         let failed =
           failure(
             "",
-            Some(types.SnapshotFailure(
+            Some(SnapshotFailure(
               actual: "",
               expected: "",
               snapshot_path: "r.snap",
@@ -472,8 +398,8 @@ Rule: D
 
         // Act
         let text =
-          gherkin.format_scenarios([
-            scenario(["Cart"], "prints", types.Failed, [failed]),
+          format_scenarios([
+            scenario(["Cart"], "prints", Failed, [failed]),
           ])
 
         // Assert
@@ -491,15 +417,12 @@ Rule: D
       it("shows an equality failure of more than one line as a diff", fn() {
         // Arrange
         let failed =
-          failure(
-            "",
-            Some(types.EqualityFailure(actual: "x\nz", expected: "x\ny")),
-          )
+          failure("", Some(EqualityFailure(actual: "x\nz", expected: "x\ny")))
 
         // Act
         let text =
-          gherkin.format_scenarios([
-            scenario(["Cart"], "compares", types.Failed, [failed]),
+          format_scenarios([
+            scenario(["Cart"], "compares", Failed, [failed]),
           ])
 
         // Assert
@@ -519,4 +442,76 @@ Rule: D
       }),
     ]),
   ])
+}
+
+fn scenario(
+  groups: List(String),
+  name: String,
+  status: Status,
+  failures: List(AssertionFailure),
+) -> TestResult {
+  TestResult(
+    name: name,
+    groups: groups,
+    status: status,
+    duration_ms: 0,
+    tags: [],
+    failures: failures,
+    kind: GherkinScenario(
+      scenario_id: "id",
+      feature: from_result(last(groups)),
+      rule: None,
+    ),
+  )
+}
+
+/// A passed scenario under the groups `groups` that is in no Feature.
+fn scenario_without_feature(groups: List(String), name: String) -> TestResult {
+  TestResult(
+    ..scenario(groups, name, Passed, []),
+    kind: GherkinScenario(scenario_id: "id", feature: None, rule: None),
+  )
+}
+
+/// A passed scenario inside the Rule `rule`, under the groups `groups`.
+fn scenario_in_rule(
+  groups: List(String),
+  rule: String,
+  name: String,
+) -> TestResult {
+  TestResult(
+    ..scenario(append(groups, [rule]), name, Passed, []),
+    kind: GherkinScenario(
+      scenario_id: "id",
+      feature: from_result(last(groups)),
+      rule: Some(rule),
+    ),
+  )
+}
+
+fn failure(
+  message: String,
+  payload: Option(FailurePayload),
+) -> AssertionFailure {
+  AssertionFailure(operator: "check", message: message, payload: payload)
+}
+
+/// Two features, one scenario of each status.
+fn every_status() -> List(TestResult) {
+  [
+    scenario(["Cart"], "adds", Passed, []),
+    scenario(["Cart"], "removes", Failed, [
+      failure("bad", Some(EqualityFailure(actual: "1", expected: "2"))),
+      failure("", Some(BooleanFailure(actual: True, expected: False))),
+      failure("", None),
+    ]),
+    scenario(["Cart"], "empties", Skipped, []),
+    scenario(["Checkout"], "pays", Pending, []),
+    scenario(["Checkout"], "waits", TimedOut, [
+      failure("too slow", None),
+    ]),
+    scenario(["Checkout"], "ships", SetupFailed, [
+      failure("no db", None),
+    ]),
+  ]
 }

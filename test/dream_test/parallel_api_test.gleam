@@ -1,9 +1,9 @@
-import dream_test/concurrency_probe.{type Probe}
+import dream_test/concurrency_probe.{type Probe, peak, start}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/runner
-import dream_test/types.{type Status, Passed}
+import dream_test/runner.{default_timeout_ms, max_concurrency, new}
+import dream_test/types.{type Status, type TestResult, Passed, report_tests}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 
 pub fn tests() {
   describe("dream_test/parallel", [
@@ -14,27 +14,27 @@ pub fn tests() {
       // runner runs the tests one by one, the first test times out instead
       // of the whole test. The serial run must never run two tests at the
       // same time.
-      let parallel_probe = concurrency_probe.start(4)
+      let parallel_probe = start(4)
       let par_results =
-        runner.new([probe_suite(parallel_probe)])
-        |> runner.max_concurrency(4)
-        |> runner.default_timeout_ms(2000)
+        new([probe_suite(parallel_probe)])
+        |> max_concurrency(4)
+        |> default_timeout_ms(2000)
         |> runner.run()
-        |> types.report_tests
+        |> report_tests
 
-      let serial_probe = concurrency_probe.start(1)
+      let serial_probe = start(1)
       let serial_results =
-        runner.new([probe_suite(serial_probe)])
-        |> runner.max_concurrency(1)
+        new([probe_suite(serial_probe)])
+        |> max_concurrency(1)
         |> runner.run()
-        |> types.report_tests
+        |> report_tests
 
       #(
-        list.map(par_results, fn(r) { r.name }),
+        map(par_results, fn(r) { r.name }),
         statuses(par_results),
-        concurrency_probe.peak(parallel_probe),
+        peak(parallel_probe),
         statuses(serial_results),
-        concurrency_probe.peak(serial_probe),
+        peak(serial_probe),
       )
       |> should
       |> be_equal(#(
@@ -60,6 +60,6 @@ fn probe_suite(probe: Probe) {
   ])
 }
 
-fn statuses(results: List(types.TestResult)) -> List(Status) {
-  list.map(results, fn(r) { r.status })
+fn statuses(results: List(TestResult)) -> List(Status) {
+  map(results, fn(r) { r.status })
 }

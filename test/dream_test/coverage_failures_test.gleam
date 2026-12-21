@@ -11,9 +11,9 @@ import dream_test/coverage.{
   ModuleAlreadyMeasured, ModuleNotAnalysed, ModuleNotBuilt,
   ModuleNotInstrumented, ModuleNotLoaded, NativeCoverageUnsupported, NoDebugInfo,
   NotInstrumented, OldCodeInUse, OnLoadFailed, RecompileFailed,
-  SessionAlreadyFinished,
+  SessionAlreadyFinished, finish, new, no_lcov, start,
 }
-import dream_test/coverage/report.{type CoverageReport}
+import dream_test/coverage/report.{type CoverageReport, files}
 import dream_test/coverage_child_support.{
   child_project, run_in_child, run_in_embedded_child,
 }
@@ -26,119 +26,8 @@ import dream_test/file.{write}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, group, it}
 import gleam/dynamic.{type Dynamic}
-import gleam/list
+import gleam/list.{map}
 import gleam/result
-
-/// The start of a measurement of no modules, in a runtime with the given
-/// facts. Only its error is used.
-@external(erlang, "dream_test_coverage_project_ffi", "start_measuring_for")
-fn start_measuring_for(
-  supported: Bool,
-  compiler_loaded: Bool,
-  otp_release: String,
-  emulator_flavor: String,
-) -> Result(Dynamic, CoverageError)
-
-/// Finish `session`, and start a second run with `config` at the moment the
-/// line counters of `session` are read. Returns what the second start
-/// returned.
-@external(erlang, "dream_test_coverage_project_ffi", "start_while_finishing")
-fn start_while_finishing(
-  session: CoverageSession,
-  config: CoverageConfig,
-) -> Result(CoverageSession, CoverageError)
-
-/// Call `work` in a new process, and wait until that process ends.
-@external(erlang, "dream_test_coverage_project_ffi", "call_in_ended_process")
-fn call_in_ended_process(work: fn() -> a) -> a
-
-fn start_in_ended_process(
-  config: CoverageConfig,
-) -> Result(CoverageSession, CoverageError) {
-  call_in_ended_process(fn() { coverage.start(config) })
-}
-
-fn measured_source_paths(coverage_report: CoverageReport) -> List(String) {
-  list.map(report.files(coverage_report), report.source_path)
-}
-
-fn measuring_error(
-  result: Result(Dynamic, CoverageError),
-) -> Result(CoverageError, String) {
-  case result {
-    Error(error) -> Ok(error)
-    Ok(_) -> Error("expected the measurement not to start")
-  }
-}
-
-fn start_error(
-  result: Result(CoverageSession, CoverageError),
-) -> Result(CoverageError, String) {
-  case result {
-    Error(error) -> Ok(error)
-    Ok(_) -> Error("expected start to fail")
-  }
-}
-
-fn finish_error(
-  result: Result(a, CoverageError),
-) -> Result(CoverageError, String) {
-  case result {
-    Error(error) -> Ok(error)
-    Ok(_) -> Error("expected finish to fail")
-  }
-}
-
-/// The error with its raw Erlang term removed, for errors whose raw term
-/// holds an absolute path or a process id.
-fn without_raw(error: CoverageError) -> CoverageError {
-  case error {
-    ModuleNotInstrumented(module_name, source_path, cause, _raw) ->
-      ModuleNotInstrumented(module_name, source_path, cause, "")
-    ModuleNotAnalysed(module_name, source_path, cause, _raw) ->
-      ModuleNotAnalysed(module_name, source_path, cause, "")
-    other -> other
-  }
-}
-
-/// Create a project with one module, compiled with `kind` debug
-/// information, and start coverage on it.
-fn start_on_compiled_module(
-  name: String,
-  file: String,
-  text: String,
-  kind: String,
-) -> Result(CoverageError, String) {
-  let source_directory = project(name)
-  add_source(source_directory, file, text)
-  compile_source(source_directory, file, kind)
-  project_config(source_directory)
-  |> coverage.start()
-  |> start_error()
-  |> result_without_raw()
-}
-
-fn result_without_raw(
-  result: Result(CoverageError, String),
-) -> Result(CoverageError, String) {
-  case result {
-    Ok(error) -> Ok(without_raw(error))
-    Error(message) -> Error(message)
-  }
-}
-
-/// Create a project with one compiled module, and return its source
-/// directory.
-fn compiled_project(name: String, module: String) -> String {
-  let source_directory = project(name)
-  add_source(
-    source_directory,
-    module <> ".erl",
-    "-module(" <> module <> ").\n-export([f/0]).\nf() -> 1.\n",
-  )
-  compile_source(source_directory, module <> ".erl", "debug_info")
-  source_directory
-}
 
 pub fn tests() {
   describe("coverage failures", [
@@ -168,7 +57,7 @@ pub fn tests() {
           "-module(failures_ghost).\n",
         )
         project_config(source_directory)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> should
         |> be_equal(
@@ -185,10 +74,10 @@ pub fn tests() {
         run_in_child(fn() {
           let _ = child_project("dev_root")
           let _ = write("dev/tool.erl", "-module(tool).\n")
-          coverage.new()
+          new()
           |> coverage.source_directory("dev")
-          |> coverage.no_lcov()
-          |> coverage.start()
+          |> no_lcov()
+          |> start()
           |> start_error()
         })
         |> should
@@ -209,7 +98,7 @@ pub fn tests() {
         )
         compile_source(source_directory, "failures_on_load.erl", "debug_info")
         project_config(source_directory)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> should
         |> be_equal(
@@ -231,7 +120,7 @@ pub fn tests() {
         )
         add_damaged_beam(source_directory, "failures_damaged")
         project_config(source_directory)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> should
         |> be_equal(
@@ -253,7 +142,7 @@ pub fn tests() {
             "-module(failures_embedded).\n",
           )
           project_config(source_directory)
-          |> coverage.start()
+          |> start()
           |> start_error()
         })
         |> should
@@ -336,7 +225,7 @@ pub fn tests() {
         load_module("failures_deleted")
         delete_beam(source_directory, "failures_deleted")
         project_config(source_directory)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> result_without_raw()
         |> should
@@ -357,7 +246,7 @@ pub fn tests() {
             compiled_project("other_tool", "failures_other_tool")
           add_line_counters_like_another_tool("failures_other_tool")
           project_config(source_directory)
-          |> coverage.start()
+          |> start()
           |> start_error()
           |> should
           |> be_equal(
@@ -400,7 +289,7 @@ pub fn tests() {
         let process = run_old_code("failures_old_code")
         let result =
           project_config(source_directory)
-          |> coverage.start()
+          |> start()
           |> start_error()
           |> result_without_raw()
         stop_process(process)
@@ -443,9 +332,9 @@ pub fn tests() {
           let source_directory =
             compiled_project("measured_twice", "failures_twice")
           let config = project_config(source_directory)
-          let assert Ok(first) = coverage.start(config)
-          let second = coverage.start(config) |> start_error()
-          let _ = coverage.finish(first)
+          let assert Ok(first) = start(config)
+          let second = start(config) |> start_error()
+          let _ = finish(first)
           second
           |> should
           |> be_equal(
@@ -466,7 +355,7 @@ pub fn tests() {
           let source_directory =
             compiled_project("read_before_release", "failures_read")
           let config = project_config(source_directory)
-          let assert Ok(session) = coverage.start(config)
+          let assert Ok(session) = start(config)
           start_while_finishing(session, config)
           |> start_error()
           |> should
@@ -484,8 +373,8 @@ pub fn tests() {
           compiled_project("ended_process", "failures_ended")
         let config = project_config(source_directory)
         let assert Ok(_ended) = start_in_ended_process(config)
-        coverage.start(config)
-        |> result.try(coverage.finish)
+        start(config)
+        |> result.try(finish)
         |> result.map(measured_source_paths)
         |> should
         |> be_equal(
@@ -502,9 +391,9 @@ pub fn tests() {
             compiled_project("ended_then_taken", "failures_taken")
           let config = project_config(source_directory)
           let assert Ok(ended) = start_in_ended_process(config)
-          let assert Ok(taken) = coverage.start(config)
-          let ended_result = coverage.finish(ended) |> finish_error()
-          let _ = coverage.finish(taken)
+          let assert Ok(taken) = start(config)
+          let ended_result = finish(ended) |> finish_error()
+          let _ = finish(taken)
           ended_result
           |> should
           |> be_equal(Ok(SessionAlreadyFinished))
@@ -535,10 +424,9 @@ pub fn tests() {
       it("returns SessionAlreadyFinished when finish runs twice", fn() {
         let source_directory =
           compiled_project("finished_twice", "failures_finished")
-        let assert Ok(session) =
-          coverage.start(project_config(source_directory))
-        let _ = coverage.finish(session)
-        coverage.finish(session)
+        let assert Ok(session) = start(project_config(source_directory))
+        let _ = finish(session)
+        finish(session)
         |> finish_error()
         |> should
         |> be_equal(Ok(SessionAlreadyFinished))
@@ -546,4 +434,115 @@ pub fn tests() {
       }),
     ]),
   ])
+}
+
+/// The start of a measurement of no modules, in a runtime with the given
+/// facts. Only its error is used.
+@external(erlang, "dream_test_coverage_project_ffi", "start_measuring_for")
+fn start_measuring_for(
+  supported: Bool,
+  compiler_loaded: Bool,
+  otp_release: String,
+  emulator_flavor: String,
+) -> Result(Dynamic, CoverageError)
+
+/// Finish `session`, and start a second run with `config` at the moment the
+/// line counters of `session` are read. Returns what the second start
+/// returned.
+@external(erlang, "dream_test_coverage_project_ffi", "start_while_finishing")
+fn start_while_finishing(
+  session: CoverageSession,
+  config: CoverageConfig,
+) -> Result(CoverageSession, CoverageError)
+
+/// Call `work` in a new process, and wait until that process ends.
+@external(erlang, "dream_test_coverage_project_ffi", "call_in_ended_process")
+fn call_in_ended_process(work: fn() -> a) -> a
+
+fn start_in_ended_process(
+  config: CoverageConfig,
+) -> Result(CoverageSession, CoverageError) {
+  call_in_ended_process(fn() { start(config) })
+}
+
+fn measured_source_paths(coverage_report: CoverageReport) -> List(String) {
+  map(files(coverage_report), report.source_path)
+}
+
+fn measuring_error(
+  result: Result(Dynamic, CoverageError),
+) -> Result(CoverageError, String) {
+  case result {
+    Error(error) -> Ok(error)
+    Ok(_) -> Error("expected the measurement not to start")
+  }
+}
+
+fn start_error(
+  result: Result(CoverageSession, CoverageError),
+) -> Result(CoverageError, String) {
+  case result {
+    Error(error) -> Ok(error)
+    Ok(_) -> Error("expected start to fail")
+  }
+}
+
+fn finish_error(
+  result: Result(a, CoverageError),
+) -> Result(CoverageError, String) {
+  case result {
+    Error(error) -> Ok(error)
+    Ok(_) -> Error("expected finish to fail")
+  }
+}
+
+/// The error with its raw Erlang term removed, for errors whose raw term
+/// holds an absolute path or a process id.
+fn without_raw(error: CoverageError) -> CoverageError {
+  case error {
+    ModuleNotInstrumented(module_name, source_path, cause, _raw) ->
+      ModuleNotInstrumented(module_name, source_path, cause, "")
+    ModuleNotAnalysed(module_name, source_path, cause, _raw) ->
+      ModuleNotAnalysed(module_name, source_path, cause, "")
+    other -> other
+  }
+}
+
+/// Create a project with one module, compiled with `kind` debug
+/// information, and start coverage on it.
+fn start_on_compiled_module(
+  name: String,
+  file: String,
+  text: String,
+  kind: String,
+) -> Result(CoverageError, String) {
+  let source_directory = project(name)
+  add_source(source_directory, file, text)
+  compile_source(source_directory, file, kind)
+  project_config(source_directory)
+  |> start()
+  |> start_error()
+  |> result_without_raw()
+}
+
+fn result_without_raw(
+  result: Result(CoverageError, String),
+) -> Result(CoverageError, String) {
+  case result {
+    Ok(error) -> Ok(without_raw(error))
+    Error(message) -> Error(message)
+  }
+}
+
+/// Create a project with one compiled module, and return its source
+/// directory.
+fn compiled_project(name: String, module: String) -> String {
+  let source_directory = project(name)
+  add_source(
+    source_directory,
+    module <> ".erl",
+    "-module(" <> module <> ").\n-export([f/0]).\nf() -> 1.\n",
+  )
+  compile_source(source_directory, module <> ".erl", "debug_info")
+  source_directory
 }

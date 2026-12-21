@@ -34,6 +34,14 @@ pub fn github_annotations(report: RunReport) -> String {
   |> concat
 }
 
+/// Writes the JSON report to a file, and says where it went.
+pub fn write_json(report: RunReport) -> String {
+  case write(json_path, format(report)) {
+    Ok(Nil) -> "JSON report: " <> json_path <> "\n"
+    Error(error) -> "No JSON report: " <> error_to_string(error) <> "\n"
+  }
+}
+
 fn is_failed(result: TestResult) -> Bool {
   is_failure(result.status)
 }
@@ -46,12 +54,4 @@ fn annotation(result: TestResult) -> String {
 
 fn message(failure: AssertionFailure) -> String {
   failure.message
-}
-
-/// Writes the JSON report to a file, and says where it went.
-pub fn write_json(report: RunReport) -> String {
-  case write(json_path, format(report)) {
-    Ok(Nil) -> "JSON report: " <> json_path <> "\n"
-    Error(error) -> "No JSON report: " <> error_to_string(error) <> "\n"
-  }
 }

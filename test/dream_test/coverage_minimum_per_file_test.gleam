@@ -2,139 +2,43 @@
 //// check, the colours of the table and the failure message. The runner's
 //// output and exit status are in runner_coverage_test.gleam.
 
-import coverage_fixtures/sample
+import coverage_fixtures/sample.{classify}
 import dream_test/coverage.{
-  type CoverageError, type CoverageSession, FilesBelowMinimumPercent,
-  InvalidMinimumPercentPerFile,
+  type CoverageError, type CoverageSession, type FileBelowMinimum,
+  FilesBelowMinimumPercent, InvalidMinimumPercentPerFile, below_minimum_hit,
+  below_minimum_lines_needed, below_minimum_source_path, below_minimum_total,
+  check_minimum_per_file, color, file_below_minimum, finish, minimum,
+  minimum_per_file, minimum_percent, minimum_percent_per_file, no_lcov,
+  source_directory, start,
 }
-import dream_test/coverage/report.{type LineCoverage, LineCoverage}
+import dream_test/coverage/report.{type LineCoverage, LineCoverage, file}
 import dream_test/coverage_project_support.{with_fixture_lock}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/coverage.{RunOutcome} as coverage_reporter
+import dream_test/reporters/coverage.{RunOutcome, render, render_failure} as _
 import dream_test/unit.{describe, group, it}
 import gleam/option.{None, Some}
 import gleam/result
-
-/// A file with `hit` of `total` lines run.
-fn counted_file(path: String, hit: Int, total: Int) {
-  report.file(path, counted_lines(1, hit, total, []))
-}
-
-fn counted_lines(
-  line: Int,
-  hit: Int,
-  total: Int,
-  lines: List(LineCoverage),
-) -> List(LineCoverage) {
-  case line > total {
-    True -> lines
-    False ->
-      counted_lines(line + 1, hit, total, [
-        LineCoverage(line: line, calls: call_count(line, hit)),
-        ..lines
-      ])
-  }
-}
-
-fn call_count(line: Int, hit: Int) -> Int {
-  case line <= hit {
-    True -> 1
-    False -> 0
-  }
-}
-
-fn per_file_config(percent: Float) {
-  coverage.new() |> coverage.minimum_percent_per_file(percent)
-}
-
-/// The start error, or a message when start unexpectedly succeeded.
-fn start_error(
-  result: Result(CoverageSession, CoverageError),
-) -> Result(CoverageError, String) {
-  case result {
-    Error(error) -> Ok(error)
-    Ok(_) -> Error("expected start to fail")
-  }
-}
-
-fn red(text: String) -> String {
-  "\u{1b}[31m" <> text <> "\u{1b}[0m"
-}
-
-fn yellow(text: String) -> String {
-  "\u{1b}[33m" <> text <> "\u{1b}[0m"
-}
-
-fn green(text: String) -> String {
-  "\u{1b}[32m" <> text <> "\u{1b}[0m"
-}
-
-fn colour_report() {
-  report.new([
-    counted_file("src/a_full.gleam", 2, 2),
-    counted_file("src/b_half.gleam", 1, 2),
-    counted_file("src/c_low.gleam", 1, 4),
-  ])
-}
-
-fn render_failure_for(error: CoverageError) -> String {
-  coverage_reporter.render_failure(
-    error: error,
-    outcome: RunOutcome(
-      passed: 3,
-      failed: 0,
-      teardown_failed: 0,
-      setup_stopped: 0,
-      reporters_crashed: 0,
-      no_tests_ran: False,
-      exit_on_failure: True,
-    ),
-  )
-}
-
-/// Measure the fixtures while one test calls
-/// `sample.classify(1)`, then check the per-file minimum of 50.0.
-fn check_fixtures() -> Result(Nil, CoverageError) {
-  let config =
-    coverage.new()
-    |> coverage.source_directory("test/coverage_fixtures")
-    |> coverage.no_lcov()
-    |> coverage.minimum_percent_per_file(50.0)
-  use session <- result.try(coverage.start(config))
-  let _ = sample.classify(1)
-  use coverage_report <- result.try(coverage.finish(session))
-  coverage.check_minimum_per_file(config: config, report: coverage_report)
-}
-
-fn cart_below_minimum() -> coverage.FileBelowMinimum {
-  coverage.file_below_minimum(
-    source_path: "src/app/cart.gleam",
-    hit: 3,
-    total: 10,
-    lines_needed: 5,
-  )
-}
 
 pub fn tests() {
   describe("coverage.minimum_percent_per_file", [
     group("settings", [
       it("new sets no per-file minimum", fn() {
         coverage.new()
-        |> coverage.minimum_per_file()
+        |> minimum_per_file()
         |> should
         |> be_equal(None)
         |> or_fail_with("expected no per-file minimum")
       }),
       it("minimum_per_file returns the value given", fn() {
         per_file_config(70.0)
-        |> coverage.minimum_per_file()
+        |> minimum_per_file()
         |> should
         |> be_equal(Some(70.0))
         |> or_fail_with("expected 70.0")
       }),
       it("does not change the total minimum", fn() {
         per_file_config(70.0)
-        |> coverage.minimum()
+        |> minimum()
         |> should
         |> be_equal(None)
         |> or_fail_with("expected no total minimum")
@@ -143,7 +47,7 @@ pub fn tests() {
     group("start errors", [
       it("returns InvalidMinimumPercentPerFile for a negative minimum", fn() {
         per_file_config(-0.5)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> should
         |> be_equal(Ok(InvalidMinimumPercentPerFile(-0.5)))
@@ -151,7 +55,7 @@ pub fn tests() {
       }),
       it("returns InvalidMinimumPercentPerFile above 100", fn() {
         per_file_config(100.1)
-        |> coverage.start()
+        |> start()
         |> start_error()
         |> should
         |> be_equal(Ok(InvalidMinimumPercentPerFile(100.1)))
@@ -161,28 +65,28 @@ pub fn tests() {
     group("file_below_minimum", [
       it("below_minimum_source_path returns the source path", fn() {
         cart_below_minimum()
-        |> coverage.below_minimum_source_path()
+        |> below_minimum_source_path()
         |> should
         |> be_equal("src/app/cart.gleam")
         |> or_fail_with("expected the source path")
       }),
       it("below_minimum_hit returns the lines that ran", fn() {
         cart_below_minimum()
-        |> coverage.below_minimum_hit()
+        |> below_minimum_hit()
         |> should
         |> be_equal(3)
         |> or_fail_with("expected 3 lines that ran")
       }),
       it("below_minimum_total returns the executable lines", fn() {
         cart_below_minimum()
-        |> coverage.below_minimum_total()
+        |> below_minimum_total()
         |> should
         |> be_equal(10)
         |> or_fail_with("expected 10 executable lines")
       }),
       it("below_minimum_lines_needed returns the lines needed", fn() {
         cart_below_minimum()
-        |> coverage.below_minimum_lines_needed()
+        |> below_minimum_lines_needed()
         |> should
         |> be_equal(5)
         |> or_fail_with("expected 5 lines needed")
@@ -190,7 +94,7 @@ pub fn tests() {
     ]),
     group("check_minimum_per_file", [
       it("passes when no per-file minimum is set", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: coverage.new(),
           report: report.new([counted_file("src/a.gleam", 0, 4)]),
         )
@@ -199,7 +103,7 @@ pub fn tests() {
         |> or_fail_with("expected Ok without a per-file minimum")
       }),
       it("passes when every file equals the minimum or is above it", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: per_file_config(80.0),
           report: report.new([
             counted_file("src/a.gleam", 4, 5),
@@ -211,7 +115,7 @@ pub fn tests() {
         |> or_fail_with("expected 80.0% and 100.0% to pass 80.0")
       }),
       it("passes a file with no executable lines", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: per_file_config(100.0),
           report: report.new([counted_file("src/types.gleam", 0, 0)]),
         )
@@ -220,7 +124,7 @@ pub fn tests() {
         |> or_fail_with("expected a file with no lines to pass")
       }),
       it("lists every file below the minimum, sorted by path", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: per_file_config(80.0),
           report: report.new([
             counted_file("src/z.gleam", 1999, 2500),
@@ -232,13 +136,13 @@ pub fn tests() {
         |> be_equal(
           Error(
             FilesBelowMinimumPercent(minimum_percent: 80.0, files: [
-              coverage.file_below_minimum(
+              file_below_minimum(
                 source_path: "src/a.gleam",
                 hit: 0,
                 total: 3,
                 lines_needed: 3,
               ),
-              coverage.file_below_minimum(
+              file_below_minimum(
                 source_path: "src/z.gleam",
                 hit: 1999,
                 total: 2500,
@@ -250,7 +154,7 @@ pub fn tests() {
         |> or_fail_with("expected a.gleam and z.gleam below 80.0")
       }),
       it("rounds the minimum to one decimal place", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: per_file_config(72.56),
           report: report.new([counted_file("src/a.gleam", 725, 1000)]),
         )
@@ -258,7 +162,7 @@ pub fn tests() {
         |> be_equal(
           Error(
             FilesBelowMinimumPercent(minimum_percent: 72.6, files: [
-              coverage.file_below_minimum(
+              file_below_minimum(
                 source_path: "src/a.gleam",
                 hit: 725,
                 total: 1000,
@@ -270,7 +174,7 @@ pub fn tests() {
         |> or_fail_with("expected the minimum 72.56 to round to 72.6")
       }),
       it("returns InvalidMinimumPercentPerFile out of range", fn() {
-        coverage.check_minimum_per_file(
+        check_minimum_per_file(
           config: per_file_config(120.0),
           report: report.new([counted_file("src/a.gleam", 1, 1)]),
         )
@@ -284,13 +188,13 @@ pub fn tests() {
         |> be_equal(
           Error(
             FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
-              coverage.file_below_minimum(
+              file_below_minimum(
                 source_path: "test/coverage_fixtures/coverage_fixture_ffi.erl",
                 hit: 0,
                 total: 1,
                 lines_needed: 1,
               ),
-              coverage.file_below_minimum(
+              file_below_minimum(
                 source_path: "test/coverage_fixtures/nested/deep.gleam",
                 hit: 0,
                 total: 1,
@@ -306,13 +210,13 @@ pub fn tests() {
       it(
         "paints file rows by the per-file minimum, the total by the total minimum",
         fn() {
-          coverage_reporter.render(
+          render(
             report: colour_report(),
             config: coverage.new()
-              |> coverage.no_lcov()
-              |> coverage.minimum_percent(60.0)
-              |> coverage.minimum_percent_per_file(50.0)
-              |> coverage.color(),
+              |> no_lcov()
+              |> minimum_percent(60.0)
+              |> minimum_percent_per_file(50.0)
+              |> color(),
           )
           |> should
           |> be_equal(
@@ -337,12 +241,12 @@ pub fn tests() {
       it(
         "paints file rows by the fixed rule with an invalid per-file minimum",
         fn() {
-          coverage_reporter.render(
+          render(
             report: colour_report(),
             config: coverage.new()
-              |> coverage.no_lcov()
-              |> coverage.minimum_percent_per_file(150.0)
-              |> coverage.color(),
+              |> no_lcov()
+              |> minimum_percent_per_file(150.0)
+              |> color(),
           )
           |> should
           |> be_equal(
@@ -381,13 +285,13 @@ pub fn tests() {
       it("lists every file of FilesBelowMinimumPercent", fn() {
         render_failure_for(
           FilesBelowMinimumPercent(minimum_percent: 80.0, files: [
-            coverage.file_below_minimum(
+            file_below_minimum(
               source_path: "src/a.gleam",
               hit: 0,
               total: 3,
               lines_needed: 3,
             ),
-            coverage.file_below_minimum(
+            file_below_minimum(
               source_path: "src/z.gleam",
               hit: 1999,
               total: 2500,
@@ -410,7 +314,7 @@ pub fn tests() {
       it("says 1 file for one file below the minimum", fn() {
         render_failure_for(
           FilesBelowMinimumPercent(minimum_percent: 50.0, files: [
-            coverage.file_below_minimum(
+            file_below_minimum(
               source_path: "src/a.gleam",
               hit: 0,
               total: 1,
@@ -431,4 +335,104 @@ pub fn tests() {
       }),
     ]),
   ])
+}
+
+/// A file with `hit` of `total` lines run.
+fn counted_file(path: String, hit: Int, total: Int) {
+  file(path, counted_lines(1, hit, total, []))
+}
+
+fn counted_lines(
+  line: Int,
+  hit: Int,
+  total: Int,
+  lines: List(LineCoverage),
+) -> List(LineCoverage) {
+  case line > total {
+    True -> lines
+    False ->
+      counted_lines(line + 1, hit, total, [
+        LineCoverage(line: line, calls: call_count(line, hit)),
+        ..lines
+      ])
+  }
+}
+
+fn call_count(line: Int, hit: Int) -> Int {
+  case line <= hit {
+    True -> 1
+    False -> 0
+  }
+}
+
+fn per_file_config(percent: Float) {
+  coverage.new() |> minimum_percent_per_file(percent)
+}
+
+/// The start error, or a message when start unexpectedly succeeded.
+fn start_error(
+  result: Result(CoverageSession, CoverageError),
+) -> Result(CoverageError, String) {
+  case result {
+    Error(error) -> Ok(error)
+    Ok(_) -> Error("expected start to fail")
+  }
+}
+
+fn red(text: String) -> String {
+  "\u{1b}[31m" <> text <> "\u{1b}[0m"
+}
+
+fn yellow(text: String) -> String {
+  "\u{1b}[33m" <> text <> "\u{1b}[0m"
+}
+
+fn green(text: String) -> String {
+  "\u{1b}[32m" <> text <> "\u{1b}[0m"
+}
+
+fn colour_report() {
+  report.new([
+    counted_file("src/a_full.gleam", 2, 2),
+    counted_file("src/b_half.gleam", 1, 2),
+    counted_file("src/c_low.gleam", 1, 4),
+  ])
+}
+
+fn render_failure_for(error: CoverageError) -> String {
+  render_failure(
+    error: error,
+    outcome: RunOutcome(
+      passed: 3,
+      failed: 0,
+      teardown_failed: 0,
+      setup_stopped: 0,
+      reporters_crashed: 0,
+      no_tests_ran: False,
+      exit_on_failure: True,
+    ),
+  )
+}
+
+/// Measure the fixtures while one test calls
+/// `sample.classify(1)`, then check the per-file minimum of 50.0.
+fn check_fixtures() -> Result(Nil, CoverageError) {
+  let config =
+    coverage.new()
+    |> source_directory("test/coverage_fixtures")
+    |> no_lcov()
+    |> minimum_percent_per_file(50.0)
+  use session <- result.try(start(config))
+  let _ = classify(1)
+  use coverage_report <- result.try(finish(session))
+  check_minimum_per_file(config: config, report: coverage_report)
+}
+
+fn cart_below_minimum() -> FileBelowMinimum {
+  file_below_minimum(
+    source_path: "src/app/cart.gleam",
+    hit: 3,
+    total: 10,
+    lines_needed: 5,
+  )
 }

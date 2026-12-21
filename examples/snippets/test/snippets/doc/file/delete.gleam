@@ -5,10 +5,6 @@ import dream_test/types.{type AssertionResult}
 import gleam/int.{to_string}
 import gleam/result.{map_error, try}
 
-fn temporary_path() -> String {
-  "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
-}
-
 pub fn deleted_file_is_not_found() -> Result(AssertionResult, String) {
   let path = temporary_path()
 
@@ -20,4 +16,8 @@ pub fn deleted_file_is_not_found() -> Result(AssertionResult, String) {
   |> should
   |> be_equal(Error(NotFound(path)))
   |> or_fail_with("expected deleted file to be NotFound")
+}
+
+fn temporary_path() -> String {
+  "build/tmp/file_example_" <> to_string(unique_port()) <> ".txt"
 }

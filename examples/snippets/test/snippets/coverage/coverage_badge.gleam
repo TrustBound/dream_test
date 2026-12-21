@@ -17,16 +17,16 @@ pub fn tests() {
   ])
 }
 
-fn coverage_config() {
-  coverage.new()
-  |> json_path("build/coverage/coverage.json")
-  |> minimum_percent(80.0)
-}
-
 pub fn main() {
   runner.new([tests()])
   |> results_reporters([bdd.new()])
   |> runner.coverage(coverage_config())
   |> exit_on_failure()
   |> run()
+}
+
+fn coverage_config() {
+  coverage.new()
+  |> json_path("build/coverage/coverage.json")
+  |> minimum_percent(80.0)
 }

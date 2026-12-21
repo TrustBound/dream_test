@@ -1,73 +1,48 @@
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{summary_only}
 import dream_test/reporters/json
 import dream_test/reporters/progress
-import dream_test/runner
-import dream_test/types
+import dream_test/runner.{Output, progress_reporter, results_reporters, run}
+import dream_test/types.{AssertionFailed, AssertionFailure, AssertionOk}
 import dream_test/unit.{describe, it}
-import gleam/erlang/process as beam_process
-import gleam/list
+import gleam/erlang/process.{type Subject, send}
+import gleam/list.{reverse}
 import gleam/option.{None}
-import gleam/otp/actor
-import gleam/string
+import gleam/otp/actor.{type Next, call, continue, on_message, start}
+import gleam/string.{concat, contains}
 
 pub type OutMsg {
   Write(String)
-  GetAll(beam_process.Subject(List(String)))
-}
-
-fn handle_out(
-  state: List(String),
-  msg: OutMsg,
-) -> actor.Next(List(String), OutMsg) {
-  case msg {
-    Write(line) -> actor.continue([line, ..state])
-    GetAll(reply) -> {
-      beam_process.send(reply, state)
-      actor.continue(state)
-    }
-  }
-}
-
-fn start_out() -> beam_process.Subject(OutMsg) {
-  let assert Ok(started) =
-    actor.new([])
-    |> actor.on_message(handle_out)
-    |> actor.start
-  started.data
-}
-
-fn read_out(out: beam_process.Subject(OutMsg)) -> List(String) {
-  actor.call(out, waiting: 1000, sending: GetAll)
+  GetAll(Subject(List(String)))
 }
 
 pub fn tests() {
   describe("dream_test reporting", [
     it("progress + results reporters write output and do not crash", fn() {
       let out = start_out()
-      let write = fn(s: String) { beam_process.send(out, Write(s)) }
+      let write = fn(s: String) { send(out, Write(s)) }
 
-      let output = runner.Output(out: write, error: write)
+      let output = Output(out: write, error: write)
 
       let _results =
         runner.new([example_suite()])
-        |> runner.progress_reporter(progress.new())
-        |> runner.results_reporters([
-          bdd.new() |> bdd.summary_only(),
+        |> progress_reporter(progress.new())
+        |> results_reporters([
+          bdd.new() |> summary_only(),
           json.new(),
         ])
         |> runner.output(output)
-        |> runner.run()
+        |> run()
 
       let combined =
         read_out(out)
-        |> list.reverse
-        |> string.concat
+        |> reverse
+        |> concat
 
-      case string.contains(combined, "Summary:") {
-        True -> Ok(types.AssertionOk)
+      case contains(combined, "Summary:") {
+        True -> Ok(AssertionOk)
         False ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "reporting",
               message: "expected output to include a Summary line",
               payload: None,
@@ -78,8 +53,30 @@ pub fn tests() {
   ])
 }
 
+fn handle_out(state: List(String), msg: OutMsg) -> Next(List(String), OutMsg) {
+  case msg {
+    Write(line) -> continue([line, ..state])
+    GetAll(reply) -> {
+      send(reply, state)
+      continue(state)
+    }
+  }
+}
+
+fn start_out() -> Subject(OutMsg) {
+  let assert Ok(started) =
+    actor.new([])
+    |> on_message(handle_out)
+    |> start
+  started.data
+}
+
+fn read_out(out: Subject(OutMsg)) -> List(String) {
+  call(out, waiting: 1000, sending: GetAll)
+}
+
 fn example_suite() {
   describe("Example Suite", [
-    it("passes", fn() { Ok(types.AssertionOk) }),
+    it("passes", fn() { Ok(AssertionOk) }),
   ])
 }

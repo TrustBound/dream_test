@@ -1,15 +1,23 @@
-import dream_test/file
-import dream_test/gherkin/discover
-import dream_test/gherkin/parser
-import dream_test/gherkin/steps
+import dream_test/file.{write}
+import dream_test/gherkin/discover.{
+  LoadResult, list_files, load, to_suite, with_registry,
+}
+import dream_test/gherkin/parser.{
+  FeatureLine, InvalidFeatureFile, InvalidFeatureFilePattern, ParseError,
+  TagLine, UnexpectedLine, feature_file_error_to_string,
+}
+import dream_test/gherkin/steps.{type StepContext, given}
 import dream_test/matchers.{
   be_empty, be_equal, be_ok, contain, have_length, or_fail_with, should,
 }
-import dream_test/runner
+import dream_test/runner.{run, silent}
 import dream_test/suite
-import dream_test/types as test_types
+import dream_test/types.{
+  type AssertionFailure, type Status, type TestInfo, type TestResult, Failed,
+  Passed, TestResult, report_tests,
+}
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map, wrap}
 import gleam/option.{type Option, Some}
 
 pub fn tests() {
@@ -18,13 +26,13 @@ pub fn tests() {
       // Arrange
       let a = "test/tmp/features/discover_a.feature"
       let b = "test/tmp/features/discover_b.feature"
-      let _ = file.write(a, "Feature: A\nScenario: One\n  Given ok\n")
-      let _ = file.write(b, "Feature: B\nScenario: One\n  Given ok\n")
+      let _ = write(a, "Feature: A\nScenario: One\n  Given ok\n")
+      let _ = write(b, "Feature: B\nScenario: One\n  Given ok\n")
 
       let discovery = discover.features("test/tmp/features/discover_*.feature")
 
       // Act
-      let files = discover.list_files(discovery)
+      let files = list_files(discovery)
 
       // Assert
       files
@@ -38,13 +46,13 @@ pub fn tests() {
       // Arrange
       let a = "test/tmp/features/discover_a.feature"
       let b = "test/tmp/features/discover_b.feature"
-      let _ = file.write(a, "Feature: A\nScenario: One\n  Given ok\n")
-      let _ = file.write(b, "Feature: B\nScenario: One\n  Given ok\n")
+      let _ = write(a, "Feature: A\nScenario: One\n  Given ok\n")
+      let _ = write(b, "Feature: B\nScenario: One\n  Given ok\n")
 
       let discovery = discover.features("test/tmp/features/discover_*.feature")
 
       // Act
-      let files = discover.list_files(discovery)
+      let files = list_files(discovery)
 
       // Assert
       files
@@ -57,13 +65,12 @@ pub fn tests() {
     it("load returns errors for invalid feature files (non-happy path)", fn() {
       // Arrange
       let bad = "./test/tmp/features/discover_bad.feature"
-      let _ = file.write(bad, "NOT GHERKIN\n")
+      let _ = write(bad, "NOT GHERKIN\n")
       let discovery =
         discover.features("./test/tmp/features/discover_bad.feature")
 
       // Act
-      let discover.LoadResult(features: _features, errors: errors) =
-        discover.load(discovery)
+      let LoadResult(features: _features, errors: errors) = load(discovery)
 
       // Assert
       errors
@@ -77,13 +84,12 @@ pub fn tests() {
       fn() {
         // Arrange
         let bad = "./test/tmp/features/discover_bad_2.feature"
-        let _ = file.write(bad, "NOT GHERKIN\n")
+        let _ = write(bad, "NOT GHERKIN\n")
         let discovery =
           discover.features("./test/tmp/features/discover_bad_2.feature")
 
         // Act
-        let discover.LoadResult(features: features, errors: _errors) =
-          discover.load(discovery)
+        let LoadResult(features: features, errors: _errors) = load(discovery)
 
         // Assert
         features
@@ -98,22 +104,22 @@ pub fn tests() {
       fn() {
         // Arrange
         let bad = "./test/tmp/features/discover_bad_suite.feature"
-        let _ = file.write(bad, "NOT GHERKIN\n")
+        let _ = write(bad, "NOT GHERKIN\n")
 
         let suite =
           discover.features("./test/tmp/features/discover_bad_suite.feature")
-          |> discover.with_registry(steps.new(initial: Nil))
-          |> discover.to_suite("Features")
+          |> with_registry(steps.new(initial: Nil))
+          |> to_suite("Features")
 
         // Act
         let run_results =
           runner.new([suite])
-          |> runner.run()
-          |> test_types.report_tests
+          |> run()
+          |> report_tests
 
         // Assert: at least one result is tagged parse-error
         let tags = case run_results {
-          [test_types.TestResult(tags: tags, ..)] -> tags
+          [TestResult(tags: tags, ..)] -> tags
           _ -> []
         }
         tags
@@ -124,22 +130,22 @@ pub fn tests() {
     ),
 
     it("load gives a parse error as the path and the parser message", fn() {
-      let _ = file.write("./test/tmp/features/discover_text.feature", "NOT\n")
+      let _ = write("./test/tmp/features/discover_text.feature", "NOT\n")
 
-      let discover.LoadResult(features: _, errors: errors) =
+      let LoadResult(features: _, errors: errors) =
         discover.features("./test/tmp/features/discover_text.feature")
-        |> discover.load()
+        |> load()
 
       errors
       |> should
       |> be_equal([
-        parser.InvalidFeatureFile(
+        InvalidFeatureFile(
           path: "test/tmp/features/discover_text.feature",
-          error: parser.ParseError(
+          error: ParseError(
             line: 1,
-            problem: parser.UnexpectedLine("NOT", [
-              parser.TagLine,
-              parser.FeatureLine,
+            problem: UnexpectedLine("NOT", [
+              TagLine,
+              FeatureLine,
             ]),
           ),
         ),
@@ -148,12 +154,12 @@ pub fn tests() {
     }),
 
     it("to_suite names a parse error test after the path and message", fn() {
-      let _ = file.write("./test/tmp/features/discover_name.feature", "NOT\n")
+      let _ = write("./test/tmp/features/discover_name.feature", "NOT\n")
 
       let discovered =
         discover.features("./test/tmp/features/discover_name.feature")
-        |> discover.with_registry(steps.new(initial: Nil))
-        |> discover.to_suite("Features")
+        |> with_registry(steps.new(initial: Nil))
+        |> to_suite("Features")
 
       test_names(suite.tests(discovered))
       |> should
@@ -164,12 +170,12 @@ pub fn tests() {
     }),
 
     it("to_suite gives the full path with ': ' as the parse error source", fn() {
-      let _ = file.write("./test/tmp/features/discover: colon.feature", "NOT\n")
+      let _ = write("./test/tmp/features/discover: colon.feature", "NOT\n")
 
       let discovered =
         discover.features("./test/tmp/features/discover: colon.feature")
-        |> discover.with_registry(steps.new(initial: Nil))
-        |> discover.to_suite("Features")
+        |> with_registry(steps.new(initial: Nil))
+        |> to_suite("Features")
 
       test_sources(suite.tests(discovered))
       |> should
@@ -180,12 +186,9 @@ pub fn tests() {
     it("load gives an error for a pattern that matches no files", fn() {
       let result =
         discover.features("./test/tmp/features/no_such_*.feature")
-        |> discover.load()
+        |> load()
 
-      #(
-        result.features,
-        list.map(result.errors, parser.feature_file_error_to_string),
-      )
+      #(result.features, map(result.errors, feature_file_error_to_string))
       |> should
       |> be_equal(
         #([], [
@@ -198,18 +201,18 @@ pub fn tests() {
     it("to_suite fails a run for a pattern that matches no files", fn() {
       let results =
         discover.features("./test/tmp/features/no_such_*.feature")
-        |> discover.with_registry(steps.new(initial: Nil))
-        |> discover.to_suite("Features")
-        |> list.wrap
+        |> with_registry(steps.new(initial: Nil))
+        |> to_suite("Features")
+        |> wrap
         |> runner.new
-        |> runner.run()
-        |> test_types.report_tests
+        |> run()
+        |> report_tests
 
       #(
-        list.map(results, result_name),
-        list.map(results, result_status),
-        list.map(results, result_tags),
-        list.map(results, result_messages),
+        map(results, result_name),
+        map(results, result_status),
+        map(results, result_tags),
+        map(results, result_messages),
       )
       |> should
       |> be_equal(
@@ -217,7 +220,7 @@ pub fn tests() {
           [
             "No feature files match the pattern \"./test/tmp/features/no_such_*.feature\"",
           ],
-          [test_types.Failed],
+          [Failed],
           [["no-feature-files"]],
           [
             [
@@ -231,7 +234,7 @@ pub fn tests() {
 
     it("list_files gives an empty list for a pattern without files", fn() {
       discover.features("./test/tmp/features/no_such_*.feature")
-      |> discover.list_files()
+      |> list_files()
       |> should
       |> be_equal(Ok([]))
       |> or_fail_with("a pattern without files should list no files")
@@ -239,10 +242,10 @@ pub fn tests() {
 
     it("list_files gives an error for a pattern that cannot be searched", fn() {
       discover.features("./test/tmp/features/{a.feature")
-      |> discover.list_files()
+      |> list_files()
       |> should
       |> be_equal(
-        Error(parser.InvalidFeatureFilePattern(
+        Error(InvalidFeatureFilePattern(
           pattern: "./test/tmp/features/{a.feature",
           reason: "error:{badpattern,missing_delimiter}",
         )),
@@ -253,12 +256,9 @@ pub fn tests() {
     it("load gives an error for a pattern that cannot be searched", fn() {
       let result =
         discover.features("./test/tmp/features/{a.feature")
-        |> discover.load()
+        |> load()
 
-      #(
-        result.features,
-        list.map(result.errors, parser.feature_file_error_to_string),
-      )
+      #(result.features, map(result.errors, feature_file_error_to_string))
       |> should
       |> be_equal(
         #([], [
@@ -271,19 +271,19 @@ pub fn tests() {
     it("to_suite fails a run for a pattern that cannot be searched", fn() {
       let results =
         discover.features("./test/tmp/features/{a.feature")
-        |> discover.with_registry(steps.new(initial: Nil))
-        |> discover.to_suite("Features")
-        |> list.wrap
+        |> with_registry(steps.new(initial: Nil))
+        |> to_suite("Features")
+        |> wrap
         |> runner.new
-        |> runner.silent
-        |> runner.run()
-        |> test_types.report_tests
+        |> silent
+        |> run()
+        |> report_tests
 
       #(
-        list.map(results, result_name),
-        list.map(results, result_status),
-        list.map(results, result_tags),
-        list.map(results, result_messages),
+        map(results, result_name),
+        map(results, result_status),
+        map(results, result_tags),
+        map(results, result_messages),
       )
       |> should
       |> be_equal(
@@ -291,7 +291,7 @@ pub fn tests() {
           [
             "Cannot search for feature files with the pattern \"./test/tmp/features/{a.feature\": error:{badpattern,missing_delimiter}",
           ],
-          [test_types.Failed],
+          [Failed],
           [["invalid-feature-pattern"]],
           [
             [
@@ -305,64 +305,64 @@ pub fn tests() {
 
     it("to_suite runs the scenarios with the attached registry", fn() {
       let _ =
-        file.write(
+        write(
           "./test/tmp/features/discover_good.feature",
           "Feature: Good\n  Scenario: One\n    Given a thing\n",
         )
-      let registry = steps.new(initial: Nil) |> steps.given("a thing", step_ok)
+      let registry = steps.new(initial: Nil) |> given("a thing", step_ok)
 
       let suite =
         discover.features("./test/tmp/features/discover_good.feature")
-        |> discover.with_registry(registry)
-        |> discover.to_suite("Features")
+        |> with_registry(registry)
+        |> to_suite("Features")
 
       runner.new([suite])
-      |> runner.run()
-      |> test_types.report_tests
-      |> list.map(result_status)
+      |> run()
+      |> report_tests
+      |> map(result_status)
       |> should
-      |> be_equal([test_types.Passed])
+      |> be_equal([Passed])
       |> or_fail_with("the scenario should pass with the registry handler")
     }),
   ])
 }
 
-fn test_names(tests: List(test_types.TestInfo)) -> List(String) {
-  list.map(tests, test_name)
+fn test_names(tests: List(TestInfo)) -> List(String) {
+  map(tests, test_name)
 }
 
-fn test_name(info: test_types.TestInfo) -> String {
+fn test_name(info: TestInfo) -> String {
   info.name
 }
 
-fn test_sources(tests: List(test_types.TestInfo)) -> List(Option(String)) {
-  list.map(tests, test_source)
+fn test_sources(tests: List(TestInfo)) -> List(Option(String)) {
+  map(tests, test_source)
 }
 
-fn test_source(info: test_types.TestInfo) -> Option(String) {
+fn test_source(info: TestInfo) -> Option(String) {
   info.source
 }
 
-fn result_status(result: test_types.TestResult) -> test_types.Status {
+fn result_status(result: TestResult) -> Status {
   result.status
 }
 
-fn step_ok(_state: Nil, _context: steps.StepContext) -> Result(Nil, String) {
+fn step_ok(_state: Nil, _context: StepContext) -> Result(Nil, String) {
   Ok(Nil)
 }
 
-fn result_tags(result: test_types.TestResult) -> List(String) {
+fn result_tags(result: TestResult) -> List(String) {
   result.tags
 }
 
-fn result_messages(result: test_types.TestResult) -> List(String) {
-  list.map(result.failures, failure_message)
+fn result_messages(result: TestResult) -> List(String) {
+  map(result.failures, failure_message)
 }
 
-fn failure_message(failure: test_types.AssertionFailure) -> String {
+fn failure_message(failure: AssertionFailure) -> String {
   failure.message
 }
 
-fn result_name(result: test_types.TestResult) -> String {
+fn result_name(result: TestResult) -> String {
   result.name
 }

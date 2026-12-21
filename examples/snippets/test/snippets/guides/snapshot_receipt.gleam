@@ -13,18 +13,6 @@ pub fn render_receipt(items: List(#(String, Int))) -> String {
   join(lines, "\n") <> "\nTOTAL " <> cents(total) <> "\n"
 }
 
-fn receipt_line(item: #(String, Int)) -> String {
-  pad_end(item.0, 12, ".") <> " " <> cents(item.1)
-}
-
-fn add_price(total: Int, item: #(String, Int)) -> Int {
-  total + item.1
-}
-
-fn cents(amount: Int) -> String {
-  to_string(amount / 100) <> "." <> pad_start(to_string(amount % 100), 2, "0")
-}
-
 pub fn tests() {
   describe("Receipt", [
     it("renders the items and the total", fn() {
@@ -41,4 +29,16 @@ pub fn tests() {
       |> or_fail_with("the items should match the snapshot")
     }),
   ])
+}
+
+fn receipt_line(item: #(String, Int)) -> String {
+  pad_end(item.0, 12, ".") <> " " <> cents(item.1)
+}
+
+fn add_price(total: Int, item: #(String, Int)) -> Int {
+  total + item.1
+}
+
+fn cents(amount: Int) -> String {
+  to_string(amount / 100) <> "." <> pad_start(to_string(amount % 100), 2, "0")
 }

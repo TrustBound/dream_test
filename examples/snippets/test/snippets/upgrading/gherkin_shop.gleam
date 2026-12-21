@@ -3,7 +3,7 @@ import dream_test/gherkin/steps.{
   type StepContext, type StepRegistry, get_int, get_string, get_word,
 }
 import dream_test/matchers.{be_equal, be_true, or_fail_with, should}
-import gleam/dict.{type Dict, get, upsert}
+import gleam/dict.{type Dict, get, new, upsert}
 import gleam/option
 import gleam/result.{try}
 import gleam/string.{starts_with}
@@ -12,8 +12,44 @@ pub type Shop {
   Shop(cart: Dict(String, Int), last_error: String, order_id: String)
 }
 
+pub fn register(registry: StepRegistry(Shop)) -> StepRegistry(Shop) {
+  registry
+  |> steps.given("I have an empty cart", step_empty_cart)
+  |> steps.when("I add {int} {word} to the cart", step_add_product)
+  |> steps.when("I try to add {int} {word} to the cart", step_try_add_product)
+  |> steps.when("I place the order", step_place_order)
+  |> steps.then("the cart has {int} {word}", step_cart_has)
+  |> steps.then("the error is {string}", step_error_is)
+  |> steps.then("the order id starts with {string}", step_order_id_starts)
+}
+
+pub fn tests() {
+  let steps = steps.new(initial: empty_shop()) |> register
+
+  feature("Shop", steps, [
+    scenario("Adding apples", [
+      given("I have an empty cart"),
+      when("I add 2 apples to the cart"),
+      when("I add 3 apples to the cart"),
+      then("the cart has 5 apples"),
+    ]),
+    scenario("Adding no apples", [
+      given("I have an empty cart"),
+      when("I try to add 0 apples to the cart"),
+      then("the error is \"invalid quantity\""),
+      then("the cart has 0 apples"),
+    ]),
+    scenario("Placing an order", [
+      given("I have an empty cart"),
+      when("I add 1 apples to the cart"),
+      when("I place the order"),
+      then("the order id starts with \"Shop::Placing an order#\""),
+    ]),
+  ])
+}
+
 fn empty_shop() -> Shop {
-  Shop(cart: dict.new(), last_error: "", order_id: "")
+  Shop(cart: new(), last_error: "", order_id: "")
 }
 
 fn add_item(
@@ -47,17 +83,6 @@ fn step_try_add_product(
 
 fn step_place_order(shop: Shop, context: StepContext) -> Result(Shop, String) {
   Ok(Shop(..shop, order_id: context.scenario_id))
-}
-
-pub fn register(registry: StepRegistry(Shop)) -> StepRegistry(Shop) {
-  registry
-  |> steps.given("I have an empty cart", step_empty_cart)
-  |> steps.when("I add {int} {word} to the cart", step_add_product)
-  |> steps.when("I try to add {int} {word} to the cart", step_try_add_product)
-  |> steps.when("I place the order", step_place_order)
-  |> steps.then("the cart has {int} {word}", step_cart_has)
-  |> steps.then("the error is {string}", step_error_is)
-  |> steps.then("the order id starts with {string}", step_order_id_starts)
 }
 
 fn step_empty_cart(_shop: Shop, _context: StepContext) -> Result(Shop, String) {
@@ -95,29 +120,4 @@ fn step_order_id_starts(shop: Shop, context: StepContext) {
   |> should
   |> be_true()
   |> or_fail_with("the order id should start with " <> prefix)
-}
-
-pub fn tests() {
-  let steps = steps.new(initial: empty_shop()) |> register
-
-  feature("Shop", steps, [
-    scenario("Adding apples", [
-      given("I have an empty cart"),
-      when("I add 2 apples to the cart"),
-      when("I add 3 apples to the cart"),
-      then("the cart has 5 apples"),
-    ]),
-    scenario("Adding no apples", [
-      given("I have an empty cart"),
-      when("I try to add 0 apples to the cart"),
-      then("the error is \"invalid quantity\""),
-      then("the cart has 0 apples"),
-    ]),
-    scenario("Placing an order", [
-      given("I have an empty cart"),
-      when("I add 1 apples to the cart"),
-      when("I place the order"),
-      then("the order id starts with \"Shop::Placing an order#\""),
-    ]),
-  ])
 }

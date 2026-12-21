@@ -4,7 +4,7 @@
 //// finishes. Call `render` yourself to get the text without a file, for
 //// example to send it to another service.
 ////
-//// ### Write the JSON summary to a file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write the JSON summary to a file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageConfig, json_path, new}
@@ -21,7 +21,7 @@
 //// an object, and `version` changes when a key changes meaning. This is the
 //// summary of a run that measures `src/app`, with two files excluded:
 ////
-//// ### A JSON summary <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/outputs/guide_coverage_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### A JSON summary <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/outputs/guide_coverage_json.txt"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```text
 //// {"version":1,"files":[{"path":"src/app/cart.gleam","lines_hit":3,"lines_total":3,"percent":100.0,"missing":[],"ignored":[]}],"excluded_files":[{"path":"src/app/generated/db.gleam","pattern":"src/app/generated/**","reason":"generated code"},{"path":"src/app/internal/debug.gleam","pattern":"src/app/internal/**","reason":"debug helpers"}],"total":{"lines_hit":3,"lines_total":3,"percent":100.0},"minimum_percent":90.0,"minimum_percent_per_file":null}
@@ -47,7 +47,7 @@
 ////
 //// ## Import Style
 ////
-//// ### Import the JSON summary module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Import the JSON summary module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
@@ -60,9 +60,15 @@
 
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
+  excluded_files, excluded_pattern, excluded_reason, excluded_source_path,
+  executable_line_count, files, hit_line_count, ignored_first_line,
+  ignored_last_line, ignored_ranges, ignored_reason, missed_ranges, source_path,
+  total_executable_line_count, total_hit_line_count,
 }
-import gleam/int
-import gleam/json.{type Json}
+import gleam/int.{to_float}
+import gleam/json.{
+  type Json, array, float, null, nullable, object, string, to_string,
+}
 import gleam/option.{type Option, None, Some}
 
 /// The settings that `render` writes into the summary next to the report.
@@ -85,7 +91,7 @@ pub opaque type Options {
 ///
 /// ## Example
 ///
-/// ### Render with no minimums <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/options.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render with no minimums <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/options.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/json_summary.{options, render}
@@ -112,7 +118,7 @@ pub fn options() -> Options {
 ///
 /// ## Example
 ///
-/// ### Set a minimum total percent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set a minimum total percent <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/json_summary.{type Options, minimum_percent, options}
@@ -142,7 +148,7 @@ pub fn minimum_percent(
 ///
 /// ## Example
 ///
-/// ### Set a minimum percent for each file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set a minimum percent for each file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/minimum_percent_per_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/json_summary.{
@@ -175,7 +181,7 @@ pub fn minimum_percent_per_file(
 ///
 /// ## Example
 ///
-/// ### Render a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/json_summary/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/json_summary/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/json_summary.{options, render}
@@ -196,23 +202,23 @@ pub fn render(
   report coverage_report: CoverageReport,
   options options: Options,
 ) -> String {
-  let hit = report.total_hit_line_count(coverage_report)
-  let total = report.total_executable_line_count(coverage_report)
-  json.object([
+  let hit = total_hit_line_count(coverage_report)
+  let total = total_executable_line_count(coverage_report)
+  object([
     #("version", json.int(1)),
-    #("files", json.array(report.files(coverage_report), file_json)),
+    #("files", array(files(coverage_report), file_json)),
     #(
       "excluded_files",
-      json.array(report.excluded_files(coverage_report), excluded_file_json),
+      array(excluded_files(coverage_report), excluded_file_json),
     ),
     #("total", counts_json(hit, total)),
-    #("minimum_percent", json.nullable(options.minimum_percent, json.float)),
+    #("minimum_percent", nullable(options.minimum_percent, float)),
     #(
       "minimum_percent_per_file",
-      json.nullable(options.minimum_percent_per_file, json.float),
+      nullable(options.minimum_percent_per_file, float),
     ),
   ])
-  |> json.to_string()
+  |> to_string()
   |> append_newline()
 }
 
@@ -221,20 +227,20 @@ fn append_newline(text: String) -> String {
 }
 
 fn file_json(file: FileCoverage) -> Json {
-  let hit = report.hit_line_count(file)
-  let total = report.executable_line_count(file)
-  json.object([
-    #("path", json.string(report.source_path(file))),
+  let hit = hit_line_count(file)
+  let total = executable_line_count(file)
+  object([
+    #("path", string(source_path(file))),
     #("lines_hit", json.int(hit)),
     #("lines_total", json.int(total)),
     #("percent", percent_json(hit, total)),
-    #("missing", json.array(report.missed_ranges(file), missed_range_json)),
-    #("ignored", json.array(report.ignored_ranges(file), ignored_range_json)),
+    #("missing", array(missed_ranges(file), missed_range_json)),
+    #("ignored", array(ignored_ranges(file), ignored_range_json)),
   ])
 }
 
 fn counts_json(hit: Int, total: Int) -> Json {
-  json.object([
+  object([
     #("lines_hit", json.int(hit)),
     #("lines_total", json.int(total)),
     #("percent", percent_json(hit, total)),
@@ -245,27 +251,27 @@ fn counts_json(hit: Int, total: Int) -> Json {
 /// line ran. No executable lines gives `null`.
 fn percent_json(hit: Int, total: Int) -> Json {
   case total {
-    0 -> json.null()
-    _ -> json.float(int.to_float(hit * 1000 / total) /. 10.0)
+    0 -> null()
+    _ -> float(to_float(hit * 1000 / total) /. 10.0)
   }
 }
 
 fn missed_range_json(range: #(Int, Int)) -> Json {
-  json.object([#("first", json.int(range.0)), #("last", json.int(range.1))])
+  object([#("first", json.int(range.0)), #("last", json.int(range.1))])
 }
 
 fn ignored_range_json(range: IgnoredRange) -> Json {
-  json.object([
-    #("first", json.int(report.ignored_first_line(range))),
-    #("last", json.int(report.ignored_last_line(range))),
-    #("reason", json.nullable(report.ignored_reason(range), json.string)),
+  object([
+    #("first", json.int(ignored_first_line(range))),
+    #("last", json.int(ignored_last_line(range))),
+    #("reason", nullable(ignored_reason(range), string)),
   ])
 }
 
 fn excluded_file_json(file: ExcludedFile) -> Json {
-  json.object([
-    #("path", json.string(report.excluded_source_path(file))),
-    #("pattern", json.string(report.excluded_pattern(file))),
-    #("reason", json.nullable(report.excluded_reason(file), json.string)),
+  object([
+    #("path", string(excluded_source_path(file))),
+    #("pattern", string(excluded_pattern(file))),
+    #("reason", nullable(excluded_reason(file), string)),
   ])
 }

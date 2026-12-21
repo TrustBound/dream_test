@@ -33,13 +33,6 @@ pub fn run_main(_input: Nil) -> Nil {
   command_line.main()
 }
 
-fn run_with(command: List(String)) -> Result(VmOutcome, String) {
-  vm.new()
-  |> arguments(command)
-  |> vm.run(main: run_main, input: Nil)
-  |> map_error(format_error)
-}
-
 pub fn tests() -> TestSuite {
   describe("command_line", [
     it("prints a greeting", fn() {
@@ -71,4 +64,11 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the usage on stderr")
     }),
   ])
+}
+
+fn run_with(command: List(String)) -> Result(VmOutcome, String) {
+  vm.new()
+  |> arguments(command)
+  |> vm.run(main: run_main, input: Nil)
+  |> map_error(format_error)
 }

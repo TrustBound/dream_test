@@ -34,7 +34,7 @@
 ////
 //// ## Example
 ////
-//// ### Register cart steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Register cart steps <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/steps.{
@@ -114,19 +114,26 @@
 
 import dream_test/gherkin/step_trie.{
   type CapturedValue, type StepMatch, type StepTrie, CapturedFloat, CapturedInt,
-  CapturedString, CapturedWord, StepMatch,
+  CapturedString, CapturedWord, StepMatch, insert, lookup,
 }
 import dream_test/gherkin/types.{
-  type StepPhase, GivenPhase, ThenPhase, WhenPhase,
+  type Background, type DataTable, type DocString, type Examples, type Rule,
+  type Scenario, type Step, type StepPhase, DataTable, DocString, Examples,
+  GivenPhase, Step, ThenPhase, WhenPhase, keyword_to_string, phase_to_string,
+  resolve_phase,
 }
-import dream_test/sandbox
+import dream_test/sandbox.{run_catching}
 import dream_test/suite.{type TestSuite}
-import dream_test/types as dream_types
+import dream_test/types.{
+  type AssertionResult, type SuiteContext, AssertionFailed, AssertionFailure,
+  AssertionOk, ContextFromSetup, FixedContext, GherkinScenario, StepFailure,
+  Test, WithInput,
+} as dream_types
 import gleam/float
 import gleam/int
-import gleam/list
+import gleam/list.{append, flatten, length, reverse, zip}
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{inspect, join, replace, trim_end}
 
 // ============================================================================
 // Types
@@ -141,7 +148,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Read the scenario id in a step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/step_context.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the scenario id in a step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/step_context.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext}
@@ -194,7 +201,7 @@ pub type StepContext {
 ///
 /// ## Example
 ///
-/// ### Check the kind of a found definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/step_definition.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Check the kind of a found definition <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/step_definition.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -245,7 +252,7 @@ type StepAction(state) =
 /// The function of a `then` step: it gets the state and the step context,
 /// and returns an assertion result or an error message.
 type StepCheck(state) =
-  fn(state, StepContext) -> Result(dream_types.AssertionResult, String)
+  fn(state, StepContext) -> Result(AssertionResult, String)
 
 /// Step registry backed by radix trie.
 ///
@@ -259,7 +266,7 @@ pub opaque type StepRegistry(state) {
   StepRegistry(
     /// Where each scenario gets its starting state: a fixed value
     /// (`new`) or a setup (`new_with_setup`), never both.
-    start: dream_types.SuiteContext(state),
+    start: SuiteContext(state),
     /// The `given` and `when` definitions.
     actions: StepTrie(StepAction(state)),
     /// The `then` definitions.
@@ -280,7 +287,7 @@ pub opaque type StepRegistry(state) {
 ///
 /// ## Example
 ///
-/// ### Make a registry with two steps <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a registry with two steps <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -314,7 +321,7 @@ pub opaque type StepRegistry(state) {
 ///
 pub fn new(initial initial: state) -> StepRegistry(state) {
   StepRegistry(
-    start: dream_types.FixedContext(initial),
+    start: FixedContext(initial),
     actions: step_trie.new(),
     checks: step_trie.new(),
     errors_newest_first: [],
@@ -342,7 +349,7 @@ pub fn new(initial initial: state) -> StepRegistry(state) {
 ///
 /// ## Example
 ///
-/// ### Start each scenario from a setup <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/new_with_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start each scenario from a setup <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/new_with_setup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -403,7 +410,7 @@ pub fn new_with_setup(
   teardown teardown: fn(state) -> Result(Nil, String),
 ) -> StepRegistry(state) {
   StepRegistry(
-    start: dream_types.ContextFromSetup(setup: setup, teardown: teardown),
+    start: ContextFromSetup(setup: setup, teardown: teardown),
     actions: step_trie.new(),
     checks: step_trie.new(),
     errors_newest_first: [],
@@ -457,7 +464,7 @@ pub type SuiteTest(state) {
 ///
 /// ## Example
 ///
-/// ### Combine features, groups and unit tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Combine features, groups and unit tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -543,7 +550,7 @@ pub fn to_suite(
 ///
 /// ## Example
 ///
-/// ### Run a parsed feature file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/feature_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a parsed feature file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/feature_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/parser.{parse_file}
@@ -607,7 +614,7 @@ fn tests_to_nodes(
   case tests {
     [] -> []
     [suite_test, ..rest] ->
-      list.append(
+      append(
         suite_test_to_nodes(suite_test, registry),
         tests_to_nodes(rest, registry),
       )
@@ -656,7 +663,7 @@ fn suite_test_to_nodes(
 ///
 /// ## Example
 ///
-/// ### Register a Given step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a Given step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/given.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -698,7 +705,7 @@ pub fn given(
 ///
 /// ## Example
 ///
-/// ### Register a When step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a When step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/when.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -743,7 +750,7 @@ pub fn when(
 ///
 /// ## Example
 ///
-/// ### Register a Then step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Register a Then step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/then.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -773,10 +780,9 @@ pub fn when(
 pub fn then(
   registry registry: StepRegistry(state),
   pattern pattern: String,
-  check check: fn(state, StepContext) ->
-    Result(dream_types.AssertionResult, String),
+  check check: fn(state, StepContext) -> Result(AssertionResult, String),
 ) -> StepRegistry(state) {
-  case step_trie.insert(registry.checks, ThenPhase, pattern, check) {
+  case insert(registry.checks, ThenPhase, pattern, check) {
     Ok(updated) -> StepRegistry(..registry, checks: updated)
     Error(message) -> record_error(registry, message)
   }
@@ -790,7 +796,7 @@ fn register_action(
   pattern: String,
   action: StepAction(state),
 ) -> StepRegistry(state) {
-  case step_trie.insert(registry.actions, phase, pattern, action) {
+  case insert(registry.actions, phase, pattern, action) {
     Ok(updated) -> StepRegistry(..registry, actions: updated)
     Error(message) -> record_error(registry, message)
   }
@@ -824,7 +830,7 @@ fn record_error(
 ///
 /// ## Example
 ///
-/// ### Find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/validate.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find a duplicate step definition <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/validate.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext, get_int, given, new, validate}
@@ -851,7 +857,7 @@ fn record_error(
 pub fn validate(registry registry: StepRegistry(state)) -> Result(Nil, String) {
   case registry.errors_newest_first {
     [] -> Ok(Nil)
-    errors -> Error(string.join(list.reverse(errors), "\n"))
+    errors -> Error(join(reverse(errors), "\n"))
   }
 }
 
@@ -894,7 +900,7 @@ pub fn validate(registry registry: StepRegistry(state)) -> Result(Nil, String) {
 ///
 /// ## Example
 ///
-/// ### Find the definition for a step <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find the definition for a step <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -948,7 +954,7 @@ fn lookup_action(
   phase: StepPhase,
   text: String,
 ) -> Result(StepMatch(StepDefinition(state)), String) {
-  case step_trie.lookup(registry.actions, phase, text) {
+  case lookup(registry.actions, phase, text) {
     Some(StepMatch(handler: action, captures: captures)) ->
       Ok(StepMatch(handler: Action(action), captures: captures))
     None -> Error(undefined_step_message(phase, text))
@@ -959,7 +965,7 @@ fn lookup_check(
   registry: StepRegistry(state),
   text: String,
 ) -> Result(StepMatch(StepDefinition(state)), String) {
-  case step_trie.lookup(registry.checks, ThenPhase, text) {
+  case lookup(registry.checks, ThenPhase, text) {
     Some(StepMatch(handler: check, captures: captures)) ->
       Ok(StepMatch(handler: Check(check), captures: captures))
     None -> Error(undefined_step_message(ThenPhase, text))
@@ -967,7 +973,7 @@ fn lookup_check(
 }
 
 fn undefined_step_message(phase: StepPhase, text: String) -> String {
-  "Undefined step: " <> types.phase_to_string(phase) <> " " <> text
+  "Undefined step: " <> phase_to_string(phase) <> " " <> text
 }
 
 // ============================================================================
@@ -986,7 +992,7 @@ fn undefined_step_message(phase: StepPhase, text: String) -> String {
 ///
 /// ## Example
 ///
-/// ### Read an integer capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_int.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read an integer capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_int.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext, get_int}
@@ -1019,7 +1025,7 @@ pub fn get_int(
 ///
 /// ## Example
 ///
-/// ### Read a float capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a float capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext, get_float}
@@ -1055,7 +1061,7 @@ pub fn get_float(
 ///
 /// ## Example
 ///
-/// ### Read a string capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a string capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext, get_string}
@@ -1092,7 +1098,7 @@ pub fn get_string(
 ///
 /// ## Example
 ///
-/// ### Read a word capture <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/get_word.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read a word capture <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/get_word.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{type StepContext, get_word}
@@ -1127,7 +1133,7 @@ pub fn get_word(
 ///
 /// ## Example
 ///
-/// ### Count the captures of a match <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Count the captures of a match <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/steps/find_step.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/steps.{
@@ -1155,7 +1161,7 @@ pub fn get_word(
 /// ```
 ///
 pub fn capture_count(captures captures: List(CapturedValue)) -> Int {
-  list.length(captures)
+  length(captures)
 }
 
 // ============================================================================
@@ -1179,8 +1185,8 @@ fn describe_capture(captured: CapturedValue) -> String {
   case captured {
     CapturedInt(value) -> "the integer " <> int.to_string(value)
     CapturedFloat(value) -> "the float " <> float.to_string(value)
-    CapturedString(value) -> "the string " <> string.inspect(value)
-    CapturedWord(value) -> "the word " <> string.inspect(value)
+    CapturedString(value) -> "the string " <> inspect(value)
+    CapturedWord(value) -> "the word " <> inspect(value)
   }
 }
 
@@ -1191,7 +1197,7 @@ fn missing_capture_message(
   "No capture at index "
   <> int.to_string(index)
   <> ": the step has "
-  <> capture_count_text(list.length(captures))
+  <> capture_count_text(length(captures))
 }
 
 fn capture_count_text(count: Int) -> String {
@@ -1240,7 +1246,7 @@ fn feature_tests(
     )
   let scenario_nodes = scenarios_to_nodes(scope, feature.scenarios, [])
   let rule_nodes = rules_to_nodes(scope, feature.rules, [])
-  list.append(scenario_nodes, rule_nodes)
+  append(scenario_nodes, rule_nodes)
 }
 
 /// What the scenarios of a Feature or a Rule share.
@@ -1255,11 +1261,11 @@ type ScenarioScope(state) {
     /// The name of the Rule group (`Rule: <name>`) for the scenarios of a
     /// Rule, or `None` for the scenarios outside a Rule.
     rule_group: Option(String),
-    background_steps: List(types.Step),
+    background_steps: List(Step),
   )
 }
 
-fn background_steps(background: Option(types.Background)) -> List(types.Step) {
+fn background_steps(background: Option(Background)) -> List(Step) {
   case background {
     Some(background) -> background.steps
     None -> []
@@ -1268,11 +1274,11 @@ fn background_steps(background: Option(types.Background)) -> List(types.Step) {
 
 fn rules_to_nodes(
   scope: ScenarioScope(state),
-  rules: List(types.Rule),
+  rules: List(Rule),
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case rules {
-    [] -> list.reverse(nodes_newest_first)
+    [] -> reverse(nodes_newest_first)
     [rule, ..rest] ->
       rules_to_nodes(scope, rest, [
         rule_to_node(scope, rule),
@@ -1283,14 +1289,14 @@ fn rules_to_nodes(
 
 fn rule_to_node(
   scope: ScenarioScope(state),
-  rule: types.Rule,
+  rule: Rule,
 ) -> dream_types.Node(state) {
-  let group_name = string.trim_end("Rule: " <> rule.name)
+  let group_name = trim_end("Rule: " <> rule.name)
   let rule_scope =
     ScenarioScope(
       ..scope,
       rule_group: Some(group_name),
-      background_steps: list.append(
+      background_steps: append(
         scope.background_steps,
         background_steps(rule.background),
       ),
@@ -1304,11 +1310,11 @@ fn rule_to_node(
 
 fn scenarios_to_nodes(
   scope: ScenarioScope(state),
-  scenarios: List(types.Scenario),
+  scenarios: List(Scenario),
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case scenarios {
-    [] -> list.reverse(nodes_newest_first)
+    [] -> reverse(nodes_newest_first)
     [scenario, ..rest] ->
       scenarios_to_nodes(
         scope,
@@ -1327,7 +1333,7 @@ fn reverse_append(items: List(a), acc: List(a)) -> List(a) {
 
 fn scenario_to_nodes(
   scope: ScenarioScope(state),
-  scenario: types.Scenario,
+  scenario: Scenario,
 ) -> List(dream_types.Node(state)) {
   case scenario.examples {
     [] -> [
@@ -1363,7 +1369,7 @@ fn unique_integer(options: List(UniqueIntegerOption)) -> Int
 
 /// One test to build: its name, its own tags and its steps.
 type ScenarioRun {
-  ScenarioRun(name: String, tags: List(String), steps: List(types.Step))
+  ScenarioRun(name: String, tags: List(String), steps: List(Step))
 }
 
 fn scenario_node(
@@ -1371,24 +1377,24 @@ fn scenario_node(
   run: ScenarioRun,
 ) -> dream_types.Node(state) {
   let full_name =
-    list.flatten([
+    flatten([
       [scope.feature_name],
       option.values([scope.rule_group]),
       [run.name],
     ])
-  let scenario_id = string.join(full_name, "::") <> "#" <> scenario_number()
+  let scenario_id = join(full_name, "::") <> "#" <> scenario_number()
   let all_steps = with_background(scope.background_steps, run.steps)
   let registry = scope.registry
 
-  dream_types.Test(
+  Test(
     name: run.name,
     tags: run.tags,
-    kind: dream_types.GherkinScenario(
+    kind: GherkinScenario(
       scenario_id: scenario_id,
       feature: scope.feature_group,
       rule: scope.rule_group,
     ),
-    run: dream_types.WithInput(fn(start) {
+    run: WithInput(fn(start) {
       execute_scenario(
         ScenarioExecution(
           scenario_id: scenario_id,
@@ -1408,12 +1414,12 @@ fn scenario_node(
 /// scenario with no steps runs no Background steps, as in the official
 /// Gherkin compiler.
 fn with_background(
-  background_steps: List(types.Step),
-  scenario_steps: List(types.Step),
-) -> List(types.Step) {
+  background_steps: List(Step),
+  scenario_steps: List(Step),
+) -> List(Step) {
   case scenario_steps {
     [] -> []
-    _ -> list.append(background_steps, scenario_steps)
+    _ -> append(background_steps, scenario_steps)
   }
 }
 
@@ -1421,16 +1427,16 @@ fn with_background(
 /// rows of all tables of the scenario, from 1.
 fn examples_to_nodes(
   scope: ScenarioScope(state),
-  scenario: types.Scenario,
-  examples: List(types.Examples),
+  scenario: Scenario,
+  examples: List(Examples),
   index: Int,
   nodes_newest_first: List(dream_types.Node(state)),
 ) -> List(dream_types.Node(state)) {
   case examples {
-    [] -> list.reverse(nodes_newest_first)
-    [types.Examples(table: None, ..), ..rest] ->
+    [] -> reverse(nodes_newest_first)
+    [Examples(table: None, ..), ..rest] ->
       examples_to_nodes(scope, scenario, rest, index, nodes_newest_first)
-    [types.Examples(table: Some(table), ..) as section, ..rest] -> {
+    [Examples(table: Some(table), ..) as section, ..rest] -> {
       let rows =
         ExampleRows(
           scenario: scenario,
@@ -1446,11 +1452,7 @@ fn examples_to_nodes(
 
 /// The rows of one Examples table, with the scenario they expand.
 type ExampleRows {
-  ExampleRows(
-    scenario: types.Scenario,
-    section: types.Examples,
-    headers: List(String),
-  )
+  ExampleRows(scenario: Scenario, section: Examples, headers: List(String))
 }
 
 fn rows_to_nodes(
@@ -1463,14 +1465,14 @@ fn rows_to_nodes(
   case values {
     [] -> #(index, nodes_newest_first)
     [row, ..rest] -> {
-      let substitutions = list.zip(rows.headers, row)
+      let substitutions = zip(rows.headers, row)
       let run =
         ScenarioRun(
           name: substitute_placeholders(rows.scenario.name, substitutions)
             <> " ("
             <> example_label(rows, index)
             <> ")",
-          tags: list.append(rows.scenario.tags, rows.section.tags),
+          tags: append(rows.scenario.tags, rows.section.tags),
           steps: substitute_steps(rows.scenario.steps, substitutions),
         )
       rows_to_nodes(scope, rows, rest, index + 1, [
@@ -1493,19 +1495,19 @@ fn example_label(rows: ExampleRows, index: Int) -> String {
 // column order, as in the official Gherkin compiler.
 
 fn substitute_steps(
-  steps: List(types.Step),
+  steps: List(Step),
   substitutions: List(#(String, String)),
-) -> List(types.Step) {
+) -> List(Step) {
   substitute_steps_loop(steps, substitutions, [])
 }
 
 fn substitute_steps_loop(
-  steps: List(types.Step),
+  steps: List(Step),
   substitutions: List(#(String, String)),
-  acc_rev: List(types.Step),
-) -> List(types.Step) {
+  acc_rev: List(Step),
+) -> List(Step) {
   case steps {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [step, ..rest] ->
       substitute_steps_loop(rest, substitutions, [
         substitute_step(step, substitutions),
@@ -1514,11 +1516,8 @@ fn substitute_steps_loop(
   }
 }
 
-fn substitute_step(
-  step: types.Step,
-  substitutions: List(#(String, String)),
-) -> types.Step {
-  types.Step(
+fn substitute_step(step: Step, substitutions: List(#(String, String))) -> Step {
+  Step(
     keyword: step.keyword,
     text: substitute_placeholders(step.text, substitutions),
     doc_string: substitute_doc_string(step.doc_string, substitutions),
@@ -1528,12 +1527,12 @@ fn substitute_step(
 }
 
 fn substitute_doc_string(
-  doc_string: Option(types.DocString),
+  doc_string: Option(DocString),
   substitutions: List(#(String, String)),
-) -> Option(types.DocString) {
+) -> Option(DocString) {
   case doc_string {
-    Some(types.DocString(content, content_type)) ->
-      Some(types.DocString(
+    Some(DocString(content, content_type)) ->
+      Some(DocString(
         content: substitute_placeholders(content, substitutions),
         content_type: substitute_content_type(content_type, substitutions),
       ))
@@ -1552,12 +1551,12 @@ fn substitute_content_type(
 }
 
 fn substitute_data_table(
-  data_table: Option(types.DataTable),
+  data_table: Option(DataTable),
   substitutions: List(#(String, String)),
-) -> Option(types.DataTable) {
+) -> Option(DataTable) {
   case data_table {
-    Some(types.DataTable(rows)) ->
-      Some(types.DataTable(rows: substitute_rows(rows, substitutions, [])))
+    Some(DataTable(rows)) ->
+      Some(DataTable(rows: substitute_rows(rows, substitutions, [])))
     None -> None
   }
 }
@@ -1568,7 +1567,7 @@ fn substitute_rows(
   rows_newest_first: List(List(String)),
 ) -> List(List(String)) {
   case rows {
-    [] -> list.reverse(rows_newest_first)
+    [] -> reverse(rows_newest_first)
     [row, ..rest] ->
       substitute_rows(rest, substitutions, [
         substitute_cells(row, substitutions, []),
@@ -1583,7 +1582,7 @@ fn substitute_cells(
   cells_newest_first: List(String),
 ) -> List(String) {
   case cells {
-    [] -> list.reverse(cells_newest_first)
+    [] -> reverse(cells_newest_first)
     [cell, ..rest] ->
       substitute_cells(rest, substitutions, [
         substitute_placeholders(cell, substitutions),
@@ -1599,10 +1598,7 @@ fn substitute_placeholders(
   case substitutions {
     [] -> text
     [#(header, value), ..rest] ->
-      substitute_placeholders(
-        string.replace(text, "<" <> header <> ">", value),
-        rest,
-      )
+      substitute_placeholders(replace(text, "<" <> header <> ">", value), rest)
   }
 }
 
@@ -1612,9 +1608,9 @@ fn substitute_placeholders(
 
 fn execute_scenario(
   execution: ScenarioExecution(state),
-  steps: List(types.Step),
+  steps: List(Step),
   start: state,
-) -> Result(dream_types.AssertionResult, String) {
+) -> Result(AssertionResult, String) {
   case validate(execution.registry) {
     Ok(Nil) -> Ok(resolve_and_execute(execution, steps, start))
     Error(message) -> Ok(step_failure(message))
@@ -1623,9 +1619,9 @@ fn execute_scenario(
 
 fn resolve_and_execute(
   execution: ScenarioExecution(state),
-  steps: List(types.Step),
+  steps: List(Step),
   start: state,
-) -> dream_types.AssertionResult {
+) -> AssertionResult {
   case resolve_phases(steps, None, []) {
     Ok(phased_steps) -> execute_steps(execution, phased_steps, start)
     Error(#(step, message)) ->
@@ -1647,37 +1643,37 @@ type ScenarioExecution(state) {
 /// scenario with this result.
 type StepOutcome(state) {
   Continue(state: state)
-  Stop(result: dream_types.AssertionResult)
+  Stop(result: AssertionResult)
 }
 
 fn resolve_phases(
-  steps: List(types.Step),
+  steps: List(Step),
   previous: Option(types.StepPhase),
-  phased_newest_first: List(#(types.Step, types.StepPhase)),
-) -> Result(List(#(types.Step, types.StepPhase)), #(types.Step, String)) {
+  phased_newest_first: List(#(Step, types.StepPhase)),
+) -> Result(List(#(Step, types.StepPhase)), #(Step, String)) {
   case steps {
-    [] -> Ok(list.reverse(phased_newest_first))
+    [] -> Ok(reverse(phased_newest_first))
     [step, ..rest] ->
       resolve_step_phase(step, rest, previous, phased_newest_first)
   }
 }
 
 fn resolve_step_phase(
-  step: types.Step,
-  rest: List(types.Step),
+  step: Step,
+  rest: List(Step),
   previous: Option(types.StepPhase),
-  phased_newest_first: List(#(types.Step, types.StepPhase)),
-) -> Result(List(#(types.Step, types.StepPhase)), #(types.Step, String)) {
-  case types.resolve_phase(step.keyword, previous) {
+  phased_newest_first: List(#(Step, types.StepPhase)),
+) -> Result(List(#(Step, types.StepPhase)), #(Step, String)) {
+  case resolve_phase(step.keyword, previous) {
     Ok(phase) ->
       resolve_phases(rest, Some(phase), [#(step, phase), ..phased_newest_first])
     Error(Nil) -> Error(#(step, no_previous_step_message(step)))
   }
 }
 
-fn no_previous_step_message(step: types.Step) -> String {
+fn no_previous_step_message(step: Step) -> String {
   "\""
-  <> types.keyword_to_string(step.keyword)
+  <> keyword_to_string(step.keyword)
   <> " "
   <> step.text
   <> "\" has no step before it. And, But and * take the phase of the step before them, so the first step of a Background, or of a Scenario with no Background steps, must use Given, When or Then."
@@ -1685,11 +1681,11 @@ fn no_previous_step_message(step: types.Step) -> String {
 
 fn execute_steps(
   execution: ScenarioExecution(state),
-  phased_steps: List(#(types.Step, types.StepPhase)),
+  phased_steps: List(#(Step, types.StepPhase)),
   state: state,
-) -> dream_types.AssertionResult {
+) -> AssertionResult {
   case phased_steps {
-    [] -> dream_types.AssertionOk
+    [] -> AssertionOk
     [#(step, phase), ..rest] ->
       continue_after(
         execution,
@@ -1702,8 +1698,8 @@ fn execute_steps(
 fn continue_after(
   execution: ScenarioExecution(state),
   outcome: StepOutcome(state),
-  rest: List(#(types.Step, types.StepPhase)),
-) -> dream_types.AssertionResult {
+  rest: List(#(Step, types.StepPhase)),
+) -> AssertionResult {
   case outcome {
     Continue(state) -> execute_steps(execution, rest, state)
     Stop(result) -> result
@@ -1712,7 +1708,7 @@ fn continue_after(
 
 fn execute_step(
   execution: ScenarioExecution(state),
-  step: types.Step,
+  step: Step,
   phase: types.StepPhase,
   state: state,
 ) -> StepOutcome(state) {
@@ -1736,15 +1732,12 @@ fn run_definition(
   state: state,
 ) -> StepOutcome(state) {
   case
-    sandbox.run_catching(
-      call_definition,
-      DefinitionCall(definition, context, state),
-    )
+    run_catching(call_definition, DefinitionCall(definition, context, state))
   {
     Ok(outcome) -> outcome
     Error(reason) ->
       Stop(
-        dream_types.AssertionFailed(dream_types.AssertionFailure(
+        AssertionFailed(AssertionFailure(
           operator: "crash",
           message: reason,
           payload: None,
@@ -1773,7 +1766,7 @@ fn call_definition(call: DefinitionCall(state)) -> StepOutcome(state) {
 fn located(
   outcome: StepOutcome(state),
   source: Option(String),
-  step: types.Step,
+  step: Step,
 ) -> StepOutcome(state) {
   case outcome {
     Stop(result) -> Stop(in_step(result, source, step))
@@ -1784,17 +1777,17 @@ fn located(
 /// A failed result with the step in its payload: a `StepFailure` that holds
 /// the payload of the failure. Other results stay the same.
 fn in_step(
-  result: dream_types.AssertionResult,
+  result: AssertionResult,
   source: Option(String),
-  step: types.Step,
-) -> dream_types.AssertionResult {
+  step: Step,
+) -> AssertionResult {
   case result {
-    dream_types.AssertionFailed(failure) ->
-      dream_types.AssertionFailed(
-        dream_types.AssertionFailure(
+    AssertionFailed(failure) ->
+      AssertionFailed(
+        AssertionFailure(
           ..failure,
-          payload: Some(dream_types.StepFailure(
-            keyword: types.keyword_to_string(step.keyword),
+          payload: Some(StepFailure(
+            keyword: keyword_to_string(step.keyword),
             text: step.text,
             file: source,
             line: step.line,
@@ -1814,18 +1807,18 @@ fn action_outcome(result: Result(state, String)) -> StepOutcome(state) {
 }
 
 fn check_outcome(
-  result: Result(dream_types.AssertionResult, String),
+  result: Result(AssertionResult, String),
   state: state,
 ) -> StepOutcome(state) {
   case result {
-    Ok(dream_types.AssertionOk) -> Continue(state)
+    Ok(AssertionOk) -> Continue(state)
     Ok(failure) -> Stop(failure)
     Error(message) -> Stop(step_failure(message))
   }
 }
 
-fn step_failure(message: String) -> dream_types.AssertionResult {
-  dream_types.AssertionFailed(dream_types.AssertionFailure(
+fn step_failure(message: String) -> AssertionResult {
+  AssertionFailed(AssertionFailure(
     operator: "step",
     message: message,
     payload: None,
@@ -1835,7 +1828,7 @@ fn step_failure(message: String) -> dream_types.AssertionResult {
 fn build_step_context(
   execution: ScenarioExecution(state),
   match: StepMatch(StepDefinition(state)),
-  step: types.Step,
+  step: Step,
 ) -> StepContext {
   StepContext(
     captures: match.captures,
@@ -1845,16 +1838,16 @@ fn build_step_context(
   )
 }
 
-fn extract_table_from_step(step: types.Step) -> Option(List(List(String))) {
+fn extract_table_from_step(step: Step) -> Option(List(List(String))) {
   case step.data_table {
-    Some(types.DataTable(rows)) -> Some(rows)
+    Some(DataTable(rows)) -> Some(rows)
     None -> None
   }
 }
 
-fn extract_doc_string_from_step(step: types.Step) -> Option(String) {
+fn extract_doc_string_from_step(step: Step) -> Option(String) {
   case step.doc_string {
-    Some(types.DocString(content, _)) -> Some(content)
+    Some(DocString(content, _)) -> Some(content)
     None -> None
   }
 }

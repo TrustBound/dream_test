@@ -43,6 +43,14 @@ pub fn tests() -> TestSuite {
   ])
 }
 
+pub fn main() -> RunReport {
+  runner.new([tests()])
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> exit_on_failure()
+  |> run()
+}
+
 fn start_database() -> Result(Nil, String) {
   Ok(Nil)
 }
@@ -57,12 +65,4 @@ fn begin_transaction() -> Result(Nil, String) {
 
 fn rollback_transaction() -> Result(Nil, String) {
   Ok(Nil)
-}
-
-pub fn main() -> RunReport {
-  runner.new([tests()])
-  |> progress_reporter(progress.new())
-  |> results_reporters([bdd.new()])
-  |> exit_on_failure()
-  |> run()
 }

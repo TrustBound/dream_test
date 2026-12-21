@@ -8,23 +8,6 @@ import dream_test/runner.{
 }
 import gleam/result.{try}
 
-fn step_have_items(_cart: Int, context: StepContext) {
-  get_int(context.captures, 0)
-}
-
-fn step_add_items(cart: Int, context: StepContext) {
-  use to_add <- try(get_int(context.captures, 0))
-  Ok(cart + to_add)
-}
-
-fn step_should_have(cart: Int, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart count mismatch")
-}
-
 pub fn tests() {
   let steps =
     steps.new(initial: 0)
@@ -48,4 +31,21 @@ pub fn main() {
   |> results_reporters([bdd.new()])
   |> exit_on_failure()
   |> run()
+}
+
+fn step_have_items(_cart: Int, context: StepContext) {
+  get_int(context.captures, 0)
+}
+
+fn step_add_items(cart: Int, context: StepContext) {
+  use to_add <- try(get_int(context.captures, 0))
+  Ok(cart + to_add)
+}
+
+fn step_should_have(cart: Int, context: StepContext) {
+  use expected <- try(get_int(context.captures, 0))
+  cart
+  |> should
+  |> be_equal(expected)
+  |> or_fail_with("Cart count mismatch")
 }

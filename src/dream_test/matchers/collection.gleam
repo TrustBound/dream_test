@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{have_length, or_fail_with, should}
@@ -25,10 +25,10 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CollectionFailure, MatchFailed, MatchOk,
 }
-import gleam/int
-import gleam/list
+import gleam/int.{to_string}
+import gleam/list.{contains, length}
 import gleam/option.{Some}
-import gleam/string
+import gleam/string.{inspect}
 
 /// Assert that a list contains a specific item.
 ///
@@ -37,7 +37,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Assert that a list contains an item <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list contains an item <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{contain, or_fail_with, should}
@@ -72,29 +72,6 @@ pub fn contain(
   }
 }
 
-fn check_contains(
-  actual_list: List(a),
-  expected_item: a,
-) -> MatchResult(List(a)) {
-  case list.contains(actual_list, expected_item) {
-    True -> MatchOk(actual_list)
-    False -> {
-      let payload =
-        CollectionFailure(
-          actual: string.inspect(actual_list),
-          expected: string.inspect(expected_item),
-          operation: "contain",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "contain",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a list does not contain a specific item.
 ///
 /// Use this when you want to assert absence while preserving the original list
@@ -102,7 +79,7 @@ fn check_contains(
 ///
 /// ## Example
 ///
-/// ### Assert that a list does not contain an item <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/not_contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list does not contain an item <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/not_contain.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{not_contain, or_fail_with, should}
@@ -137,29 +114,6 @@ pub fn not_contain(
   }
 }
 
-fn check_not_contains(
-  actual_list: List(a),
-  unexpected_item: a,
-) -> MatchResult(List(a)) {
-  case list.contains(actual_list, unexpected_item) {
-    False -> MatchOk(actual_list)
-    True -> {
-      let payload =
-        CollectionFailure(
-          actual: string.inspect(actual_list),
-          expected: "not " <> string.inspect(unexpected_item),
-          operation: "not_contain",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "not_contain",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a list has a specific length.
 ///
 /// Use this when you need to assert exact list length while preserving the list
@@ -167,7 +121,7 @@ fn check_not_contains(
 ///
 /// ## Example
 ///
-/// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert the length of a list <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/have_length.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{have_length, or_fail_with, should}
@@ -202,31 +156,6 @@ pub fn have_length(
   }
 }
 
-fn check_length(
-  actual_list: List(a),
-  expected_length: Int,
-) -> MatchResult(List(a)) {
-  let actual_length = list.length(actual_list)
-
-  case actual_length == expected_length {
-    True -> MatchOk(actual_list)
-    False -> {
-      let payload =
-        CollectionFailure(
-          actual: "list with length " <> int.to_string(actual_length),
-          expected: "list with length " <> int.to_string(expected_length),
-          operation: "have_length",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "have_length",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a list is empty.
 ///
 /// Use this when you want to assert there are no values while preserving the
@@ -234,7 +163,7 @@ fn check_length(
 ///
 /// ## Example
 ///
-/// ### Assert that a list is empty <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/collection/be_empty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a list is empty <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/collection/be_empty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_empty, or_fail_with, should}
@@ -267,13 +196,84 @@ pub fn be_empty(
   }
 }
 
+fn check_contains(
+  actual_list: List(a),
+  expected_item: a,
+) -> MatchResult(List(a)) {
+  case contains(actual_list, expected_item) {
+    True -> MatchOk(actual_list)
+    False -> {
+      let payload =
+        CollectionFailure(
+          actual: inspect(actual_list),
+          expected: inspect(expected_item),
+          operation: "contain",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "contain",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_not_contains(
+  actual_list: List(a),
+  unexpected_item: a,
+) -> MatchResult(List(a)) {
+  case contains(actual_list, unexpected_item) {
+    False -> MatchOk(actual_list)
+    True -> {
+      let payload =
+        CollectionFailure(
+          actual: inspect(actual_list),
+          expected: "not " <> inspect(unexpected_item),
+          operation: "not_contain",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "not_contain",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_length(
+  actual_list: List(a),
+  expected_length: Int,
+) -> MatchResult(List(a)) {
+  let actual_length = length(actual_list)
+
+  case actual_length == expected_length {
+    True -> MatchOk(actual_list)
+    False -> {
+      let payload =
+        CollectionFailure(
+          actual: "list with length " <> to_string(actual_length),
+          expected: "list with length " <> to_string(expected_length),
+          operation: "have_length",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "have_length",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
 fn check_is_empty(actual_list: List(a)) -> MatchResult(List(a)) {
   case actual_list {
     [] -> MatchOk(actual_list)
     _ -> {
       let payload =
         CollectionFailure(
-          actual: string.inspect(actual_list),
+          actual: inspect(actual_list),
           expected: "[]",
           operation: "be_empty",
         )

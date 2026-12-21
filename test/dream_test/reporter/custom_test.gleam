@@ -2,38 +2,28 @@
 //// `reporter_types.Custom(render)`.
 
 import dream_test/child_timeout.{with_child_timeout}
-import dream_test/coverage_runner_mains
+import dream_test/coverage_runner_mains.{crash_render, custom_report}
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{summary_only}
 import dream_test/reporters/json
-import dream_test/reporters/types as reporter_types
-import dream_test/runner
-import dream_test/suite
-import dream_test/types.{AssertionOk}
+import dream_test/reporters/types.{type ResultsReporter, Custom} as _
+import dream_test/runner.{Output, output, results_reporters, run}
+import dream_test/suite.{type TestSuite}
+import dream_test/types.{
+  type RunReport, AssertionOk, ReporterCrash, failed, report_reporter_crashes,
+}
 import dream_test/unit.{describe, it}
 import gleam/bool
-import gleam/erlang/process.{type Subject}
+import gleam/erlang/process.{type Subject, new_subject, receive, self, send}
 import gleam/int
-import gleam/list
-import gleam/string
-
-@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
-fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
-
-@external(erlang, "dream_test_reporter_test_ffi", "crash_render_with_long_reason")
-fn crash_render_with_long_reason(report: types.RunReport) -> String
-
-@external(erlang, "dream_test_reporter_test_ffi", "throw_render")
-fn throw_render(report: types.RunReport) -> String
-
-@external(erlang, "dream_test_reporter_test_ffi", "exit_render")
-fn exit_render(report: types.RunReport) -> String
+import gleam/list.{last, length, map, reverse}
+import gleam/string.{split, starts_with}
 
 pub fn tests() {
   describe("dream_test/reporters/types Custom", [
     it("writes the custom report of a failing run", fn() {
       run_and_record([failing_suite()], [
-        reporter_types.Custom(coverage_runner_mains.custom_report),
+        Custom(custom_report),
       ])
       |> should
       |> be_equal(["Custom report: 1 passed, 1 failed\n"])
@@ -42,7 +32,7 @@ pub fn tests() {
 
     it("writes the custom report of a passing run", fn() {
       run_and_record([passing_suite()], [
-        reporter_types.Custom(coverage_runner_mains.custom_report),
+        Custom(custom_report),
       ])
       |> should
       |> be_equal(["Custom report: 1 passed, 0 failed\n"])
@@ -51,12 +41,12 @@ pub fn tests() {
 
     it("writes each report in list order with the BDD and JSON reports", fn() {
       run_and_record([passing_suite()], [
-        reporter_types.Custom(first_report),
-        bdd.new() |> bdd.summary_only(),
+        Custom(first_report),
+        bdd.new() |> summary_only(),
         json.new(),
-        reporter_types.Custom(coverage_runner_mains.custom_report),
+        Custom(custom_report),
       ])
-      |> list.map(report_kind)
+      |> map(report_kind)
       |> should
       |> be_equal([
         "first report\n",
@@ -69,8 +59,8 @@ pub fn tests() {
 
     it("writes a named error for a crashed reporter and runs the next", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(coverage_runner_mains.crash_render),
-        reporter_types.Custom(coverage_runner_mains.custom_report),
+        Custom(crash_render),
+        Custom(custom_report),
       ])
       |> should
       |> be_equal([
@@ -89,10 +79,10 @@ pub fn tests() {
 
     it("names the position of the crashed reporter in the list", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(first_report),
-        reporter_types.Custom(coverage_runner_mains.crash_render),
+        Custom(first_report),
+        Custom(crash_render),
       ])
-      |> list.map(stream_and_first_line)
+      |> map(stream_and_first_line)
       |> should
       |> be_equal([
         #("out", "first report"),
@@ -108,9 +98,9 @@ pub fn tests() {
 
     it("fails the run report when a reporter crashes", fn() {
       run_without_output([passing_suite()], [
-        reporter_types.Custom(coverage_runner_mains.crash_render),
+        Custom(crash_render),
       ])
-      |> types.failed
+      |> failed
       |> should
       |> be_equal(True)
       |> or_fail_with("a crashed reporter should fail the run")
@@ -118,25 +108,25 @@ pub fn tests() {
 
     it("keeps the position and the reason of each crash in the report", fn() {
       run_without_output([passing_suite()], [
-        reporter_types.Custom(first_report),
-        reporter_types.Custom(coverage_runner_mains.crash_render),
-        reporter_types.Custom(coverage_runner_mains.crash_render),
+        Custom(first_report),
+        Custom(crash_render),
+        Custom(crash_render),
       ])
-      |> types.report_reporter_crashes
+      |> report_reporter_crashes
       |> should
       |> be_equal([
-        types.ReporterCrash(position: 2, reason: "error:custom_render_crashed"),
-        types.ReporterCrash(position: 3, reason: "error:custom_render_crashed"),
+        ReporterCrash(position: 2, reason: "error:custom_render_crashed"),
+        ReporterCrash(position: 3, reason: "error:custom_render_crashed"),
       ])
       |> or_fail_with("expected the crashes at positions 2 and 3")
     }),
 
     it("gives a later reporter the report without the earlier crash", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(coverage_runner_mains.crash_render),
-        reporter_types.Custom(crash_count_report),
+        Custom(crash_render),
+        Custom(crash_count_report),
       ])
-      |> list.last
+      |> last
       |> should
       |> be_equal(Ok(#("out", "crashes in the report: 0\n")))
       |> or_fail_with("expected the second reporter to see no crash")
@@ -144,19 +134,19 @@ pub fn tests() {
 
     it("keeps the full reason of a long crash in the report", fn() {
       run_without_output([passing_suite()], [
-        reporter_types.Custom(crash_render_with_long_reason),
+        Custom(crash_render_with_long_reason),
       ])
-      |> types.report_reporter_crashes
+      |> report_reporter_crashes
       |> should
       |> be_equal([
-        types.ReporterCrash(position: 1, reason: long_crash_reason()),
+        ReporterCrash(position: 1, reason: long_crash_reason()),
       ])
       |> or_fail_with("expected the full reason of the crash")
     }),
 
     it("writes a long crash reason on one line, cut at 200 characters", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(crash_render_with_long_reason),
+        Custom(crash_render_with_long_reason),
       ])
       |> should
       |> be_equal([
@@ -175,11 +165,11 @@ pub fn tests() {
     }),
 
     it("calls render in the process of the run", fn() {
-      let run_process = process.self()
+      let run_process = self()
       run_and_record([passing_suite()], [
-        reporter_types.Custom(fn(_report) {
+        Custom(fn(_report) {
           "render ran in the process of the run: "
-          <> bool.to_string(process.self() == run_process)
+          <> bool.to_string(self() == run_process)
           <> "\n"
         }),
       ])
@@ -190,9 +180,9 @@ pub fn tests() {
 
     it("writes a named error for a reporter that throws", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(throw_render),
+        Custom(throw_render),
       ])
-      |> list.map(stream_and_first_line)
+      |> map(stream_and_first_line)
       |> should
       |> be_equal([
         #(
@@ -205,9 +195,9 @@ pub fn tests() {
 
     it("writes a named error for a reporter that exits", fn() {
       run_and_record_streams([passing_suite()], [
-        reporter_types.Custom(exit_render),
+        Custom(exit_render),
       ])
-      |> list.map(stream_and_first_line)
+      |> map(stream_and_first_line)
       |> should
       |> be_equal([
         #(
@@ -220,14 +210,14 @@ pub fn tests() {
 
     it("keeps the class of a throw and of an exit in the crash reason", fn() {
       run_without_output([passing_suite()], [
-        reporter_types.Custom(throw_render),
-        reporter_types.Custom(exit_render),
+        Custom(throw_render),
+        Custom(exit_render),
       ])
-      |> types.report_reporter_crashes
+      |> report_reporter_crashes
       |> should
       |> be_equal([
-        types.ReporterCrash(position: 1, reason: "throw:custom_render_thrown"),
-        types.ReporterCrash(position: 2, reason: "exit:custom_render_exited"),
+        ReporterCrash(position: 1, reason: "throw:custom_render_thrown"),
+        ReporterCrash(position: 2, reason: "exit:custom_render_exited"),
       ])
       |> or_fail_with("expected the throw and the exit with their classes")
     }),
@@ -265,6 +255,18 @@ pub fn tests() {
   ])
 }
 
+@external(erlang, "dream_test_coverage_test_ffi", "run_main_in_new_vm")
+fn run_main_in_new_vm(module: String, function: String) -> #(Int, String)
+
+@external(erlang, "dream_test_reporter_test_ffi", "crash_render_with_long_reason")
+fn crash_render_with_long_reason(report: RunReport) -> String
+
+@external(erlang, "dream_test_reporter_test_ffi", "throw_render")
+fn throw_render(report: RunReport) -> String
+
+@external(erlang, "dream_test_reporter_test_ffi", "exit_render")
+fn exit_render(report: RunReport) -> String
+
 /// The full reason of `crash_render_with_long_reason`: the class and the
 /// reason, as `io_lib:format("~p:~p", ...)` writes them, on seven lines.
 fn long_crash_reason() -> String {
@@ -280,13 +282,13 @@ fn long_crash_reason() -> String {
 /// Run `suites` with `reporters` and an output that keeps nothing, and
 /// return the run report.
 fn run_without_output(
-  suites: List(suite.TestSuite),
-  reporters: List(reporter_types.ResultsReporter),
-) -> types.RunReport {
+  suites: List(TestSuite),
+  reporters: List(ResultsReporter),
+) -> RunReport {
   runner.new(suites)
-  |> runner.results_reporters(reporters)
-  |> runner.output(runner.Output(out: discard, error: discard))
-  |> runner.run()
+  |> results_reporters(reporters)
+  |> output(Output(out: discard, error: discard))
+  |> run()
 }
 
 fn discard(_text: String) -> Nil {
@@ -295,21 +297,21 @@ fn discard(_text: String) -> Nil {
 
 /// A custom report that gives the number of crashed reporters in the
 /// report that it gets.
-fn crash_count_report(report: types.RunReport) -> String {
+fn crash_count_report(report: RunReport) -> String {
   "crashes in the report: "
-  <> int.to_string(list.length(types.report_reporter_crashes(report)))
+  <> int.to_string(length(report_reporter_crashes(report)))
   <> "\n"
 }
 
-fn first_report(_report: types.RunReport) -> String {
+fn first_report(_report: RunReport) -> String {
   "first report\n"
 }
 
 /// The text itself for a custom report, or the reporter that wrote it.
 fn report_kind(text: String) -> String {
   case
-    string.starts_with(text, "Summary:"),
-    string.starts_with(text, "{\"version\":\"2.0\"")
+    starts_with(text, "Summary:"),
+    starts_with(text, "{\"version\":\"2.0\"")
   {
     True, _ -> "bdd"
     False, True -> "json"
@@ -331,20 +333,19 @@ fn failing_suite() {
 /// Run `suites` with `reporters`, and return every text that the runner
 /// wrote to its output, oldest first.
 fn run_and_record(
-  suites: List(suite.TestSuite),
-  reporters: List(reporter_types.ResultsReporter),
+  suites: List(TestSuite),
+  reporters: List(ResultsReporter),
 ) -> List(String) {
-  let subject = process.new_subject()
+  let subject = new_subject()
   let _report =
     runner.new(suites)
-    |> runner.results_reporters(reporters)
-    |> runner.output(
-      runner.Output(
-        out: fn(text) { process.send(subject, text) },
-        error: fn(text) { process.send(subject, text) },
-      ),
+    |> results_reporters(reporters)
+    |> output(
+      Output(out: fn(text) { send(subject, text) }, error: fn(text) {
+        send(subject, text)
+      }),
     )
-    |> runner.run()
+    |> run()
   received(subject)
 }
 
@@ -353,43 +354,43 @@ fn received(subject: Subject(a)) -> List(a) {
 }
 
 fn received_loop(subject: Subject(a), acc: List(a)) -> List(a) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(text) -> received_loop(subject, [text, ..acc])
-    Error(Nil) -> list.reverse(acc)
+    Error(Nil) -> reverse(acc)
   }
 }
 
 /// Run `suites` with `reporters`, and return every text that the runner
 /// wrote, oldest first, each with the stream it went to: "out" or "error".
 fn run_and_record_streams(
-  suites: List(suite.TestSuite),
-  reporters: List(reporter_types.ResultsReporter),
+  suites: List(TestSuite),
+  reporters: List(ResultsReporter),
 ) -> List(#(String, String)) {
-  let subject = process.new_subject()
+  let subject = new_subject()
   let _report =
     runner.new(suites)
-    |> runner.results_reporters(reporters)
-    |> runner.output(
-      runner.Output(out: fn(text) { send_out(subject, text) }, error: fn(text) {
+    |> results_reporters(reporters)
+    |> output(
+      Output(out: fn(text) { send_out(subject, text) }, error: fn(text) {
         send_error(subject, text)
       }),
     )
-    |> runner.run()
+    |> run()
   received(subject)
 }
 
 fn send_out(subject: Subject(#(String, String)), text: String) -> Nil {
-  process.send(subject, #("out", text))
+  send(subject, #("out", text))
 }
 
 fn send_error(subject: Subject(#(String, String)), text: String) -> Nil {
-  process.send(subject, #("error", text))
+  send(subject, #("error", text))
 }
 
 /// The stream and the first line of a text that is not blank.
 fn stream_and_first_line(entry: #(String, String)) -> #(String, String) {
   let #(stream, text) = entry
-  #(stream, first_line(string.split(text, "\n")))
+  #(stream, first_line(split(text, "\n")))
 }
 
 fn first_line(lines: List(String)) -> String {

@@ -31,21 +31,6 @@ pub fn have_status(
   }
 }
 
-fn check_status(response: Response, expected: Int) -> MatchResult(Response) {
-  case response.status == expected {
-    True -> MatchOk(response)
-    False ->
-      MatchFailed(AssertionFailure(
-        operator: "have_status",
-        message: "",
-        payload: Some(CustomMatcherFailure(
-          actual: to_string(response.status),
-          description: "expected the status " <> to_string(expected),
-        )),
-      ))
-  }
-}
-
 /// Unwraps the body of the response. The next matcher gets the body.
 pub fn have_body(result: MatchResult(Response)) -> MatchResult(String) {
   case result {
@@ -77,4 +62,19 @@ pub fn tests() {
       |> or_fail_with("the handler should not know /hello")
     }),
   ])
+}
+
+fn check_status(response: Response, expected: Int) -> MatchResult(Response) {
+  case response.status == expected {
+    True -> MatchOk(response)
+    False ->
+      MatchFailed(AssertionFailure(
+        operator: "have_status",
+        message: "",
+        payload: Some(CustomMatcherFailure(
+          actual: to_string(response.status),
+          description: "expected the status " <> to_string(expected),
+        )),
+      ))
+  }
 }

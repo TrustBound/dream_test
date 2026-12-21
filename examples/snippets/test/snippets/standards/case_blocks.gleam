@@ -23,22 +23,6 @@ pub fn collect_test_names(
   }
 }
 
-fn names_of_node(
-  name_prefix: List(String),
-  node: Node(Nil),
-) -> List(List(String)) {
-  case node {
-    Test(name: name, ..) -> [full_name(groups: name_prefix, name: name)]
-
-    Group(name: name, tests: tests, ..) -> {
-      let new_prefix = append(name_prefix, [name])
-      collect_test_names(new_prefix, tests, [])
-    }
-
-    _ -> []
-  }
-}
-
 pub fn tests() {
   describe("STANDARDS.md: a branch with curly braces", [
     it("collects the full names of the tests", fn() {
@@ -60,4 +44,20 @@ pub fn tests() {
       |> or_fail_with("the names should have their group path")
     }),
   ])
+}
+
+fn names_of_node(
+  name_prefix: List(String),
+  node: Node(Nil),
+) -> List(List(String)) {
+  case node {
+    Test(name: name, ..) -> [full_name(groups: name_prefix, name: name)]
+
+    Group(name: name, tests: tests, ..) -> {
+      let new_prefix = append(name_prefix, [name])
+      collect_test_names(new_prefix, tests, [])
+    }
+
+    _ -> []
+  }
 }

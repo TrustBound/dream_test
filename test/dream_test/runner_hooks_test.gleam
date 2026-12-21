@@ -1,20 +1,24 @@
 import dream_test/context
-import dream_test/discover
-import dream_test/file
-import dream_test/gherkin/discover as gherkin_discover
-import dream_test/gherkin/steps.{type StepContext, new}
+import dream_test/discover.{list_modules, to_suites}
+import dream_test/file.{error_to_string, read, write}
+import dream_test/gherkin/discover.{features, to_suite, with_registry} as _
+import dream_test/gherkin/steps.{type StepContext, given, new}
 import dream_test/matchers.{be_equal, fail_with, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{
+  after_all_suites, after_each_suite, after_each_test, before_all_suites,
+  before_each_suite, before_each_test, max_concurrency, run,
+}
 import dream_test/types.{
-  type TestResult, AfterAllSuitesHook, AfterEachSuiteHook, AfterEachTestHook,
-  AssertionOk, Passed, SetupFailed, TeardownFailed, Unit,
+  type Status, type SuiteInfo, type TestResult, AfterAllSuitesHook,
+  AfterEachSuiteHook, AfterEachTestHook, AssertionOk, Passed, SetupFailed,
+  TeardownFailed, Unit, full_name, report_hook_failures, report_tests,
 }
 import dream_test/unit.{describe, group, it, with_tags}
 import dream_test/unit_context.{
   after_all, after_each, before_all, before_each, describe as ctx_describe,
   it as ctx_it,
 }
-import gleam/list
+import gleam/list.{map}
 import gleam/option.{type Option, None, Some}
 
 pub fn tests() {
@@ -32,19 +36,17 @@ pub fn tests() {
 
       let results =
         runner.new([suite])
-        |> runner.max_concurrency(1)
-        |> runner.before_each_test(fn(_info) {
+        |> max_concurrency(1)
+        |> before_each_test(fn(_info) {
           append_line(log_path, "runner_before\n")
         })
-        |> runner.after_each_test(fn(_info) {
-          append_line(log_path, "runner_after\n")
-        })
-        |> runner.run()
-        |> types.report_tests
+        |> after_each_test(fn(_info) { append_line(log_path, "runner_after\n") })
+        |> run()
+        |> report_tests
 
       let assert [_r] = results
 
-      file.read(log_path)
+      read(log_path)
       |> should
       |> be_equal(Ok("runner_before\nsuite_before\nsuite_after\nrunner_after\n"))
       |> or_fail_with("runner hooks should wrap suite hooks")
@@ -62,11 +64,10 @@ pub fn tests() {
 
       let results =
         runner.new([suite])
-        |> runner.before_each_test(fn(info) {
+        |> before_each_test(fn(info) {
           case
             info.name == "leaf"
-            && types.full_name(info.groups, info.name)
-            == ["root", "group", "leaf"]
+            && full_name(info.groups, info.name) == ["root", "group", "leaf"]
             && info.tags == ["group", "leaf"]
             && info.kind == Unit
           {
@@ -74,8 +75,8 @@ pub fn tests() {
             False -> Error("metadata mismatch")
           }
         })
-        |> runner.run()
-        |> types.report_tests
+        |> run()
+        |> report_tests
 
       let assert [r1] = results
 
@@ -101,19 +102,19 @@ pub fn tests() {
 
       let results =
         runner.new([suite])
-        |> runner.max_concurrency(1)
-        |> runner.before_each_suite(fn(_suite) {
+        |> max_concurrency(1)
+        |> before_each_suite(fn(_suite) {
           append_line(log_path, "runner_before_suite\n")
         })
-        |> runner.after_each_suite(fn(_suite) {
+        |> after_each_suite(fn(_suite) {
           append_line(log_path, "runner_after_suite\n")
         })
-        |> runner.run()
-        |> types.report_tests
+        |> run()
+        |> report_tests
 
       let assert [_r] = results
 
-      file.read(log_path)
+      read(log_path)
       |> should
       |> be_equal(Ok(
         "runner_before_suite\nsuite_before_all\nsuite_after_all\nrunner_after_suite\n",
@@ -126,9 +127,9 @@ pub fn tests() {
         describe("suite_one", [it("a", fn() { panic as "should not run" })]),
         describe("suite_two", [it("b", fn() { panic as "should not run" })]),
       ])
-      |> runner.before_all_suites(fn(_suites) { Error("nope") })
-      |> runner.run()
-      |> types.report_tests
+      |> before_all_suites(fn(_suites) { Error("nope") })
+      |> run()
+      |> report_tests
       |> status_and_operators
       |> should
       |> be_equal([
@@ -140,10 +141,10 @@ pub fn tests() {
 
     it("after_all_suites runs after a before_all_suites failure", fn() {
       runner.new([describe("suite", [it("a", fn() { Ok(AssertionOk) })])])
-      |> runner.before_all_suites(fn(_suites) { Error("nope") })
-      |> runner.after_all_suites(fn(_suites) { Error("cleanup") })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> before_all_suites(fn(_suites) { Error("nope") })
+      |> after_all_suites(fn(_suites) { Error("cleanup") })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(hook: AfterAllSuitesHook, path: [], message: "cleanup"),
@@ -153,9 +154,9 @@ pub fn tests() {
 
     it("an after_all_suites failure adds no test result", fn() {
       runner.new([describe("suite", [it("a", fn() { Ok(AssertionOk) })])])
-      |> runner.after_all_suites(fn(_suites) { Error("cleanup") })
-      |> runner.run()
-      |> types.report_tests
+      |> after_all_suites(fn(_suites) { Error("cleanup") })
+      |> run()
+      |> report_tests
       |> status_and_operators
       |> should
       |> be_equal([#("a", Passed, [])])
@@ -164,10 +165,10 @@ pub fn tests() {
 
     it("an after_all_suites failure does not stop the next one", fn() {
       runner.new([describe("suite", [it("a", fn() { Ok(AssertionOk) })])])
-      |> runner.after_all_suites(fn(_suites) { Error("first") })
-      |> runner.after_all_suites(fn(_suites) { Error("second") })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> after_all_suites(fn(_suites) { Error("first") })
+      |> after_all_suites(fn(_suites) { Error("second") })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(hook: AfterAllSuitesHook, path: [], message: "first"),
@@ -181,9 +182,9 @@ pub fn tests() {
         describe("suite_one", [it("boom", fn() { panic as "should not run" })]),
         describe("suite_two", [it("ok", fn() { Ok(AssertionOk) })]),
       ])
-      |> runner.before_each_suite(fail_for_suite_one)
-      |> runner.run()
-      |> types.report_tests
+      |> before_each_suite(fail_for_suite_one)
+      |> run()
+      |> report_tests
       |> status_and_operators
       |> should
       |> be_equal([
@@ -197,10 +198,10 @@ pub fn tests() {
       runner.new([
         describe("suite_one", [it("boom", fn() { panic as "should not run" })]),
       ])
-      |> runner.before_each_suite(fail_for_suite_one)
-      |> runner.after_each_suite(fail_for_suite_one)
-      |> runner.run()
-      |> types.report_hook_failures
+      |> before_each_suite(fail_for_suite_one)
+      |> after_each_suite(fail_for_suite_one)
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(
@@ -214,10 +215,10 @@ pub fn tests() {
 
     it("an after_each_suite failure does not stop the next one", fn() {
       runner.new([describe("suite", [it("a", fn() { Ok(AssertionOk) })])])
-      |> runner.after_each_suite(fn(_suite) { Error("first") })
-      |> runner.after_each_suite(fn(_suite) { Error("second") })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> after_each_suite(fn(_suite) { Error("first") })
+      |> after_each_suite(fn(_suite) { Error("second") })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(
@@ -245,15 +246,15 @@ pub fn tests() {
 
         let results =
           runner.new([suite])
-          |> runner.max_concurrency(2)
-          |> runner.before_each_test(fn(info) {
+          |> max_concurrency(2)
+          |> before_each_test(fn(info) {
             case info.name == "fail" {
               True -> Error("nope")
               False -> Ok(Nil)
             }
           })
-          |> runner.run()
-          |> types.report_tests
+          |> run()
+          |> report_tests
 
         case find_result_by_name(results, "fail") {
           Some(result) ->
@@ -268,9 +269,9 @@ pub fn tests() {
 
     it("an after_each_test failure keeps the status of the test", fn() {
       runner.new([describe("suite", [it("after", fn() { Ok(AssertionOk) })])])
-      |> runner.after_each_test(fn(_info) { Error("boom") })
-      |> runner.run()
-      |> types.report_tests
+      |> after_each_test(fn(_info) { Error("boom") })
+      |> run()
+      |> report_tests
       |> status_and_operators
       |> should
       |> be_equal([#("after", Passed, [])])
@@ -279,10 +280,10 @@ pub fn tests() {
 
     it("after_each_test runs after a failing after_each_test", fn() {
       runner.new([describe("suite", [it("after", fn() { Ok(AssertionOk) })])])
-      |> runner.after_each_test(fn(_info) { Error("first") })
-      |> runner.after_each_test(fn(_info) { Error("second") })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> after_each_test(fn(_info) { Error("first") })
+      |> after_each_test(fn(_info) { Error("second") })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(
@@ -302,25 +303,25 @@ pub fn tests() {
     it("unit discovery populates source with module name", fn() {
       let discovery = discover.tests("dream_test/runner_api_test.gleam")
 
-      case discover.list_modules(discovery) {
+      case list_modules(discovery) {
         Ok([module_name]) -> {
           let log_path =
             "test/fixtures/file/temp/runner_hooks_source_module.txt"
           let _ = write_string(log_path, "")
-          let suites = discover.to_suites(discovery)
+          let suites = to_suites(discovery)
 
           let _ =
             runner.new(suites)
-            |> runner.before_each_suite(fn(suite) {
+            |> before_each_suite(fn(suite) {
               case suite.source {
                 Some(value) -> write_string(log_path, value)
                 None -> write_string(log_path, "<none>")
               }
             })
-            |> runner.run()
-            |> types.report_tests
+            |> run()
+            |> report_tests
 
-          file.read(log_path)
+          read(log_path)
           |> should
           |> be_equal(Ok(module_name))
           |> or_fail_with("suite source should match module name")
@@ -334,23 +335,23 @@ pub fn tests() {
       let content =
         "Feature: Source\n" <> "\n" <> "Scenario: One\n" <> "  Given ok\n"
 
-      let _ = file.write(feature_path, content)
+      let _ = write(feature_path, content)
 
       let registry =
         new(initial: Nil)
-        |> steps.given("ok", step_ok)
+        |> given("ok", step_ok)
 
       let suite =
-        gherkin_discover.features(feature_path)
-        |> gherkin_discover.with_registry(registry)
-        |> gherkin_discover.to_suite("gherkin_source")
+        features(feature_path)
+        |> with_registry(registry)
+        |> to_suite("gherkin_source")
 
       let log_path = "test/fixtures/file/temp/runner_hooks_source_gherkin.txt"
       let _ = write_string(log_path, "")
 
       let _ =
         runner.new([suite])
-        |> runner.before_each_test(fn(info) {
+        |> before_each_test(fn(info) {
           case info.source {
             Some(value) ->
               case write_string(log_path, value) {
@@ -360,10 +361,10 @@ pub fn tests() {
             None -> Error("missing source")
           }
         })
-        |> runner.run()
-        |> types.report_tests
+        |> run()
+        |> report_tests
 
-      file.read(log_path)
+      read(log_path)
       |> should
       |> be_equal(Ok(feature_path))
       |> or_fail_with("gherkin test source should be .feature path")
@@ -372,16 +373,16 @@ pub fn tests() {
 }
 
 fn append_line(path: String, line: String) -> Result(Nil, String) {
-  case file.read(path) {
+  case read(path) {
     Ok(existing) -> write_string(path, existing <> line)
-    Error(e) -> Error(file.error_to_string(e))
+    Error(e) -> Error(error_to_string(e))
   }
 }
 
 fn write_string(path: String, content: String) -> Result(Nil, String) {
-  case file.write(path, content) {
+  case write(path, content) {
     Ok(_) -> Ok(Nil)
-    Error(e) -> Error(file.error_to_string(e))
+    Error(e) -> Error(error_to_string(e))
   }
 }
 
@@ -403,7 +404,7 @@ fn step_ok(_state: Nil, _context: StepContext) -> Result(Nil, String) {
   Ok(Nil)
 }
 
-fn fail_for_suite_one(suite: types.SuiteInfo) -> Result(Nil, String) {
+fn fail_for_suite_one(suite: SuiteInfo) -> Result(Nil, String) {
   case suite.name == "suite_one" {
     True -> Error("suite_one failed")
     False -> Ok(Nil)
@@ -412,12 +413,12 @@ fn fail_for_suite_one(suite: types.SuiteInfo) -> Result(Nil, String) {
 
 fn status_and_operators(
   results: List(TestResult),
-) -> List(#(String, types.Status, List(String))) {
-  list.map(results, fn(result) {
+) -> List(#(String, Status, List(String))) {
+  map(results, fn(result) {
     #(
       result.name,
       result.status,
-      list.map(result.failures, fn(failure) { failure.operator }),
+      map(result.failures, fn(failure) { failure.operator }),
     )
   })
 }

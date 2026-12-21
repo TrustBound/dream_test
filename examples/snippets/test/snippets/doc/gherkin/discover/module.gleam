@@ -9,6 +9,21 @@ pub type Cart {
   Cart(server_running: Bool, items: Int)
 }
 
+pub fn cart_features() -> TestSuite {
+  // Define the steps and the state each scenario starts from
+  let steps =
+    steps.new(initial: Cart(server_running: False, items: 0))
+    |> steps.given("the server is running", step_server_running)
+    |> steps.given("the cart is empty", step_empty_cart)
+    |> steps.when("I add {int} items", step_add_items)
+    |> steps.then("the cart should have {int} items", step_verify_count)
+
+  // Discover and load all .feature files
+  features("test/*.feature")
+  |> with_registry(steps)
+  |> to_suite("cart_features")
+}
+
 fn step_server_running(
   cart: Cart,
   _context: StepContext,
@@ -34,19 +49,4 @@ fn step_verify_count(
   |> should
   |> be_equal(expected)
   |> or_fail_with("Cart count mismatch")
-}
-
-pub fn cart_features() -> TestSuite {
-  // Define the steps and the state each scenario starts from
-  let steps =
-    steps.new(initial: Cart(server_running: False, items: 0))
-    |> steps.given("the server is running", step_server_running)
-    |> steps.given("the cart is empty", step_empty_cart)
-    |> steps.when("I add {int} items", step_add_items)
-    |> steps.then("the cart should have {int} items", step_verify_count)
-
-  // Discover and load all .feature files
-  features("test/*.feature")
-  |> with_registry(steps)
-  |> to_suite("cart_features")
 }

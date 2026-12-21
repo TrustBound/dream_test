@@ -4,6 +4,10 @@ import dream_test/suite.{type TestSuite, group}
 import dream_test/unit
 import dream_test/unit_context
 
+pub fn all_suites() -> TestSuite {
+  group(name: "all", suites: [plain_suite(), number_suite()])
+}
+
 fn plain_suite() -> TestSuite {
   unit.describe("Plain", [unit.it("passes", fn() { Ok(succeed()) })])
 }
@@ -17,8 +21,4 @@ fn number_suite() -> TestSuite {
       |> or_fail_with("expected 41")
     }),
   ])
-}
-
-pub fn all_suites() -> TestSuite {
-  group(name: "all", suites: [plain_suite(), number_suite()])
 }

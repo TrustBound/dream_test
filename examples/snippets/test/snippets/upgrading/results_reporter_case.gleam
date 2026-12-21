@@ -12,10 +12,6 @@ pub fn reporter_name(reporter: ResultsReporter) -> String {
   }
 }
 
-fn render_nothing(_report: RunReport) -> String {
-  ""
-}
-
 pub fn tests() -> TestSuite {
   describe("ResultsReporter", [
     it("has the variant Custom", fn() {
@@ -25,4 +21,8 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the name of the Custom variant")
     }),
   ])
+}
+
+fn render_nothing(_report: RunReport) -> String {
+  ""
 }

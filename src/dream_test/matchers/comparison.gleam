@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_greater_than, or_fail_with, should}
@@ -42,7 +42,7 @@ import gleam/option.{Some}
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is greater than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_greater_than, or_fail_with, should}
@@ -66,26 +66,6 @@ pub fn be_greater_than(
   }
 }
 
-fn check_greater_than(actual: Int, threshold: Int) -> MatchResult(Int) {
-  case actual > threshold {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: "> " <> int.to_string(threshold),
-          operator: "be_greater_than",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_greater_than",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an integer is less than a threshold.
 ///
 /// ## Parameters
@@ -99,7 +79,7 @@ fn check_greater_than(actual: Int, threshold: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is less than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_less_than, or_fail_with, should}
@@ -123,26 +103,6 @@ pub fn be_less_than(
   }
 }
 
-fn check_less_than(actual: Int, threshold: Int) -> MatchResult(Int) {
-  case actual < threshold {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: "< " <> int.to_string(threshold),
-          operator: "be_less_than",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_less_than",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an integer is at least a minimum value (>=).
 ///
 /// ## Parameters
@@ -156,7 +116,7 @@ fn check_less_than(actual: Int, threshold: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at least a minimum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_least.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_at_least, or_fail_with, should}
@@ -180,26 +140,6 @@ pub fn be_at_least(
   }
 }
 
-fn check_at_least(actual: Int, minimum: Int) -> MatchResult(Int) {
-  case actual >= minimum {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: ">= " <> int.to_string(minimum),
-          operator: "be_at_least",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_at_least",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an integer is at most a maximum value (<=).
 ///
 /// ## Parameters
@@ -213,7 +153,7 @@ fn check_at_least(actual: Int, minimum: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is at most a maximum <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_at_most.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_at_most, or_fail_with, should}
@@ -237,26 +177,6 @@ pub fn be_at_most(
   }
 }
 
-fn check_at_most(actual: Int, maximum: Int) -> MatchResult(Int) {
-  case actual <= maximum {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: "<= " <> int.to_string(maximum),
-          operator: "be_at_most",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_at_most",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an integer is between two values (exclusive).
 ///
 /// The value must be strictly greater than `min` and strictly less than `max`.
@@ -273,7 +193,7 @@ fn check_at_most(actual: Int, maximum: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is between two bounds <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_between.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_between, or_fail_with, should}
@@ -298,26 +218,6 @@ pub fn be_between(
   }
 }
 
-fn check_between(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
-  case actual > min && actual < max {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: int.to_string(min) <> " < value < " <> int.to_string(max),
-          operator: "be_between",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_between",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that an integer is within a range (inclusive).
 ///
 /// The value must be >= `min` and <= `max`.
@@ -334,7 +234,7 @@ fn check_between(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that an integer is in a range <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_in_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_in_range, or_fail_with, should}
@@ -359,26 +259,6 @@ pub fn be_in_range(
   }
 }
 
-fn check_in_range(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
-  case actual >= min && actual <= max {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: int.to_string(actual),
-          expected: int.to_string(min) <> " <= value <= " <> int.to_string(max),
-          operator: "be_in_range",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_in_range",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a float is greater than a threshold.
 ///
 /// ## Parameters
@@ -392,7 +272,7 @@ fn check_in_range(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
 ///
 /// ## Example
 ///
-/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is greater than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_greater_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_greater_than_float, or_fail_with, should}
@@ -416,29 +296,6 @@ pub fn be_greater_than_float(
   }
 }
 
-fn check_greater_than_float(
-  actual: Float,
-  threshold: Float,
-) -> MatchResult(Float) {
-  case actual >. threshold {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        ComparisonFailure(
-          actual: float.to_string(actual),
-          expected: "> " <> float.to_string(threshold),
-          operator: "be_greater_than_float",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_greater_than_float",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a float is less than a threshold.
 ///
 /// ## Parameters
@@ -452,7 +309,7 @@ fn check_greater_than_float(
 ///
 /// ## Example
 ///
-/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a float is less than another <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/comparison/be_less_than_float.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_less_than_float, or_fail_with, should}
@@ -473,6 +330,149 @@ pub fn be_less_than_float(
   case value_or_result {
     MatchFailed(failure) -> MatchFailed(failure)
     MatchOk(actual) -> check_less_than_float(actual, threshold)
+  }
+}
+
+fn check_greater_than(actual: Int, threshold: Int) -> MatchResult(Int) {
+  case actual > threshold {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: "> " <> int.to_string(threshold),
+          operator: "be_greater_than",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_greater_than",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_less_than(actual: Int, threshold: Int) -> MatchResult(Int) {
+  case actual < threshold {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: "< " <> int.to_string(threshold),
+          operator: "be_less_than",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_less_than",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_at_least(actual: Int, minimum: Int) -> MatchResult(Int) {
+  case actual >= minimum {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: ">= " <> int.to_string(minimum),
+          operator: "be_at_least",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_at_least",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_at_most(actual: Int, maximum: Int) -> MatchResult(Int) {
+  case actual <= maximum {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: "<= " <> int.to_string(maximum),
+          operator: "be_at_most",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_at_most",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_between(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
+  case actual > min && actual < max {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: int.to_string(min) <> " < value < " <> int.to_string(max),
+          operator: "be_between",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_between",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_in_range(actual: Int, min: Int, max: Int) -> MatchResult(Int) {
+  case actual >= min && actual <= max {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: int.to_string(actual),
+          expected: int.to_string(min) <> " <= value <= " <> int.to_string(max),
+          operator: "be_in_range",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_in_range",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_greater_than_float(
+  actual: Float,
+  threshold: Float,
+) -> MatchResult(Float) {
+  case actual >. threshold {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        ComparisonFailure(
+          actual: float.to_string(actual),
+          expected: "> " <> float.to_string(threshold),
+          operator: "be_greater_than_float",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_greater_than_float",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
   }
 }
 

@@ -5,15 +5,6 @@ import dream_test/unit.{describe, it}
 import gleam/option.{None}
 import snippets/guides/gherkin_cart_steps.{add_items, cart_steps}
 
-fn context_with(captures) {
-  StepContext(
-    captures: captures,
-    table: None,
-    doc_string: None,
-    scenario_id: "Shopping Cart::Adding items#1",
-  )
-}
-
 pub fn tests() {
   describe("The cart steps", [
     it("have no duplicate definition", fn() {
@@ -47,4 +38,13 @@ pub fn tests() {
       |> or_fail_with("a word should not count as items")
     }),
   ])
+}
+
+fn context_with(captures) {
+  StepContext(
+    captures: captures,
+    table: None,
+    doc_string: None,
+    scenario_id: "Shopping Cart::Adding items#1",
+  )
 }

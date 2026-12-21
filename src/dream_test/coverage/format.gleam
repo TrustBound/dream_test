@@ -5,7 +5,7 @@
 //// way. A custom
 //// reporter can use them to match that text.
 ////
-//// ### Write a percent <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write a percent <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/format.{percent}
@@ -29,7 +29,7 @@
 ////
 //// ## Import Style
 ////
-//// ### Import the format module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Import the format module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/format.{percent}
@@ -42,11 +42,13 @@
 
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
+  excluded_files, excluded_pattern, excluded_reason, ignored_first_line,
+  ignored_last_line, ignored_ranges, ignored_reason, missed_ranges,
 }
-import gleam/int
-import gleam/list
+import gleam/int.{to_string}
+import gleam/list.{filter, fold, is_empty, length, map}
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{replace}
 
 /// Write `hit / total` as a percent with one decimal place.
 ///
@@ -64,7 +66,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Write a percent that rounds down <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a percent that rounds down <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/percent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{percent}
@@ -81,10 +83,6 @@ pub fn percent(hit hit: Int, total total: Int) -> String {
   }
 }
 
-fn tenths_text(tenths: Int) -> String {
-  int.to_string(tenths / 10) <> "." <> int.to_string(tenths % 10) <> "%"
-}
-
 /// Write the lines that ran and the executable lines as `hit/total`.
 ///
 /// ## Parameters
@@ -98,7 +96,7 @@ fn tenths_text(tenths: Int) -> String {
 ///
 /// ## Example
 ///
-/// ### Write the line counts <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/line_counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write the line counts <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/line_counts.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{line_counts}
@@ -109,7 +107,7 @@ fn tenths_text(tenths: Int) -> String {
 /// }
 /// ```
 pub fn line_counts(hit hit: Int, total total: Int) -> String {
-  int.to_string(hit) <> "/" <> int.to_string(total)
+  to_string(hit) <> "/" <> to_string(total)
 }
 
 /// Write a range of line numbers.
@@ -125,7 +123,7 @@ pub fn line_counts(hit hit: Int, total total: Int) -> String {
 ///
 /// ## Example
 ///
-/// ### Write a line range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/line_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a line range <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/line_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{line_range}
@@ -137,8 +135,8 @@ pub fn line_counts(hit hit: Int, total total: Int) -> String {
 /// ```
 pub fn line_range(first first: Int, last last: Int) -> String {
   case first == last {
-    True -> int.to_string(first)
-    False -> int.to_string(first) <> "-" <> int.to_string(last)
+    True -> to_string(first)
+    False -> to_string(first) <> "-" <> to_string(last)
   }
 }
 
@@ -154,7 +152,7 @@ pub fn line_range(first first: Int, last last: Int) -> String {
 ///
 /// ## Example
 ///
-/// ### Write the missed lines of a file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/missed_lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write the missed lines of a file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/missed_lines.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{missed_lines}
@@ -171,11 +169,7 @@ pub fn line_range(first first: Int, last last: Int) -> String {
 /// }
 /// ```
 pub fn missed_lines(file file: FileCoverage) -> List(String) {
-  list.map(report.missed_ranges(file), range_text)
-}
-
-fn range_text(range: #(Int, Int)) -> String {
-  line_range(first: range.0, last: range.1)
+  map(missed_ranges(file), range_text)
 }
 
 /// Write the lines that an ignore marker left out, with the reason.
@@ -190,7 +184,7 @@ fn range_text(range: #(Int, Int)) -> String {
 ///
 /// ## Example
 ///
-/// ### Write an ignored range with its reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/ignored_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write an ignored range with its reason <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/ignored_range.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format
@@ -208,11 +202,8 @@ fn range_text(range: #(Int, Int)) -> String {
 /// }
 /// ```
 pub fn ignored_range(range range: IgnoredRange) -> String {
-  line_range(
-    first: report.ignored_first_line(range),
-    last: report.ignored_last_line(range),
-  )
-  <> reason_suffix(report.ignored_reason(range))
+  line_range(first: ignored_first_line(range), last: ignored_last_line(range))
+  <> reason_suffix(ignored_reason(range))
 }
 
 /// Write why a pattern left a file out.
@@ -228,7 +219,7 @@ pub fn ignored_range(range range: IgnoredRange) -> String {
 ///
 /// ## Example
 ///
-/// ### Write an excluded file with its reason <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/excluded_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write an excluded file with its reason <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/excluded_file.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format
@@ -247,15 +238,8 @@ pub fn ignored_range(range range: IgnoredRange) -> String {
 /// ```
 pub fn excluded_file(file file: ExcludedFile) -> String {
   "excluded: matches "
-  <> report.excluded_pattern(file)
-  <> reason_suffix(report.excluded_reason(file))
-}
-
-fn reason_suffix(reason: Option(String)) -> String {
-  case reason {
-    Some(text) -> " (" <> text <> ")"
-    None -> ""
-  }
+  <> excluded_pattern(file)
+  <> reason_suffix(excluded_reason(file))
 }
 
 /// Count what a report left out.
@@ -272,7 +256,7 @@ fn reason_suffix(reason: Option(String)) -> String {
 ///
 /// ## Example
 ///
-/// ### Write the summary of a report with no exclusions <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/excluded_summary.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write the summary of a report with no exclusions <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/excluded_summary.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{excluded_summary}
@@ -288,12 +272,11 @@ fn reason_suffix(reason: Option(String)) -> String {
 pub fn excluded_summary(
   report coverage_report: CoverageReport,
 ) -> Option(String) {
-  let excluded_count = list.length(report.excluded_files(coverage_report))
+  let excluded_count = length(excluded_files(coverage_report))
   let files_with_ranges =
-    list.filter(report.files(coverage_report), has_ignored_ranges)
-  let line_count = list.fold(files_with_ranges, 0, add_ignored_line_count)
-  let ranges_text =
-    lines_in_files_text(line_count, list.length(files_with_ranges))
+    filter(report.files(coverage_report), has_ignored_ranges)
+  let line_count = fold(files_with_ranges, 0, add_ignored_line_count)
+  let ranges_text = lines_in_files_text(line_count, length(files_with_ranges))
   case excluded_count, line_count {
     0, 0 -> None
     _, 0 -> Some("Excluded: " <> file_count(excluded_count))
@@ -301,22 +284,6 @@ pub fn excluded_summary(
     _, _ ->
       Some("Excluded: " <> file_count(excluded_count) <> ", " <> ranges_text)
   }
-}
-
-fn has_ignored_ranges(file: FileCoverage) -> Bool {
-  !list.is_empty(report.ignored_ranges(file))
-}
-
-fn add_ignored_line_count(total: Int, file: FileCoverage) -> Int {
-  list.fold(report.ignored_ranges(file), total, add_range_line_count)
-}
-
-fn add_range_line_count(total: Int, range: IgnoredRange) -> Int {
-  total + report.ignored_last_line(range) - report.ignored_first_line(range) + 1
-}
-
-fn lines_in_files_text(line_count: Int, files: Int) -> String {
-  count_text(line_count, "line") <> " in " <> file_count(files)
 }
 
 /// Write a count of files: `1 file`, `2 files`.
@@ -331,7 +298,7 @@ fn lines_in_files_text(line_count: Int, files: Int) -> String {
 ///
 /// ## Example
 ///
-/// ### Write a file count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/file_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Write a file count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/file_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{file_count}
@@ -343,13 +310,6 @@ fn lines_in_files_text(line_count: Int, files: Int) -> String {
 /// ```
 pub fn file_count(count count: Int) -> String {
   count_text(count, "file")
-}
-
-fn count_text(count: Int, noun: String) -> String {
-  case count {
-    1 -> "1 " <> noun
-    _ -> int.to_string(count) <> " " <> noun <> "s"
-  }
 }
 
 /// Escape the five characters that HTML and XML give a meaning to.
@@ -369,7 +329,7 @@ fn count_text(count: Int, noun: String) -> String {
 ///
 /// ## Example
 ///
-/// ### Escape markup characters <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/format/escape_markup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Escape markup characters <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/format/escape_markup.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/format.{escape_markup}
@@ -381,9 +341,47 @@ fn count_text(count: Int, noun: String) -> String {
 /// ```
 pub fn escape_markup(text text: String) -> String {
   text
-  |> string.replace("&", "&amp;")
-  |> string.replace("<", "&lt;")
-  |> string.replace(">", "&gt;")
-  |> string.replace("\"", "&quot;")
-  |> string.replace("'", "&apos;")
+  |> replace("&", "&amp;")
+  |> replace("<", "&lt;")
+  |> replace(">", "&gt;")
+  |> replace("\"", "&quot;")
+  |> replace("'", "&apos;")
+}
+
+fn tenths_text(tenths: Int) -> String {
+  to_string(tenths / 10) <> "." <> to_string(tenths % 10) <> "%"
+}
+
+fn range_text(range: #(Int, Int)) -> String {
+  line_range(first: range.0, last: range.1)
+}
+
+fn reason_suffix(reason: Option(String)) -> String {
+  case reason {
+    Some(text) -> " (" <> text <> ")"
+    None -> ""
+  }
+}
+
+fn has_ignored_ranges(file: FileCoverage) -> Bool {
+  !is_empty(ignored_ranges(file))
+}
+
+fn add_ignored_line_count(total: Int, file: FileCoverage) -> Int {
+  fold(ignored_ranges(file), total, add_range_line_count)
+}
+
+fn add_range_line_count(total: Int, range: IgnoredRange) -> Int {
+  total + ignored_last_line(range) - ignored_first_line(range) + 1
+}
+
+fn lines_in_files_text(line_count: Int, files: Int) -> String {
+  count_text(line_count, "line") <> " in " <> file_count(files)
+}
+
+fn count_text(count: Int, noun: String) -> String {
+  case count {
+    1 -> "1 " <> noun
+    _ -> to_string(count) <> " " <> noun <> "s"
+  }
 }

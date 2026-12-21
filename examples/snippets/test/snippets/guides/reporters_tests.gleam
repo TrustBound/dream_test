@@ -16,12 +16,6 @@ import snippets_outputs.{
   bdd_report, child_output, expected, expected_run, render_with_bdd, stable_json,
 }
 
-fn shop_report() -> RunReport {
-  new([shop_tests()])
-  |> silent()
-  |> runner.run()
-}
-
 pub fn tests() -> TestSuite {
   describe("Guide: reporters", [
     it("the full report", fn() {
@@ -105,6 +99,12 @@ pub fn tests() -> TestSuite {
 pub fn crash_run() -> Result(#(Int, String, String), String) {
   snippets_child_vm.run("snippets/guides/reporters_crash", "main")
   |> map(stable_crash_run)
+}
+
+fn shop_report() -> RunReport {
+  new([shop_tests()])
+  |> silent()
+  |> runner.run()
 }
 
 fn stable_crash_run(run: ChildRun) -> #(Int, String, String) {

@@ -6,7 +6,7 @@ import dream_test/types.{
   report_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{map}
 import gleam/result
 import snippets/doc/unit_context/before_all as before_all_example
 import snippets/doc/unit_context/before_each as before_each_example
@@ -18,20 +18,6 @@ import snippets/doc/unit_context/with_tags as with_tags_example
 import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, progress_done_line,
   without_progress_and_durations_in,
-}
-
-fn run_silently(suite: TestSuite) -> List(TestResult) {
-  new([suite])
-  |> silent()
-  |> runner.run()
-  |> report_tests
-}
-
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  run_silently(suite)
-  |> list.map(fn(result) {
-    #(full_name(result.groups, result.name), result.status)
-  })
 }
 
 pub fn tests() -> TestSuite {
@@ -243,7 +229,7 @@ pub fn tests() -> TestSuite {
       // Act
       let result =
         run_silently(with_tags_example.suite())
-        |> list.map(fn(test_result) { #(test_result.name, test_result.tags) })
+        |> map(fn(test_result) { #(test_result.name, test_result.tags) })
 
       // Assert
       result
@@ -270,4 +256,16 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected two pending tests")
     }),
   ])
+}
+
+fn run_silently(suite: TestSuite) -> List(TestResult) {
+  new([suite])
+  |> silent()
+  |> runner.run()
+  |> report_tests
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  run_silently(suite)
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }

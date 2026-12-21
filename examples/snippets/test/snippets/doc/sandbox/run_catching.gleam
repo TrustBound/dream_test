@@ -3,10 +3,6 @@ import dream_test/sandbox.{run_catching}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{describe, it}
 
-fn double(number: Int) -> Int {
-  number * 2
-}
-
 pub fn tests() -> TestSuite {
   describe("run_catching", [
     it("returns the value of a function that returns", fn() {
@@ -16,4 +12,8 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected Ok(122)")
     }),
   ])
+}
+
+fn double(number: Int) -> Int {
+  number * 2
 }

@@ -10,7 +10,7 @@
 ////
 //// ## Example
 ////
-//// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{match_snapshot, or_fail_with, should}
@@ -25,13 +25,16 @@
 //// }
 //// ```
 
-import dream_test/file
+import dream_test/file.{
+  type FileError, NotFound, delete, delete_files_matching, error_to_string, read,
+  write,
+}
 import dream_test/types.{
   type MatchResult, AssertionFailure, MatchFailed, MatchOk, SnapshotFailure,
 }
-import gleam/list
+import gleam/list.{reverse}
 import gleam/option.{Some}
-import gleam/string
+import gleam/string.{inspect, join, to_graphemes}
 
 // =============================================================================
 // Public API - Matchers
@@ -57,7 +60,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Compare a string with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{match_snapshot, or_fail_with, should}
@@ -107,7 +110,7 @@ pub fn match_snapshot(
 ///
 /// ## Example
 ///
-/// ### Compare any value with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot_inspect.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Compare any value with a snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/match_snapshot_inspect.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{match_snapshot_inspect, or_fail_with, should}
@@ -159,7 +162,7 @@ pub fn match_snapshot_inspect(
 ///
 /// ## Example
 ///
-/// ### Delete one snapshot file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Delete one snapshot file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshot.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/file.{error_to_string, write}
@@ -181,9 +184,9 @@ pub fn match_snapshot_inspect(
 /// ```
 ///
 pub fn clear_snapshot(snapshot_path: String) -> Result(Nil, String) {
-  case file.delete(snapshot_path) {
+  case delete(snapshot_path) {
     Ok(Nil) -> Ok(Nil)
-    Error(error) -> Error(file.error_to_string(error))
+    Error(error) -> Error(error_to_string(error))
   }
 }
 
@@ -203,7 +206,7 @@ pub fn clear_snapshot(snapshot_path: String) -> Result(Nil, String) {
 ///
 /// ## Example
 ///
-/// ### Delete all snapshot files in a directory <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshots_in_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Delete all snapshot files in a directory <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/snapshot/clear_snapshots_in_directory.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/file.{error_to_string, write}
@@ -230,9 +233,9 @@ pub fn clear_snapshot(snapshot_path: String) -> Result(Nil, String) {
 /// ```
 ///
 pub fn clear_snapshots_in_directory(directory: String) -> Result(Int, String) {
-  case file.delete_files_matching(directory, ".snap") {
+  case delete_files_matching(directory, ".snap") {
     Ok(count) -> Ok(count)
-    Error(error) -> Error(file.error_to_string(error))
+    Error(error) -> Error(error_to_string(error))
   }
 }
 
@@ -244,25 +247,25 @@ fn check_snapshot(
   actual: String,
   snapshot_path: String,
 ) -> MatchResult(String) {
-  case file.read(snapshot_path) {
+  case read(snapshot_path) {
     Ok(expected) ->
       compare_snapshot(
         actual,
         normalize_snapshot_expected(expected),
         snapshot_path,
       )
-    Error(file.NotFound(_)) -> create_snapshot(actual, snapshot_path)
+    Error(NotFound(_)) -> create_snapshot(actual, snapshot_path)
     Error(error) -> make_read_error_failure(snapshot_path, error)
   }
 }
 
 fn normalize_snapshot_expected(expected: String) -> String {
   expected
-  |> string.to_graphemes
-  |> list.reverse
+  |> to_graphemes
+  |> reverse
   |> drop_trailing_newlines
-  |> list.reverse
-  |> string.join("")
+  |> reverse
+  |> join("")
 }
 
 fn drop_trailing_newlines(graphemes_reversed: List(String)) -> List(String) {
@@ -312,7 +315,7 @@ fn make_mismatch_failure(
 
 fn make_read_error_failure(
   snapshot_path: String,
-  error: file.FileError,
+  error: FileError,
 ) -> MatchResult(String) {
   let payload =
     SnapshotFailure(
@@ -323,7 +326,7 @@ fn make_read_error_failure(
     )
   MatchFailed(AssertionFailure(
     operator: "match_snapshot",
-    message: "Failed to read snapshot: " <> file.error_to_string(error),
+    message: "Failed to read snapshot: " <> error_to_string(error),
     payload: Some(payload),
   ))
 }
@@ -332,7 +335,7 @@ fn create_snapshot(
   actual: String,
   snapshot_path: String,
 ) -> MatchResult(String) {
-  case file.write(snapshot_path, actual) {
+  case write(snapshot_path, actual) {
     Ok(Nil) -> MatchOk(actual)
     Error(error) -> make_write_failure(snapshot_path, error)
   }
@@ -340,7 +343,7 @@ fn create_snapshot(
 
 fn make_write_failure(
   snapshot_path: String,
-  error: file.FileError,
+  error: FileError,
 ) -> MatchResult(String) {
   let payload =
     SnapshotFailure(
@@ -351,7 +354,7 @@ fn make_write_failure(
     )
   MatchFailed(AssertionFailure(
     operator: "match_snapshot",
-    message: "Failed to write snapshot: " <> file.error_to_string(error),
+    message: "Failed to write snapshot: " <> error_to_string(error),
     payload: Some(payload),
   ))
 }
@@ -360,8 +363,8 @@ fn check_snapshot_inspect(
   value: value,
   snapshot_path: String,
 ) -> MatchResult(value) {
-  let serialized = string.inspect(value)
-  case file.read(snapshot_path) {
+  let serialized = inspect(value)
+  case read(snapshot_path) {
     Ok(expected) ->
       compare_snapshot_inspect(
         value,
@@ -369,7 +372,7 @@ fn check_snapshot_inspect(
         normalize_snapshot_expected(expected),
         snapshot_path,
       )
-    Error(file.NotFound(_)) ->
+    Error(NotFound(_)) ->
       create_snapshot_inspect(value, serialized, snapshot_path)
     Error(error) -> make_read_error_failure_inspect(snapshot_path, error)
   }
@@ -408,7 +411,7 @@ fn make_mismatch_failure_inspect(
 
 fn make_read_error_failure_inspect(
   snapshot_path: String,
-  error: file.FileError,
+  error: FileError,
 ) -> MatchResult(value) {
   let payload =
     SnapshotFailure(
@@ -419,7 +422,7 @@ fn make_read_error_failure_inspect(
     )
   MatchFailed(AssertionFailure(
     operator: "match_snapshot_inspect",
-    message: "Failed to read snapshot: " <> file.error_to_string(error),
+    message: "Failed to read snapshot: " <> error_to_string(error),
     payload: Some(payload),
   ))
 }
@@ -429,7 +432,7 @@ fn create_snapshot_inspect(
   serialized: String,
   snapshot_path: String,
 ) -> MatchResult(value) {
-  case file.write(snapshot_path, serialized) {
+  case write(snapshot_path, serialized) {
     Ok(Nil) -> MatchOk(value)
     Error(error) -> make_write_failure_inspect(snapshot_path, error)
   }
@@ -437,7 +440,7 @@ fn create_snapshot_inspect(
 
 fn make_write_failure_inspect(
   snapshot_path: String,
-  error: file.FileError,
+  error: FileError,
 ) -> MatchResult(value) {
   let payload =
     SnapshotFailure(
@@ -448,7 +451,7 @@ fn make_write_failure_inspect(
     )
   MatchFailed(AssertionFailure(
     operator: "match_snapshot_inspect",
-    message: "Failed to write snapshot: " <> file.error_to_string(error),
+    message: "Failed to write snapshot: " <> error_to_string(error),
     payload: Some(payload),
   ))
 }

@@ -4,11 +4,6 @@ import dream_test/reporters/progress.{RunStartedProgress, line, new}
 import dream_test/unit.{describe, it}
 import gleam/result.{map_error, try, unwrap}
 
-fn write_progress_line_to_file(text: String) {
-  write("test/tmp/progress_line.txt", text)
-  |> unwrap(Nil)
-}
-
 pub fn tests() {
   describe("Progress reporter: line", [
     it("writes an in-place line (including carriage return)", fn() {
@@ -29,4 +24,9 @@ pub fn tests() {
       )
     }),
   ])
+}
+
+fn write_progress_line_to_file(text: String) {
+  write("test/tmp/progress_line.txt", text)
+  |> unwrap(Nil)
 }

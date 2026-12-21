@@ -13,7 +13,7 @@
 ////
 //// ## Example
 ////
-//// ### Run a tree and count the results <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run a tree and count the results <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
@@ -40,13 +40,16 @@
 //// }
 //// ```
 
-import dream_test/reporters/progress
+import dream_test/reporters/progress.{
+  type ProgressReporter, TestFinishedProgress, line,
+}
 import dream_test/sandbox.{
   type SetupProcess, type SetupProcessResult, SetupProcessCaught,
   SetupProcessExited, SetupProcessLost, SetupProcessReturned,
-  SetupProcessTimedOut,
+  SetupProcessTimedOut, format_exit_reason, run_catching, run_in_setup_process,
+  stop_setup_process,
 }
-import dream_test/timing
+import dream_test/timing.{now_ms}
 import dream_test/types.{
   type AssertionFailure, type AssertionResult, type Callback, type HookFailure,
   type Node, type RunReport, type SetupHook, type Status, type SuiteContext,
@@ -56,19 +59,22 @@ import dream_test/types.{
   AssertionSkipped, BeforeAll, BeforeAllHook, BeforeAllSuitesHook, BeforeEach,
   BeforeEachSuiteHook, ContextFromSetup, ContextSetupHook, ContextTeardownHook,
   Failed, FixedContext, Group, Passed, Pending, SetupFailed, Skipped,
-  TeardownFailed, Test, TestResult, TimedOut, Tree, WithInput,
+  TeardownFailed, Test, TestResult, TimedOut, Tree, WithInput, full_name,
+  run_report, setup_hook_name,
 }
-import gleam/erlang/atom.{type Atom}
+import gleam/erlang/atom.{type Atom, create}
 import gleam/erlang/process.{
   type Down, type Monitor, type Pid, type Selector, type Subject,
-  demonitor_process, monitor, new_selector, new_subject, select,
-  select_specific_monitor, selector_receive, send, spawn_unlinked,
+  demonitor_process, kill, monitor, new_selector, new_subject, select,
+  select_specific_monitor, selector_receive, self, send, spawn_unlinked,
 }
-import gleam/int
-import gleam/list
-import gleam/option.{type Option, None, Some}
+import gleam/int.{max, min}
+import gleam/list.{
+  append, drop, filter, flat_map, flatten, fold, length, reverse, split,
+}
+import gleam/option.{type Option, None, Some, from_result, or, unwrap, values}
 import gleam/result
-import gleam/string
+import gleam/string.{join}
 
 /// How a suite runs: how many tests at once, and the timeout of a test
 /// that sets none.
@@ -86,7 +92,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -139,7 +145,7 @@ pub type RunTreeParallelWithReporterConfig(context) {
   RunTreeParallelWithReporterConfig(
     config: ParallelConfig,
     tree: Tree(context),
-    progress_reporter: Option(progress.ProgressReporter),
+    progress_reporter: Option(ProgressReporter),
     write: fn(String) -> Nil,
     total: Int,
     completed: Int,
@@ -171,7 +177,7 @@ pub type RunTreeConfig(context) {
     tags: List(String),
     tests: List(Node(context)),
     context: SuiteContext(context),
-    progress_reporter: Option(progress.ProgressReporter),
+    progress_reporter: Option(ProgressReporter),
     write: fn(String) -> Nil,
     total: Int,
     completed: Int,
@@ -241,7 +247,7 @@ pub type RunTreeParallelWithReporterResult {
     results: List(TestResult),
     hook_failures: List(HookFailure),
     completed: Int,
-    progress_reporter: Option(progress.ProgressReporter),
+    progress_reporter: Option(ProgressReporter),
     outer_setups: List(OuterSetup),
   )
 }
@@ -281,12 +287,12 @@ type TestOutcome {
 /// Where the progress lines of a run go: the progress reporter, and the
 /// function that writes its text.
 type ProgressOutput {
-  ProgressOutput(reporter: progress.ProgressReporter, write: fn(String) -> Nil)
+  ProgressOutput(reporter: ProgressReporter, write: fn(String) -> Nil)
 }
 
 /// The progress output of a run that has a progress reporter.
 fn progress_output(
-  progress_reporter: Option(progress.ProgressReporter),
+  progress_reporter: Option(ProgressReporter),
   write: fn(String) -> Nil,
 ) -> Option(ProgressOutput) {
   case progress_reporter {
@@ -538,7 +544,7 @@ type SetupProcesses(context) {
 ///
 /// ## Example
 ///
-/// ### Run a tree with the default config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a tree with the default config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
@@ -582,7 +588,7 @@ pub fn default_config() -> ParallelConfig {
 ///
 /// ## Example
 ///
-/// ### Run a single tree <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a single tree <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/utils/parallel_direct.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{have_length, or_fail_with, should, succeed}
@@ -643,9 +649,9 @@ pub fn run_tree_parallel(
     )
 
   let #(collected, _completed, _setup_processes) = execute_node(executor_input)
-  types.run_report(
-    tests: list.reverse(collected.results_rev),
-    hook_failures: list.reverse(collected.hook_failures_rev),
+  run_report(
+    tests: reverse(collected.results_rev),
+    hook_failures: reverse(collected.hook_failures_rev),
     reporter_crashes: [],
   )
 }
@@ -659,7 +665,7 @@ pub fn run_tree_parallel(
 ///
 /// ## Example
 ///
-/// ### Run a tree and get its results <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/parallel/run_tree_parallel_with_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a tree and get its results <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/parallel/run_tree_parallel_with_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -774,7 +780,7 @@ pub fn run_tree_parallel_with_reporter(
 ///
 /// ## Example
 ///
-/// ### Run a tree inside a group <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/parallel/run_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run a tree inside a group <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/parallel/run_tree.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -881,8 +887,8 @@ fn tree_result(
 ) -> RunTreeParallelWithReporterResult {
   let #(collected, completed, setup_processes) = ran
   RunTreeParallelWithReporterResult(
-    results: list.reverse(collected.results_rev),
-    hook_failures: list.reverse(collected.hook_failures_rev),
+    results: reverse(collected.results_rev),
+    hook_failures: reverse(collected.hook_failures_rev),
     completed: completed,
     progress_reporter: config.progress_reporter,
     outer_setups: setup_processes.outer,
@@ -897,9 +903,9 @@ fn start_setup(
   setup: fn() -> Result(context, String),
   teardown: fn(context) -> Result(Nil, String),
 ) -> RunTreeParallelWithReporterResult {
-  let scope = list.append(config.groups, [config.name])
+  let scope = append(config.groups, [config.name])
   case
-    sandbox.run_in_setup_process(
+    run_in_setup_process(
       None,
       config.config.default_timeout_ms,
       run_group_hook,
@@ -919,11 +925,11 @@ fn start_setup(
         teardown,
       )
     SetupProcessReturned(setup_process: setup_process, value: Error(message)) -> {
-      sandbox.stop_setup_process(setup_process)
+      stop_setup_process(setup_process)
       context_setup_failed(config, setup_processes, failed_setup(message))
     }
     SetupProcessCaught(setup_process: setup_process, reason: reason) -> {
-      sandbox.stop_setup_process(setup_process)
+      stop_setup_process(setup_process)
       context_setup_failed(
         config,
         setup_processes,
@@ -950,7 +956,7 @@ fn start_setup(
 
 /// The failure of each test of a tree whose context setup failed.
 fn failed_setup(message: String) -> AssertionFailure {
-  hook_failure(types.setup_hook_name(ContextSetupHook), message)
+  hook_failure(setup_hook_name(ContextSetupHook), message)
 }
 
 fn run_after_setup(
@@ -970,7 +976,7 @@ fn run_after_setup(
     finish_group_scope(
       config.config,
       GroupScope(groups: own.scope, hooks: scope_hooks(ContextSetupHook)),
-      option.from_result(list.first(setup_processes_after.groups)),
+      from_result(list.first(setup_processes_after.groups)),
       context,
       [WithInput(teardown)],
     )
@@ -999,7 +1005,7 @@ fn context_setup_failed(
       progress_output(config.progress_reporter, config.write),
       config.completed,
       config.total,
-      list.reverse(results_rev),
+      reverse(results_rev),
     ),
     setup_processes,
   ))
@@ -1025,7 +1031,7 @@ fn context_setup_stopped(
       [not_run_failure(stop)],
       [],
     )
-  let results = list.reverse(results_rev)
+  let results = reverse(results_rev)
   tree_result(config, #(
     Collected(results_rev: results_rev, hook_failures_rev: [
       types.SetupStopped(
@@ -1071,8 +1077,8 @@ fn execute_node(
 
   case node {
     Group(name, tags, group_tests) -> {
-      let group_scope = list.append(scope, [name])
-      let combined_tags = list.append(inherited_tags, tags)
+      let group_scope = append(scope, [name])
+      let combined_tags = append(inherited_tags, tags)
       let empty_hooks =
         GroupHooks(
           before_all: [],
@@ -1116,7 +1122,7 @@ fn execute_node(
               progress_output,
               completed,
               total,
-              list.reverse(group_results_rev),
+              reverse(group_results_rev),
             )
 
           let hook_failures_rev =
@@ -1143,17 +1149,14 @@ fn execute_node(
 
         BeforeAllRan(setup_process: setup_process, context: ctx2) -> {
           let combined_before_each =
-            list.append(inherited_before_each, hooks.before_each)
+            append(inherited_before_each, hooks.before_each)
           let combined_after_each =
-            list.append(hooks.after_each, inherited_after_each)
+            append(hooks.after_each, inherited_after_each)
 
           let scope_setup_processes =
             SetupProcesses(
               ..setup_processes,
-              groups: list.append(
-                setup_processes.groups,
-                option.values([setup_process]),
-              ),
+              groups: append(setup_processes.groups, values([setup_process])),
             )
           let #(
             group_outcomes_rev,
@@ -1173,7 +1176,7 @@ fn execute_node(
                 after_each_hooks: combined_after_each,
                 progress_output: progress_output,
                 total: total,
-                max_concurrency: int.max(config.max_concurrency, 1),
+                max_concurrency: max(config.max_concurrency, 1),
               ),
               tests,
               completed,
@@ -1203,15 +1206,15 @@ fn execute_node(
             )
 
           let #(outer_setup_processes, own_setup_process) =
-            list.split(
+            split(
               setup_processes_after_groups.groups,
-              list.length(setup_processes.groups),
+              length(setup_processes.groups),
             )
           let hook_failures_rev =
             finish_group_scope(
               config,
               before_all_scope(group_scope),
-              list.first(own_setup_process) |> option.from_result,
+              list.first(own_setup_process) |> from_result,
               ctx2,
               hooks.after_all,
             )
@@ -1390,7 +1393,7 @@ fn record_not_run(
             setup: found.value.setup,
             path: found.value.scope,
             reason: found.value.reason,
-            not_run: list.append(found.value.not_run, names),
+            not_run: append(found.value.not_run, names),
           ),
         ),
       )
@@ -1402,7 +1405,7 @@ fn record_not_run(
           SetupProcessGone(
             scope: found.value.scope,
             reason: found.value.reason,
-            not_run: list.append(found.value.not_run, names),
+            not_run: append(found.value.not_run, names),
             setup: found.value.setup,
           ),
         ),
@@ -1437,7 +1440,7 @@ fn found_or_next(
 
 /// The list of `found` with `replacement` in place of the item found.
 fn rebuild(found: Found(item, value), replacement: item) -> List(item) {
-  list.append(list.reverse(found.before_rev), [replacement, ..found.after])
+  append(reverse(found.before_rev), [replacement, ..found.after])
 }
 
 fn outer_stop(setup: OuterSetup) -> Result(Stop, Nil) {
@@ -1467,7 +1470,7 @@ fn group_stop(setup_process: ScopeSetupProcess(context)) -> Result(Stop, Nil) {
 /// context setup of a tree. The operator is the name of the setup hook.
 fn not_run_failure(stop: Stop) -> AssertionFailure {
   AssertionFailure(
-    operator: types.setup_hook_name(stop.setup),
+    operator: setup_hook_name(stop.setup),
     message: "not run: "
       <> stopped_setup_text(stop)
       <> " ("
@@ -1482,12 +1485,10 @@ fn not_run_failure(stop: Stop) -> AssertionFailure {
 fn stopped_setup_text(stop: Stop) -> String {
   case stop.setup {
     ContextSetupHook ->
-      "the context setup of \""
-      <> string.join(stop.scope, " > ")
-      <> "\" stopped"
+      "the context setup of \"" <> join(stop.scope, " > ") <> "\" stopped"
     BeforeAllHook | BeforeEachSuiteHook | BeforeAllSuitesHook ->
       "the setup from "
-      <> types.setup_hook_name(stop.setup)
+      <> setup_hook_name(stop.setup)
       <> quoted_scope(stop.scope)
       <> " stopped"
   }
@@ -1498,7 +1499,7 @@ fn stopped_setup_text(stop: Stop) -> String {
 fn quoted_scope(scope: List(String)) -> String {
   case scope {
     [] -> ""
-    _ -> " in \"" <> string.join(scope, " > ") <> "\""
+    _ -> " in \"" <> join(scope, " > ") <> "\""
   }
 }
 
@@ -1508,7 +1509,7 @@ fn full_names(results: List(TestResult)) -> List(List(String)) {
 }
 
 fn result_full_name(result: TestResult) -> List(String) {
-  types.full_name(result.groups, result.name)
+  full_name(result.groups, result.name)
 }
 
 fn empty_collected() -> Collected {
@@ -1518,11 +1519,8 @@ fn empty_collected() -> Collected {
 /// Put `newer` in front of `older`. Both lists are newest first.
 fn add_collected(newer: Collected, older: Collected) -> Collected {
   Collected(
-    results_rev: list.append(newer.results_rev, older.results_rev),
-    hook_failures_rev: list.append(
-      newer.hook_failures_rev,
-      older.hook_failures_rev,
-    ),
+    results_rev: append(newer.results_rev, older.results_rev),
+    hook_failures_rev: append(newer.hook_failures_rev, older.hook_failures_rev),
   )
 }
 
@@ -1531,7 +1529,7 @@ fn add_collected(newer: Collected, older: Collected) -> Collected {
 fn collected_from_outcomes_rev(outcomes_rev: List(TestOutcome)) -> Collected {
   Collected(
     results_rev: list.map(outcomes_rev, outcome_result),
-    hook_failures_rev: list.flat_map(outcomes_rev, outcome_hook_failures_rev),
+    hook_failures_rev: flat_map(outcomes_rev, outcome_hook_failures_rev),
   )
 }
 
@@ -1540,7 +1538,7 @@ fn outcome_result(outcome: TestOutcome) -> TestResult {
 }
 
 fn outcome_hook_failures_rev(outcome: TestOutcome) -> List(HookFailure) {
-  list.reverse(outcome.hook_failures)
+  reverse(outcome.hook_failures)
 }
 
 fn fail_tests_due_to_before_all(
@@ -1572,7 +1570,7 @@ fn fail_test_nodes(
           groups: scope,
           status: SetupFailed,
           duration_ms: 0,
-          tags: list.append(inherited_tags, test_case.tags),
+          tags: append(inherited_tags, test_case.tags),
           failures: failures,
           kind: test_case.kind,
         )
@@ -1591,8 +1589,8 @@ fn fail_group_nodes(
   case nodes {
     [] -> acc_rev
     [Group(name, tags, group_tests), ..rest] -> {
-      let group_scope = list.append(scope, [name])
-      let combined_tags = list.append(inherited_tags, tags)
+      let group_scope = append(scope, [name])
+      let combined_tags = append(inherited_tags, tags)
       let empty_hooks =
         GroupHooks(
           before_all: [],
@@ -1634,43 +1632,34 @@ fn collect_tests(
   groups_rev: List(Node(context)),
 ) -> #(GroupHooks(context), List(TestCase(context)), List(Node(context))) {
   case tests {
-    [] -> #(hooks, list.reverse(tests_rev), list.reverse(groups_rev))
+    [] -> #(hooks, reverse(tests_rev), reverse(groups_rev))
     [child, ..rest] ->
       case child {
         BeforeAll(run) ->
           collect_tests(
             rest,
-            GroupHooks(
-              ..hooks,
-              before_all: list.append(hooks.before_all, [run]),
-            ),
+            GroupHooks(..hooks, before_all: append(hooks.before_all, [run])),
             tests_rev,
             groups_rev,
           )
         BeforeEach(run) ->
           collect_tests(
             rest,
-            GroupHooks(
-              ..hooks,
-              before_each: list.append(hooks.before_each, [run]),
-            ),
+            GroupHooks(..hooks, before_each: append(hooks.before_each, [run])),
             tests_rev,
             groups_rev,
           )
         AfterEach(run) ->
           collect_tests(
             rest,
-            GroupHooks(
-              ..hooks,
-              after_each: list.append(hooks.after_each, [run]),
-            ),
+            GroupHooks(..hooks, after_each: append(hooks.after_each, [run])),
             tests_rev,
             groups_rev,
           )
         AfterAll(run) ->
           collect_tests(
             rest,
-            GroupHooks(..hooks, after_all: list.append(hooks.after_all, [run])),
+            GroupHooks(..hooks, after_all: append(hooks.after_all, [run])),
             tests_rev,
             groups_rev,
           )
@@ -1750,7 +1739,7 @@ fn run_before_all_chain(
         scope,
         context,
         rest,
-        sandbox.run_in_setup_process(
+        run_in_setup_process(
           setup_process,
           config.default_timeout_ms,
           run_group_hook,
@@ -1856,7 +1845,7 @@ fn run_after_all_hooks(
       hooks,
       failures_rev,
     )
-  let _stopped = option.map(last_setup_process, sandbox.stop_setup_process)
+  let _stopped = option.map(last_setup_process, stop_setup_process)
   next_failures_rev
 }
 
@@ -1868,7 +1857,7 @@ fn stop_checked_setup_process(
 ) -> List(HookFailure) {
   case checked {
     Ok(setup_process) -> {
-      sandbox.stop_setup_process(setup_process)
+      stop_setup_process(setup_process)
       []
     }
     Error(reason) -> [group_setup_stopped(scope, reason, [])]
@@ -1911,7 +1900,7 @@ fn run_after_all_chain(
           hook: hook,
           rest: rest,
         ),
-        sandbox.run_in_setup_process(
+        run_in_setup_process(
           setup_process,
           config.default_timeout_ms,
           run_group_hook,
@@ -2130,7 +2119,7 @@ fn fail_after_stop(
 ) -> #(Collected, Int, SetupProcesses(context)) {
   let results_rev =
     fail_group_nodes(scope, inherited_tags, [node], [stopped.failure], [])
-  let results = list.reverse(results_rev)
+  let results = reverse(results_rev)
   #(
     add_collected(
       Collected(results_rev: results_rev, hook_failures_rev: []),
@@ -2179,7 +2168,7 @@ fn index_tests(
   acc_rev: List(#(Int, TestCase(context))),
 ) -> List(#(Int, TestCase(context))) {
   case test_cases {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [test_case, ..rest] ->
       index_tests(rest, next_index + 1, [#(next_index, test_case), ..acc_rev])
   }
@@ -2192,8 +2181,7 @@ fn run_loop(
   group: GroupRun(context),
   state: LoopState(context),
 ) -> #(List(TestOutcome), Int, SetupProcesses(context)) {
-  let started =
-    emit_ready(start_tests_up_to_limit(group, state, timing.now_ms()))
+  let started = emit_ready(start_tests_up_to_limit(group, state, now_ms()))
   case started.running {
     [] -> #(started.emitted_rev, started.completed, started.setup_processes)
     [first, ..] ->
@@ -2224,10 +2212,10 @@ fn take_indexed_result(
   acc_rev: List(IndexedResult),
 ) -> #(Option(IndexedResult), List(IndexedResult)) {
   case items {
-    [] -> #(None, list.reverse(acc_rev))
+    [] -> #(None, reverse(acc_rev))
     [item, ..rest] if item.index == index -> #(
       Some(item),
-      list.append(list.reverse(acc_rev), rest),
+      append(reverse(acc_rev), rest),
     )
     [item, ..rest] -> take_indexed_result(index, rest, [item, ..acc_rev])
   }
@@ -2238,7 +2226,7 @@ fn start_tests_up_to_limit(
   state: LoopState(context),
   now: Int,
 ) -> LoopState(context) {
-  case state.pending, list.length(state.running) < group.max_concurrency {
+  case state.pending, length(state.running) < group.max_concurrency {
     [next, ..rest], True ->
       start_or_fail_next(
         group,
@@ -2301,7 +2289,7 @@ fn not_run_results(
   results_rev: List(IndexedResult),
 ) -> List(IndexedResult) {
   case pending {
-    [] -> list.reverse(results_rev)
+    [] -> reverse(results_rev)
     [#(index, test_case), ..rest] ->
       not_run_results(group, failure, rest, [
         IndexedResult(
@@ -2312,7 +2300,7 @@ fn not_run_results(
               groups: group.scope,
               status: SetupFailed,
               duration_ms: 0,
-              tags: list.append(group.inherited_tags, test_case.tags),
+              tags: append(group.inherited_tags, test_case.tags),
               failures: [failure],
               kind: test_case.kind,
             ),
@@ -2335,26 +2323,23 @@ fn new_test_job(
     types.TestInfo(
       name: test_case.name,
       groups: group.scope,
-      tags: list.append(group.inherited_tags, test_case.tags),
+      tags: append(group.inherited_tags, test_case.tags),
       kind: test_case.kind,
       source: test_case.source,
     )
   let setup_steps =
-    list.append(
+    append(
       list.map(group.runner_before_each_test, RunnerBeforeEachStep),
       list.map(group.before_each_hooks, BeforeEachStep),
     )
   let teardown_steps =
-    list.append(
+    append(
       list.map(group.after_each_hooks, AfterEachStep),
       list.map(group.runner_after_each_test, RunnerAfterEachStep),
     )
   let #(first_step, later_steps) = case setup_steps {
     [] -> #(BodyStep, teardown_steps)
-    [first, ..rest] -> #(
-      first,
-      list.flatten([rest, [BodyStep], teardown_steps]),
-    )
+    [first, ..rest] -> #(first, flatten([rest, [BodyStep], teardown_steps]))
   }
   TestJob(
     subject: group.subject,
@@ -2398,7 +2383,7 @@ fn spawn_test_process(
 /// default timeout for a hook.
 fn step_timeout(job: TestJob(context), step: TestStep(context)) -> Int {
   case step {
-    BodyStep -> option.unwrap(job.test_case.timeout_ms, job.default_timeout_ms)
+    BodyStep -> unwrap(job.test_case.timeout_ms, job.default_timeout_ms)
     _ -> job.default_timeout_ms
   }
 }
@@ -2411,12 +2396,12 @@ fn wait_for_event(
   state: LoopState(context),
   first: RunningWorker(context),
 ) -> LoopState(context) {
-  let deadline = list.fold(state.running, first.deadline_ms, earliest_deadline)
+  let deadline = fold(state.running, first.deadline_ms, earliest_deadline)
   let selector =
     new_selector()
     |> select(group.subject)
     |> select_worker_monitors(state.running)
-  case selector_receive(selector, int.max(deadline - timing.now_ms(), 0)) {
+  case selector_receive(selector, max(deadline - now_ms(), 0)) {
     Ok(StepStarted(
       worker: worker,
       step: step,
@@ -2448,15 +2433,12 @@ fn wait_for_event(
       add_results(group, LoopState(..state, running: running), results)
     }
     Error(Nil) ->
-      LoopState(
-        ..state,
-        running: expire_workers(state.running, timing.now_ms(), []),
-      )
+      LoopState(..state, running: expire_workers(state.running, now_ms(), []))
   }
 }
 
 fn earliest_deadline(deadline: Int, worker: RunningWorker(context)) -> Int {
-  int.min(deadline, worker.deadline_ms)
+  min(deadline, worker.deadline_ms)
 }
 
 /// Select the down message of each running process. Only these monitors
@@ -2483,7 +2465,7 @@ fn record_step(
   kept_rev: List(RunningWorker(context)),
 ) -> List(RunningWorker(context)) {
   case running, message {
-    [], _ -> list.reverse(kept_rev)
+    [], _ -> reverse(kept_rev)
     [worker, ..rest],
       StepStarted(
         worker: pid,
@@ -2520,7 +2502,7 @@ fn remove_finished_worker(
   results: List(IndexedResult),
 ) -> #(List(RunningWorker(context)), List(IndexedResult)) {
   case running {
-    [] -> #(list.reverse(kept_rev), results)
+    [] -> #(reverse(kept_rev), results)
     [worker, ..rest] if worker.pid == pid -> {
       demonitor_process(worker.monitor)
       remove_finished_worker(rest, pid, outcome, kept_rev, [
@@ -2542,7 +2524,7 @@ fn remove_down_worker(
   results: List(IndexedResult),
 ) -> #(List(RunningWorker(context)), List(IndexedResult)) {
   case running {
-    [] -> #(list.reverse(kept_rev), results)
+    [] -> #(reverse(kept_rev), results)
     [worker, ..rest] if worker.monitor == down.monitor -> {
       let #(next_kept_rev, next_results) =
         after_step_end(worker.job, ended_step(worker, down), kept_rev, results)
@@ -2580,7 +2562,7 @@ fn ended_step(
         step: worker.step,
         state: worker.state,
         later_steps: worker.later_steps,
-        end: StepExited(sandbox.format_exit_reason(down.reason)),
+        end: StepExited(format_exit_reason(down.reason)),
       )
   }
 }
@@ -2604,9 +2586,9 @@ fn steps_after_kill(
   worker: RunningWorker(context),
 ) -> List(TestStep(context)) {
   let steps_started_after_kill =
-    list.length(killed.later_steps) - list.length(worker.later_steps)
-  let later_steps_finished = int.max(steps_started_after_kill - 1, 0)
-  list.drop(killed.later_steps, later_steps_finished)
+    length(killed.later_steps) - length(worker.later_steps)
+  let later_steps_finished = max(steps_started_after_kill - 1, 0)
+  drop(killed.later_steps, later_steps_finished)
 }
 
 /// Kill each process whose step is past its deadline, and keep the step
@@ -2623,13 +2605,13 @@ fn expire_workers(
   kept_rev: List(RunningWorker(context)),
 ) -> List(RunningWorker(context)) {
   case running {
-    [] -> list.reverse(kept_rev)
+    [] -> reverse(kept_rev)
     [worker, ..rest] if worker.deadline_ms <= now -> {
-      process.kill(worker.pid)
+      kill(worker.pid)
       expire_workers(rest, now, [
         RunningWorker(
           ..worker,
-          killed: option.or(
+          killed: or(
             worker.killed,
             Some(KilledStep(step: worker.step, later_steps: worker.later_steps)),
           ),
@@ -2653,7 +2635,7 @@ fn after_step_end(
   results: List(IndexedResult),
 ) -> #(List(RunningWorker(context)), List(IndexedResult)) {
   let state = fail_step(job, ended.step, ended.state, ended.end)
-  case list.filter(ended.later_steps, is_teardown_step) {
+  case filter(ended.later_steps, is_teardown_step) {
     [] -> #(kept_rev, [
       IndexedResult(index: job.index, outcome: test_outcome(job, state)),
       ..results
@@ -2661,7 +2643,7 @@ fn after_step_end(
     [first, ..rest] -> {
       let next_job =
         TestJob(..job, first_step: first, later_steps: rest, state: state)
-      #([spawn_test_process(next_job, timing.now_ms()), ..kept_rev], results)
+      #([spawn_test_process(next_job, now_ms()), ..kept_rev], results)
     }
   }
 }
@@ -2674,7 +2656,7 @@ fn add_results(
 ) -> LoopState(context) {
   LoopState(
     ..state,
-    pending_emit: list.append(results, state.pending_emit),
+    pending_emit: append(results, state.pending_emit),
     completed: emit_test_finished_progress_results(
       group.progress_output,
       state.completed,
@@ -2698,9 +2680,9 @@ fn emit_test_finished_progress(
   case progress_output {
     None -> next_completed
     Some(ProgressOutput(reporter: reporter, write: write)) -> {
-      write(progress.line(
+      write(line(
         reporter,
-        progress.TestFinishedProgress(
+        TestFinishedProgress(
           completed: next_completed,
           total: total,
           result: result,
@@ -2748,9 +2730,9 @@ fn run_test_process(job: TestJob(context)) -> Nil {
   let state = run_steps(job, [job.first_step, ..job.later_steps], job.state)
   send(
     job.subject,
-    WorkerFinished(worker: process.self(), outcome: test_outcome(job, state)),
+    WorkerFinished(worker: self(), outcome: test_outcome(job, state)),
   )
-  exit(atom.create("shutdown"))
+  exit(create("shutdown"))
 }
 
 /// Exit the calling process with `reason`.
@@ -2787,11 +2769,11 @@ fn run_step_when_due(
       send(
         job.subject,
         StepStarted(
-          worker: process.self(),
+          worker: self(),
           step: step,
           later_steps: later_steps,
           state: state,
-          started_ms: timing.now_ms(),
+          started_ms: now_ms(),
         ),
       )
       run_step(job, step, state)
@@ -2817,7 +2799,7 @@ fn run_step(
       runner_setup_step_result(
         job,
         state,
-        sandbox.run_catching(
+        run_catching(
           call_runner_hook,
           RunnerHookCall(hook: hook, info: job.info),
         ),
@@ -2827,15 +2809,12 @@ fn run_step(
         job,
         state,
         "before_each",
-        sandbox.run_catching(
-          call_hook,
-          HookCall(hook: hook, input: state.context),
-        ),
+        run_catching(call_hook, HookCall(hook: hook, input: state.context)),
       )
     BodyStep ->
       body_result(
         state,
-        sandbox.run_catching(
+        run_catching(
           run_test_body,
           TestBody(run: job.test_case.run, context: state.context),
         ),
@@ -2845,17 +2824,14 @@ fn run_step(
         job,
         state,
         AfterEachHook,
-        sandbox.run_catching(
-          call_hook,
-          HookCall(hook: hook, input: state.context),
-        ),
+        run_catching(call_hook, HookCall(hook: hook, input: state.context)),
       )
     RunnerAfterEachStep(hook: hook) ->
       teardown_step_result(
         job,
         state,
         AfterEachTestHook,
-        sandbox.run_catching(
+        run_catching(
           call_runner_hook,
           RunnerHookCall(hook: hook, info: job.info),
         ),
@@ -2944,10 +2920,7 @@ fn fail_step(
         Failed,
         hook_failure(
           "crash",
-          "worker crashed in "
-            <> string.join(job.scope, " > ")
-            <> ": "
-            <> reason,
+          "worker crashed in " <> join(job.scope, " > ") <> ": " <> reason,
         ),
       )
     AfterEachStep(_), _ ->
@@ -2997,7 +2970,7 @@ fn teardown_failed(
   TestState(..state, hook_failures_rev: [
     TeardownFailed(
       hook: hook,
-      path: types.full_name(job.scope, job.test_case.name),
+      path: full_name(job.scope, job.test_case.name),
       message: message,
     ),
     ..state.hook_failures_rev
@@ -3014,12 +2987,12 @@ fn test_outcome(
       name: job.test_case.name,
       groups: job.scope,
       status: state.status,
-      duration_ms: timing.now_ms() - state.started_ms,
+      duration_ms: now_ms() - state.started_ms,
       tags: job.info.tags,
-      failures: list.reverse(state.failures_rev),
+      failures: reverse(state.failures_rev),
       kind: job.test_case.kind,
     ),
-    hook_failures: list.reverse(state.hook_failures_rev),
+    hook_failures: reverse(state.hook_failures_rev),
   )
 }
 
@@ -3062,12 +3035,12 @@ fn scope_crash_message(
   scope: List(String),
   reason: String,
 ) -> String {
-  text <> " crashed in " <> string.join(scope, " > ") <> ": " <> reason
+  text <> " crashed in " <> join(scope, " > ") <> ": " <> reason
 }
 
 /// `<text> timed out in <groups>`.
 fn scope_timeout_message(text: String, scope: List(String)) -> String {
-  text <> " timed out in " <> string.join(scope, " > ")
+  text <> " timed out in " <> join(scope, " > ")
 }
 
 fn hook_failure(operator: String, message: String) -> AssertionFailure {

@@ -11,20 +11,6 @@ import snippets/doc/reporters/hook_failures/format_in_color.{
 import snippets/doc/reporters/hook_failures/module.{hook_failure_section}
 import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
 
-fn report_with_failed_teardown() -> RunReport {
-  run_report(
-    tests: [],
-    hook_failures: [
-      TeardownFailed(
-        hook: AfterAllHook,
-        path: ["Database"],
-        message: "could not drop the schema",
-      ),
-    ],
-    reporter_crashes: [],
-  )
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/hook_failures", [
     it("hook_failure_section lists the failed teardown", fn() {
@@ -81,4 +67,18 @@ pub fn tests() -> TestSuite {
 /// teardown, in colour.
 pub fn print_failed_teardown_in_color() -> Nil {
   print_hook_failures_in_color(report_with_failed_teardown())
+}
+
+fn report_with_failed_teardown() -> RunReport {
+  run_report(
+    tests: [],
+    hook_failures: [
+      TeardownFailed(
+        hook: AfterAllHook,
+        path: ["Database"],
+        message: "could not drop the schema",
+      ),
+    ],
+    reporter_crashes: [],
+  )
 }

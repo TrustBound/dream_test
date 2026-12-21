@@ -104,6 +104,27 @@ pub fn live_tests() -> TestSuite {
   ])
 }
 
+/// Runs the suites with no output, and gives the report as `bdd.new()`
+/// prints it, with no color and with the times left out (see
+/// `without_times`).
+pub fn report_text(builder: RunBuilder) -> String {
+  builder
+  |> silent()
+  |> run()
+  |> render
+  |> without_times
+}
+
+/// The report with the times left out, so that two runs give the same
+/// text: the time of each test, such as ` (12ms)`, goes away, and the time
+/// of the summary line, such as `in 31ms`, becomes `in <time>`.
+pub fn without_times(report: String) -> String {
+  report
+  |> split("\n")
+  |> list.map(line_without_time)
+  |> join("\n")
+}
+
 fn restore_mode(old_mode: Result(String, Nil)) -> Nil {
   case old_mode {
     Ok(text) -> set("RECORDER_MODE", text)
@@ -132,32 +153,11 @@ fn matches_output(builder: RunBuilder, name: String) {
   |> or_fail_with("the report should match test/outputs/" <> name <> ".txt")
 }
 
-/// Runs the suites with no output, and gives the report as `bdd.new()`
-/// prints it, with no color and with the times left out (see
-/// `without_times`).
-pub fn report_text(builder: RunBuilder) -> String {
-  builder
-  |> silent()
-  |> run()
-  |> render
-  |> without_times
-}
-
 fn render(report: RunReport) -> String {
   bdd.render(
     config: BddReporterConfig(color: False, mode: BddFull),
     report: report,
   )
-}
-
-/// The report with the times left out, so that two runs give the same
-/// text: the time of each test, such as ` (12ms)`, goes away, and the time
-/// of the summary line, such as `in 31ms`, becomes `in <time>`.
-pub fn without_times(report: String) -> String {
-  report
-  |> split("\n")
-  |> list.map(line_without_time)
-  |> join("\n")
 }
 
 fn line_without_time(line: String) -> String {

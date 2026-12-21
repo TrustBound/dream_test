@@ -6,10 +6,6 @@ import gleam/list.{map}
 import snippets/doc/parallel/run_tree.{run_suite_in_group}
 import snippets/doc/parallel/run_tree_parallel_with_reporter.{main}
 
-fn path_and_status(result: TestResult) -> #(List(String), String, Status) {
-  #(result.groups, result.name, result.status)
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: parallel", [
     it("run_tree_parallel_with_reporter main gives one passed result", fn() {
@@ -33,4 +29,8 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected one passed result in the all > suite groups")
     }),
   ])
+}
+
+fn path_and_status(result: TestResult) -> #(List(String), String, Status) {
+  #(result.groups, result.name, result.status)
 }

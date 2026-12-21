@@ -7,7 +7,7 @@
 //// both can be on. Call the functions here yourself to build the pages in
 //// a custom pipeline, for example to serve them from a development server.
 ////
-//// ### Write the HTML pages to files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write the HTML pages to files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageConfig, html_file, html_path, new}
@@ -67,7 +67,7 @@
 ////
 //// ## Import Style
 ////
-//// ### Import the HTML module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Import the HTML module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/html.{page_path}
@@ -78,17 +78,25 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
+import dream_test/coverage/format.{
+  escape_markup, excluded_file, ignored_range, line_counts, missed_lines,
+  percent,
+}
 import dream_test/coverage/report.{
   type CoverageReport, type ExcludedFile, type FileCoverage, type IgnoredRange,
-  type LineCoverage,
+  type LineCoverage, excluded_files, excluded_source_path, executable_line_count,
+  hit_line_count, ignored_first_line, ignored_last_line, ignored_ranges,
+  ignored_reason, total_executable_line_count, total_hit_line_count,
 }
-import gleam/dict.{type Dict}
-import gleam/int
-import gleam/list
+import gleam/dict.{type Dict, from_list, get, insert, new}
+import gleam/int.{max, to_base16, to_string}
+import gleam/list.{append, fold, length, map, reverse, take}
 import gleam/option.{type Option, None, Some}
-import gleam/result
-import gleam/string
+import gleam/result.{unwrap}
+import gleam/string.{
+  concat, drop_end, ends_with, from_utf_codepoints, join, pad_start, repeat,
+  to_utf_codepoints, utf_codepoint_to_int,
+}
 
 /// Render the index page of a coverage report.
 ///
@@ -103,7 +111,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Render the index page <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/index.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render the index page <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/index.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/html.{index}
@@ -142,7 +150,7 @@ pub fn index(report coverage_report: CoverageReport) -> String {
 ///
 /// ## Example
 ///
-/// ### Render one page with all files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/combined.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render one page with all files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/combined.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/html.{combined}
@@ -178,7 +186,7 @@ fn file_sections(
   sections_reversed: List(String),
 ) -> String {
   case files {
-    [] -> string.concat(list.reverse(sections_reversed))
+    [] -> concat(reverse(sections_reversed))
     [file, ..rest] ->
       file_sections(rest, sources, [
         file_section(file, sources),
@@ -189,7 +197,7 @@ fn file_sections(
 
 fn file_section(file: FileCoverage, sources: Dict(String, String)) -> String {
   let source_path = report.source_path(file)
-  let source = result.unwrap(dict.get(sources, source_path), "")
+  let source = unwrap(get(sources, source_path), "")
   "<section id=\""
   <> section_id(source_path)
   <> "\">\n"
@@ -218,17 +226,14 @@ fn file_link(links: FileLinks, source_path: String) -> String {
 
 /// The table of files with a total row, and the summary of excluded files.
 fn summary_table(coverage_report: CoverageReport, links: FileLinks) -> String {
-  let hit = report.total_hit_line_count(coverage_report)
-  let total = report.total_executable_line_count(coverage_report)
-  string.concat([
+  let hit = total_hit_line_count(coverage_report)
+  let total = total_executable_line_count(coverage_report)
+  concat([
     "<table>\n",
     "<thead><tr><th>File</th><th class=\"number\">Lines</th><th class=\"number\">Cover</th><th>Missing</th><th>Excluded</th></tr></thead>\n",
     "<tbody>\n",
     file_rows(report.files(coverage_report), links, []),
-    string.concat(list.map(
-      report.excluded_files(coverage_report),
-      excluded_file_row,
-    )),
+    concat(map(excluded_files(coverage_report), excluded_file_row)),
     "</tbody>\n",
     "<tfoot>",
     row([
@@ -260,7 +265,7 @@ fn summary_table(coverage_report: CoverageReport, links: FileLinks) -> String {
 ///
 /// ## Example
 ///
-/// ### Render the page of one file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/source_page.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render the page of one file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/source_page.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/html.{source_page}
@@ -290,28 +295,27 @@ fn annotated_source(
   heading: String,
 ) -> String {
   let source_path = report.source_path(file)
-  let hit = report.hit_line_count(file)
-  let total = report.executable_line_count(file)
+  let hit = hit_line_count(file)
+  let total = executable_line_count(file)
   let page =
     SourcePage(
-      calls: dict.from_list(list.map(report.lines(file), line_entry)),
-      ignored: list.fold(report.ignored_ranges(file), dict.new(), add_range),
+      calls: from_list(map(report.lines(file), line_entry)),
+      ignored: fold(ignored_ranges(file), new(), add_range),
     )
   let source_lines = source_lines(source)
-  let line_count =
-    list.fold(report.lines(file), list.length(source_lines), max_line)
-  string.concat([
+  let line_count = fold(report.lines(file), length(source_lines), max_line)
+  concat([
     "<" <> heading <> ">",
-    format.escape_markup(source_path),
+    escape_markup(source_path),
     "</" <> heading <> ">\n",
     "<p>Lines: ",
-    format.line_counts(hit: hit, total: total),
+    line_counts(hit: hit, total: total),
     ". Cover: <span class=\"",
     percent_class(hit, total),
     "\">",
-    format.percent(hit: hit, total: total),
+    percent(hit: hit, total: total),
     "</span>.</p>\n",
-    ignored_summary(report.ignored_ranges(file)),
+    ignored_summary(ignored_ranges(file)),
     "<table class=\"source\">\n",
     "<thead><tr><th class=\"number\">Line</th><th class=\"number\">Hits</th><th>Source</th></tr></thead>\n",
     "<tbody>\n",
@@ -336,7 +340,7 @@ fn annotated_source(
 ///
 /// ## Example
 ///
-/// ### Find the page path of a file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/html/page_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find the page path of a file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/html/page_path.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/html.{page_path}
@@ -348,13 +352,9 @@ fn annotated_source(
 /// ```
 pub fn page_path(source_path source_path: String) -> String {
   let parts = string.split(source_path, "/")
-  let #(folders, file_name) = list.split(parts, list.length(parts) - 1)
-  let encoded =
-    list.append(
-      list.map(folders, encode_folder),
-      list.map(file_name, encode_part),
-    )
-  "files/" <> string.join(encoded, "/") <> ".html"
+  let #(folders, file_name) = list.split(parts, length(parts) - 1)
+  let encoded = append(map(folders, encode_folder), map(file_name, encode_part))
+  "files/" <> join(encoded, "/") <> ".html"
 }
 
 // =============================================================================
@@ -367,7 +367,7 @@ fn file_rows(
   rows_reversed: List(String),
 ) -> String {
   case files {
-    [] -> string.concat(list.reverse(rows_reversed))
+    [] -> concat(reverse(rows_reversed))
     [file, ..rest] ->
       file_rows(rest, links, [file_row(file, links), ..rows_reversed])
   }
@@ -375,46 +375,37 @@ fn file_rows(
 
 fn file_row(file: FileCoverage, links: FileLinks) -> String {
   let source_path = report.source_path(file)
-  let hit = report.hit_line_count(file)
-  let total = report.executable_line_count(file)
+  let hit = hit_line_count(file)
+  let total = executable_line_count(file)
   row([
     "<td><a href=\""
-      <> format.escape_markup(file_link(links, source_path))
+      <> escape_markup(file_link(links, source_path))
       <> "\">"
-      <> format.escape_markup(source_path)
+      <> escape_markup(source_path)
       <> "</a></td>",
     counts_cell(hit, total),
     percent_cell(hit, total),
-    cell(string.join(format.missed_lines(file), ", "), ""),
-    cell(
-      string.join(
-        list.map(report.ignored_ranges(file), format.ignored_range),
-        ", ",
-      ),
-      "",
-    ),
+    cell(join(missed_lines(file), ", "), ""),
+    cell(join(map(ignored_ranges(file), ignored_range), ", "), ""),
   ])
 }
 
 fn excluded_file_row(file: ExcludedFile) -> String {
   row([
-    cell(report.excluded_source_path(file), ""),
+    cell(excluded_source_path(file), ""),
     cell("", ""),
     cell("", ""),
     cell("", ""),
-    cell(format.excluded_file(file), ""),
+    cell(excluded_file(file), ""),
   ])
 }
 
 fn counts_cell(hit: Int, total: Int) -> String {
-  cell(format.line_counts(hit: hit, total: total), "number")
+  cell(line_counts(hit: hit, total: total), "number")
 }
 
 fn percent_cell(hit: Int, total: Int) -> String {
-  cell(
-    format.percent(hit: hit, total: total),
-    "number " <> percent_class(hit, total),
-  )
+  cell(percent(hit: hit, total: total), "number " <> percent_class(hit, total))
 }
 
 /// Green at 100%, yellow from 50%, red below 50%. A file with no executable
@@ -429,21 +420,17 @@ fn percent_class(hit: Int, total: Int) -> String {
 
 fn excluded_summary(coverage_report: CoverageReport) -> String {
   case format.excluded_summary(coverage_report) {
-    Some(summary) -> "<p>" <> format.escape_markup(summary) <> "</p>\n"
+    Some(summary) -> "<p>" <> escape_markup(summary) <> "</p>\n"
     None -> ""
   }
 }
 
 fn row(cells: List(String)) -> String {
-  "<tr>" <> string.concat(cells) <> "</tr>\n"
+  "<tr>" <> concat(cells) <> "</tr>\n"
 }
 
 fn cell(text: String, class: String) -> String {
-  "<td"
-  <> class_attribute(class)
-  <> ">"
-  <> format.escape_markup(text)
-  <> "</td>"
+  "<td" <> class_attribute(class) <> ">" <> escape_markup(text) <> "</td>"
 }
 
 fn class_attribute(class: String) -> String {
@@ -473,9 +460,9 @@ fn add_range(
 ) -> Dict(Int, Option(String)) {
   add_range_lines(
     ignored,
-    report.ignored_first_line(range),
-    report.ignored_last_line(range),
-    report.ignored_reason(range),
+    ignored_first_line(range),
+    ignored_last_line(range),
+    ignored_reason(range),
   )
 }
 
@@ -489,7 +476,7 @@ fn add_range_lines(
     True -> ignored
     False ->
       add_range_lines(
-        dict.insert(ignored, line_number, reason),
+        insert(ignored, line_number, reason),
         line_number + 1,
         last_line,
         reason,
@@ -500,19 +487,19 @@ fn add_range_lines(
 /// The lines of the source. A newline at the end does not start a line.
 fn source_lines(source: String) -> List(String) {
   let lines = string.split(source, "\n")
-  case string.ends_with(source, "\n") {
-    True -> list.take(lines, list.length(lines) - 1)
+  case ends_with(source, "\n") {
+    True -> take(lines, length(lines) - 1)
     False -> lines
   }
 }
 
 fn max_line(line_count: Int, line: LineCoverage) -> Int {
-  int.max(line_count, line.line)
+  max(line_count, line.line)
 }
 
 fn index_link(source_path: String) -> String {
-  let depth = list.length(string.split(page_path(source_path), "/")) - 1
-  string.repeat("../", depth) <> "index.html"
+  let depth = length(string.split(page_path(source_path), "/")) - 1
+  repeat("../", depth) <> "index.html"
 }
 
 fn ignored_summary(ranges: List(IgnoredRange)) -> String {
@@ -520,10 +507,7 @@ fn ignored_summary(ranges: List(IgnoredRange)) -> String {
     [] -> ""
     _ ->
       "<p>Ignored: "
-      <> format.escape_markup(string.join(
-        list.map(ranges, format.ignored_range),
-        ", ",
-      ))
+      <> escape_markup(join(map(ranges, ignored_range), ", "))
       <> "</p>\n"
   }
 }
@@ -536,7 +520,7 @@ fn source_rows(
   rows_reversed: List(String),
 ) -> String {
   case line_number > line_count, lines {
-    True, _ -> string.concat(list.reverse(rows_reversed))
+    True, _ -> concat(reverse(rows_reversed))
     False, [text, ..rest] ->
       source_rows(page, rest, line_number + 1, line_count, [
         source_row(page, line_number, text),
@@ -555,19 +539,19 @@ fn source_row(page: SourcePage, line_number: Int, text: String) -> String {
   "<tr"
   <> attributes
   <> "><td class=\"number\">"
-  <> int.to_string(line_number)
+  <> to_string(line_number)
   <> "</td><td class=\"number\">"
   <> count
   <> "</td><td>"
-  <> format.escape_markup(text)
+  <> escape_markup(text)
   <> "</td></tr>\n"
 }
 
 /// The row attributes and the hit count text of one line.
 fn line_state(page: SourcePage, line_number: Int) -> #(String, String) {
-  case dict.get(page.calls, line_number), dict.get(page.ignored, line_number) {
+  case get(page.calls, line_number), get(page.ignored, line_number) {
     Ok(0), _ -> #(" class=\"missed\"", "0")
-    Ok(calls), _ -> #(" class=\"hit\"", int.to_string(calls))
+    Ok(calls), _ -> #(" class=\"hit\"", to_string(calls))
     Error(Nil), Ok(reason) -> #(
       " class=\"ignored\" title=\"" <> ignored_title(reason) <> "\"",
       "ignored",
@@ -578,7 +562,7 @@ fn line_state(page: SourcePage, line_number: Int) -> #(String, String) {
 
 fn ignored_title(reason: Option(String)) -> String {
   case reason {
-    Some(text) -> "ignored: " <> format.escape_markup(text)
+    Some(text) -> "ignored: " <> escape_markup(text)
     None -> "ignored"
   }
 }
@@ -588,21 +572,21 @@ fn ignored_title(reason: Option(String)) -> String {
 // =============================================================================
 
 fn document(title title: String, body body: List(String)) -> String {
-  string.concat([
+  concat([
     "<!DOCTYPE html>\n",
     "<html lang=\"en\">\n",
     "<head>\n",
     "<meta charset=\"utf-8\">\n",
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
     "<title>",
-    format.escape_markup(title),
+    escape_markup(title),
     "</title>\n",
     "<style>\n",
-    string.join(style_rules, "\n"),
+    join(style_rules, "\n"),
     "\n</style>\n",
     "</head>\n",
     "<body>\n",
-    string.concat(body),
+    concat(body),
     "</body>\n",
     "</html>\n",
   ])
@@ -633,8 +617,8 @@ const style_rules = [
 /// A folder part that ends in `.html` gets its last `.` escaped, so it never
 /// has the name of a page.
 fn encode_folder(part: String) -> String {
-  case string.ends_with(part, ".html") {
-    True -> encode_characters(string.drop_end(part, 5)) <> "~2Ehtml"
+  case ends_with(part, ".html") {
+    True -> encode_characters(drop_end(part, 5)) <> "~2Ehtml"
     False -> encode_part(part)
   }
 }
@@ -649,12 +633,12 @@ fn encode_part(part: String) -> String {
 }
 
 fn encode_characters(text: String) -> String {
-  string.concat(list.map(string.to_utf_codepoints(text), encode_codepoint))
+  concat(map(to_utf_codepoints(text), encode_codepoint))
 }
 
 fn encode_codepoint(codepoint: UtfCodepoint) -> String {
-  case is_safe_character(string.utf_codepoint_to_int(codepoint)) {
-    True -> string.from_utf_codepoints([codepoint])
+  case is_safe_character(utf_codepoint_to_int(codepoint)) {
+    True -> from_utf_codepoints([codepoint])
     False -> encode_bytes(<<codepoint:utf8_codepoint>>, "")
   }
 }
@@ -675,9 +659,7 @@ fn encode_bytes(bytes: BitArray, encoded: String) -> String {
     <<byte, rest:bytes>> ->
       encode_bytes(
         rest,
-        encoded
-          <> "~"
-          <> string.pad_start(int.to_base16(byte), to: 2, with: "0"),
+        encoded <> "~" <> pad_start(to_base16(byte), to: 2, with: "0"),
       )
     _ -> encoded
   }

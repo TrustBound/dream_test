@@ -12,27 +12,6 @@ pub type Cart {
   Cart(server_running: Bool, items: Int)
 }
 
-fn step_server_running(cart: Cart, _context: StepContext) {
-  Ok(Cart(..cart, server_running: True))
-}
-
-fn step_empty_cart(cart: Cart, _context: StepContext) {
-  Ok(Cart(..cart, items: 0))
-}
-
-fn step_add_items(cart: Cart, context: StepContext) {
-  use to_add <- try(get_int(context.captures, 0))
-  Ok(Cart(..cart, items: cart.items + to_add))
-}
-
-fn step_verify_count(cart: Cart, context: StepContext) {
-  use expected <- try(get_int(context.captures, 0))
-  cart.items
-  |> should
-  |> be_equal(expected)
-  |> or_fail_with("Cart count mismatch")
-}
-
 pub fn tests() {
   // Define the steps and the state each scenario starts from
   let steps =
@@ -55,4 +34,25 @@ pub fn main() {
   |> results_reporters([bdd.new()])
   |> exit_on_failure()
   |> run()
+}
+
+fn step_server_running(cart: Cart, _context: StepContext) {
+  Ok(Cart(..cart, server_running: True))
+}
+
+fn step_empty_cart(cart: Cart, _context: StepContext) {
+  Ok(Cart(..cart, items: 0))
+}
+
+fn step_add_items(cart: Cart, context: StepContext) {
+  use to_add <- try(get_int(context.captures, 0))
+  Ok(Cart(..cart, items: cart.items + to_add))
+}
+
+fn step_verify_count(cart: Cart, context: StepContext) {
+  use expected <- try(get_int(context.captures, 0))
+  cart.items
+  |> should
+  |> be_equal(expected)
+  |> or_fail_with("Cart count mismatch")
 }

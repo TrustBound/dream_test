@@ -10,24 +10,53 @@
 import dream_test/context
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/reporters/progress
-import dream_test/runner
-import dream_test/sandbox.{type SandboxResult, SandboxCompleted, SandboxConfig}
+import dream_test/runner.{
+  type RunBuilder, Output, after_all_suites, after_each_suite, before_all_suites,
+  before_each_suite, default_timeout_ms, max_concurrency, output,
+  progress_reporter, run, silent,
+}
+import dream_test/sandbox.{
+  type SandboxResult, SandboxCompleted, SandboxConfig, run_isolated,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type AssertionResult, type Status, type TestResult, AfterAllHook,
-  AfterAllSuitesHook, AfterEachHook, AfterEachSuiteHook, AssertionFailure,
-  AssertionOk, BeforeAllHook, BeforeAllSuitesHook, BeforeEachSuiteHook, Failed,
-  Passed, SetupFailed, SetupStopped, TeardownFailed, TimedOut,
+  type AssertionResult, type HookFailure, type Status, type TestResult,
+  AfterAllHook, AfterAllSuitesHook, AfterEachHook, AfterEachSuiteHook,
+  AssertionFailure, AssertionOk, BeforeAllHook, BeforeAllSuitesHook,
+  BeforeEachSuiteHook, Failed, Passed, SetupFailed, SetupStopped, TeardownFailed,
+  TimedOut, report_hook_failures, report_tests,
 }
-import dream_test/unit.{describe, it}
+import dream_test/unit.{describe, group, it}
 import dream_test/unit_context
-import gleam/erlang/atom.{type Atom}
-import gleam/erlang/process.{type Name, type Pid}
-import gleam/list
-import gleam/otp/actor
-import gleam/otp/static_supervisor
+import gleam/erlang/atom.{type Atom, create}
+import gleam/erlang/process.{
+  type Name, type Pid, type Subject, kill, named, new_name, new_subject, receive,
+  self, send, sleep_forever, unlink,
+}
+import gleam/list.{map, reverse}
+import gleam/otp/actor.{Started}
+import gleam/otp/static_supervisor.{OneForOne, start}
 import gleam/result
-import gleam/string
+import gleam/string.{concat, contains}
+
+/// The context of the pool group: no pool before `before_all` runs.
+type PoolContext {
+  NoPool
+  Pool(pid: Pid)
+}
+
+/// The tests and hook failures of a run, in a form that a sandbox
+/// can return.
+type RunSummary {
+  RunSummary(
+    tests: List(#(String, Status, List(#(String, String)))),
+    hook_failures: List(HookFailure),
+  )
+}
+
+/// The name of a process that `start_linked_crash` starts. It gets no
+/// Gleam messages: `crash_setup_process` talks to it.
+type Crash
 
 pub fn tests() {
   describe("hook resources", [
@@ -49,7 +78,7 @@ pub fn tests() {
       fn() {
         unit_context.describe(
           "table group",
-          context.value(atom.create("dream_test_before_all_table")),
+          context.value(create("dream_test_before_all_table")),
           [
             unit_context.before_all(make_table),
             unit_context.it("uses the table", table_in_context_exists),
@@ -67,16 +96,16 @@ pub fn tests() {
     ),
 
     it("a pool that before_all_suites starts lives for the tests", fn() {
-      let pool_name = process.new_name("dream_test_suite_pool")
+      let pool_name = new_name("dream_test_suite_pool")
       runner.new([
         unit_context.describe("pool suite", context.value(pool_name), [
           unit_context.it("uses the pool", named_pool_is_alive),
         ]),
       ])
-      |> runner.before_all_suites(fn(_suites) { start_named_pool(pool_name) })
-      |> runner.after_all_suites(fn(_suites) { stop_named_pool(pool_name) })
-      |> runner.run()
-      |> types.report_tests
+      |> before_all_suites(fn(_suites) { start_named_pool(pool_name) })
+      |> after_all_suites(fn(_suites) { stop_named_pool(pool_name) })
+      |> run()
+      |> report_tests
       |> statuses
       |> should
       |> be_equal([#("uses the pool", Passed)])
@@ -87,9 +116,9 @@ pub fn tests() {
 
     it("a before_all_suites hook that crashes gives SetupFailed", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.before_all_suites(fn(_suites) { erlang_error(boom()) })
-      |> runner.run()
-      |> types.report_tests
+      |> before_all_suites(fn(_suites) { erlang_error(boom()) })
+      |> run()
+      |> report_tests
       |> failures
       |> should
       |> be_equal([
@@ -102,9 +131,9 @@ pub fn tests() {
 
     it("a before_each_suite hook that crashes gives SetupFailed", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.before_each_suite(fn(_suite) { erlang_error(boom()) })
-      |> runner.run()
-      |> types.report_tests
+      |> before_each_suite(fn(_suite) { erlang_error(boom()) })
+      |> run()
+      |> report_tests
       |> failures
       |> should
       |> be_equal([
@@ -117,9 +146,9 @@ pub fn tests() {
 
     it("an after_each_suite hook that crashes is a teardown failure", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.after_each_suite(fn(_suite) { erlang_error(boom()) })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> after_each_suite(fn(_suite) { erlang_error(boom()) })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(
@@ -149,7 +178,7 @@ pub fn tests() {
     it("an ETS table that before_each makes lives for the test body", fn() {
       unit_context.describe(
         "table test",
-        context.value(atom.create("dream_test_before_each_table")),
+        context.value(create("dream_test_before_each_table")),
         [
           unit_context.before_each(make_table),
           unit_context.it("uses the table", table_in_context_exists),
@@ -206,7 +235,7 @@ pub fn tests() {
 
     it("a before_all_suites hook that never returns gives SetupFailed", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.before_all_suites(fn(_suites) { hang() })
+      |> before_all_suites(fn(_suites) { hang() })
       |> run_builder_bounded
       |> should
       |> be_equal(
@@ -226,7 +255,7 @@ pub fn tests() {
       "an after_all_suites hook that never returns is a teardown failure",
       fn() {
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.after_all_suites(fn(_suites) { hang() })
+        |> after_all_suites(fn(_suites) { hang() })
         |> run_builder_bounded
         |> should
         |> be_equal(
@@ -248,7 +277,7 @@ pub fn tests() {
 
     it("a before_each_suite hook that never returns gives SetupFailed", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.before_each_suite(fn(_suite) { hang() })
+      |> before_each_suite(fn(_suite) { hang() })
       |> run_builder_bounded
       |> should
       |> be_equal(
@@ -270,7 +299,7 @@ pub fn tests() {
       "an after_each_suite hook that never returns is a teardown failure",
       fn() {
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.after_each_suite(fn(_suite) { hang() })
+        |> after_each_suite(fn(_suite) { hang() })
         |> run_builder_bounded
         |> should
         |> be_equal(
@@ -291,12 +320,12 @@ pub fn tests() {
     ),
 
     it("a body that times out still runs after_each with its context", fn() {
-      let reports = process.new_subject()
+      let reports = new_subject()
       unit_context.describe("root", context.value("start"), [
         unit_context.before_each(fn(_context) { Ok("set up") }),
         unit_context.it("hangs", fn(_context) { hang() }),
         unit_context.after_each(fn(context) {
-          process.send(reports, context)
+          send(reports, context)
           Ok(Nil)
         }),
       ])
@@ -316,12 +345,12 @@ pub fn tests() {
     }),
 
     it("a test process that is killed still runs after_each", fn() {
-      let reports = process.new_subject()
+      let reports = new_subject()
       unit_context.describe("root", context.value("start"), [
         unit_context.before_each(fn(_context) { Ok("set up") }),
         unit_context.it("kills itself", fn(_context) { kill_self() }),
         unit_context.after_each(fn(context) {
-          process.send(reports, context)
+          send(reports, context)
           Ok(Nil)
         }),
       ])
@@ -383,23 +412,23 @@ pub fn tests() {
     it(
       "after the first before_all kills its process, no other setup hook runs",
       fn() {
-        let reports = process.new_subject()
+        let reports = new_subject()
         describe("root", [
           unit.before_all(fn() { kill_self() }),
           unit.before_all(fn() {
-            process.send(reports, "second before_all ran")
+            send(reports, "second before_all ran")
             Ok(Nil)
           }),
           it("a", passing_test),
-          unit.group("inner", [
+          group("inner", [
             unit.before_all(fn() {
-              process.send(reports, "inner before_all ran")
+              send(reports, "inner before_all ran")
               Ok(Nil)
             }),
             it("b", passing_test),
           ]),
           unit.after_all(fn() {
-            process.send(reports, "after_all ran")
+            send(reports, "after_all ran")
             Ok(Nil)
           }),
         ])
@@ -441,7 +470,7 @@ pub fn tests() {
 
     it("a before_all process that dies during the tests is reported", fn() {
       let crash = new_crash()
-      let reports = process.new_subject()
+      let reports = new_subject()
       describe("root", [
         unit.before_all(fn() {
           start_linked_crash(crash)
@@ -452,7 +481,7 @@ pub fn tests() {
           Ok(AssertionOk)
         }),
         unit.after_all(fn() {
-          process.send(reports, "after_all ran")
+          send(reports, "after_all ran")
           Ok(Nil)
         }),
       ])
@@ -508,7 +537,7 @@ pub fn tests() {
       "the tests that have not started in a group whose setup stopped are not run",
       fn() {
         let crash = new_crash()
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([
           describe("root", [
             unit.before_all(fn() {
@@ -520,16 +549,16 @@ pub fn tests() {
               Ok(AssertionOk)
             }),
             it("b", fn() {
-              process.send(reports, "b ran")
+              send(reports, "b ran")
               Ok(AssertionOk)
             }),
             unit.after_all(fn() {
-              process.send(reports, "after_all ran")
+              send(reports, "after_all ran")
               Ok(Nil)
             }),
           ]),
         ])
-        |> runner.max_concurrency(1)
+        |> max_concurrency(1)
         |> run_builder_bounded
         |> result_and_report(reports)
         |> should
@@ -573,8 +602,8 @@ pub fn tests() {
             crash_setup_process(crash)
             Ok(AssertionOk)
           }),
-          unit.group("first", [it("c", passing_test)]),
-          unit.group("second", [it("d", passing_test)]),
+          group("first", [it("c", passing_test)]),
+          group("second", [it("d", passing_test)]),
         ]),
       ])
       |> run_builder_bounded
@@ -613,7 +642,7 @@ pub fn tests() {
 
     it("a group under a stopped setup does not run its before_all", fn() {
       let crash = new_crash()
-      let reports = process.new_subject()
+      let reports = new_subject()
       runner.new([
         describe("root", [
           unit.before_all(fn() {
@@ -624,16 +653,16 @@ pub fn tests() {
             crash_setup_process(crash)
             Ok(AssertionOk)
           }),
-          unit.group("inner", [
+          group("inner", [
             unit.before_all(fn() {
-              process.send(reports, "inner before_all ran")
+              send(reports, "inner before_all ran")
               Ok(Nil)
             }),
             it("c", passing_test),
           ]),
         ]),
       ])
-      |> runner.max_concurrency(1)
+      |> max_concurrency(1)
       |> run_builder_bounded
       |> result_and_report(reports)
       |> should
@@ -748,22 +777,19 @@ pub fn tests() {
     }),
 
     it("the last progress line counts a stopped setup as stopped", fn() {
-      let writes = process.new_subject()
+      let writes = new_subject()
       let _report =
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.before_all_suites(fn(_suites) { kill_self() })
-        |> runner.progress_reporter(progress.new())
-        |> runner.output(
-          runner.Output(
-            out: fn(text) { process.send(writes, text) },
-            error: fn(_text) { Nil },
-          ),
+        |> before_all_suites(fn(_suites) { kill_self() })
+        |> progress_reporter(progress.new())
+        |> output(
+          Output(out: fn(text) { send(writes, text) }, error: fn(_text) { Nil }),
         )
-        |> runner.run()
-      let text = string.concat(drain(writes, []))
+        |> run()
+      let text = concat(drain(writes, []))
       #(
-        string.contains(text, " done, 1 setup stopped "),
-        string.contains(text, "teardown failed"),
+        contains(text, " done, 1 setup stopped "),
+        contains(text, "teardown failed"),
       )
       |> should
       |> be_equal(#(True, False))
@@ -773,11 +799,11 @@ pub fn tests() {
     it(
       "a before_all_suites hook that kills its process stops the run setup",
       fn() {
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.before_all_suites(fn(_suites) { kill_self() })
-        |> runner.after_all_suites(fn(_suites) {
-          process.send(reports, "after_all_suites ran")
+        |> before_all_suites(fn(_suites) { kill_self() })
+        |> after_all_suites(fn(_suites) {
+          send(reports, "after_all_suites ran")
           Ok(Nil)
         })
         |> run_builder_bounded
@@ -813,11 +839,11 @@ pub fn tests() {
     it(
       "a before_each_suite hook that kills its process stops the setup of its suite",
       fn() {
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.before_each_suite(fn(_suite) { kill_self() })
-        |> runner.after_each_suite(fn(_suite) {
-          process.send(reports, "after_each_suite ran")
+        |> before_each_suite(fn(_suite) { kill_self() })
+        |> after_each_suite(fn(_suite) {
+          send(reports, "after_each_suite ran")
           Ok(Nil)
         })
         |> run_builder_bounded
@@ -854,7 +880,7 @@ pub fn tests() {
       "an after_each_suite hook that kills its process is a teardown failure",
       fn() {
         runner.new([describe("suite", [it("a", passing_test)])])
-        |> runner.after_each_suite(fn(_suite) { kill_self() })
+        |> after_each_suite(fn(_suite) { kill_self() })
         |> run_builder_bounded
         |> should
         |> be_equal(
@@ -882,7 +908,7 @@ pub fn tests() {
           }),
         ]),
       ])
-      |> runner.before_all_suites(fn(_suites) {
+      |> before_all_suites(fn(_suites) {
         start_linked_crash(crash)
         Ok(Nil)
       })
@@ -909,7 +935,7 @@ pub fn tests() {
       "the suites that have not started after the run setup stopped are not run",
       fn() {
         let crash = new_crash()
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([
           describe("first", [
             it("a", fn() {
@@ -919,17 +945,17 @@ pub fn tests() {
           ]),
           describe("second", [
             it("b", fn() {
-              process.send(reports, "b ran")
+              send(reports, "b ran")
               Ok(AssertionOk)
             }),
           ]),
         ])
-        |> runner.before_all_suites(fn(_suites) {
+        |> before_all_suites(fn(_suites) {
           start_linked_crash(crash)
           Ok(Nil)
         })
-        |> runner.after_all_suites(fn(_suites) {
-          process.send(reports, "after_all_suites ran")
+        |> after_all_suites(fn(_suites) {
+          send(reports, "after_all_suites ran")
           Ok(Nil)
         })
         |> run_builder_bounded
@@ -975,7 +1001,7 @@ pub fn tests() {
           }),
         ]),
       ])
-      |> runner.before_each_suite(fn(_suite) {
+      |> before_each_suite(fn(_suite) {
         start_linked_crash(crash)
         Ok(Nil)
       })
@@ -998,7 +1024,7 @@ pub fn tests() {
 
     it("a suite's stopped setup runs after_each_suite in a new process", fn() {
       let crash = new_crash()
-      let reports = process.new_subject()
+      let reports = new_subject()
       runner.new([
         describe("suite", [
           it("a", fn() {
@@ -1007,12 +1033,12 @@ pub fn tests() {
           }),
         ]),
       ])
-      |> runner.before_each_suite(fn(_suite) {
+      |> before_each_suite(fn(_suite) {
         start_linked_crash(crash)
         Ok(Nil)
       })
-      |> runner.after_each_suite(fn(_suite) {
-        process.send(reports, "after_each_suite ran")
+      |> after_each_suite(fn(_suite) {
+        send(reports, "after_each_suite ran")
         Ok(Nil)
       })
       |> run_builder_bounded
@@ -1038,7 +1064,7 @@ pub fn tests() {
       "the tests that have not started in the suite of a stopped run setup are not run",
       fn() {
         let crash = new_crash()
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([
           describe("suite", [
             it("a", fn() {
@@ -1046,13 +1072,13 @@ pub fn tests() {
               Ok(AssertionOk)
             }),
             it("b", fn() {
-              process.send(reports, "b ran")
+              send(reports, "b ran")
               Ok(AssertionOk)
             }),
           ]),
         ])
-        |> runner.max_concurrency(1)
-        |> runner.before_all_suites(fn(_suites) {
+        |> max_concurrency(1)
+        |> before_all_suites(fn(_suites) {
           start_linked_crash(crash)
           Ok(Nil)
         })
@@ -1091,23 +1117,23 @@ pub fn tests() {
       "a group in the suite of a stopped run setup does not run its before_all",
       fn() {
         let crash = new_crash()
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([
           describe("suite", [
             it("a", fn() {
               crash_setup_process(crash)
               Ok(AssertionOk)
             }),
-            unit.group("inner", [
+            group("inner", [
               unit.before_all(fn() {
-                process.send(reports, "inner before_all ran")
+                send(reports, "inner before_all ran")
                 Ok(Nil)
               }),
               it("c", passing_test),
             ]),
           ]),
         ])
-        |> runner.before_all_suites(fn(_suites) {
+        |> before_all_suites(fn(_suites) {
           start_linked_crash(crash)
           Ok(Nil)
         })
@@ -1148,7 +1174,7 @@ pub fn tests() {
       "the tests that have not started after the suite's setup stopped are not run",
       fn() {
         let crash = new_crash()
-        let reports = process.new_subject()
+        let reports = new_subject()
         runner.new([
           describe("suite", [
             it("a", fn() {
@@ -1156,13 +1182,13 @@ pub fn tests() {
               Ok(AssertionOk)
             }),
             it("b", fn() {
-              process.send(reports, "b ran")
+              send(reports, "b ran")
               Ok(AssertionOk)
             }),
           ]),
         ])
-        |> runner.max_concurrency(1)
-        |> runner.before_each_suite(fn(_suite) {
+        |> max_concurrency(1)
+        |> before_each_suite(fn(_suite) {
           start_linked_crash(crash)
           Ok(Nil)
         })
@@ -1210,12 +1236,12 @@ pub fn tests() {
           it("b", passing_test),
         ]),
       ])
-      |> runner.max_concurrency(1)
-      |> runner.before_all_suites(fn(_suites) {
+      |> max_concurrency(1)
+      |> before_all_suites(fn(_suites) {
         start_linked_crash(run_crash)
         Ok(Nil)
       })
-      |> runner.before_each_suite(fn(_suite) {
+      |> before_each_suite(fn(_suite) {
         start_linked_crash(suite_crash)
         Ok(Nil)
       })
@@ -1255,9 +1281,9 @@ pub fn tests() {
 
     it("an after_all_suites hook that crashes is a teardown failure", fn() {
       runner.new([describe("suite", [it("a", passing_test)])])
-      |> runner.after_all_suites(fn(_suites) { erlang_error(boom()) })
-      |> runner.run()
-      |> types.report_hook_failures
+      |> after_all_suites(fn(_suites) { erlang_error(boom()) })
+      |> run()
+      |> report_hook_failures
       |> should
       |> be_equal([
         TeardownFailed(
@@ -1273,12 +1299,6 @@ pub fn tests() {
   ])
 }
 
-/// The context of the pool group: no pool before `before_all` runs.
-type PoolContext {
-  NoPool
-  Pool(pid: Pid)
-}
-
 @external(erlang, "dream_test_hook_resource_test_ffi", "new_named_table")
 fn new_named_table(name: Atom) -> Nil
 
@@ -1289,17 +1309,17 @@ fn delete_table(name: Atom) -> Nil
 fn erlang_error(reason: Atom) -> a
 
 fn boom() -> Atom {
-  atom.create("boom")
+  create("boom")
 }
 
 /// Start a pool the way a user does: a supervisor that links to the caller
 /// and traps exits, so it stops when the caller stops.
 fn start_pool() -> Result(Pid, String) {
   case
-    static_supervisor.new(static_supervisor.OneForOne)
-    |> static_supervisor.start
+    static_supervisor.new(OneForOne)
+    |> start
   {
-    Ok(actor.Started(pid: pid, data: _supervisor)) -> Ok(pid)
+    Ok(Started(pid: pid, data: _supervisor)) -> Ok(pid)
     Error(_error) -> Error("the pool did not start")
   }
 }
@@ -1315,8 +1335,8 @@ fn stop_pool_in_context(context: PoolContext) -> Result(Nil, String) {
   case context {
     NoPool -> Error("no pool to stop")
     Pool(pid) -> {
-      process.unlink(pid)
-      process.kill(pid)
+      unlink(pid)
+      kill(pid)
       Ok(Nil)
     }
   }
@@ -1353,10 +1373,10 @@ fn register(pid: Pid, name: Name(Nil)) -> Result(Nil, String) {
 }
 
 fn stop_named_pool(name: Name(Nil)) -> Result(Nil, String) {
-  case process.named(name) {
+  case named(name) {
     Ok(pid) -> {
-      process.unlink(pid)
-      process.kill(pid)
+      unlink(pid)
+      kill(pid)
       Ok(Nil)
     }
     Error(Nil) -> Error("no pool to stop")
@@ -1364,7 +1384,7 @@ fn stop_named_pool(name: Name(Nil)) -> Result(Nil, String) {
 }
 
 fn named_pool_is_alive(name: Name(Nil)) -> Result(AssertionResult, String) {
-  process.named(name)
+  named(name)
   |> result.map(links_alive)
   |> should
   |> be_equal(Ok(True))
@@ -1399,31 +1419,18 @@ fn links_alive(pid: Pid) -> Bool
 @external(erlang, "dream_test_hook_resource_test_ffi", "table_setup_process_alive")
 fn table_setup_process_alive(name: Atom) -> Bool
 
-/// The tests and hook failures of a run, in a form that a sandbox
-/// can return.
-type RunSummary {
-  RunSummary(
-    tests: List(#(String, Status, List(#(String, String)))),
-    hook_failures: List(types.HookFailure),
-  )
-}
-
 fn hang() -> a {
-  process.sleep_forever()
+  sleep_forever()
   hang()
 }
 
 fn kill_self() -> a {
-  process.kill(process.self())
+  kill(self())
   hang()
 }
 
-/// The name of a process that `start_linked_crash` starts. It gets no
-/// Gleam messages: `crash_setup_process` talks to it.
-type Crash
-
 fn new_crash() -> Name(Crash) {
-  process.new_name("dream_test_crash")
+  new_name("dream_test_crash")
 }
 
 /// Start a process that links to the caller and waits under `name`. The
@@ -1441,10 +1448,8 @@ fn crash_setup_process(name: Name(Crash)) -> Nil
 
 /// Run a builder with a 50ms default timeout in a sandbox of 2 seconds, so
 /// a hook that never returns fails the test instead of the whole run.
-fn run_builder_bounded(
-  builder: runner.RunBuilder,
-) -> SandboxResult(RunSummary) {
-  sandbox.run_isolated(
+fn run_builder_bounded(builder: RunBuilder) -> SandboxResult(RunSummary) {
+  run_isolated(
     SandboxConfig(timeout_ms: 2000, show_crash_reports: False),
     run_with_short_timeout,
     builder,
@@ -1455,15 +1460,15 @@ fn run_bounded(suite: TestSuite) -> SandboxResult(RunSummary) {
   run_builder_bounded(runner.new([suite]))
 }
 
-fn run_with_short_timeout(builder: runner.RunBuilder) -> RunSummary {
+fn run_with_short_timeout(builder: RunBuilder) -> RunSummary {
   let report =
     builder
-    |> runner.default_timeout_ms(50)
-    |> runner.silent()
-    |> runner.run()
+    |> default_timeout_ms(50)
+    |> silent()
+    |> run()
   RunSummary(
-    tests: failures(types.report_tests(report)),
-    hook_failures: types.report_hook_failures(report),
+    tests: failures(report_tests(report)),
+    hook_failures: report_hook_failures(report),
   )
 }
 
@@ -1471,9 +1476,9 @@ fn run_with_short_timeout(builder: runner.RunBuilder) -> RunSummary {
 /// `Error(Nil)` when no hook sent one.
 fn result_and_report(
   result: SandboxResult(RunSummary),
-  reports: process.Subject(report),
+  reports: Subject(report),
 ) -> #(SandboxResult(RunSummary), Result(report, Nil)) {
-  #(result, process.receive(reports, 0))
+  #(result, receive(reports, 0))
 }
 
 fn passing_test() -> Result(AssertionResult, String) {
@@ -1482,22 +1487,22 @@ fn passing_test() -> Result(AssertionResult, String) {
 
 fn run_suite(suite: TestSuite) -> List(TestResult) {
   runner.new([suite])
-  |> runner.run()
-  |> types.report_tests
+  |> run()
+  |> report_tests
 }
 
 fn statuses(results: List(TestResult)) -> List(#(String, Status)) {
-  list.map(results, fn(result) { #(result.name, result.status) })
+  map(results, fn(result) { #(result.name, result.status) })
 }
 
 fn failures(
   results: List(TestResult),
 ) -> List(#(String, Status, List(#(String, String)))) {
-  list.map(results, fn(result) {
+  map(results, fn(result) {
     #(
       result.name,
       result.status,
-      list.map(result.failures, fn(failure) {
+      map(result.failures, fn(failure) {
         let AssertionFailure(operator: operator, message: message, payload: _) =
           failure
         #(operator, message)
@@ -1507,12 +1512,9 @@ fn failures(
 }
 
 /// Every text in the mailbox of `writes`, in order.
-fn drain(
-  writes: process.Subject(String),
-  texts_rev: List(String),
-) -> List(String) {
-  case process.receive(writes, 0) {
+fn drain(writes: Subject(String), texts_rev: List(String)) -> List(String) {
+  case receive(writes, 0) {
     Ok(text) -> drain(writes, [text, ..texts_rev])
-    Error(Nil) -> list.reverse(texts_rev)
+    Error(Nil) -> reverse(texts_rev)
   }
 }

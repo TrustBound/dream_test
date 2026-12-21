@@ -57,7 +57,7 @@
 ////
 //// ## Usage
 ////
-//// ### Print a JSON report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Print a JSON report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{succeed}
@@ -92,21 +92,24 @@
 //// }
 //// ```
 
-import dream_test/internal/only
-import dream_test/reporters/summary
-import dream_test/reporters/types as reporter_types
+import dream_test/internal/only.{command}
+import dream_test/reporters/summary.{type Counts}
+import dream_test/reporters/types.{
+  type JsonReporterConfig, type ResultsReporter, JsonReporterConfig,
+} as reporter_types
 import dream_test/types.{
   type AssertionFailure, type FailurePayload, type HookFailure, type RunReport,
   type Status, type TestKind, type TestResult, BooleanFailure, CollectionFailure,
   ComparisonFailure, CustomMatcherFailure, EqualityFailure, Failed,
   GherkinScenario, OptionFailure, Passed, Pending, ResultFailure, SetupFailed,
   SetupStopped, Skipped, SnapshotFailure, StepFailure, StringMatchFailure,
-  TeardownFailed, TimedOut, Unit,
+  TeardownFailed, TimedOut, Unit, report_hook_failures, report_tests,
+  setup_hook_name, teardown_hook_name,
 }
-import gleam/json.{type Json}
-import gleam/list
+import gleam/json.{type Json, array, bool, int, nullable, object, to_string}
+import gleam/list.{append, flatten, map}
 import gleam/option.{type Option, None, Some}
-import gleam/string
+import gleam/string.{from_utf_codepoints, repeat, to_utf_codepoints}
 
 // ============================================================================
 // Public API
@@ -116,7 +119,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Print the JSON report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print the JSON report at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/new.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -135,15 +138,15 @@ import gleam/string
 ///   |> run()
 /// }
 /// ```
-pub fn new() -> reporter_types.ResultsReporter {
-  reporter_types.Json(reporter_types.JsonReporterConfig(pretty: False))
+pub fn new() -> ResultsReporter {
+  reporter_types.Json(JsonReporterConfig(pretty: False))
 }
 
 /// Enable pretty-printed JSON output.
 ///
 /// ## Example
 ///
-/// ### Print pretty JSON at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print pretty JSON at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -162,12 +165,10 @@ pub fn new() -> reporter_types.ResultsReporter {
 ///   |> run()
 /// }
 /// ```
-pub fn pretty(
-  reporter reporter: reporter_types.ResultsReporter,
-) -> reporter_types.ResultsReporter {
+pub fn pretty(reporter reporter: ResultsReporter) -> ResultsReporter {
   case reporter {
     reporter_types.Json(_config) ->
-      reporter_types.Json(reporter_types.JsonReporterConfig(pretty: True))
+      reporter_types.Json(JsonReporterConfig(pretty: True))
     other -> other
   }
 }
@@ -176,7 +177,7 @@ pub fn pretty(
 ///
 /// ## Example
 ///
-/// ### Render a report as compact JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a report as compact JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/reporters/json.{render}
@@ -188,10 +189,10 @@ pub fn pretty(
 /// }
 /// ```
 pub fn render(
-  config config: reporter_types.JsonReporterConfig,
+  config config: JsonReporterConfig,
   report report: RunReport,
 ) -> String {
-  let reporter_types.JsonReporterConfig(pretty: pretty) = config
+  let JsonReporterConfig(pretty: pretty) = config
   case pretty {
     True -> format_pretty(report)
     False -> format(report)
@@ -212,7 +213,7 @@ pub fn render(
 ///
 /// ## Example
 ///
-/// ### Format a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/format.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -235,7 +236,7 @@ pub fn render(
 ///
 pub fn format(report report: RunReport) -> String {
   build_report_json(report)
-  |> json.to_string
+  |> to_string
   <> "\n"
 }
 
@@ -254,7 +255,7 @@ pub fn format(report report: RunReport) -> String {
 ///
 /// ## Example
 ///
-/// ### Format a report as indented JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/format_pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Format a report as indented JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/format_pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -277,7 +278,7 @@ pub fn format(report report: RunReport) -> String {
 ///
 pub fn format_pretty(report report: RunReport) -> String {
   build_report_json(report)
-  |> json.to_string
+  |> to_string
   |> prettify_json
   <> "\n"
 }
@@ -298,7 +299,7 @@ pub fn format_pretty(report report: RunReport) -> String {
 ///
 /// ## Example
 ///
-/// ### Print a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/report.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print a report as JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/report.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -343,7 +344,7 @@ pub fn report(
 ///
 /// ## Example
 ///
-/// ### Print a report as indented JSON <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/reporters/json/report_pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print a report as indented JSON <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/reporters/json/report_pretty.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -381,68 +382,68 @@ pub fn report_pretty(
 fn build_report_json(report: RunReport) -> Json {
   let counts = summary.count(report)
 
-  json.object([
+  object([
     #("version", json.string("2.0")),
-    #("timestamp_ms", json.int(get_timestamp_ms())),
-    #("duration_ms", json.int(counts.duration_ms)),
+    #("timestamp_ms", int(get_timestamp_ms())),
+    #("duration_ms", int(counts.duration_ms)),
     #("system", build_system_json()),
     #("summary", build_summary_json(counts)),
-    #("tests", json.array(types.report_tests(report), build_test_json)),
+    #("tests", array(report_tests(report), build_test_json)),
     #(
       "hook_failures",
-      json.array(types.report_hook_failures(report), build_hook_failure_json),
+      array(report_hook_failures(report), build_hook_failure_json),
     ),
   ])
 }
 
 fn build_system_json() -> Json {
-  json.object([
+  object([
     #("os", json.string(get_os())),
     #("otp_version", json.string(get_otp_version())),
     #("gleam_stdlib_version", json.string(get_gleam_stdlib_version())),
   ])
 }
 
-fn build_summary_json(counts: summary.Counts) -> Json {
-  json.object([
-    #("total", json.int(counts.run)),
-    #("passed", json.int(counts.passed)),
-    #("failed", json.int(counts.failed)),
-    #("skipped", json.int(counts.skipped)),
-    #("pending", json.int(counts.pending)),
-    #("timed_out", json.int(counts.timed_out)),
-    #("setup_failed", json.int(counts.setup_failed)),
-    #("teardown_failed", json.int(counts.teardown_failed)),
-    #("setup_stopped", json.int(counts.setup_stopped)),
+fn build_summary_json(counts: Counts) -> Json {
+  object([
+    #("total", int(counts.run)),
+    #("passed", int(counts.passed)),
+    #("failed", int(counts.failed)),
+    #("skipped", int(counts.skipped)),
+    #("pending", int(counts.pending)),
+    #("timed_out", int(counts.timed_out)),
+    #("setup_failed", int(counts.setup_failed)),
+    #("teardown_failed", int(counts.teardown_failed)),
+    #("setup_stopped", int(counts.setup_stopped)),
   ])
 }
 
 fn build_hook_failure_json(failure: HookFailure) -> Json {
   case failure {
     TeardownFailed(hook: hook, path: path, message: message) ->
-      json.object(hook_failure_fields(
+      object(hook_failure_fields(
         "teardown_failed",
-        types.teardown_hook_name(hook),
+        teardown_hook_name(hook),
         path,
         message,
       ))
     SetupStopped(setup: setup, path: path, reason: reason, not_run: not_run) ->
-      json.object(
-        list.append(
+      object(
+        append(
           hook_failure_fields(
             "setup_stopped",
-            types.setup_hook_name(setup),
+            setup_hook_name(setup),
             path,
             reason,
           ),
-          [#("not_run", json.array(not_run, full_name_json))],
+          [#("not_run", array(not_run, full_name_json))],
         ),
       )
   }
 }
 
 fn full_name_json(full_name: List(String)) -> Json {
-  json.array(full_name, json.string)
+  array(full_name, json.string)
 }
 
 fn hook_failure_fields(
@@ -454,27 +455,27 @@ fn hook_failure_fields(
   [
     #("kind", json.string(kind)),
     #("hook", json.string(hook)),
-    #("path", json.array(path, json.string)),
+    #("path", array(path, json.string)),
     #("message", json.string(message)),
   ]
 }
 
 fn build_test_json(result: TestResult) -> Json {
   let names = types.full_name(result.groups, result.name)
-  json.object(
-    list.flatten([
+  object(
+    flatten([
       [
         #("name", json.string(result.name)),
-        #("full_name", json.array(names, json.string)),
+        #("full_name", array(names, json.string)),
         #("only_path", json.string(only.path(names))),
-        #("run_alone", json.string(only.command(names))),
+        #("run_alone", json.string(command(names))),
         #("status", json.string(status_to_string(result.status))),
-        #("duration_ms", json.int(result.duration_ms)),
-        #("tags", json.array(result.tags, json.string)),
+        #("duration_ms", int(result.duration_ms)),
+        #("tags", array(result.tags, json.string)),
         #("kind", json.string(kind_to_string(result.kind))),
       ],
       gherkin_fields(result.kind),
-      [#("failures", json.array(result.failures, build_failure_json))],
+      [#("failures", array(result.failures, build_failure_json))],
     ]),
   )
 }
@@ -485,8 +486,8 @@ fn build_test_json(result: TestResult) -> Json {
 fn gherkin_fields(kind: TestKind) -> List(#(String, Json)) {
   case kind {
     GherkinScenario(feature: feature, rule: rule, ..) -> [
-      #("feature", json.nullable(feature, json.string)),
-      #("rule", json.nullable(rule, json.string)),
+      #("feature", nullable(feature, json.string)),
+      #("rule", nullable(rule, json.string)),
     ]
     _ -> []
   }
@@ -499,7 +500,7 @@ fn build_failure_json(failure: AssertionFailure) -> Json {
   ]
 
   let payload_fields = build_payload_fields(failure.payload)
-  json.object(list.append(base_fields, payload_fields))
+  object(append(base_fields, payload_fields))
 }
 
 fn build_payload_fields(
@@ -512,15 +513,15 @@ fn build_payload_fields(
       #("actual", json.string(actual)),
     ]
     Some(BooleanFailure(actual, expected)) -> [
-      #("expected", json.bool(expected)),
-      #("actual", json.bool(actual)),
+      #("expected", bool(expected)),
+      #("actual", bool(actual)),
     ]
     Some(OptionFailure(actual, expected_some)) -> [
-      #("expected_some", json.bool(expected_some)),
+      #("expected_some", bool(expected_some)),
       #("actual", json.string(actual)),
     ]
     Some(ResultFailure(actual, expected_ok)) -> [
-      #("expected_ok", json.bool(expected_ok)),
+      #("expected_ok", bool(expected_ok)),
       #("actual", json.string(actual)),
     ]
     Some(CollectionFailure(actual, expected, operation)) -> [
@@ -542,7 +543,7 @@ fn build_payload_fields(
       #("expected", json.string(expected)),
       #("actual", json.string(actual)),
       #("snapshot_path", json.string(snapshot_path)),
-      #("is_missing", json.bool(is_missing)),
+      #("is_missing", bool(is_missing)),
     ]
     Some(CustomMatcherFailure(actual, description)) -> [
       #("actual", json.string(actual)),
@@ -551,11 +552,11 @@ fn build_payload_fields(
     Some(StepFailure(keyword:, text:, file:, line:, cause:)) -> [
       #(
         "step",
-        json.object([
+        object([
           #("keyword", json.string(keyword)),
           #("text", json.string(text)),
-          #("file", json.nullable(file, json.string)),
-          #("line", json.nullable(line, json.int)),
+          #("file", nullable(file, json.string)),
+          #("line", nullable(line, int)),
         ]),
       ),
       ..build_payload_fields(cause)
@@ -597,11 +598,11 @@ fn prettify_json(input: String) -> String {
 /// a quote with a combining mark after it, so the quote would not open or
 /// close the JSON string.
 fn codepoint_strings(input: String) -> List(String) {
-  list.map(string.to_utf_codepoints(input), codepoint_string)
+  map(to_utf_codepoints(input), codepoint_string)
 }
 
 fn codepoint_string(codepoint: UtfCodepoint) -> String {
-  string.from_utf_codepoints([codepoint])
+  from_utf_codepoints([codepoint])
 }
 
 fn prettify_chars(
@@ -662,7 +663,7 @@ fn prettify_chars(
 }
 
 fn spaces(count: Int) -> String {
-  string.repeat(" ", count)
+  repeat(" ", count)
 }
 
 // ============================================================================

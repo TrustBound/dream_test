@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{or_fail_with, should, start_with}
@@ -26,8 +26,8 @@ import dream_test/types.{
   type MatchResult, AssertionFailure, MatchFailed, MatchOk, StringMatchFailure,
 }
 import gleam/option.{None, Some}
-import gleam/regexp
-import gleam/string
+import gleam/regexp.{type CompileError, type Regexp, check, from_string}
+import gleam/string.{contains, ends_with, inspect, starts_with}
 
 /// Assert that a string starts with a prefix.
 ///
@@ -42,7 +42,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string starts with a prefix <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/start_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{or_fail_with, should, start_with}
@@ -66,26 +66,6 @@ pub fn start_with(
   }
 }
 
-fn check_starts_with(actual: String, prefix: String) -> MatchResult(String) {
-  case string.starts_with(actual, prefix) {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        StringMatchFailure(
-          actual: actual,
-          pattern: prefix,
-          operation: "start_with",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "start_with",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a string ends with a suffix.
 ///
 /// ## Parameters
@@ -99,7 +79,7 @@ fn check_starts_with(actual: String, prefix: String) -> MatchResult(String) {
 ///
 /// ## Example
 ///
-/// ### Assert that a string ends with a suffix <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/end_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string ends with a suffix <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/end_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{end_with, or_fail_with, should}
@@ -123,26 +103,6 @@ pub fn end_with(
   }
 }
 
-fn check_ends_with(actual: String, suffix: String) -> MatchResult(String) {
-  case string.ends_with(actual, suffix) {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        StringMatchFailure(
-          actual: actual,
-          pattern: suffix,
-          operation: "end_with",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "end_with",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a string contains a substring.
 ///
 /// ## Parameters
@@ -156,7 +116,7 @@ fn check_ends_with(actual: String, suffix: String) -> MatchResult(String) {
 ///
 /// ## Example
 ///
-/// ### Assert that a string contains a substring <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/contain_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string contains a substring <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/contain_string.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{contain_string, or_fail_with, should}
@@ -177,29 +137,6 @@ pub fn contain_string(
   case value_or_result {
     MatchFailed(failure) -> MatchFailed(failure)
     MatchOk(actual) -> check_contains_string(actual, substring)
-  }
-}
-
-fn check_contains_string(
-  actual: String,
-  substring: String,
-) -> MatchResult(String) {
-  case string.contains(actual, substring) {
-    True -> MatchOk(actual)
-    False -> {
-      let payload =
-        StringMatchFailure(
-          actual: actual,
-          pattern: substring,
-          operation: "contain_string",
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "contain_string",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
   }
 }
 
@@ -225,7 +162,7 @@ fn check_contains_string(
 ///
 /// ## Example
 ///
-/// ### Assert that a string matches a regular expression <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/string/match_regex.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Assert that a string matches a regular expression <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/string/match_regex.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{match_regex, or_fail_with, should}
@@ -248,8 +185,71 @@ pub fn match_regex(
   }
 }
 
+fn check_starts_with(actual: String, prefix: String) -> MatchResult(String) {
+  case starts_with(actual, prefix) {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        StringMatchFailure(
+          actual: actual,
+          pattern: prefix,
+          operation: "start_with",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "start_with",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_ends_with(actual: String, suffix: String) -> MatchResult(String) {
+  case ends_with(actual, suffix) {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        StringMatchFailure(
+          actual: actual,
+          pattern: suffix,
+          operation: "end_with",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "end_with",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
+fn check_contains_string(
+  actual: String,
+  substring: String,
+) -> MatchResult(String) {
+  case contains(actual, substring) {
+    True -> MatchOk(actual)
+    False -> {
+      let payload =
+        StringMatchFailure(
+          actual: actual,
+          pattern: substring,
+          operation: "contain_string",
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "contain_string",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
 fn check_matches_regex(actual: String, pattern: String) -> MatchResult(String) {
-  case regexp.from_string(pattern) {
+  case from_string(pattern) {
     Ok(compiled_regexp) ->
       check_matches_compiled_regex(actual, pattern, compiled_regexp)
     Error(compile_error) ->
@@ -260,9 +260,9 @@ fn check_matches_regex(actual: String, pattern: String) -> MatchResult(String) {
 fn check_matches_compiled_regex(
   actual: String,
   pattern: String,
-  compiled_regexp: regexp.Regexp,
+  compiled_regexp: Regexp,
 ) -> MatchResult(String) {
-  case regexp.check(compiled_regexp, actual) {
+  case check(compiled_regexp, actual) {
     True -> MatchOk(actual)
     False -> regex_no_match_failure(actual, pattern)
   }
@@ -288,14 +288,14 @@ fn regex_no_match_failure(
 
 fn invalid_regex_pattern_failure(
   pattern: String,
-  compile_error: regexp.CompileError,
+  compile_error: CompileError,
 ) -> MatchResult(String) {
   MatchFailed(AssertionFailure(
     operator: "match_regex",
     message: "invalid regex pattern: "
-      <> string.inspect(pattern)
+      <> inspect(pattern)
       <> " "
-      <> string.inspect(compile_error),
+      <> inspect(compile_error),
     payload: None,
   ))
 }

@@ -7,6 +7,33 @@ import dream_test/types.{
 import dream_test/unit.{after_all, before_all, describe, it}
 import gleam/list.{any, count, length}
 
+pub fn tests() {
+  describe("Hook failures", [
+    it("a failed after_all hook is in the teardown list", fn() {
+      let report =
+        new([database_suite()])
+        |> silent()
+        |> run()
+
+      #(after_all_failed(report), length(report_tests(report)))
+      |> should
+      |> be_equal(#(True, 1))
+      |> or_fail_with("expected one test and one after_all failure")
+    }),
+    it("a failed before_all hook gives SetupFailed", fn() {
+      let report =
+        new([broken_database_suite()])
+        |> silent()
+        |> run()
+
+      count_broken(report)
+      |> should
+      |> be_equal(2)
+      |> or_fail_with("expected two broken tests")
+    }),
+  ])
+}
+
 fn stop_database() -> Result(Nil, String) {
   Error("the database did not stop")
 }
@@ -47,31 +74,4 @@ fn count_broken(report: RunReport) -> Int {
       Passed | Skipped | Pending -> False
     }
   })
-}
-
-pub fn tests() {
-  describe("Hook failures", [
-    it("a failed after_all hook is in the teardown list", fn() {
-      let report =
-        new([database_suite()])
-        |> silent()
-        |> run()
-
-      #(after_all_failed(report), length(report_tests(report)))
-      |> should
-      |> be_equal(#(True, 1))
-      |> or_fail_with("expected one test and one after_all failure")
-    }),
-    it("a failed before_all hook gives SetupFailed", fn() {
-      let report =
-        new([broken_database_suite()])
-        |> silent()
-        |> run()
-
-      count_broken(report)
-      |> should
-      |> be_equal(2)
-      |> or_fail_with("expected two broken tests")
-    }),
-  ])
 }

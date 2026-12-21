@@ -13,6 +13,21 @@ pub fn handle(value1, value2) {
   }
 }
 
+pub fn tests() {
+  describe("STANDARDS.md rule 1, Do: a named helper", [
+    it("handles an error of the second value", fn() {
+      // Act
+      let result = handle(Some(1), Error("no value"))
+
+      // Assert
+      result
+      |> should
+      |> be_equal("error: no value")
+      |> or_fail_with("the helper should handle the error")
+    }),
+  ])
+}
+
 fn handle_with_value(x, value2) {
   case value2 {
     Ok(y) -> do_something(x, y)
@@ -30,19 +45,4 @@ fn handle_error(error: String) -> String {
 
 fn handle_none() -> String {
   "none"
-}
-
-pub fn tests() {
-  describe("STANDARDS.md rule 1, Do: a named helper", [
-    it("handles an error of the second value", fn() {
-      // Act
-      let result = handle(Some(1), Error("no value"))
-
-      // Assert
-      result
-      |> should
-      |> be_equal("error: no value")
-      |> or_fail_with("the helper should handle the error")
-    }),
-  ])
 }

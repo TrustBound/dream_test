@@ -7,14 +7,6 @@ import dream_test/types.{type AssertionResult, FixedContext}
 import dream_test/unit.{it}
 import gleam/option.{None}
 
-fn passes() -> Result(AssertionResult, String) {
-  Ok(succeed())
-}
-
-fn ignore(_text: String) -> Nil {
-  Nil
-}
-
 pub fn run_suite_in_group() -> RunTreeParallelWithReporterResult {
   run_tree(
     RunTreeConfig(
@@ -33,4 +25,12 @@ pub fn run_suite_in_group() -> RunTreeParallelWithReporterResult {
       outer_setups: [],
     ),
   )
+}
+
+fn passes() -> Result(AssertionResult, String) {
+  Ok(succeed())
+}
+
+fn ignore(_text: String) -> Nil {
+  Nil
 }

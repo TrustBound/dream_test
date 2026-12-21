@@ -5,36 +5,40 @@ import dream_test/context
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
 import dream_test/reporters/hook_failures
 import dream_test/reporters/json
-import dream_test/runner
-import dream_test/suite
+import dream_test/runner.{
+  before_each_suite, default_timeout_ms, filter_tests, max_concurrency, new, run,
+  silent,
+}
+import dream_test/suite.{join}
 import dream_test/types.{
-  type AssertionFailure, type HookFailure, type Status, type TestInfo,
-  type TestResult, AssertionFailure, BeforeEachSuiteHook, ContextSetupHook,
-  ContextTeardownHook, Passed, SetupFailed, SetupStopped, TeardownFailed,
+  type AssertionFailure, type HookFailure, type RunReport, type Status,
+  type TestInfo, type TestResult, AssertionFailure, BeforeEachSuiteHook,
+  ContextSetupHook, ContextTeardownHook, Passed, SetupFailed, SetupStopped,
+  TeardownFailed, full_name, report_hook_failures, report_tests, run_report,
 }
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
-import gleam/erlang/process.{type Name, type Pid, type Subject}
-import gleam/int
-import gleam/list
+import gleam/erlang/process.{
+  type Name, type Pid, type Subject, kill, named, new_name, new_selector,
+  new_subject, receive, register, select_specific_monitor,
+  selector_receive_forever, self, send, sleep_forever,
+}
+import gleam/int.{to_string}
+import gleam/list.{map, reverse}
 import gleam/option.{None}
 import gleam/result
-import gleam/string
+import gleam/string.{contains, slice}
 
 pub fn tests() {
   describe("unit_context.describe with context.setup", [
     it("gives the value of the setup to each test, once", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([counted_suite(events)])
-        |> runner.max_concurrency(1)
-        |> runner.silent()
-        |> runner.run()
-      #(
-        statuses(report),
-        types.report_hook_failures(report),
-        receive_all(events, []),
-      )
+        new([counted_suite(events)])
+        |> max_concurrency(1)
+        |> silent()
+        |> run()
+      #(statuses(report), report_hook_failures(report), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -47,12 +51,12 @@ pub fn tests() {
     }),
 
     it("does not run the setup when no test of the tree runs", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([plain_suite(), counted_suite(events)])
-        |> runner.filter_tests(is_named(_, "passes"))
-        |> runner.silent()
-        |> runner.run()
+        new([plain_suite(), counted_suite(events)])
+        |> filter_tests(is_named(_, "passes"))
+        |> silent()
+        |> run()
       #(statuses(report), receive_all(events, []))
       |> should
       |> be_equal(#([#(["plain", "passes"], Passed)], []))
@@ -60,9 +64,9 @@ pub fn tests() {
     }),
 
     it("does not run the setup of a tree with no test", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([
+        new([
           unit_context.describe(
             "empty",
             context: context.setup(
@@ -72,8 +76,8 @@ pub fn tests() {
             tests: [],
           ),
         ])
-        |> runner.silent()
-        |> runner.run()
+        |> silent()
+        |> run()
       #(statuses(report), receive_all(events, []))
       |> should
       |> be_equal(#([], []))
@@ -81,18 +85,14 @@ pub fn tests() {
     }),
 
     it("a setup error gives SetupFailed and no teardown", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([
+        new([
           broken_suite(events, fn() { Error("port in use") }),
         ])
-        |> runner.silent()
-        |> runner.run()
-      #(
-        failures(report),
-        types.report_hook_failures(report),
-        receive_all(events, []),
-      )
+        |> silent()
+        |> run()
+      #(failures(report), report_hook_failures(report), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -112,15 +112,12 @@ pub fn tests() {
     }),
 
     it("a setup that crashes gives SetupFailed and no teardown", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([broken_suite(events, crash)])
-        |> runner.silent()
-        |> runner.run()
-      #(
-        list.map(failures(report), first_message_start),
-        receive_all(events, []),
-      )
+        new([broken_suite(events, crash)])
+        |> silent()
+        |> run()
+      #(map(failures(report), first_message_start), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -135,12 +132,12 @@ pub fn tests() {
     }),
 
     it("a setup that times out gives SetupFailed and no teardown", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([broken_suite(events, wait_forever)])
-        |> runner.default_timeout_ms(20)
-        |> runner.silent()
-        |> runner.run()
+        new([broken_suite(events, wait_forever)])
+        |> default_timeout_ms(20)
+        |> silent()
+        |> run()
       #(failures(report), receive_all(events, []))
       |> should
       |> be_equal(
@@ -160,16 +157,12 @@ pub fn tests() {
     }),
 
     it("a setup whose process stops records each test as not run", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([broken_suite(events, kill_self)])
-        |> runner.silent()
-        |> runner.run()
-      #(
-        failures(report),
-        types.report_hook_failures(report),
-        receive_all(events, []),
-      )
+        new([broken_suite(events, kill_self)])
+        |> silent()
+        |> run()
+      #(failures(report), report_hook_failures(report), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -193,7 +186,7 @@ pub fn tests() {
 
     it("a teardown error is a teardown failure", fn() {
       let report =
-        runner.new([
+        new([
           unit_context.describe(
             "server",
             context: context.setup(
@@ -203,9 +196,9 @@ pub fn tests() {
             tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
           ),
         ])
-        |> runner.silent()
-        |> runner.run()
-      #(statuses(report), types.report_hook_failures(report))
+        |> silent()
+        |> run()
+      #(statuses(report), report_hook_failures(report))
       |> should
       |> be_equal(
         #([#(["server", "passes"], Passed)], [
@@ -221,17 +214,17 @@ pub fn tests() {
 
     it("a teardown that crashes is a teardown failure", fn() {
       let report =
-        runner.new([
+        new([
           unit_context.describe(
             "server",
             context: context.setup(setup: fn() { Ok(7) }, teardown: crash_with),
             tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
           ),
         ])
-        |> runner.silent()
-        |> runner.run()
-      types.report_hook_failures(report)
-      |> list.map(teardown_message_start)
+        |> silent()
+        |> run()
+      report_hook_failures(report)
+      |> map(teardown_message_start)
       |> should
       |> be_equal(["the context teardown crashed in server: error:#{"])
       |> or_fail_with("the teardown failure should name the crash")
@@ -239,7 +232,7 @@ pub fn tests() {
 
     it("the reports name a failed context teardown in plain words", fn() {
       let failures =
-        runner.new([
+        new([
           unit_context.describe(
             "Server",
             context: context.setup(
@@ -249,19 +242,15 @@ pub fn tests() {
             tests: [unit_context.it("passes", fn(_value) { Ok(succeed()) })],
           ),
         ])
-        |> runner.silent()
-        |> runner.run()
-        |> types.report_hook_failures
+        |> silent()
+        |> run()
+        |> report_hook_failures
       #(
         hook_failures.format(failures),
         json.format(
-          types.run_report(
-            tests: [],
-            hook_failures: failures,
-            reporter_crashes: [],
-          ),
+          run_report(tests: [], hook_failures: failures, reporter_crashes: []),
         )
-          |> string.contains(
+          |> contains(
             "{\"kind\":\"teardown_failed\",\"hook\":\"context teardown\",\"path\":[\"Server\"],\"message\":\"port still open\"}",
           ),
       )
@@ -285,13 +274,9 @@ pub fn tests() {
       #(
         hook_failures.format(failures),
         json.format(
-          types.run_report(
-            tests: [],
-            hook_failures: failures,
-            reporter_crashes: [],
-          ),
+          run_report(tests: [], hook_failures: failures, reporter_crashes: []),
         )
-          |> string.contains(
+          |> contains(
             "{\"kind\":\"setup_stopped\",\"hook\":\"context setup\",\"path\":[\"Server\"],\"message\":\"killed\",\"not_run\":[[\"Server\",\"a\"]]}",
           ),
       )
@@ -304,13 +289,13 @@ pub fn tests() {
     }),
 
     it("a setup process that stops during the tests runs the teardown", fn() {
-      let events = process.new_subject()
+      let events = new_subject()
       let report =
-        runner.new([
+        new([
           unit_context.describe(
             "server",
             context: context.setup(
-              setup: fn() { Ok(process.self()) },
+              setup: fn() { Ok(self()) },
               teardown: fn(_setup_process: Pid) { send_ok(events, "teardown") },
             ),
             tests: [
@@ -319,14 +304,10 @@ pub fn tests() {
             ],
           ),
         ])
-        |> runner.max_concurrency(1)
-        |> runner.silent()
-        |> runner.run()
-      #(
-        statuses(report),
-        types.report_hook_failures(report),
-        receive_all(events, []),
-      )
+        |> max_concurrency(1)
+        |> silent()
+        |> run()
+      #(statuses(report), report_hook_failures(report), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -349,11 +330,11 @@ pub fn tests() {
     }),
 
     it("an outer setup that stopped skips the setup", fn() {
-      let events = process.new_subject()
-      let setup_processes = process.new_name("before_each_suite_process")
+      let events = new_subject()
+      let setup_processes = new_name("before_each_suite_process")
       let report =
-        runner.new([
-          suite.join(name: "all", suites: [
+        new([
+          join(name: "all", suites: [
             unit_context.describe("first", context.value(setup_processes), [
               unit_context.it(
                 "stops the before_each_suite setup",
@@ -363,14 +344,10 @@ pub fn tests() {
             counted_suite(events),
           ]),
         ])
-        |> runner.before_each_suite(fn(_info) { register_self(setup_processes) })
-        |> runner.silent()
-        |> runner.run()
-      #(
-        statuses(report),
-        types.report_hook_failures(report),
-        receive_all(events, []),
-      )
+        |> before_each_suite(fn(_info) { register_self(setup_processes) })
+        |> silent()
+        |> run()
+      #(statuses(report), report_hook_failures(report), receive_all(events, []))
       |> should
       |> be_equal(
         #(
@@ -402,7 +379,7 @@ fn counted_suite(events: Subject(String)) {
     context: context.setup(
       setup: fn() { send_and_give(events, "setup", 7) },
       teardown: fn(value: Int) {
-        send_ok(events, "teardown got " <> int.to_string(value))
+        send_ok(events, "teardown got " <> to_string(value))
       },
     ),
     tests: [
@@ -435,7 +412,7 @@ fn plain_suite() {
 }
 
 fn report_value(events: Subject(String), name: String, value: Int) {
-  process.send(events, name <> " got " <> int.to_string(value))
+  send(events, name <> " got " <> to_string(value))
   Ok(succeed())
 }
 
@@ -444,18 +421,18 @@ fn send_and_give(
   event: String,
   value: Int,
 ) -> Result(Int, String) {
-  process.send(events, event)
+  send(events, event)
   Ok(value)
 }
 
 fn send_ok(events: Subject(String), event: String) -> Result(Nil, String) {
-  process.send(events, event)
+  send(events, event)
   Ok(Nil)
 }
 
 /// Register the process of the hook under `name`.
 fn register_self(name: Name(Nil)) -> Result(Nil, String) {
-  process.register(process.self(), name)
+  register(self(), name)
   |> result.replace_error("the name is taken")
 }
 
@@ -468,12 +445,12 @@ fn crash_with(_value: Int) -> Result(Nil, String) {
 }
 
 fn wait_forever() -> Result(Int, String) {
-  process.sleep_forever()
+  sleep_forever()
   Ok(0)
 }
 
 fn kill_self() -> Result(Int, String) {
-  process.kill(process.self())
+  kill(self())
   Ok(0)
 }
 
@@ -486,7 +463,7 @@ fn kill_and_wait(setup_process: Pid) {
 /// Kill the process of the `before_each_suite` hook and wait until it is
 /// gone.
 fn kill_before_each_suite_process(name: Name(Nil)) {
-  case process.named(name) {
+  case named(name) {
     Ok(setup_process) -> {
       kill_and_wait_for(setup_process)
       Ok(succeed())
@@ -497,11 +474,11 @@ fn kill_before_each_suite_process(name: Name(Nil)) {
 
 fn kill_and_wait_for(pid: Pid) -> Nil {
   let monitor = process.monitor(pid)
-  process.kill(pid)
+  kill(pid)
   let _down =
-    process.new_selector()
-    |> process.select_specific_monitor(monitor, fn(down) { down })
-    |> process.selector_receive_forever
+    new_selector()
+    |> select_specific_monitor(monitor, fn(down) { down })
+    |> selector_receive_forever
   Nil
 }
 
@@ -520,24 +497,24 @@ fn failure(operator: String, message: String) -> AssertionFailure {
   AssertionFailure(operator: operator, message: message, payload: None)
 }
 
-fn statuses(report: types.RunReport) -> List(#(List(String), Status)) {
-  list.map(types.report_tests(report), full_name_and_status)
+fn statuses(report: RunReport) -> List(#(List(String), Status)) {
+  map(report_tests(report), full_name_and_status)
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(types.full_name(result.groups, result.name), result.status)
+  #(full_name(result.groups, result.name), result.status)
 }
 
 fn failures(
-  report: types.RunReport,
+  report: RunReport,
 ) -> List(#(List(String), Status, List(AssertionFailure))) {
-  list.map(types.report_tests(report), full_name_status_and_failures)
+  map(report_tests(report), full_name_status_and_failures)
 }
 
 fn full_name_status_and_failures(
   result: TestResult,
 ) -> #(List(String), Status, List(AssertionFailure)) {
-  #(types.full_name(result.groups, result.name), result.status, result.failures)
+  #(full_name(result.groups, result.name), result.status, result.failures)
 }
 
 /// The first 45 characters of the first failure message of a result.
@@ -545,7 +522,7 @@ fn first_message_start(
   result: #(List(String), Status, List(AssertionFailure)),
 ) -> String {
   case result.2 {
-    [first, ..] -> string.slice(first.message, 0, 45)
+    [first, ..] -> slice(first.message, 0, 45)
     [] -> ""
   }
 }
@@ -553,7 +530,7 @@ fn first_message_start(
 /// The first 48 characters of the message of a teardown failure.
 fn teardown_message_start(failure: HookFailure) -> String {
   case failure {
-    TeardownFailed(message: message, ..) -> string.slice(message, 0, 48)
+    TeardownFailed(message: message, ..) -> slice(message, 0, 48)
     SetupStopped(..) -> ""
   }
 }
@@ -562,8 +539,8 @@ fn receive_all(
   subject: Subject(String),
   received_rev: List(String),
 ) -> List(String) {
-  case process.receive(subject, 0) {
+  case receive(subject, 0) {
     Ok(item) -> receive_all(subject, [item, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }

@@ -11,15 +11,6 @@ import snippets/guides/gherkin_step_tests
 import snippets/readme/gherkin_inline
 import snippets_outputs.{bdd_report, expected, without_durations}
 
-/// The Gherkin report of a run of `suites`, with every duration set to 0.
-fn gherkin_report(suites: List(TestSuite)) -> String {
-  new(suites)
-  |> silent()
-  |> run()
-  |> without_durations()
-  |> format()
-}
-
 pub fn tests() -> TestSuite {
   describe("Guide: Gherkin", [
     it("the inline feature passes", fn() {
@@ -63,4 +54,13 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected test/outputs/guide_gherkin_check.txt")
     }),
   ])
+}
+
+/// The Gherkin report of a run of `suites`, with every duration set to 0.
+fn gherkin_report(suites: List(TestSuite)) -> String {
+  new(suites)
+  |> silent()
+  |> run()
+  |> without_durations()
+  |> format()
 }

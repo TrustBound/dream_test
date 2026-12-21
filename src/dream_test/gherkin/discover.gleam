@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Run all cart feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run all cart feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/gherkin/discover.{features, to_suite, with_registry}
@@ -65,17 +65,20 @@
 //// }
 //// ```
 
-import dream_test/gherkin/parser.{type FeatureFileError}
+import dream_test/gherkin/parser.{
+  type FeatureFileError, InvalidFeatureFilePattern, NoMatchingFeatureFiles,
+  feature_file_error_to_string, parse_file,
+}
 import dream_test/gherkin/steps.{type StepRegistry}
 import dream_test/gherkin/types as gherkin_types
-import dream_test/suite.{type TestSuite}
+import dream_test/suite.{type TestSuite, from_tree, join}
 import dream_test/types.{
-  type AssertionResult, type Node, AssertionFailed, AssertionFailure, Test, Tree,
-  Unit,
+  type AssertionResult, type Node, AssertionFailed, AssertionFailure, NoInput,
+  Test, Tree, Unit,
 }
-import gleam/list
+import gleam/list.{append, fold, map, reverse}
 import gleam/option.{None, Some}
-import gleam/result
+import gleam/result.{unwrap}
 
 // ============================================================================
 // Types
@@ -102,7 +105,7 @@ pub opaque type FeatureDiscovery {
 ///
 /// ## Example
 ///
-/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, to_suite, with_registry}
@@ -158,7 +161,7 @@ pub type LoadResult {
 ///
 /// ## Example
 ///
-/// ### Find feature files by a pattern <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/features.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Find feature files by a pattern <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/features.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{type FeatureDiscovery, features}
@@ -188,7 +191,7 @@ pub fn features(pattern pattern: String) -> FeatureDiscovery {
 ///
 /// ## Example
 ///
-/// ### Attach steps and build a suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Attach steps and build a suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, to_suite, with_registry}
@@ -277,7 +280,7 @@ pub fn with_registry(
 ///
 /// ## Example
 ///
-/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build a suite from feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/to_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, to_suite, with_registry}
@@ -308,17 +311,17 @@ pub fn to_suite(
   suite_name suite_name: String,
 ) -> TestSuite {
   let found = discover_files(discovery.pattern)
-  let parsed = parse_all_features(result.unwrap(found, []))
+  let parsed = parse_all_features(unwrap(found, []))
 
-  let features = list.map(parsed.features, steps.Feature)
+  let features = map(parsed.features, steps.Feature)
   let error_nodes = errors_to_nodes(parsed.failures, [])
   let missing_nodes = missing_files_nodes(discovery.pattern, found)
-  suite.join(name: suite_name, suites: [
-    suite.from_tree(Tree(
+  join(name: suite_name, suites: [
+    from_tree(Tree(
       initial: Nil,
       name: suite_name,
       tags: [],
-      tests: list.append(error_nodes, missing_nodes),
+      tests: append(error_nodes, missing_nodes),
     )),
     steps.to_suite(
       registry: discovery.registry,
@@ -337,7 +340,7 @@ pub fn to_suite(
 ///
 /// ## Example
 ///
-/// ### Load and parse feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Load and parse feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/load.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, load}
@@ -366,12 +369,12 @@ pub fn to_suite(
 /// searched gives `parser.InvalidFeatureFilePattern(pattern, reason)`.
 pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
   let found = discover_files(discovery.pattern)
-  let parsed = parse_all_features(result.unwrap(found, []))
+  let parsed = parse_all_features(unwrap(found, []))
   LoadResult(
     features: parsed.features,
-    errors: list.append(
+    errors: append(
       missing_files_errors(discovery.pattern, found),
-      list.map(parsed.failures, failure_error),
+      map(parsed.failures, failure_error),
     ),
   )
 }
@@ -382,7 +385,7 @@ pub fn load(discovery discovery: FeatureDiscovery) -> LoadResult {
 ///
 /// ## Example
 ///
-/// ### List matching feature files <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/gherkin/discover/list_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### List matching feature files <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/gherkin/discover/list_files.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/gherkin/discover.{features, list_files}
@@ -422,7 +425,7 @@ fn discover_files(pattern: String) -> Result(List(String), FeatureFileError) {
   case wildcard(pattern) {
     Ok(files) -> Ok(files)
     Error(reason) ->
-      Error(parser.InvalidFeatureFilePattern(pattern: pattern, reason: reason))
+      Error(InvalidFeatureFilePattern(pattern: pattern, reason: reason))
   }
 }
 
@@ -455,7 +458,7 @@ fn missing_files(
     ]
     Ok([]) -> [
       MissingFiles(
-        error: parser.NoMatchingFeatureFiles(pattern: pattern),
+        error: NoMatchingFeatureFiles(pattern: pattern),
         tag: "no-feature-files",
         run: no_feature_files_test_run,
       ),
@@ -468,7 +471,7 @@ fn missing_files_errors(
   pattern: String,
   found: Result(List(String), FeatureFileError),
 ) -> List(FeatureFileError) {
-  list.map(missing_files(pattern, found), missing_files_error)
+  map(missing_files(pattern, found), missing_files_error)
 }
 
 fn missing_files_error(missing: MissingFiles) -> FeatureFileError {
@@ -479,15 +482,15 @@ fn missing_files_nodes(
   pattern: String,
   found: Result(List(String), FeatureFileError),
 ) -> List(Node(Nil)) {
-  list.map(missing_files(pattern, found), missing_files_node)
+  map(missing_files(pattern, found), missing_files_node)
 }
 
 fn missing_files_node(missing: MissingFiles) -> Node(Nil) {
   Test(
-    name: parser.feature_file_error_to_string(missing.error),
+    name: feature_file_error_to_string(missing.error),
     tags: [missing.tag],
     kind: Unit,
-    run: types.NoInput(missing.run),
+    run: NoInput(missing.run),
     timeout_ms: None,
     source: None,
   )
@@ -528,16 +531,16 @@ type ParsedFeatures {
 
 fn parse_all_features(files: List(String)) -> ParsedFeatures {
   let reversed =
-    list.fold(files, ParsedFeatures(features: [], failures: []), parse_into)
+    fold(files, ParsedFeatures(features: [], failures: []), parse_into)
   ParsedFeatures(
-    features: list.reverse(reversed.features),
-    failures: list.reverse(reversed.failures),
+    features: reverse(reversed.features),
+    failures: reverse(reversed.failures),
   )
 }
 
 /// Parse one file and put the result at the front of the matching list.
 fn parse_into(parsed: ParsedFeatures, path: String) -> ParsedFeatures {
-  case parser.parse_file(path) {
+  case parse_file(path) {
     Ok(feature) ->
       ParsedFeatures(..parsed, features: [feature, ..parsed.features])
     Error(error) ->
@@ -555,7 +558,7 @@ fn failure_error(failure: ParseFailure) -> FeatureFileError {
 /// A parse error starts with the path, and a read error names the path, so
 /// the message is complete.
 fn format_parse_failure(failure: ParseFailure) -> String {
-  parser.feature_file_error_to_string(failure.error)
+  feature_file_error_to_string(failure.error)
 }
 
 fn error_to_node(failure: ParseFailure) -> Node(Nil) {
@@ -563,7 +566,7 @@ fn error_to_node(failure: ParseFailure) -> Node(Nil) {
     name: "Parse Error: " <> format_parse_failure(failure),
     tags: ["parse-error"],
     kind: Unit,
-    run: types.NoInput(parse_error_test_run),
+    run: NoInput(parse_error_test_run),
     timeout_ms: None,
     source: Some(failure.path),
   )
@@ -586,7 +589,7 @@ fn errors_to_nodes(
   acc_rev: List(Node(Nil)),
 ) -> List(Node(Nil)) {
   case failures {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [failure, ..rest] ->
       errors_to_nodes(rest, [error_to_node(failure), ..acc_rev])
   }

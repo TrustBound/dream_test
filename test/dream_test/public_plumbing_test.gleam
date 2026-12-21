@@ -5,22 +5,23 @@
 //// `parallel.RunTreeConfig`.
 
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
-import dream_test/runner
-import dream_test/suite
+import dream_test/parallel.{RunTreeConfig, default_config, run_tree}
+import dream_test/runner.{silent}
+import dream_test/suite.{type TestSuite, RunInput, name}
 import dream_test/types.{
   type AssertionResult, type Status, type TestInfo, type TestResult,
-  AssertionPending, ContextFromSetup, FixedContext, Passed, Pending,
+  AssertionPending, ContextFromSetup, FixedContext, Passed, Pending, full_name,
+  report_tests,
 }
-import dream_test/unit
+import dream_test/unit.{describe}
 import dream_test/unit_context
-import gleam/erlang/process.{type Subject}
-import gleam/int
-import gleam/list
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/int.{to_string}
+import gleam/list.{map, reverse}
 import gleam/option.{None}
 
 pub fn tests() {
-  unit.describe("public plumbing", [
+  describe("public plumbing", [
     unit.it("suite.new with FixedContext gives each test the value", fn() {
       suite.new(
         name: "fixed",
@@ -42,7 +43,7 @@ pub fn tests() {
           tests: [unit_context.it("gets 7", is_seven)],
           context: FixedContext(7),
         )
-      #(suite.name(made), list.map(suite.tests(made), test_tags))
+      #(name(made), map(suite.tests(made), test_tags))
       |> should
       |> be_equal(#("fixed", [["tagged"]]))
       |> or_fail_with("the suite should keep its name and tags")
@@ -51,7 +52,7 @@ pub fn tests() {
     unit.it(
       "suite.new with ContextFromSetup runs the setup once and the teardown",
       fn() {
-        let calls = process.new_subject()
+        let calls = new_subject()
         suite.new(
           name: "setup",
           tags: [],
@@ -81,7 +82,7 @@ pub fn tests() {
     ),
 
     unit.it("a body that returns AssertionPending is Pending", fn() {
-      unit.describe("skeleton", [unit.it("later", pending_body)])
+      describe("skeleton", [unit.it("later", pending_body)])
       |> run_all
       |> should
       |> be_equal([#(["skeleton", "later"], Pending)])
@@ -97,8 +98,8 @@ pub fn tests() {
             tests: [unit_context.it("gets 7", is_seven)],
             context: FixedContext(7),
           ),
-          suite.RunInput(
-            config: parallel.default_config(),
+          RunInput(
+            config: default_config(),
             keep: None,
             progress_reporter: None,
             write: ignore,
@@ -109,18 +110,18 @@ pub fn tests() {
             outer_setups: [],
           ),
         )
-      #(list.map(ran.results, full_name_and_status), ran.completed)
+      #(map(ran.results, full_name_and_status), ran.completed)
       |> should
       |> be_equal(#([#(["fixed", "gets 7"], Passed)], 1))
       |> or_fail_with("suite.run should give the result and the new count")
     }),
 
     unit.it("parallel.run_tree runs a tree inside its groups", fn() {
-      let names = process.new_subject()
+      let names = new_subject()
       let ran =
-        parallel.run_tree(
-          parallel.RunTreeConfig(
-            config: parallel.default_config(),
+        run_tree(
+          RunTreeConfig(
+            config: default_config(),
             groups: ["all"],
             name: "suite",
             tags: [],
@@ -136,9 +137,9 @@ pub fn tests() {
           ),
         )
       #(
-        list.map(ran.results, full_name_and_status),
+        map(ran.results, full_name_and_status),
         ran.completed,
-        process.receive(names, 0),
+        receive(names, 0),
       )
       |> should
       |> be_equal(#(
@@ -159,12 +160,12 @@ fn is_seven(value: Int) -> Result(AssertionResult, String) {
 }
 
 fn setup_seven(calls: Subject(String)) -> Result(Int, String) {
-  process.send(calls, "setup")
+  send(calls, "setup")
   Ok(7)
 }
 
 fn teardown(calls: Subject(String), value: Int) -> Result(Nil, String) {
-  process.send(calls, "teardown " <> int.to_string(value))
+  send(calls, "teardown " <> to_string(value))
   Ok(Nil)
 }
 
@@ -180,7 +181,7 @@ fn send_name(
   names: Subject(List(String)),
   info: TestInfo,
 ) -> Result(Nil, String) {
-  process.send(names, types.full_name(info.groups, info.name))
+  send(names, full_name(info.groups, info.name))
   Ok(Nil)
 }
 
@@ -188,22 +189,22 @@ fn received(
   calls: Subject(String),
   received_rev: List(String),
 ) -> List(String) {
-  case process.receive(calls, 0) {
+  case receive(calls, 0) {
     Ok(call) -> received(calls, [call, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }
 
-fn run_all(made: suite.TestSuite) -> List(#(List(String), Status)) {
+fn run_all(made: TestSuite) -> List(#(List(String), Status)) {
   runner.new([made])
-  |> runner.silent()
+  |> silent()
   |> runner.run()
-  |> types.report_tests
-  |> list.map(full_name_and_status)
+  |> report_tests
+  |> map(full_name_and_status)
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(types.full_name(result.groups, result.name), result.status)
+  #(full_name(result.groups, result.name), result.status)
 }
 
 fn test_tags(info: TestInfo) -> List(String) {

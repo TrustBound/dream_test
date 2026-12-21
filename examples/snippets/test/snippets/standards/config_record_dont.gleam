@@ -7,21 +7,6 @@ import dream_test/parallel.{ParallelConfig}
 import dream_test/types.{type RunReport, type Tree, report_tests}
 import dream_test/unit.{describe, it}
 
-/// A positional form of `parallel.run_tree_parallel`, to show the problem.
-fn run_tree_parallel(
-  max_concurrency: Int,
-  default_timeout_ms: Int,
-  tree: Tree(Nil),
-) -> RunReport {
-  parallel.run_tree_parallel(
-    config: ParallelConfig(
-      max_concurrency: max_concurrency,
-      default_timeout_ms: default_timeout_ms,
-    ),
-    tree: tree,
-  )
-}
-
 pub fn run_example(tree: Tree(Nil)) -> RunReport {
   // Two Ints side by side: a caller can swap them and still compile
   run_tree_parallel(4, 5000, tree)
@@ -55,6 +40,21 @@ pub fn tests() {
       |> or_fail_with("the example call should run the test")
     }),
   ])
+}
+
+/// A positional form of `parallel.run_tree_parallel`, to show the problem.
+fn run_tree_parallel(
+  max_concurrency: Int,
+  default_timeout_ms: Int,
+  tree: Tree(Nil),
+) -> RunReport {
+  parallel.run_tree_parallel(
+    config: ParallelConfig(
+      max_concurrency: max_concurrency,
+      default_timeout_ms: default_timeout_ms,
+    ),
+    tree: tree,
+  )
 }
 
 fn passing_tree() -> Tree(Nil) {

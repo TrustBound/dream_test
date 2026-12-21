@@ -8,10 +8,6 @@ import dream_test/unit.{describe, it}
 import gleam/option.{Some}
 import gleam/result.{try}
 
-fn step_count(_count: Int, context: StepContext) {
-  get_int(context.captures, 0)
-}
-
 pub fn tests() {
   describe("Step lookup", [
     it("can extract an int capture", fn() {
@@ -71,4 +67,8 @@ pub fn tests() {
       |> or_fail_with("expected a duplicate step definition error")
     }),
   ])
+}
+
+fn step_count(_count: Int, context: StepContext) {
+  get_int(context.captures, 0)
 }

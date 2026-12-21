@@ -5,7 +5,7 @@
 //// XML to a file when coverage finishes. Call `render` yourself to get the
 //// text without a file.
 ////
-//// ### Write the Cobertura XML to a file <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/cobertura/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Write the Cobertura XML to a file <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/cobertura/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage.{type CoverageConfig, cobertura_path, new}
@@ -33,7 +33,7 @@
 ////
 //// ## Import Style
 ////
-//// ### Import the Cobertura module <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/cobertura/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Import the Cobertura module <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/cobertura/module_import_style.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/coverage/cobertura.{render}
@@ -44,14 +44,16 @@
 //// }
 //// ```
 
-import dream_test/coverage/format
+import dream_test/coverage/format.{escape_markup}
 import dream_test/coverage/report.{
   type CoverageReport, type FileCoverage, type LineCoverage,
+  executable_line_count, hit_line_count, lines, new, source_path,
+  total_executable_line_count, total_hit_line_count,
 }
-import gleam/int
-import gleam/list
-import gleam/order.{type Order}
-import gleam/string
+import gleam/int.{to_string}
+import gleam/list.{chunk, length, map, sort, unique}
+import gleam/order.{type Order, break_tie}
+import gleam/string.{compare, concat, join, pad_start, replace}
 
 /// Render a coverage report as Cobertura XML.
 ///
@@ -67,7 +69,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Render a report as Cobertura XML <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/coverage/cobertura/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Render a report as Cobertura XML <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/coverage/cobertura/render.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage/cobertura.{render}
@@ -107,31 +109,31 @@ pub fn render(
   report coverage_report: CoverageReport,
   timestamp timestamp: Int,
 ) -> String {
-  let hit = report.total_hit_line_count(coverage_report)
-  let total = report.total_executable_line_count(coverage_report)
+  let hit = total_hit_line_count(coverage_report)
+  let total = total_executable_line_count(coverage_report)
   let packages =
     coverage_report
     |> report.files()
-    |> list.sort(compare_by_directory)
-    |> list.chunk(directory)
-    |> list.map(render_package)
-  string.concat([
+    |> sort(compare_by_directory)
+    |> chunk(directory)
+    |> map(render_package)
+  concat([
     "<?xml version=\"1.0\" ?>\n",
     "<!DOCTYPE coverage SYSTEM \"http://cobertura.sourceforge.net/xml/coverage-04.dtd\">\n",
     "<coverage line-rate=\"",
     line_rate(hit, total),
     "\" branch-rate=\"0\" lines-covered=\"",
-    int.to_string(hit),
+    to_string(hit),
     "\" lines-valid=\"",
-    int.to_string(total),
+    to_string(total),
     "\" branches-covered=\"0\" branches-valid=\"0\" complexity=\"0\" version=\"dream_test\" timestamp=\"",
-    int.to_string(timestamp),
+    to_string(timestamp),
     "\">\n",
     "  <sources>\n",
     "    <source>.</source>\n",
     "  </sources>\n",
     "  <packages>\n",
-    string.concat(packages),
+    concat(packages),
     "  </packages>\n",
     "</coverage>\n",
   ])
@@ -139,72 +141,69 @@ pub fn render(
 
 /// Sort by directory, then by path, so each directory is one package.
 fn compare_by_directory(left: FileCoverage, right: FileCoverage) -> Order {
-  string.compare(directory(left), directory(right))
-  |> order.break_tie(string.compare(
-    report.source_path(left),
-    report.source_path(right),
-  ))
+  compare(directory(left), directory(right))
+  |> break_tie(compare(source_path(left), source_path(right)))
 }
 
 /// The directory part of a source path, or `.` for a file at the root.
 fn directory(file: FileCoverage) -> String {
-  case split_path(report.source_path(file)).0 {
+  case split_path(source_path(file)).0 {
     [] -> "."
-    directory_segments -> string.join(directory_segments, "/")
+    directory_segments -> join(directory_segments, "/")
   }
 }
 
 /// The file name of a source path: the part after the last `/`.
 fn file_name(path: String) -> String {
-  string.concat(split_path(path).1)
+  concat(split_path(path).1)
 }
 
 /// The directory segments, and a list that holds only the file name.
 fn split_path(path: String) -> #(List(String), List(String)) {
   let segments = string.split(path, "/")
-  list.split(segments, list.length(segments) - 1)
+  list.split(segments, length(segments) - 1)
 }
 
 /// The files of one directory, next to each other after
 /// `compare_by_directory`.
 fn render_package(files: List(FileCoverage)) -> String {
-  let measured = report.new(files)
-  let hit = report.total_hit_line_count(measured)
-  let total = report.total_executable_line_count(measured)
+  let measured = new(files)
+  let hit = total_hit_line_count(measured)
+  let total = total_executable_line_count(measured)
   // Every file of a package has the same directory, so this is one name.
   let name =
     files
-    |> list.map(directory)
-    |> list.unique()
-    |> string.concat()
-    |> string.replace("/", ".")
-  string.concat([
+    |> map(directory)
+    |> unique()
+    |> concat()
+    |> replace("/", ".")
+  concat([
     "    <package name=\"",
-    format.escape_markup(name),
+    escape_markup(name),
     "\" line-rate=\"",
     line_rate(hit, total),
     "\" branch-rate=\"0\" complexity=\"0\">\n",
     "      <classes>\n",
-    string.concat(list.map(files, render_class)),
+    concat(map(files, render_class)),
     "      </classes>\n",
     "    </package>\n",
   ])
 }
 
 fn render_class(file: FileCoverage) -> String {
-  let path = report.source_path(file)
+  let path = source_path(file)
   let name = file_name(path)
-  string.concat([
+  concat([
     "        <class name=\"",
-    format.escape_markup(name),
+    escape_markup(name),
     "\" filename=\"",
-    format.escape_markup(path),
+    escape_markup(path),
     "\" line-rate=\"",
-    line_rate(report.hit_line_count(file), report.executable_line_count(file)),
+    line_rate(hit_line_count(file), executable_line_count(file)),
     "\" branch-rate=\"0\" complexity=\"0\">\n",
     "          <methods/>\n",
     "          <lines>\n",
-    string.concat(list.map(report.lines(file), render_line)),
+    concat(map(lines(file), render_line)),
     "          </lines>\n",
     "        </class>\n",
   ])
@@ -212,9 +211,9 @@ fn render_class(file: FileCoverage) -> String {
 
 fn render_line(line: LineCoverage) -> String {
   "            <line number=\""
-  <> int.to_string(line.line)
+  <> to_string(line.line)
   <> "\" hits=\""
-  <> int.to_string(line.calls)
+  <> to_string(line.calls)
   <> "\"/>\n"
 }
 
@@ -228,7 +227,7 @@ fn line_rate(hit: Int, total: Int) -> String {
 }
 
 fn ten_thousandths_text(value: Int) -> String {
-  int.to_string(value / 10_000)
+  to_string(value / 10_000)
   <> "."
-  <> string.pad_start(int.to_string(value % 10_000), to: 4, with: "0")
+  <> pad_start(to_string(value % 10_000), to: 4, with: "0")
 }

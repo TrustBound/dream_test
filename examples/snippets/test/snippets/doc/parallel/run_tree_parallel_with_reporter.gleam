@@ -13,10 +13,6 @@ pub fn tree() -> Tree(Nil) {
   ])
 }
 
-fn ignore(_text: String) -> Nil {
-  Nil
-}
-
 pub fn main() -> List(TestResult) {
   let total = 1
   let completed = 0
@@ -42,4 +38,8 @@ pub fn main() -> List(TestResult) {
     outer_setups: _outer_setups,
   ) = parallel_result
   results
+}
+
+fn ignore(_text: String) -> Nil {
+  Nil
 }

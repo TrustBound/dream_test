@@ -8,7 +8,7 @@
 ////
 //// ## Example
 ////
-//// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
@@ -27,7 +27,7 @@ import dream_test/types.{
   type MatchResult, AssertionFailure, MatchFailed, MatchOk, ResultFailure,
 }
 import gleam/option.{Some}
-import gleam/string
+import gleam/string.{inspect}
 
 /// Assert that a `Result` is `Ok` and extract its value.
 ///
@@ -36,7 +36,7 @@ import gleam/string
 ///
 /// ## Example
 ///
-/// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Ok and check the value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/result/be_ok.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, be_ok, or_fail_with, should}
@@ -70,25 +70,6 @@ pub fn be_ok(
   }
 }
 
-fn check_is_ok(actual: Result(a, e)) -> MatchResult(a) {
-  case actual {
-    Ok(value) -> MatchOk(value)
-    Error(error) -> {
-      let payload =
-        ResultFailure(
-          actual: "Error(" <> string.inspect(error) <> ")",
-          expected_ok: True,
-        )
-
-      MatchFailed(AssertionFailure(
-        operator: "be_ok",
-        message: "",
-        payload: Some(payload),
-      ))
-    }
-  }
-}
-
 /// Assert that a `Result` is `Error` and extract the error value.
 ///
 /// If the assertion passes, the error value is passed to subsequent matchers.
@@ -96,7 +77,7 @@ fn check_is_ok(actual: Result(a, e)) -> MatchResult(a) {
 ///
 /// ## Example
 ///
-/// ### Unwrap Error and check the error value <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/matchers/result/be_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Unwrap Error and check the error value <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/matchers/result/be_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, be_error, or_fail_with, should}
@@ -130,13 +111,32 @@ pub fn be_error(
   }
 }
 
+fn check_is_ok(actual: Result(a, e)) -> MatchResult(a) {
+  case actual {
+    Ok(value) -> MatchOk(value)
+    Error(error) -> {
+      let payload =
+        ResultFailure(
+          actual: "Error(" <> inspect(error) <> ")",
+          expected_ok: True,
+        )
+
+      MatchFailed(AssertionFailure(
+        operator: "be_ok",
+        message: "",
+        payload: Some(payload),
+      ))
+    }
+  }
+}
+
 fn check_is_error(actual: Result(a, e)) -> MatchResult(e) {
   case actual {
     Error(error) -> MatchOk(error)
     Ok(value) -> {
       let payload =
         ResultFailure(
-          actual: "Ok(" <> string.inspect(value) <> ")",
+          actual: "Ok(" <> inspect(value) <> ")",
           expected_ok: False,
         )
 

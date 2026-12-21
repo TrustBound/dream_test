@@ -17,7 +17,7 @@
 ////
 //// ## Example
 ////
-//// ### Run suites with a progress bar and a BDD report <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Run suites with a progress bar and a BDD report <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/module.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
@@ -64,32 +64,43 @@
 
 import dream_test/coverage.{type CoverageConfig, type CoverageSession}
 import dream_test/coverage/report.{type CoverageReport}
-import dream_test/internal/only
-import dream_test/parallel.{type ParallelConfig, ParallelConfig}
+import dream_test/internal/only.{type OnlyPath, checked_paths, selects}
+import dream_test/parallel.{
+  type OuterSetup, type ParallelConfig, type RunTreeParallelWithReporterResult,
+  ParallelConfig, SetupRunning,
+}
 import dream_test/reporters/bdd
-import dream_test/reporters/coverage as coverage_reporter
+import dream_test/reporters/coverage.{
+  type RunOutcome, RunOutcome, render_failure,
+} as coverage_reporter
 import dream_test/reporters/json
-import dream_test/reporters/progress
+import dream_test/reporters/progress.{
+  type ProgressEvent, type ProgressReporter, RunFinishedProgress,
+  RunStartedProgress, TestFinishedProgress, line,
+}
 import dream_test/reporters/summary
-import dream_test/reporters/types as reporter_types
+import dream_test/reporters/types.{type ResultsReporter, Bdd, Custom, Json} as _
 import dream_test/sandbox.{
   type SetupProcess, type SetupProcessResult, SetupProcessCaught,
   SetupProcessExited, SetupProcessLost, SetupProcessReturned,
-  SetupProcessTimedOut,
+  SetupProcessTimedOut, check_setup_process, run_catching, run_in_setup_process,
+  stop_setup_process,
 }
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type AssertionFailure, type HookFailure, type RunReport, type SetupHook,
-  type TeardownHook, type TestResult, AfterAllSuitesHook, AfterEachSuiteHook,
-  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed, SetupStopped,
-  TeardownFailed,
+  type AssertionFailure, type HookFailure, type ReporterCrash, type RunReport,
+  type SetupHook, type SuiteInfo, type TeardownHook, type TestResult,
+  AfterAllSuitesHook, AfterEachSuiteHook, BeforeAllSuitesHook,
+  BeforeEachSuiteHook, Passed, ReporterCrash, SetupFailed, SetupStopped,
+  SuiteInfo, TeardownFailed, failed, failed_with_no_tests, full_name,
+  report_reporter_crashes, report_tests, run_report,
 }
-import gleam/int
-import gleam/io
-import gleam/list
-import gleam/option.{type Option, None, Some}
+import gleam/int.{to_string}
+import gleam/io.{print, print_error}
+import gleam/list.{append, flat_map, fold, reverse}
+import gleam/option.{type Option, None, Some, unwrap}
 import gleam/result
-import gleam/string
+import gleam/string.{join, slice, split, trim_start}
 
 /// Lightweight information about a test, used for filtering what runs.
 ///
@@ -105,7 +116,7 @@ pub type TestInfo =
 ///
 /// ## Example
 ///
-/// ### Build and run a runner <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Build and run a runner <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -143,20 +154,16 @@ pub opaque type RunBuilder {
     arguments: Option(List(String)),
     should_exit_on_failure: Bool,
     no_tests_allowed: Bool,
-    progress_reporter: Option(progress.ProgressReporter),
-    results_reporters: List(reporter_types.ResultsReporter),
+    progress_reporter: Option(ProgressReporter),
+    results_reporters: List(ResultsReporter),
     output: Option(Output),
     coverage: CoverageRequest,
     runner_before_each_test: List(fn(types.TestInfo) -> Result(Nil, String)),
     runner_after_each_test: List(fn(types.TestInfo) -> Result(Nil, String)),
-    runner_before_each_suite: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-    runner_after_each_suite: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-    runner_before_all_suites: List(
-      fn(List(types.SuiteInfo)) -> Result(Nil, String),
-    ),
-    runner_after_all_suites: List(
-      fn(List(types.SuiteInfo)) -> Result(Nil, String),
-    ),
+    runner_before_each_suite: List(fn(SuiteInfo) -> Result(Nil, String)),
+    runner_after_each_suite: List(fn(SuiteInfo) -> Result(Nil, String)),
+    runner_before_all_suites: List(fn(List(SuiteInfo)) -> Result(Nil, String)),
+    runner_after_all_suites: List(fn(List(SuiteInfo)) -> Result(Nil, String)),
   )
 }
 
@@ -187,7 +194,7 @@ pub type Output {
 ///
 /// ## Example
 ///
-/// ### Create a runner for one suite <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Create a runner for one suite <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -258,7 +265,7 @@ pub fn new(suites suites: List(TestSuite)) -> RunBuilder {
 ///
 /// ## Example
 ///
-/// ### Add two suites one after the other <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/add_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Add two suites one after the other <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/add_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -305,7 +312,7 @@ pub fn add_suites(
 ///
 /// ## Example
 ///
-/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the database suite one test at a time <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/add_suites_with_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -364,7 +371,7 @@ pub fn add_suites_with_config(
 ///
 /// ## Example
 ///
-/// ### Run the tests one at a time <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/sequential_execution.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the tests one at a time <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/sequential_execution.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -435,7 +442,7 @@ pub fn max_concurrency(
 ///
 /// ## Example
 ///
-/// ### Set the concurrency and the timeout <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/runner_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set the concurrency and the timeout <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/runner_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -523,7 +530,7 @@ pub fn default_timeout_ms(
 ///
 /// ## Example
 ///
-/// ### Exit with status 1 when the run fails <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Exit with status 1 when the run fails <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -580,7 +587,7 @@ pub fn exit_on_failure(builder builder: RunBuilder) -> RunBuilder {
 ///
 /// ## Example
 ///
-/// ### Allow a filter that can select nothing <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/allow_no_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Allow a filter that can select nothing <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/allow_no_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -629,7 +636,7 @@ pub fn allow_no_tests(builder builder: RunBuilder) -> RunBuilder {
 ///
 /// ## Example
 ///
-/// ### Attach a progress bar to the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/progress_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Attach a progress bar to the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/progress_reporter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -650,7 +657,7 @@ pub fn allow_no_tests(builder builder: RunBuilder) -> RunBuilder {
 /// ```
 pub fn progress_reporter(
   builder builder: RunBuilder,
-  reporter reporter: progress.ProgressReporter,
+  reporter reporter: ProgressReporter,
 ) -> RunBuilder {
   RunBuilder(..builder, progress_reporter: Some(reporter))
 }
@@ -663,7 +670,7 @@ pub fn progress_reporter(
 ///
 /// ## Example
 ///
-/// ### Print two reports at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/results_reporters.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Print two reports at the end of the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/results_reporters.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -684,7 +691,7 @@ pub fn progress_reporter(
 /// ```
 pub fn results_reporters(
   builder builder: RunBuilder,
-  reporters reporters: List(reporter_types.ResultsReporter),
+  reporters reporters: List(ResultsReporter),
 ) -> RunBuilder {
   RunBuilder(..builder, results_reporters: reporters)
 }
@@ -696,7 +703,7 @@ pub fn results_reporters(
 ///
 /// ## Example
 ///
-/// ### Send the output to stdout and stderr <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/output.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Send the output to stdout and stderr <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/output.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -739,7 +746,7 @@ pub fn output(
 ///
 /// ## Example
 ///
-/// ### Measure coverage in every run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/coverage.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Measure coverage in every run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/coverage.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage
@@ -806,7 +813,7 @@ pub fn coverage(
 ///
 /// ## Example
 ///
-/// ### Measure coverage when the environment asks for it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/coverage_from_environment.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Measure coverage when the environment asks for it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/coverage_from_environment.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/coverage
@@ -861,7 +868,7 @@ pub fn coverage_from_environment(
 ///
 /// ## Example
 ///
-/// ### Run without output <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/silent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run without output <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/silent.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -898,7 +905,7 @@ pub fn silent(builder builder: RunBuilder) -> RunBuilder {
 ///
 /// ## Example
 ///
-/// ### Run only the smoke tests <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/filter_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run only the smoke tests <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/filter_tests.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
@@ -973,7 +980,7 @@ pub fn with_arguments(
 ///
 /// ## Example
 ///
-/// ### Log the name of each test before it runs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/before_each_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Log the name of each test before it runs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/before_each_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1008,7 +1015,7 @@ pub fn before_each_test(
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_before_each_test: list.append(builder.runner_before_each_test, [hook]),
+    runner_before_each_test: append(builder.runner_before_each_test, [hook]),
   )
 }
 
@@ -1024,7 +1031,7 @@ pub fn before_each_test(
 ///
 /// ## Example
 ///
-/// ### Log each test after it runs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/after_each_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Log each test after it runs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/after_each_test.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1054,7 +1061,7 @@ pub fn after_each_test(
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_after_each_test: list.append(builder.runner_after_each_test, [hook]),
+    runner_after_each_test: append(builder.runner_after_each_test, [hook]),
   )
 }
 
@@ -1072,7 +1079,7 @@ pub fn after_each_test(
 ///
 /// ## Example
 ///
-/// ### Log each suite before it runs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/before_each_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Log each suite before it runs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/before_each_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1098,11 +1105,11 @@ pub fn after_each_test(
 /// ```
 pub fn before_each_suite(
   builder builder: RunBuilder,
-  hook hook: fn(types.SuiteInfo) -> Result(Nil, String),
+  hook hook: fn(SuiteInfo) -> Result(Nil, String),
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_before_each_suite: list.append(builder.runner_before_each_suite, [
+    runner_before_each_suite: append(builder.runner_before_each_suite, [
       hook,
     ]),
   )
@@ -1121,7 +1128,7 @@ pub fn before_each_suite(
 ///
 /// ## Example
 ///
-/// ### Log each suite after it runs <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/after_each_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Log each suite after it runs <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/after_each_suite.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1147,11 +1154,11 @@ pub fn before_each_suite(
 /// ```
 pub fn after_each_suite(
   builder builder: RunBuilder,
-  hook hook: fn(types.SuiteInfo) -> Result(Nil, String),
+  hook hook: fn(SuiteInfo) -> Result(Nil, String),
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_after_each_suite: list.append(builder.runner_after_each_suite, [hook]),
+    runner_after_each_suite: append(builder.runner_after_each_suite, [hook]),
   )
 }
 
@@ -1168,7 +1175,7 @@ pub fn after_each_suite(
 ///
 /// ## Example
 ///
-/// ### Count the suites before the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/before_all_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Count the suites before the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/before_all_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1199,11 +1206,11 @@ pub fn after_each_suite(
 /// ```
 pub fn before_all_suites(
   builder builder: RunBuilder,
-  hook hook: fn(List(types.SuiteInfo)) -> Result(Nil, String),
+  hook hook: fn(List(SuiteInfo)) -> Result(Nil, String),
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_before_all_suites: list.append(builder.runner_before_all_suites, [
+    runner_before_all_suites: append(builder.runner_before_all_suites, [
       hook,
     ]),
   )
@@ -1222,7 +1229,7 @@ pub fn before_all_suites(
 ///
 /// ## Example
 ///
-/// ### Count the suites after the run <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/runner/after_all_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Count the suites after the run <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/runner/after_all_suites.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{succeed}
@@ -1253,11 +1260,11 @@ pub fn before_all_suites(
 /// ```
 pub fn after_all_suites(
   builder builder: RunBuilder,
-  hook hook: fn(List(types.SuiteInfo)) -> Result(Nil, String),
+  hook hook: fn(List(SuiteInfo)) -> Result(Nil, String),
 ) -> RunBuilder {
   RunBuilder(
     ..builder,
-    runner_after_all_suites: list.append(builder.runner_after_all_suites, [hook]),
+    runner_after_all_suites: append(builder.runner_after_all_suites, [hook]),
   )
 }
 
@@ -1294,7 +1301,7 @@ pub fn after_all_suites(
 ///
 /// ## Example
 ///
-/// ### Run the suites and report the results <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Run the suites and report the results <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/runner/minimal_test_runner.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -1342,7 +1349,7 @@ pub fn after_all_suites(
 pub fn run(builder builder: RunBuilder) -> RunReport {
   let outermost = takes_command_line(builder.arguments)
   let checked =
-    only.checked_paths(
+    checked_paths(
       run_arguments(builder.arguments, outermost),
       all_test_names(builder.suite_runs),
     )
@@ -1354,7 +1361,7 @@ pub fn run(builder builder: RunBuilder) -> RunReport {
 fn run_or_stop(
   builder: RunBuilder,
   outermost: Bool,
-  checked: Result(List(only.OnlyPath), String),
+  checked: Result(List(OnlyPath), String),
 ) -> RunReport {
   case checked {
     Ok(paths) -> {
@@ -1396,7 +1403,7 @@ fn run_arguments(
 
 /// The names of each test of the suite runs, before any filter.
 fn all_test_names(suite_runs: List(SuiteRun)) -> List(List(String)) {
-  list.flat_map(suite_runs, suite_run_test_names)
+  flat_map(suite_runs, suite_run_test_names)
 }
 
 fn suite_run_test_names(suite_run: SuiteRun) -> List(List(String)) {
@@ -1404,14 +1411,14 @@ fn suite_run_test_names(suite_run: SuiteRun) -> List(List(String)) {
 }
 
 fn test_info_names(info: TestInfo) -> List(String) {
-  types.full_name(info.groups, info.name)
+  full_name(info.groups, info.name)
 }
 
 /// The filter of the run: the filter of `filter_tests`, and the `--only`
 /// paths when there are any. A test runs only when both keep it.
 fn selection_filter(
   filter: Option(fn(TestInfo) -> Bool),
-  paths: List(only.OnlyPath),
+  paths: List(OnlyPath),
 ) -> Option(fn(TestInfo) -> Bool) {
   case paths {
     [] -> filter
@@ -1421,11 +1428,10 @@ fn selection_filter(
 
 fn keeps_selected(
   filter: Option(fn(TestInfo) -> Bool),
-  paths: List(only.OnlyPath),
+  paths: List(OnlyPath),
   info: TestInfo,
 ) -> Bool {
-  only.selects(paths, test_info_names(info))
-  && option.unwrap(filter, keep_every_test)(info)
+  selects(paths, test_info_names(info)) && unwrap(filter, keep_every_test)(info)
 }
 
 fn run_output(builder: RunBuilder) -> Output {
@@ -1435,7 +1441,7 @@ fn run_output(builder: RunBuilder) -> Output {
   }
 }
 
-fn run_selected(builder: RunBuilder, paths: List(only.OnlyPath)) -> RunReport {
+fn run_selected(builder: RunBuilder, paths: List(OnlyPath)) -> RunReport {
   let keep = selection_filter(builder.test_filter, paths)
   let selected_runs = apply_test_filter(builder.suite_runs, keep)
   let total = count_total_tests(selected_runs)
@@ -1453,7 +1459,7 @@ fn run_selected(builder: RunBuilder, paths: List(only.OnlyPath)) -> RunReport {
     Some(progress_reporter) -> {
       write_progress_event(
         progress_reporter,
-        progress.RunStartedProgress(total: total),
+        RunStartedProgress(total: total),
         output,
       )
       completed0
@@ -1527,9 +1533,9 @@ fn run_selected(builder: RunBuilder, paths: List(only.OnlyPath)) -> RunReport {
       all_suites_setup_process_after_run,
     )
 
-  let hook_failures = list.append(collected.hook_failures, after_all_failures)
+  let hook_failures = append(collected.hook_failures, after_all_failures)
   let report =
-    types.run_report(
+    run_report(
       tests: collected.tests,
       hook_failures: hook_failures,
       reporter_crashes: [],
@@ -1542,7 +1548,7 @@ fn run_selected(builder: RunBuilder, paths: List(only.OnlyPath)) -> RunReport {
     Some(progress_reporter) ->
       write_progress_event(
         progress_reporter,
-        progress.RunFinishedProgress(
+        RunFinishedProgress(
           completed: completed2,
           total: total,
           teardown_failed: counts.teardown_failed,
@@ -1553,7 +1559,7 @@ fn run_selected(builder: RunBuilder, paths: List(only.OnlyPath)) -> RunReport {
   }
 
   let report =
-    types.run_report(
+    run_report(
       tests: collected.tests,
       hook_failures: hook_failures,
       reporter_crashes: write_results_reporters(
@@ -1598,10 +1604,10 @@ type Collected {
 /// suite always get the info of the suite that runs.
 fn suite_runs_with_infos(
   suite_runs: List(SuiteRun),
-  acc_rev: List(#(SuiteRun, types.SuiteInfo)),
-) -> List(#(SuiteRun, types.SuiteInfo)) {
+  acc_rev: List(#(SuiteRun, SuiteInfo)),
+) -> List(#(SuiteRun, SuiteInfo)) {
   case suite_runs {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [suite_run, ..rest] ->
       suite_runs_with_infos(rest, [
         #(suite_run, suite_info_from_suite_run(suite_run)),
@@ -1610,13 +1616,13 @@ fn suite_runs_with_infos(
   }
 }
 
-fn suite_info_of_pair(pair: #(SuiteRun, types.SuiteInfo)) -> types.SuiteInfo {
+fn suite_info_of_pair(pair: #(SuiteRun, SuiteInfo)) -> SuiteInfo {
   pair.1
 }
 
-fn suite_info_from_suite_run(suite_run: SuiteRun) -> types.SuiteInfo {
+fn suite_info_from_suite_run(suite_run: SuiteRun) -> SuiteInfo {
   let source = suite_source_from_tests(suite_run.tests)
-  types.SuiteInfo(
+  SuiteInfo(
     name: suite.name(suite_run.suite),
     tests: suite_run.tests,
     source: source,
@@ -1744,7 +1750,7 @@ fn refresh_suite_setup_process(
 ) -> Option(SuiteScopeSetupProcess(input)) {
   case setup_process {
     Some(SuiteSetupProcessAlive(setup_process: alive)) ->
-      Some(checked_suite_setup_process(sandbox.check_setup_process(alive)))
+      Some(checked_suite_setup_process(check_setup_process(alive)))
     _ -> setup_process
   }
 }
@@ -1792,7 +1798,7 @@ fn run_suite_level_hooks(
     [hook, ..rest] ->
       suite_setup_result(
         SuiteSetup(..setup, hooks: rest),
-        sandbox.run_in_setup_process(
+        run_in_setup_process(
           setup_process,
           setup.timeout_ms,
           call_suite_hook,
@@ -1846,10 +1852,7 @@ fn finish_suite_scope(
         suite_setup_stopped(teardown, reason, not_run),
       ])
     Some(SuiteSetupProcessAlive(setup_process: alive)), [] ->
-      stop_checked_suite_setup_process(
-        teardown,
-        sandbox.check_setup_process(alive),
-      )
+      stop_checked_suite_setup_process(teardown, check_setup_process(alive))
     Some(SuiteSetupProcessAlive(setup_process: alive)), _ ->
       run_suite_teardown(teardown, Some(alive), [])
   }
@@ -1868,8 +1871,8 @@ fn run_suite_teardown(
       setup_process,
       failures_rev,
     )
-  let _stopped = option.map(last_setup_process, sandbox.stop_setup_process)
-  list.reverse(next_failures_rev)
+  let _stopped = option.map(last_setup_process, stop_setup_process)
+  reverse(next_failures_rev)
 }
 
 /// Stop the setup process of a scope with no teardown hook, or report that it
@@ -1880,7 +1883,7 @@ fn stop_checked_suite_setup_process(
 ) -> List(HookFailure) {
   case checked {
     Ok(setup_process) -> {
-      sandbox.stop_setup_process(setup_process)
+      stop_setup_process(setup_process)
       []
     }
     Error(reason) -> [suite_setup_stopped(teardown, reason, [])]
@@ -1918,7 +1921,7 @@ fn run_suite_teardown_hooks(
         teardown,
         hook,
         rest,
-        sandbox.run_in_setup_process(
+        run_in_setup_process(
           setup_process,
           teardown.timeout_ms,
           call_suite_hook,
@@ -2027,27 +2030,25 @@ fn suite_hook_timeout_message(scope: List(String)) -> String {
 fn suite_scope_message(text: String, scope: List(String)) -> String {
   case scope {
     [] -> text
-    _ -> text <> " in " <> string.join(scope, " > ")
+    _ -> text <> " in " <> join(scope, " > ")
   }
 }
 
 fn run_suites_with_hooks(
-  suite_runs: List(#(SuiteRun, types.SuiteInfo)),
+  suite_runs: List(#(SuiteRun, SuiteInfo)),
   default_config: ParallelConfig,
-  progress_reporter: Option(progress.ProgressReporter),
+  progress_reporter: Option(ProgressReporter),
   output: Output,
   total: Int,
   completed: Int,
-  before_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-  after_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
+  before_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
+  after_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
   runner_before_each_test: List(fn(types.TestInfo) -> Result(Nil, String)),
   runner_after_each_test: List(fn(types.TestInfo) -> Result(Nil, String)),
   keep: Option(fn(TestInfo) -> Bool),
   collected: Collected,
-  all_suites_setup_process: Option(
-    SuiteScopeSetupProcess(List(types.SuiteInfo)),
-  ),
-) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(types.SuiteInfo)))) {
+  all_suites_setup_process: Option(SuiteScopeSetupProcess(List(SuiteInfo))),
+) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(SuiteInfo)))) {
   let checked_setup_process =
     refresh_suite_setup_process(all_suites_setup_process)
   case suite_runs {
@@ -2089,8 +2090,8 @@ fn run_suites_with_hooks(
         runner_after_each_test,
         keep,
         Collected(
-          tests: list.append(collected.tests, suite_collected.tests),
-          hook_failures: list.append(
+          tests: append(collected.tests, suite_collected.tests),
+          hook_failures: append(
             collected.hook_failures,
             suite_collected.hook_failures,
           ),
@@ -2106,8 +2107,8 @@ type SuiteTests {
   SuiteTests(
     suite: TestSuite,
     config: ParallelConfig,
-    info: types.SuiteInfo,
-    progress_reporter: Option(progress.ProgressReporter),
+    info: SuiteInfo,
+    progress_reporter: Option(ProgressReporter),
     output: Output,
     total: Int,
     completed: Int,
@@ -2121,12 +2122,10 @@ type SuiteTests {
 /// run stopped, no suite-level hook runs.
 fn run_suite_in_run(
   suite_run: SuiteTests,
-  before_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-  after_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-  all_suites_setup_process: Option(
-    SuiteScopeSetupProcess(List(types.SuiteInfo)),
-  ),
-) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(types.SuiteInfo)))) {
+  before_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
+  after_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
+  all_suites_setup_process: Option(SuiteScopeSetupProcess(List(SuiteInfo))),
+) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(SuiteInfo)))) {
   case all_suites_setup_process {
     Some(SuiteSetupProcessGone(..)) ->
       run_suite_after_run_setup_stopped(suite_run, all_suites_setup_process)
@@ -2144,10 +2143,8 @@ fn run_suite_in_run(
 /// hook runs, and the executor gives `SetupFailed` to each test.
 fn run_suite_after_run_setup_stopped(
   suite_run: SuiteTests,
-  all_suites_setup_process: Option(
-    SuiteScopeSetupProcess(List(types.SuiteInfo)),
-  ),
-) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(types.SuiteInfo)))) {
+  all_suites_setup_process: Option(SuiteScopeSetupProcess(List(SuiteInfo))),
+) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(SuiteInfo)))) {
   let result =
     run_suite_tests(
       suite_run,
@@ -2170,12 +2167,10 @@ fn run_suite_after_run_setup_stopped(
 /// of the whole run and the setup process of the suite before each test starts.
 fn run_one_suite(
   suite_run: SuiteTests,
-  before_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-  after_each_suite_hooks: List(fn(types.SuiteInfo) -> Result(Nil, String)),
-  all_suites_setup_process: Option(
-    SuiteScopeSetupProcess(List(types.SuiteInfo)),
-  ),
-) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(types.SuiteInfo)))) {
+  before_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
+  after_each_suite_hooks: List(fn(SuiteInfo) -> Result(Nil, String)),
+  all_suites_setup_process: Option(SuiteScopeSetupProcess(List(SuiteInfo))),
+) -> #(Collected, Int, Option(SuiteScopeSetupProcess(List(SuiteInfo)))) {
   let suite_scope = [suite_run.info.name]
   let before_result =
     run_suite_level_hooks(
@@ -2217,7 +2212,7 @@ fn run_one_suite(
       let result =
         run_suite_tests(
           suite_run,
-          list.append(
+          append(
             outer_setup(BeforeAllSuitesHook, [], all_suites_setup_process),
             outer_setup(BeforeEachSuiteHook, suite_scope, suite_setup_process),
           ),
@@ -2253,10 +2248,7 @@ fn run_one_suite(
   #(
     Collected(
       tests: tests_collected.tests,
-      hook_failures: list.append(
-        tests_collected.hook_failures,
-        after_each_failures,
-      ),
+      hook_failures: append(tests_collected.hook_failures, after_each_failures),
     ),
     completed_after_tests,
     all_setup_process,
@@ -2266,8 +2258,8 @@ fn run_one_suite(
 /// Run the tests of one suite in the executor, inside `outer_setups`.
 fn run_suite_tests(
   suite_run: SuiteTests,
-  outer_setups: List(parallel.OuterSetup),
-) -> parallel.RunTreeParallelWithReporterResult {
+  outer_setups: List(OuterSetup),
+) -> RunTreeParallelWithReporterResult {
   suite.run(
     suite_run.suite,
     suite.RunInput(
@@ -2290,15 +2282,13 @@ fn outer_setup(
   setup: SetupHook,
   scope: List(String),
   setup_process: Option(SuiteScopeSetupProcess(input)),
-) -> List(parallel.OuterSetup) {
+) -> List(OuterSetup) {
   case setup_process {
     None -> []
     Some(SuiteSetupProcessAlive(setup_process: alive)) -> [
-      parallel.SetupRunning(
-        setup: setup,
-        path: scope,
-        check_setup_process: fn() { check_suite_setup_process(alive) },
-      ),
+      SetupRunning(setup: setup, path: scope, check_setup_process: fn() {
+        check_suite_setup_process(alive)
+      }),
     ]
     Some(SuiteSetupProcessGone(reason: reason, not_run: not_run)) -> [
       parallel.SetupStopped(
@@ -2314,7 +2304,7 @@ fn outer_setup(
 fn check_suite_setup_process(
   setup_process: SuiteSetupProcess(input),
 ) -> Result(Nil, String) {
-  sandbox.check_setup_process(setup_process)
+  check_setup_process(setup_process)
   |> result.replace(Nil)
 }
 
@@ -2325,7 +2315,7 @@ fn check_suite_setup_process(
 fn stopped_suite_setup_process(
   setup_process: Option(SuiteScopeSetupProcess(input)),
   setup: SetupHook,
-  outer_setups: List(parallel.OuterSetup),
+  outer_setups: List(OuterSetup),
 ) -> Option(SuiteScopeSetupProcess(input)) {
   case setup_process, find_stopped_setup_process(outer_setups, setup) {
     Some(_), Ok(gone) -> Some(gone)
@@ -2336,7 +2326,7 @@ fn stopped_suite_setup_process(
 /// The first of `outer_setups` that says the setup `setup` stopped, as
 /// a gone setup process.
 fn find_stopped_setup_process(
-  outer_setups: List(parallel.OuterSetup),
+  outer_setups: List(OuterSetup),
   setup: SetupHook,
 ) -> Result(SuiteScopeSetupProcess(input), Nil) {
   case outer_setups {
@@ -2352,7 +2342,7 @@ fn find_stopped_setup_process(
 
 fn stopped_setup_process_or_next(
   found: Result(SuiteScopeSetupProcess(input), Nil),
-  rest: List(parallel.OuterSetup),
+  rest: List(OuterSetup),
   setup: SetupHook,
 ) -> Result(SuiteScopeSetupProcess(input), Nil) {
   case found {
@@ -2362,7 +2352,7 @@ fn stopped_setup_process_or_next(
 }
 
 fn stopped_setup_process(
-  outer_setup: parallel.OuterSetup,
+  outer_setup: OuterSetup,
   setup: SetupHook,
 ) -> Result(SuiteScopeSetupProcess(input), Nil) {
   case outer_setup {
@@ -2379,16 +2369,16 @@ fn stopped_setup_process(
 }
 
 fn setup_failed_results_from_suites(
-  suites: List(types.SuiteInfo),
+  suites: List(SuiteInfo),
   operator: String,
   message: String,
 ) -> List(TestResult) {
   setup_failed_results_from_suites_rev(suites, operator, message, [])
-  |> list.reverse()
+  |> reverse()
 }
 
 fn setup_failed_results_from_suites_rev(
-  suites: List(types.SuiteInfo),
+  suites: List(SuiteInfo),
   operator: String,
   message: String,
   acc_rev: List(TestResult),
@@ -2416,7 +2406,7 @@ fn setup_failed_results_from_tests(
   message: String,
 ) -> List(TestResult) {
   setup_failed_results_from_tests_rev(tests, operator, message, [])
-  |> list.reverse()
+  |> reverse()
 }
 
 fn setup_failed_results_from_tests_rev(
@@ -2463,7 +2453,7 @@ fn hook_failure(operator: String, message: String) -> AssertionFailure {
 }
 
 fn emit_test_finished_progress(
-  progress_reporter: Option(progress.ProgressReporter),
+  progress_reporter: Option(ProgressReporter),
   output: Output,
   completed: Int,
   total: Int,
@@ -2475,7 +2465,7 @@ fn emit_test_finished_progress(
     Some(reporter) -> {
       write_progress_event(
         reporter,
-        progress.TestFinishedProgress(
+        TestFinishedProgress(
           completed: next_completed,
           total: total,
           result: result,
@@ -2488,7 +2478,7 @@ fn emit_test_finished_progress(
 }
 
 fn emit_test_finished_progress_results(
-  progress_reporter: Option(progress.ProgressReporter),
+  progress_reporter: Option(ProgressReporter),
   output: Output,
   completed: Int,
   total: Int,
@@ -2514,13 +2504,13 @@ fn emit_test_finished_progress_results(
 }
 
 fn default_output() -> Output {
-  Output(out: io.print, error: io.print_error)
+  Output(out: print, error: print_error)
 }
 
 /// The output of a silent run: normal output is dropped, and errors still
 /// go to the standard error stream.
 fn silent_output() -> Output {
-  Output(out: discard_output, error: io.print_error)
+  Output(out: discard_output, error: print_error)
 }
 
 fn discard_output(_text: String) -> Nil {
@@ -2532,8 +2522,7 @@ fn maybe_exit_on_failure(
   report: RunReport,
   coverage_succeeded: Bool,
 ) -> Nil {
-  let should_stop =
-    should_exit && { types.failed(report) || !coverage_succeeded }
+  let should_stop = should_exit && { failed(report) || !coverage_succeeded }
   case should_stop {
     // Gleam 1.13 and older halt the BEAM with status 0 at once when `main`
     // returns. `end_program` does not return, so `main` does not return, no
@@ -2550,7 +2539,7 @@ fn apply_test_filter(
   suite_runs: List(SuiteRun),
   predicate: Option(fn(TestInfo) -> Bool),
 ) -> List(SuiteRun) {
-  filter_suite_runs(suite_runs, option.unwrap(predicate, keep_every_test), [])
+  filter_suite_runs(suite_runs, unwrap(predicate, keep_every_test), [])
 }
 
 fn keep_every_test(_info: TestInfo) -> Bool {
@@ -2563,7 +2552,7 @@ fn filter_suite_runs(
   kept_rev: List(SuiteRun),
 ) -> List(SuiteRun) {
   case suite_runs {
-    [] -> list.reverse(kept_rev)
+    [] -> reverse(kept_rev)
     [suite_run, ..rest] ->
       filter_suite_runs(
         rest,
@@ -2677,7 +2666,7 @@ fn coverage_state_from_start(
 fn finish_coverage(
   state: CoverageState,
   output: Output,
-  outcome: coverage_reporter.RunOutcome,
+  outcome: RunOutcome,
 ) -> Bool {
   case state {
     CoverageOff -> True
@@ -2691,7 +2680,7 @@ fn write_coverage_result(
   result: Result(CoverageReport, coverage.CoverageError),
   config: CoverageConfig,
   output: Output,
-  outcome: coverage_reporter.RunOutcome,
+  outcome: RunOutcome,
 ) -> Bool {
   case result {
     Ok(report) -> {
@@ -2720,7 +2709,7 @@ fn write_coverage_result(
 fn write_minimum_result(
   result: Result(Nil, coverage.CoverageError),
   output: Output,
-  outcome: coverage_reporter.RunOutcome,
+  outcome: RunOutcome,
 ) -> Bool {
   case result {
     Ok(Nil) -> True
@@ -2731,26 +2720,23 @@ fn write_minimum_result(
 fn write_coverage_error(
   error: coverage.CoverageError,
   output: Output,
-  outcome: coverage_reporter.RunOutcome,
+  outcome: RunOutcome,
 ) -> Bool {
   let Output(out: _out, error: write_error) = output
-  write_error(coverage_reporter.render_failure(error: error, outcome: outcome))
+  write_error(render_failure(error: error, outcome: outcome))
   False
 }
 
-fn run_outcome(
-  report: RunReport,
-  exit_on_failure: Bool,
-) -> coverage_reporter.RunOutcome {
-  let tests = types.report_tests(report)
+fn run_outcome(report: RunReport, exit_on_failure: Bool) -> RunOutcome {
+  let tests = report_tests(report)
   let counts = summary.count(report)
-  coverage_reporter.RunOutcome(
+  RunOutcome(
     passed: list.count(tests, is_passed),
     failed: list.count(tests, is_failure),
     teardown_failed: counts.teardown_failed,
     setup_stopped: counts.setup_stopped,
-    reporters_crashed: list.length(types.report_reporter_crashes(report)),
-    no_tests_ran: types.failed_with_no_tests(report),
+    reporters_crashed: list.length(report_reporter_crashes(report)),
+    no_tests_ran: failed_with_no_tests(report),
     exit_on_failure: exit_on_failure,
   )
 }
@@ -2764,11 +2750,11 @@ fn is_failure(result: TestResult) -> Bool {
 }
 
 fn write_progress_event(
-  reporter: progress.ProgressReporter,
-  event: progress.ProgressEvent,
+  reporter: ProgressReporter,
+  event: ProgressEvent,
   output: Output,
 ) -> Nil {
-  output_out(output)(progress.line(reporter, event))
+  output_out(output)(line(reporter, event))
 }
 
 /// Write the report of each results reporter in list order, and return
@@ -2776,29 +2762,29 @@ fn write_progress_event(
 /// writes a named error to the error output and goes on with the next
 /// reporter. Positions start at 1 and count every reporter in the list.
 fn write_results_reporters(
-  reporters: List(reporter_types.ResultsReporter),
+  reporters: List(ResultsReporter),
   report: RunReport,
   output: Output,
-) -> List(types.ReporterCrash) {
+) -> List(ReporterCrash) {
   write_results_reporters_loop(reporters, report, output, 1, [])
 }
 
 fn write_results_reporters_loop(
-  reporters: List(reporter_types.ResultsReporter),
+  reporters: List(ResultsReporter),
   report: RunReport,
   output: Output,
   position: Int,
-  crashes_in_reverse: List(types.ReporterCrash),
-) -> List(types.ReporterCrash) {
+  crashes_in_reverse: List(ReporterCrash),
+) -> List(ReporterCrash) {
   case reporters {
-    [] -> list.reverse(crashes_in_reverse)
+    [] -> reverse(crashes_in_reverse)
     [reporter, ..rest] ->
       write_results_reporters_loop(
         rest,
         report,
         output,
         position + 1,
-        list.append(
+        append(
           write_results_reporter(reporter, report, output, position),
           crashes_in_reverse,
         ),
@@ -2809,24 +2795,24 @@ fn write_results_reporters_loop(
 /// Write the report of one results reporter, and return its crash when
 /// its render function crashed, else `[]`.
 fn write_results_reporter(
-  reporter: reporter_types.ResultsReporter,
+  reporter: ResultsReporter,
   report: RunReport,
   output: Output,
   position: Int,
-) -> List(types.ReporterCrash) {
+) -> List(ReporterCrash) {
   let Output(out: write_out, error: write_error) = output
   case reporter {
-    reporter_types.Bdd(config) -> {
+    Bdd(config) -> {
       write_out(bdd.render(config, report))
       []
     }
-    reporter_types.Json(config) -> {
+    Json(config) -> {
       write_out(json.render(config, report))
       []
     }
-    reporter_types.Custom(render) ->
+    Custom(render) ->
       write_custom_report(
-        sandbox.run_catching(render, report),
+        run_catching(render, report),
         write_out,
         write_error,
         position,
@@ -2839,7 +2825,7 @@ fn write_custom_report(
   write_out: fn(String) -> Nil,
   write_error: fn(String) -> Nil,
   position: Int,
-) -> List(types.ReporterCrash) {
+) -> List(ReporterCrash) {
   case rendered {
     Ok(text) -> {
       write_out(text)
@@ -2847,7 +2833,7 @@ fn write_custom_report(
     }
     Error(crash) -> {
       write_error(custom_reporter_crash(position, crash))
-      [types.ReporterCrash(position: position, reason: crash)]
+      [ReporterCrash(position: position, reason: crash)]
     }
   }
 }
@@ -2858,7 +2844,7 @@ const shown_crash_reason_length = 200
 fn custom_reporter_crash(position: Int, crash: String) -> String {
   "\nResults reporter failed\n"
   <> "  The Custom results reporter at position "
-  <> int.to_string(position)
+  <> to_string(position)
   <> " in runner.results_reporters crashed: "
   <> shown_crash_reason(one_line(crash))
   <> "\n"
@@ -2871,9 +2857,9 @@ fn custom_reporter_crash(position: Int, crash: String) -> String {
 /// one space.
 fn one_line(text: String) -> String {
   text
-  |> string.split("\n")
-  |> list.map(string.trim_start)
-  |> string.join(" ")
+  |> split("\n")
+  |> list.map(trim_start)
+  |> join(" ")
 }
 
 /// `reason`, or its first `shown_crash_reason_length` characters and a
@@ -2881,9 +2867,9 @@ fn one_line(text: String) -> String {
 fn shown_crash_reason(reason: String) -> String {
   case string.length(reason) > shown_crash_reason_length {
     True ->
-      string.slice(reason, 0, shown_crash_reason_length)
+      slice(reason, 0, shown_crash_reason_length)
       <> " ... (cut at "
-      <> int.to_string(shown_crash_reason_length)
+      <> to_string(shown_crash_reason_length)
       <> " characters, and types.report_reporter_crashes has the full reason)"
     False -> reason
   }
@@ -2895,7 +2881,7 @@ fn output_out(output: Output) -> fn(String) -> Nil {
 }
 
 fn count_total_tests(suite_runs: List(SuiteRun)) -> Int {
-  list.fold(suite_runs, 0, add_test_count)
+  fold(suite_runs, 0, add_test_count)
 }
 
 fn add_test_count(count: Int, suite_run: SuiteRun) -> Int {
@@ -2911,7 +2897,7 @@ fn suites_to_suite_runs_default(
   acc_rev: List(SuiteRun),
 ) -> List(SuiteRun) {
   case suites {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [suite, ..rest] ->
       suites_to_suite_runs_default(rest, [
         SuiteRun(suite: suite, config_override: None, tests: suite.tests(suite)),
@@ -2926,7 +2912,7 @@ fn suites_to_suite_runs_with_override(
   acc_rev: List(SuiteRun),
 ) -> List(SuiteRun) {
   case suites {
-    [] -> list.reverse(acc_rev)
+    [] -> reverse(acc_rev)
     [suite, ..rest] ->
       suites_to_suite_runs_with_override(config, rest, [
         SuiteRun(
@@ -2943,7 +2929,7 @@ fn append_suite_runs_default(
   existing: List(SuiteRun),
   suites: List(TestSuite),
 ) -> List(SuiteRun) {
-  list.append(existing, suites_to_suite_runs_default(suites, []))
+  append(existing, suites_to_suite_runs_default(suites, []))
 }
 
 fn append_suite_runs_with_override(
@@ -2951,7 +2937,7 @@ fn append_suite_runs_with_override(
   config: ParallelConfig,
   suites: List(TestSuite),
 ) -> List(SuiteRun) {
-  list.append(existing, suites_to_suite_runs_with_override(config, suites, []))
+  append(existing, suites_to_suite_runs_with_override(config, suites, []))
 }
 
 /// `end_program`, typed as the result of `run`. It never returns.

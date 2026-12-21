@@ -13,30 +13,6 @@ import snippets/doc/reporters/summary/format_in_color.{print_summary_in_color}
 import snippets/doc/reporters/summary/module.{summary_line}
 import snippets_child_vm.{ChildRun, it_runs_in_child_vm, run}
 
-fn result_with(name: String, status: Status, duration_ms: Int) -> TestResult {
-  TestResult(
-    name: name,
-    groups: ["Example"],
-    status: status,
-    duration_ms: duration_ms,
-    tags: [],
-    failures: [],
-    kind: Unit,
-  )
-}
-
-fn report_of(results: List(TestResult)) -> RunReport {
-  run_report(tests: results, hook_failures: [], reporter_crashes: [])
-}
-
-fn three_results() -> RunReport {
-  report_of([
-    result_with("a", Passed, 5),
-    result_with("b", Passed, 4),
-    result_with("c", Failed, 3),
-  ])
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/summary", [
     it("summary_line gives the line for three results", fn() {
@@ -132,4 +108,28 @@ pub fn tests() -> TestSuite {
 /// For the child VM: print the summary of three results in colour.
 pub fn print_summary_of_three_results_in_color() -> Nil {
   print_summary_in_color(three_results())
+}
+
+fn result_with(name: String, status: Status, duration_ms: Int) -> TestResult {
+  TestResult(
+    name: name,
+    groups: ["Example"],
+    status: status,
+    duration_ms: duration_ms,
+    tags: [],
+    failures: [],
+    kind: Unit,
+  )
+}
+
+fn report_of(results: List(TestResult)) -> RunReport {
+  run_report(tests: results, hook_failures: [], reporter_crashes: [])
+}
+
+fn three_results() -> RunReport {
+  report_of([
+    result_with("a", Passed, 5),
+    result_with("b", Passed, 4),
+    result_with("c", Failed, 3),
+  ])
 }

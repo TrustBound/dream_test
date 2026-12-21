@@ -7,6 +7,15 @@ pub type Server {
   Server(port: Int)
 }
 
+pub fn server_suite() -> TestSuite {
+  new(
+    name: "server",
+    tags: [],
+    tests: [it("answers", answers)],
+    context: ContextFromSetup(setup: start_server, teardown: stop_server),
+  )
+}
+
 fn start_server() -> Result(Server, String) {
   Ok(Server(port: 8080))
 }
@@ -20,13 +29,4 @@ fn answers(server: Server) -> Result(AssertionResult, String) {
   |> should
   |> be_equal(8080)
   |> or_fail_with("expected the server on port 8080")
-}
-
-pub fn server_suite() -> TestSuite {
-  new(
-    name: "server",
-    tags: [],
-    tests: [it("answers", answers)],
-    context: ContextFromSetup(setup: start_server, teardown: stop_server),
-  )
 }

@@ -1,27 +1,29 @@
 import dream_test/gherkin/step_trie.{
-  type StepMatch, CapturedFloat, CapturedInt, CapturedString, CapturedWord,
-  StepMatch,
+  type StepMatch, type StepTrie, AnyParam, CapturedFloat, CapturedInt,
+  CapturedString, CapturedWord, FloatParam, IntParam, LiteralText, StepMatch,
+  StringParam, WordParam, insert, lookup, new, parse_step_pattern,
+  tokenize_step_text,
 }
 import dream_test/gherkin/types.{GivenPhase, ThenPhase, WhenPhase}
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/unit.{describe, it}
 import gleam/list
-import gleam/option.{None, Some}
-import gleam/result
-import gleam/string
+import gleam/option.{type Option, None, Some}
+import gleam/result.{replace_error, try}
+import gleam/string.{drop_end, repeat}
 
 pub fn tests() {
   describe("dream_test/gherkin/step_trie", [
     it(
       "parse_step_pattern splits prefix/suffix placeholders (${float}USD)",
       fn() {
-        step_trie.parse_step_pattern("${float}USD")
+        parse_step_pattern("${float}USD")
         |> should
         |> be_equal([
           [
-            step_trie.LiteralText("$"),
-            step_trie.FloatParam,
-            step_trie.LiteralText("USD"),
+            LiteralText("$"),
+            FloatParam,
+            LiteralText("USD"),
           ],
         ])
         |> or_fail_with("pattern ${float}USD should split into $, float, USD")
@@ -29,34 +31,34 @@ pub fn tests() {
     ),
 
     it("parse_step_pattern splits suffix placeholders ({int}%)", fn() {
-      step_trie.parse_step_pattern("{int}%")
+      parse_step_pattern("{int}%")
       |> should
-      |> be_equal([[step_trie.IntParam, step_trie.LiteralText("%")]])
+      |> be_equal([[IntParam, LiteralText("%")]])
       |> or_fail_with("pattern {int}% should split into int, %")
     }),
 
     it("parse_step_pattern gives one list of segments for each word", fn() {
-      step_trie.parse_step_pattern("I add {string} {word} {}")
+      parse_step_pattern("I add {string} {word} {}")
       |> should
       |> be_equal([
-        [step_trie.LiteralText("I")],
-        [step_trie.LiteralText("add")],
-        [step_trie.StringParam],
-        [step_trie.WordParam],
-        [step_trie.AnyParam],
+        [LiteralText("I")],
+        [LiteralText("add")],
+        [StringParam],
+        [WordParam],
+        [AnyParam],
       ])
       |> or_fail_with("each word should have its own segments")
     }),
 
     it("parse_step_pattern keeps other text in braces as literal text", fn() {
-      step_trie.parse_step_pattern("a{name}{int}")
+      parse_step_pattern("a{name}{int}")
       |> should
-      |> be_equal([[step_trie.LiteralText("a{name}"), step_trie.IntParam]])
+      |> be_equal([[LiteralText("a{name}"), IntParam]])
       |> or_fail_with("{name} is not a placeholder")
     }),
 
     it("tokenize_step_text preserves quoted strings as a single token", fn() {
-      step_trie.tokenize_step_text("I add \"Red Widget\" to cart")
+      tokenize_step_text("I add \"Red Widget\" to cart")
       |> should
       |> be_equal(["I", "add", "\"Red Widget\"", "to", "cart"])
       |> or_fail_with("quoted strings should be one token")
@@ -64,9 +66,9 @@ pub fn tests() {
 
     it("tokenize_step_text keeps a quote inside a word as a character", fn() {
       [
-        step_trie.tokenize_step_text("the input 5\" is valid"),
-        step_trie.tokenize_step_text("O\"Brien says \"hi there\""),
-        step_trie.tokenize_step_text("a \"quoted\"run ends\" here"),
+        tokenize_step_text("the input 5\" is valid"),
+        tokenize_step_text("O\"Brien says \"hi there\""),
+        tokenize_step_text("a \"quoted\"run ends\" here"),
       ]
       |> should
       |> be_equal([
@@ -81,12 +83,12 @@ pub fn tests() {
 
     it("tokenize_step_text ends a quoted run before punctuation", fn() {
       [
-        step_trie.tokenize_step_text("I add \"apple\", \"banana\""),
-        step_trie.tokenize_step_text("call (\"hello world\")"),
-        step_trie.tokenize_step_text("the page is \"Home\"."),
-        step_trie.tokenize_step_text("pick \"a\" \"b\""),
-        step_trie.tokenize_step_text("the name is \"\" now"),
-        step_trie.tokenize_step_text("ask \"why\"? \"how\"! \"so\"; \"then\":"),
+        tokenize_step_text("I add \"apple\", \"banana\""),
+        tokenize_step_text("call (\"hello world\")"),
+        tokenize_step_text("the page is \"Home\"."),
+        tokenize_step_text("pick \"a\" \"b\""),
+        tokenize_step_text("the name is \"\" now"),
+        tokenize_step_text("ask \"why\"? \"how\"! \"so\"; \"then\":"),
       ]
       |> should
       |> be_equal([
@@ -103,14 +105,10 @@ pub fn tests() {
     }),
 
     it("lookup matches a quoted payload of 20000 characters", fn() {
-      let payload = string.repeat("ab cd ", 3334) |> string.drop_end(4)
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I send {string}", "send")
-      |> result.map(step_trie.lookup(
-        _,
-        GivenPhase,
-        "I send \"" <> payload <> "\"",
-      ))
+      let payload = repeat("ab cd ", 3334) |> drop_end(4)
+      new()
+      |> insert(GivenPhase, "I send {string}", "send")
+      |> result.map(lookup(_, GivenPhase, "I send \"" <> payload <> "\""))
       |> should
       |> be_equal(
         Ok(
@@ -125,15 +123,10 @@ pub fn tests() {
     }),
 
     it("lookup matches quoted values next to punctuation", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I add {string}, {string}", "add")
-      |> result.try(step_trie.insert(_, GivenPhase, "call ({string})", "call"))
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "the page is {string}.",
-        "page",
-      ))
+      new()
+      |> insert(GivenPhase, "I add {string}, {string}", "add")
+      |> try(insert(_, GivenPhase, "call ({string})", "call"))
+      |> try(insert(_, GivenPhase, "the page is {string}.", "page"))
       |> result.map(lookup_quotes_before_punctuation)
       |> should
       |> be_equal(
@@ -160,14 +153,9 @@ pub fn tests() {
     }),
 
     it("lookup matches step text with a quote inside a word", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the input {word} is valid", "valid")
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "{word} says {string}",
-        "says",
-      ))
+      new()
+      |> insert(GivenPhase, "the input {word} is valid", "valid")
+      |> try(insert(_, GivenPhase, "{word} says {string}", "says"))
       |> result.map(lookup_quotes_in_words)
       |> should
       |> be_equal(
@@ -189,72 +177,72 @@ pub fn tests() {
     }),
 
     it("tokenize_step_text does not split a word at digits", fn() {
-      step_trie.tokenize_step_text("price is $99.99USD for user42")
+      tokenize_step_text("price is $99.99USD for user42")
       |> should
       |> be_equal(["price", "is", "$99.99USD", "for", "user42"])
       |> or_fail_with("only spaces should split words")
     }),
 
     it("lookup captures an int value for {int}", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I have {int} items", "handler")
-      |> result.map(step_trie.lookup(_, GivenPhase, "I have 42 items"))
+      new()
+      |> insert(GivenPhase, "I have {int} items", "handler")
+      |> result.map(lookup(_, GivenPhase, "I have 42 items"))
       |> should
       |> be_equal(Ok(Some(StepMatch("handler", [CapturedInt(42)]))))
       |> or_fail_with("expected int step match with CapturedInt(42)")
     }),
 
     it("lookup captures a float value for ${float}", fn() {
-      step_trie.new()
-      |> step_trie.insert(ThenPhase, "the total is ${float}", "money")
-      |> result.map(step_trie.lookup(_, ThenPhase, "the total is $19.99"))
+      new()
+      |> insert(ThenPhase, "the total is ${float}", "money")
+      |> result.map(lookup(_, ThenPhase, "the total is $19.99"))
       |> should
       |> be_equal(Ok(Some(StepMatch("money", [CapturedFloat(19.99)]))))
       |> or_fail_with("expected float step match with CapturedFloat(19.99)")
     }),
 
     it("lookup matches {word} against a word that holds digits", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the user is {word}", "user")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the user is user42"))
+      new()
+      |> insert(GivenPhase, "the user is {word}", "user")
+      |> result.map(lookup(_, GivenPhase, "the user is user42"))
       |> should
       |> be_equal(Ok(Some(StepMatch("user", [CapturedWord("user42")]))))
       |> or_fail_with("{word} should capture user42")
     }),
 
     it("lookup matches a literal pattern that mixes digits and letters", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I enable 2FA", "two_factor")
-      |> result.map(step_trie.lookup(_, GivenPhase, "I enable 2FA"))
+      new()
+      |> insert(GivenPhase, "I enable 2FA", "two_factor")
+      |> result.map(lookup(_, GivenPhase, "I enable 2FA"))
       |> should
       |> be_equal(Ok(Some(StepMatch("two_factor", []))))
       |> or_fail_with("a literal pattern should match its own text")
     }),
 
     it("lookup matches a literal pattern that holds a quoted run", fn() {
-      step_trie.new()
-      |> step_trie.insert(WhenPhase, "I click \"Save changes\"", "save")
-      |> result.map(step_trie.lookup(_, WhenPhase, "I click \"Save changes\""))
+      new()
+      |> insert(WhenPhase, "I click \"Save changes\"", "save")
+      |> result.map(lookup(_, WhenPhase, "I click \"Save changes\""))
       |> should
       |> be_equal(Ok(Some(StepMatch("save", []))))
       |> or_fail_with("a literal pattern should match its own text")
     }),
 
     it("lookup tries a placeholder when a literal branch does not match", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I have {int} items", "count")
-      |> result.try(step_trie.insert(_, GivenPhase, "I have 5 apples", "apples"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
+      new()
+      |> insert(GivenPhase, "I have {int} items", "count")
+      |> try(insert(_, GivenPhase, "I have 5 apples", "apples"))
+      |> result.map(lookup(_, GivenPhase, "I have 5 items"))
       |> should
       |> be_equal(Ok(Some(StepMatch("count", [CapturedInt(5)]))))
       |> or_fail_with("the {int} pattern should match after the literal fails")
     }),
 
     it("lookup tries {} when a {word} branch does not match", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I see {word} here", "word")
-      |> result.try(step_trie.insert(_, GivenPhase, "I see {} there", "any"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I see thing there"))
+      new()
+      |> insert(GivenPhase, "I see {word} here", "word")
+      |> try(insert(_, GivenPhase, "I see {} there", "any"))
+      |> result.map(lookup(_, GivenPhase, "I see thing there"))
       |> should
       |> be_equal(Ok(Some(StepMatch("any", [CapturedWord("thing")]))))
       |> or_fail_with("the {} pattern should match after {word} fails")
@@ -263,10 +251,10 @@ pub fn tests() {
     it(
       "lookup tries a placeholder when the literal branch has no handler for the phase",
       fn() {
-        step_trie.new()
-        |> step_trie.insert(GivenPhase, "a b", "literal")
-        |> result.try(step_trie.insert(_, ThenPhase, "a {word}", "word"))
-        |> result.map(step_trie.lookup(_, ThenPhase, "a b"))
+        new()
+        |> insert(GivenPhase, "a b", "literal")
+        |> try(insert(_, ThenPhase, "a {word}", "word"))
+        |> result.map(lookup(_, ThenPhase, "a b"))
         |> should
         |> be_equal(Ok(Some(StepMatch("word", [CapturedWord("b")]))))
         |> or_fail_with("the Then pattern should match")
@@ -274,94 +262,84 @@ pub fn tests() {
     ),
 
     it("lookup prefers a literal word to a placeholder when both match", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I have {int} items", "count")
-      |> result.try(step_trie.insert(_, GivenPhase, "I have 5 items", "five"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
+      new()
+      |> insert(GivenPhase, "I have {int} items", "count")
+      |> try(insert(_, GivenPhase, "I have 5 items", "five"))
+      |> result.map(lookup(_, GivenPhase, "I have 5 items"))
       |> should
       |> be_equal(Ok(Some(StepMatch("five", []))))
       |> or_fail_with("the literal pattern should win")
     }),
 
     it("lookup prefers {int} to {word} when both match", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I have {word} items", "word")
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "I have {int} items",
-        "count",
-      ))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I have 5 items"))
+      new()
+      |> insert(GivenPhase, "I have {word} items", "word")
+      |> try(insert(_, GivenPhase, "I have {int} items", "count"))
+      |> result.map(lookup(_, GivenPhase, "I have 5 items"))
       |> should
       |> be_equal(Ok(Some(StepMatch("count", [CapturedInt(5)]))))
       |> or_fail_with("the {int} pattern should win")
     }),
 
     it("lookup returns None for unmatched steps", fn() {
-      let trie = step_trie.new()
-      step_trie.lookup(trie, GivenPhase, "I have 1 item")
+      let trie = new()
+      lookup(trie, GivenPhase, "I have 1 item")
       |> should
       |> be_equal(None)
       |> or_fail_with("empty trie should not match")
     }),
 
     it("lookup captures any word for a {} placeholder", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I see {} here", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "I see thing here"))
+      new()
+      |> insert(GivenPhase, "I see {} here", "h")
+      |> result.map(lookup(_, GivenPhase, "I see thing here"))
       |> should
       |> be_equal(Ok(Some(StepMatch("h", [CapturedWord("thing")]))))
       |> or_fail_with("{} should capture the word")
     }),
 
     it("lookup finds the second of two patterns with a shared prefix", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "a b", "h1")
-      |> result.try(step_trie.insert(_, GivenPhase, "a c", "h2"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "a c"))
+      new()
+      |> insert(GivenPhase, "a b", "h1")
+      |> try(insert(_, GivenPhase, "a c", "h2"))
+      |> result.map(lookup(_, GivenPhase, "a c"))
       |> should
       |> be_equal(Ok(Some(StepMatch("h2", []))))
       |> or_fail_with("the second pattern should match")
     }),
 
     it("lookup returns None for text that is only a pattern prefix", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "a b", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "a"))
+      new()
+      |> insert(GivenPhase, "a b", "h")
+      |> result.map(lookup(_, GivenPhase, "a"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("a prefix has no handler")
     }),
 
     it("lookup does not match a handler of another phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "a b", "h")
-      |> result.map(step_trie.lookup(_, WhenPhase, "a b"))
+      new()
+      |> insert(GivenPhase, "a b", "h")
+      |> result.map(lookup(_, WhenPhase, "a b"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("a Given handler should not match a When step")
     }),
 
     it("lookup finds the handler of the phase it is given", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "a b", "given")
-      |> result.try(step_trie.insert(_, ThenPhase, "a b", "then"))
-      |> result.map(step_trie.lookup(_, ThenPhase, "a b"))
+      new()
+      |> insert(GivenPhase, "a b", "given")
+      |> try(insert(_, ThenPhase, "a b", "then"))
+      |> result.map(lookup(_, ThenPhase, "a b"))
       |> should
       |> be_equal(Ok(Some(StepMatch("then", []))))
       |> or_fail_with("the Then handler should match a Then step")
     }),
 
     it("insert rejects a pattern defined twice in one phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(WhenPhase, "I add {int} items", "first")
-      |> result.try(step_trie.insert(
-        _,
-        WhenPhase,
-        "I add {int} items",
-        "second",
-      ))
+      new()
+      |> insert(WhenPhase, "I add {int} items", "first")
+      |> try(insert(_, WhenPhase, "I add {int} items", "second"))
       |> should
       |> be_equal(Error(
         "Duplicate step definition: When \"I add {int} items\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -370,9 +348,9 @@ pub fn tests() {
     }),
 
     it("insert rejects a {float} placeholder defined twice in one phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(ThenPhase, "{float}", "first")
-      |> result.try(step_trie.insert(_, ThenPhase, "{float}", "second"))
+      new()
+      |> insert(ThenPhase, "{float}", "first")
+      |> try(insert(_, ThenPhase, "{float}", "second"))
       |> should
       |> be_equal(Error(
         "Duplicate step definition: Then \"{float}\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -381,9 +359,9 @@ pub fn tests() {
     }),
 
     it("insert rejects a {string} placeholder defined twice in one phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(ThenPhase, "{string}", "first")
-      |> result.try(step_trie.insert(_, ThenPhase, "{string}", "second"))
+      new()
+      |> insert(ThenPhase, "{string}", "first")
+      |> try(insert(_, ThenPhase, "{string}", "second"))
       |> should
       |> be_equal(Error(
         "Duplicate step definition: Then \"{string}\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -392,9 +370,9 @@ pub fn tests() {
     }),
 
     it("insert rejects a {word} placeholder defined twice in one phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(ThenPhase, "{word}", "first")
-      |> result.try(step_trie.insert(_, ThenPhase, "{word}", "second"))
+      new()
+      |> insert(ThenPhase, "{word}", "first")
+      |> try(insert(_, ThenPhase, "{word}", "second"))
       |> should
       |> be_equal(Error(
         "Duplicate step definition: Then \"{word}\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -403,9 +381,9 @@ pub fn tests() {
     }),
 
     it("insert rejects a {} placeholder defined twice in one phase", fn() {
-      step_trie.new()
-      |> step_trie.insert(ThenPhase, "{}", "first")
-      |> result.try(step_trie.insert(_, ThenPhase, "{}", "second"))
+      new()
+      |> insert(ThenPhase, "{}", "first")
+      |> try(insert(_, ThenPhase, "{}", "second"))
       |> should
       |> be_equal(Error(
         "Duplicate step definition: Then \"{}\" is already defined. Each pattern can have one definition for each of Given, When and Then.",
@@ -414,51 +392,51 @@ pub fn tests() {
     }),
 
     it("tokenize_step_text ignores repeated spaces", fn() {
-      step_trie.tokenize_step_text("a  b")
+      tokenize_step_text("a  b")
       |> should
       |> be_equal(["a", "b"])
       |> or_fail_with("two spaces should not make an empty token")
     }),
 
     it("lookup captures a negative int between literal text", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the range is a{int}b", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the range is a-5b"))
+      new()
+      |> insert(GivenPhase, "the range is a{int}b", "h")
+      |> result.map(lookup(_, GivenPhase, "the range is a-5b"))
       |> should
       |> be_equal(Ok(Some(StepMatch("h", [CapturedInt(-5)]))))
       |> or_fail_with("{int} should capture -5")
     }),
 
     it("lookup captures an int before a suffix", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the rate is {int}%", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the rate is 10%"))
+      new()
+      |> insert(GivenPhase, "the rate is {int}%", "h")
+      |> result.map(lookup(_, GivenPhase, "the rate is 10%"))
       |> should
       |> be_equal(Ok(Some(StepMatch("h", [CapturedInt(10)]))))
       |> or_fail_with("{int}% should capture 10")
     }),
 
     it("lookup needs a space in the text where the pattern has one", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the price is $ {float}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the price is $19.99"))
+      new()
+      |> insert(GivenPhase, "the price is $ {float}", "h")
+      |> result.map(lookup(_, GivenPhase, "the price is $19.99"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("$ {float} should not match $19.99")
     }),
 
     it("lookup does not match {float} against a number with two points", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "version {float}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "version 1.2.3"))
+      new()
+      |> insert(GivenPhase, "version {float}", "h")
+      |> result.map(lookup(_, GivenPhase, "version 1.2.3"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("1.2.3 is not a float")
     }),
 
     it("lookup does not match {float} against a number with a comma", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "total {float}", "h")
+      new()
+      |> insert(GivenPhase, "total {float}", "h")
       |> result.map(lookup_comma_numbers)
       |> should
       |> be_equal(Ok([None, None]))
@@ -466,76 +444,72 @@ pub fn tests() {
     }),
 
     it("lookup does not match {int} against a number with a comma", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "total {int}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "total 1,000"))
+      new()
+      |> insert(GivenPhase, "total {int}", "h")
+      |> result.map(lookup(_, GivenPhase, "total 1,000"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("1,000 is not an int")
     }),
 
     it("lookup captures a quoted string without its quotes", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the message is {string}", "h")
-      |> result.map(step_trie.lookup(
-        _,
-        GivenPhase,
-        "the message is \"hello world\"",
-      ))
+      new()
+      |> insert(GivenPhase, "the message is {string}", "h")
+      |> result.map(lookup(_, GivenPhase, "the message is \"hello world\""))
       |> should
       |> be_equal(Ok(Some(StepMatch("h", [CapturedString("hello world")]))))
       |> or_fail_with("{string} should capture hello world")
     }),
 
     it("lookup captures an empty quoted string", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the message is {string}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the message is \"\""))
+      new()
+      |> insert(GivenPhase, "the message is {string}", "h")
+      |> result.map(lookup(_, GivenPhase, "the message is \"\""))
       |> should
       |> be_equal(Ok(Some(StepMatch("h", [CapturedString("")]))))
       |> or_fail_with("{string} should capture an empty string")
     }),
 
     it("lookup does not match {string} against text with a quote inside", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the message is {string}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the message is \"a\"b\""))
+      new()
+      |> insert(GivenPhase, "the message is {string}", "h")
+      |> result.map(lookup(_, GivenPhase, "the message is \"a\"b\""))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("a string has no quote inside")
     }),
 
     it("lookup does not match {string} against one quote", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the message is {string}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the message is \""))
+      new()
+      |> insert(GivenPhase, "the message is {string}", "h")
+      |> result.map(lookup(_, GivenPhase, "the message is \""))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("one quote is not a string")
     }),
 
     it("lookup does not match {string} against unquoted text", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the message is {string}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the message is hello"))
+      new()
+      |> insert(GivenPhase, "the message is {string}", "h")
+      |> result.map(lookup(_, GivenPhase, "the message is hello"))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("hello is not a string")
     }),
 
     it("lookup does not match {word} against a quoted run with a space", fn() {
-      step_trie.new()
-      |> step_trie.insert(WhenPhase, "I click {word}", "h")
-      |> result.map(step_trie.lookup(_, WhenPhase, "I click \"Save changes\""))
+      new()
+      |> insert(WhenPhase, "I click {word}", "h")
+      |> result.map(lookup(_, WhenPhase, "I click \"Save changes\""))
       |> should
       |> be_equal(Ok(None))
       |> or_fail_with("{word} has no space")
     }),
 
     it("lookup matches {} against a quoted run with a space", fn() {
-      step_trie.new()
-      |> step_trie.insert(WhenPhase, "I click {}", "h")
-      |> result.map(step_trie.lookup(_, WhenPhase, "I click \"Save changes\""))
+      new()
+      |> insert(WhenPhase, "I click {}", "h")
+      |> result.map(lookup(_, WhenPhase, "I click \"Save changes\""))
       |> should
       |> be_equal(
         Ok(
@@ -550,9 +524,9 @@ pub fn tests() {
     }),
 
     it("lookup gives a placeholder the longest text that still matches", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the path is {word}-{word}", "h")
-      |> result.map(step_trie.lookup(_, GivenPhase, "the path is a-b-c"))
+      new()
+      |> insert(GivenPhase, "the path is {word}-{word}", "h")
+      |> result.map(lookup(_, GivenPhase, "the path is a-b-c"))
       |> should
       |> be_equal(
         Ok(
@@ -568,57 +542,42 @@ pub fn tests() {
     }),
 
     it("lookup prefers a word with more segments", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the rate is {word}", "word")
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "the rate is {int}%",
-        "percent",
-      ))
-      |> result.map(step_trie.lookup(_, GivenPhase, "the rate is 10%"))
+      new()
+      |> insert(GivenPhase, "the rate is {word}", "word")
+      |> try(insert(_, GivenPhase, "the rate is {int}%", "percent"))
+      |> result.map(lookup(_, GivenPhase, "the rate is 10%"))
       |> should
       |> be_equal(Ok(Some(StepMatch("percent", [CapturedInt(10)]))))
       |> or_fail_with("{int}% should win over {word}")
     }),
 
     it("lookup prefers literal text to a placeholder in the same place", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the code is {word}x", "word")
-      |> result.try(step_trie.insert(_, GivenPhase, "the code is a{word}", "a"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "the code is abx"))
+      new()
+      |> insert(GivenPhase, "the code is {word}x", "word")
+      |> try(insert(_, GivenPhase, "the code is a{word}", "a"))
+      |> result.map(lookup(_, GivenPhase, "the code is abx"))
       |> should
       |> be_equal(Ok(Some(StepMatch("a", [CapturedWord("bx")]))))
       |> or_fail_with("a{word} should win over {word}x")
     }),
 
     it("lookup prefers longer literal text in the same place", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "the code is a{word}", "a")
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "the code is ab{word}",
-        "ab",
-      ))
-      |> result.try(step_trie.insert(
-        _,
-        GivenPhase,
-        "the code is ac{word}",
-        "ac",
-      ))
-      |> result.map(step_trie.lookup(_, GivenPhase, "the code is abc"))
+      new()
+      |> insert(GivenPhase, "the code is a{word}", "a")
+      |> try(insert(_, GivenPhase, "the code is ab{word}", "ab"))
+      |> try(insert(_, GivenPhase, "the code is ac{word}", "ac"))
+      |> result.map(lookup(_, GivenPhase, "the code is abc"))
       |> should
       |> be_equal(Ok(Some(StepMatch("ab", [CapturedWord("c")]))))
       |> or_fail_with("ab{word} should win over a{word}")
     }),
 
     it("lookup prefers {string} to {}", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I see {}", "any")
-      |> result.try(step_trie.insert(_, GivenPhase, "I see {float}", "float"))
-      |> result.try(step_trie.insert(_, GivenPhase, "I see {string}", "string"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I see \"x\""))
+      new()
+      |> insert(GivenPhase, "I see {}", "any")
+      |> try(insert(_, GivenPhase, "I see {float}", "float"))
+      |> try(insert(_, GivenPhase, "I see {string}", "string"))
+      |> result.map(lookup(_, GivenPhase, "I see \"x\""))
       |> should
       |> be_equal(Ok(Some(StepMatch("string", [CapturedString("x")]))))
       |> or_fail_with("{string} should win over {}")
@@ -676,10 +635,10 @@ pub fn tests() {
     }),
 
     it("lookup matches {float} with text around it", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "pay ${float}USD", "usd")
-      |> result.try(step_trie.insert(_, GivenPhase, "rate {float}%", "rate"))
-      |> result.try(step_trie.insert(_, GivenPhase, "it costs {float}.", "cost"))
+      new()
+      |> insert(GivenPhase, "pay ${float}USD", "usd")
+      |> try(insert(_, GivenPhase, "rate {float}%", "rate"))
+      |> try(insert(_, GivenPhase, "it costs {float}.", "cost"))
       |> result.map(lookup_floats_with_text)
       |> should
       |> be_equal(
@@ -693,31 +652,31 @@ pub fn tests() {
     }),
 
     it("lookup prefers {float} to {word} and {} for a whole number", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "total {word}", "word")
-      |> result.try(step_trie.insert(_, GivenPhase, "total {}", "any"))
-      |> result.try(step_trie.insert(_, GivenPhase, "total {float}", "float"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "total 20"))
+      new()
+      |> insert(GivenPhase, "total {word}", "word")
+      |> try(insert(_, GivenPhase, "total {}", "any"))
+      |> try(insert(_, GivenPhase, "total {float}", "float"))
+      |> result.map(lookup(_, GivenPhase, "total 20"))
       |> should
       |> be_equal(Ok(Some(StepMatch("float", [CapturedFloat(20.0)]))))
       |> or_fail_with("{float} should win over {word} and {}")
     }),
 
     it("lookup still prefers {int} to {float} for a whole number", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "total {float}", "float")
-      |> result.try(step_trie.insert(_, GivenPhase, "total {int}", "int"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "total 20"))
+      new()
+      |> insert(GivenPhase, "total {float}", "float")
+      |> try(insert(_, GivenPhase, "total {int}", "int"))
+      |> result.map(lookup(_, GivenPhase, "total 20"))
       |> should
       |> be_equal(Ok(Some(StepMatch("int", [CapturedInt(20)]))))
       |> or_fail_with("{int} should win over {float}")
     }),
 
     it("lookup prefers {float} to {}", fn() {
-      step_trie.new()
-      |> step_trie.insert(GivenPhase, "I see {}", "any")
-      |> result.try(step_trie.insert(_, GivenPhase, "I see {float}", "float"))
-      |> result.map(step_trie.lookup(_, GivenPhase, "I see 1.5"))
+      new()
+      |> insert(GivenPhase, "I see {}", "any")
+      |> try(insert(_, GivenPhase, "I see {float}", "float"))
+      |> result.map(lookup(_, GivenPhase, "I see 1.5"))
       |> should
       |> be_equal(Ok(Some(StepMatch("float", [CapturedFloat(1.5)]))))
       |> or_fail_with("{float} should win over {}")
@@ -726,45 +685,43 @@ pub fn tests() {
 }
 
 fn lookup_comma_numbers(
-  trie: step_trie.StepTrie(String),
-) -> List(option.Option(StepMatch(String))) {
+  trie: StepTrie(String),
+) -> List(Option(StepMatch(String))) {
   [
-    step_trie.lookup(trie, GivenPhase, "total 1,000"),
-    step_trie.lookup(trie, GivenPhase, "total 1,5"),
+    lookup(trie, GivenPhase, "total 1,000"),
+    lookup(trie, GivenPhase, "total 1,5"),
   ]
 }
 
 fn lookup_quotes_before_punctuation(
-  trie: step_trie.StepTrie(String),
-) -> List(option.Option(StepMatch(String))) {
+  trie: StepTrie(String),
+) -> List(Option(StepMatch(String))) {
   [
-    step_trie.lookup(trie, GivenPhase, "I add \"apple\", \"banana\""),
-    step_trie.lookup(trie, GivenPhase, "call (\"hello world\")"),
-    step_trie.lookup(trie, GivenPhase, "the page is \"Home\"."),
+    lookup(trie, GivenPhase, "I add \"apple\", \"banana\""),
+    lookup(trie, GivenPhase, "call (\"hello world\")"),
+    lookup(trie, GivenPhase, "the page is \"Home\"."),
   ]
 }
 
 fn lookup_quotes_in_words(
-  trie: step_trie.StepTrie(String),
-) -> List(option.Option(StepMatch(String))) {
+  trie: StepTrie(String),
+) -> List(Option(StepMatch(String))) {
   [
-    step_trie.lookup(trie, GivenPhase, "the input 5\" is valid"),
-    step_trie.lookup(trie, GivenPhase, "O\"Brien says \"hi\""),
+    lookup(trie, GivenPhase, "the input 5\" is valid"),
+    lookup(trie, GivenPhase, "O\"Brien says \"hi\""),
   ]
 }
 
 /// The float that `n {float}` captures from `n <text>`, or `None`.
-fn float_capture(text: String) -> Result(option.Option(Float), Nil) {
-  step_trie.new()
-  |> step_trie.insert(GivenPhase, "n {float}", "n")
-  |> result.replace_error(Nil)
-  |> result.map(step_trie.lookup(_, GivenPhase, "n " <> text))
+fn float_capture(text: String) -> Result(Option(Float), Nil) {
+  new()
+  |> insert(GivenPhase, "n {float}", "n")
+  |> replace_error(Nil)
+  |> result.map(lookup(_, GivenPhase, "n " <> text))
   |> result.map(captured_float)
 }
 
-fn captured_float(
-  found: option.Option(StepMatch(String)),
-) -> option.Option(Float) {
+fn captured_float(found: Option(StepMatch(String))) -> Option(Float) {
   case found {
     Some(StepMatch(_, [CapturedFloat(value)])) -> Some(value)
     _ -> None
@@ -772,11 +729,11 @@ fn captured_float(
 }
 
 fn lookup_floats_with_text(
-  trie: step_trie.StepTrie(String),
-) -> List(option.Option(StepMatch(String))) {
+  trie: StepTrie(String),
+) -> List(Option(StepMatch(String))) {
   [
-    step_trie.lookup(trie, GivenPhase, "pay $20USD"),
-    step_trie.lookup(trie, GivenPhase, "rate 50%"),
-    step_trie.lookup(trie, GivenPhase, "it costs 20."),
+    lookup(trie, GivenPhase, "pay $20USD"),
+    lookup(trie, GivenPhase, "rate 50%"),
+    lookup(trie, GivenPhase, "it costs 20."),
   ]
 }

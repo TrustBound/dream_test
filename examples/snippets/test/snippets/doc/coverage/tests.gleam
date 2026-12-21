@@ -826,26 +826,6 @@ pub fn tests() {
   ])
 }
 
-/// The lines of a file where the first `hit` lines ran once and the rest
-/// did not run.
-fn lines_with_hits(hit hit: Int, total total: Int) -> List(LineCoverage) {
-  range(from: total, to: 0, with: [], run: fn(lines, line) {
-    [LineCoverage(line: line, calls: calls_of(line, hit)), ..lines]
-  })
-}
-
-fn calls_of(line: Int, hit: Int) -> Int {
-  case line <= hit {
-    True -> 1
-    False -> 0
-  }
-}
-
-/// `module_ignore_markers.convert_legacy`, called through its Erlang name.
-/// It is deprecated, so a Gleam call gives a compiler warning.
-@external(erlang, "snippets@doc@coverage@module_ignore_markers", "convert_legacy")
-fn convert_legacy_without_warning(record: String) -> String
-
 /// The coverage table of the snippets project when no line ran, with the
 /// missing lines.
 const missing_lines_table =
@@ -948,6 +928,26 @@ pub fn measure_my_tests_and_print_the_result() -> Nil {
   println("Tests passed: " <> bool.to_string(tests_passed))
   each(files(coverage_report), print_file_lines)
 }
+
+/// The lines of a file where the first `hit` lines ran once and the rest
+/// did not run.
+fn lines_with_hits(hit hit: Int, total total: Int) -> List(LineCoverage) {
+  range(from: total, to: 0, with: [], run: fn(lines, line) {
+    [LineCoverage(line: line, calls: calls_of(line, hit)), ..lines]
+  })
+}
+
+fn calls_of(line: Int, hit: Int) -> Int {
+  case line <= hit {
+    True -> 1
+    False -> 0
+  }
+}
+
+/// `module_ignore_markers.convert_legacy`, called through its Erlang name.
+/// It is deprecated, so a Gleam call gives a compiler warning.
+@external(erlang, "snippets@doc@coverage@module_ignore_markers", "convert_legacy")
+fn convert_legacy_without_warning(record: String) -> String
 
 fn print_file_lines(file_coverage: FileCoverage) -> Nil {
   println(

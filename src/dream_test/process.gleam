@@ -19,7 +19,7 @@
 //// ## Example
 //// Use this inside an `it` block.
 ////
-//// ### Count with a counter actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+//// ### Count with a counter actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ////
 //// ```gleam
 //// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -38,10 +38,10 @@
 //// }
 //// ```
 
-import dream_test/timing
-import gleam/erlang/process.{type Subject}
-import gleam/int
-import gleam/otp/actor
+import dream_test/timing.{now_ms}
+import gleam/erlang/process.{type Subject, send, sleep}
+import gleam/int.{max, min, random}
+import gleam/otp/actor.{type Next, call, continue, new, on_message, start}
 
 /// Messages for the built-in counter actor.
 ///
@@ -51,7 +51,7 @@ import gleam/otp/actor
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Send messages to the counter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/counter_message.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Send messages to the counter <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/counter_message.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -92,7 +92,7 @@ pub type CounterMessage {
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Start a counter and increment it <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a counter and increment it <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -128,7 +128,7 @@ pub fn start_counter() -> Subject(CounterMessage) {
 /// ## Example
 /// Use this inside an `it` block.
 ///
-/// ### Start a counter at ten <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a counter at ten <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -148,9 +148,9 @@ pub fn start_counter() -> Subject(CounterMessage) {
 ///
 pub fn start_counter_with(initial initial: Int) -> Subject(CounterMessage) {
   let assert Ok(started) =
-    actor.new(initial)
-    |> actor.on_message(handle_counter_message)
-    |> actor.start
+    new(initial)
+    |> on_message(handle_counter_message)
+    |> start
 
   started.data
 }
@@ -158,14 +158,14 @@ pub fn start_counter_with(initial initial: Int) -> Subject(CounterMessage) {
 fn handle_counter_message(
   state: Int,
   message: CounterMessage,
-) -> actor.Next(Int, CounterMessage) {
+) -> Next(Int, CounterMessage) {
   case message {
-    Increment -> actor.continue(state + 1)
-    Decrement -> actor.continue(state - 1)
-    SetCount(value) -> actor.continue(value)
+    Increment -> continue(state + 1)
+    Decrement -> continue(state - 1)
+    SetCount(value) -> continue(value)
     GetCount(reply_to) -> {
-      process.send(reply_to, state)
-      actor.continue(state)
+      send(reply_to, state)
+      continue(state)
     }
   }
 }
@@ -186,7 +186,7 @@ fn handle_counter_message(
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Read the count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/get_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/get_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -205,7 +205,7 @@ fn handle_counter_message(
 /// ```
 ///
 pub fn get_count(counter counter: Subject(CounterMessage)) -> Int {
-  actor.call(counter, waiting: 1000, sending: GetCount)
+  call(counter, waiting: 1000, sending: GetCount)
 }
 
 /// Increment a counter by 1.
@@ -224,7 +224,7 @@ pub fn get_count(counter counter: Subject(CounterMessage)) -> Int {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Increment a counter twice <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Increment a counter twice <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -244,7 +244,7 @@ pub fn get_count(counter counter: Subject(CounterMessage)) -> Int {
 /// ```
 ///
 pub fn increment(counter counter: Subject(CounterMessage)) -> Nil {
-  process.send(counter, Increment)
+  send(counter, Increment)
 }
 
 /// Decrement a counter by 1.
@@ -263,7 +263,7 @@ pub fn increment(counter counter: Subject(CounterMessage)) -> Nil {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Decrement a counter <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Decrement a counter <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_counter_with.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -282,7 +282,7 @@ pub fn increment(counter counter: Subject(CounterMessage)) -> Nil {
 /// ```
 ///
 pub fn decrement(counter counter: Subject(CounterMessage)) -> Nil {
-  process.send(counter, Decrement)
+  send(counter, Decrement)
 }
 
 /// Set a counter to a specific value.
@@ -302,7 +302,7 @@ pub fn decrement(counter counter: Subject(CounterMessage)) -> Nil {
 ///
 /// Use this inside an `it` block.
 ///
-/// ### Set the count <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/set_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Set the count <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/set_count.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -324,7 +324,7 @@ pub fn set_count(
   counter counter: Subject(CounterMessage),
   value value: Int,
 ) -> Nil {
-  process.send(counter, SetCount(value))
+  send(counter, SetCount(value))
 }
 
 /// Port selection strategies for test servers.
@@ -338,7 +338,7 @@ pub fn set_count(
 ///
 /// Use this anywhere you need a port selection value.
 ///
-/// ### Make a fixed port selection <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/port_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Make a fixed port selection <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/port_selection.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -373,7 +373,7 @@ pub type PortSelection {
 ///
 /// Use this in test setup, before starting a server.
 ///
-/// ### Get a port in the safe range <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/unique_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Get a port in the safe range <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/unique_port.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_between, or_fail_with, should}
@@ -391,7 +391,7 @@ pub type PortSelection {
 pub fn unique_port() -> Int {
   let base = 10_000
   let range = 50_000
-  base + int.random(range)
+  base + random(range)
 }
 
 /// Start a generic actor with custom state and message handler.
@@ -410,7 +410,7 @@ pub fn unique_port() -> Int {
 ///
 /// ## Example
 ///
-/// ### Start a todo list actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Start a todo list actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -453,12 +453,12 @@ pub fn unique_port() -> Int {
 ///
 pub fn start_actor(
   initial_state initial_state: state,
-  handler handler: fn(state, msg) -> actor.Next(state, msg),
+  handler handler: fn(state, msg) -> Next(state, msg),
 ) -> Subject(msg) {
   let assert Ok(started) =
-    actor.new(initial_state)
-    |> actor.on_message(handler)
-    |> actor.start
+    new(initial_state)
+    |> on_message(handler)
+    |> start
 
   started.data
 }
@@ -480,7 +480,7 @@ pub fn start_actor(
 ///
 /// ## Example
 ///
-/// ### Call the todo list actor <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Call the todo list actor <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/start_actor.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -526,7 +526,7 @@ pub fn call_actor(
   make_message make_message: fn(Subject(reply)) -> msg,
   timeout_ms timeout_ms: Int,
 ) -> reply {
-  actor.call(subject, waiting: timeout_ms, sending: make_message)
+  call(subject, waiting: timeout_ms, sending: make_message)
 }
 
 // =============================================================================
@@ -546,7 +546,7 @@ pub fn call_actor(
 ///
 /// ## Example
 ///
-/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -583,7 +583,7 @@ pub type PollConfig {
 ///
 /// ## Example
 ///
-/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the default poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/default_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -615,7 +615,7 @@ pub fn default_poll_config() -> PollConfig {
 ///
 /// ## Example
 ///
-/// ### Read the quick poll config <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/quick_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Read the quick poll config <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/quick_poll_config.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -672,7 +672,7 @@ pub type PollResult(a) {
 ///
 /// ## Example
 ///
-/// ### Wait until a check is true <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/await_ready.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Wait until a check is true <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/await_ready.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -695,11 +695,7 @@ pub fn await_ready(
   config config: PollConfig,
   check check: fn() -> Bool,
 ) -> PollResult(Bool) {
-  poll_until_true(
-    timing.now_ms() + config.timeout_ms,
-    config.interval_ms,
-    check,
-  )
+  poll_until_true(now_ms() + config.timeout_ms, config.interval_ms, check)
 }
 
 /// Wait until a function returns Ok.
@@ -724,7 +720,7 @@ pub fn await_ready(
 ///
 /// ## Example
 ///
-/// ### Wait until a check gives Ok <a href="https://github.com/TrustBound/dream_test/blob/3.1.0/examples/snippets/test/snippets/doc/process/await_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+/// ### Wait until a check gives Ok <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/process/await_some.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 ///
 /// ```gleam
 /// import dream_test/matchers.{be_equal, or_fail_with, should}
@@ -747,7 +743,7 @@ pub fn await_some(
   config config: PollConfig,
   check check: fn() -> Result(a, e),
 ) -> PollResult(a) {
-  poll_until_ok(timing.now_ms() + config.timeout_ms, config.interval_ms, check)
+  poll_until_ok(now_ms() + config.timeout_ms, config.interval_ms, check)
 }
 
 /// Check until `check` gives `True` or the monotonic clock reaches
@@ -757,7 +753,7 @@ fn poll_until_true(
   interval_ms: Int,
   check: fn() -> Bool,
 ) -> PollResult(Bool) {
-  case timing.now_ms() >= deadline_ms {
+  case now_ms() >= deadline_ms {
     True -> TimedOut
     False -> poll_check_bool(deadline_ms, interval_ms, check)
   }
@@ -784,7 +780,7 @@ fn poll_until_ok(
   interval_ms: Int,
   check: fn() -> Result(a, e),
 ) -> PollResult(a) {
-  case timing.now_ms() >= deadline_ms {
+  case now_ms() >= deadline_ms {
     True -> TimedOut
     False -> poll_check_result(deadline_ms, interval_ms, check)
   }
@@ -806,5 +802,5 @@ fn poll_check_result(
 
 /// Sleep for the interval, but not past the deadline.
 fn sleep_before_next_check(deadline_ms: Int, interval_ms: Int) -> Nil {
-  process.sleep(int.max(0, int.min(interval_ms, deadline_ms - timing.now_ms())))
+  sleep(max(0, min(interval_ms, deadline_ms - now_ms())))
 }

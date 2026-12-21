@@ -16,14 +16,6 @@ import snippets/doc/sandbox/sandbox_config.{one_second_config}
 import snippets/doc/sandbox/stop_setup_process as stop_setup_process_example
 import snippets/doc/sandbox/with_crash_reports.{debugging_config}
 
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  new([suite])
-  |> silent()
-  |> run()
-  |> report_tests
-  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: sandbox", [
     it("config_for_most_tests gives a 5 second timeout", fn() {
@@ -185,4 +177,12 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the stop_setup_process test to pass")
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  new([suite])
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }

@@ -10,6 +10,18 @@ pub type TodoMessage {
   GetAll(Subject(List(String)))
 }
 
+pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
+  let todos = start_actor([], handle_todo_message)
+
+  send(todos, Add("Write tests"))
+  send(todos, Add("Run tests"))
+
+  call_actor(todos, GetAll, 1000)
+  |> should
+  |> be_equal(["Write tests", "Run tests"])
+  |> or_fail_with("expected items to be preserved in insertion order")
+}
+
 fn handle_todo_message(
   items: List(String),
   message: TodoMessage,
@@ -21,16 +33,4 @@ fn handle_todo_message(
       continue(items)
     }
   }
-}
-
-pub fn todos_keep_insertion_order() -> Result(AssertionResult, String) {
-  let todos = start_actor([], handle_todo_message)
-
-  send(todos, Add("Write tests"))
-  send(todos, Add("Run tests"))
-
-  call_actor(todos, GetAll, 1000)
-  |> should
-  |> be_equal(["Write tests", "Run tests"])
-  |> or_fail_with("expected items to be preserved in insertion order")
 }

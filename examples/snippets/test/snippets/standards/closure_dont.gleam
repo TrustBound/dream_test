@@ -4,10 +4,6 @@
 import dream_test/matchers.{be_true, or_fail_with, should}
 import dream_test/unit.{describe, it}
 
-fn make_checker(limit) {
-  fn(value) { value < limit }
-}
-
 pub fn tests() {
   describe("STANDARDS.md rule 2, Don't: a closure", [
     it("checks a value with the captured limit", fn() {
@@ -24,4 +20,8 @@ pub fn tests() {
       |> or_fail_with("3 should be below the captured limit 5")
     }),
   ])
+}
+
+fn make_checker(limit) {
+  fn(value) { value < limit }
 }

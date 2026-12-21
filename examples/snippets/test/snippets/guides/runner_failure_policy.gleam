@@ -3,14 +3,6 @@ import dream_test/runner.{filter_tests, new, run, silent}
 import dream_test/types.{failed}
 import dream_test/unit.{after_all, describe, it}
 
-/// Every test passes, but the cleanup fails.
-fn suite_with_a_failed_cleanup() {
-  describe("Uploads", [
-    after_all(fn() { Error("could not delete the upload folder") }),
-    it("stores a file", fn() { Ok(succeed()) }),
-  ])
-}
-
 pub fn tests() {
   describe("The run report", [
     it("fails a run whose cleanup failed", fn() {
@@ -40,5 +32,13 @@ pub fn tests() {
       |> be_true()
       |> or_fail_with("a run with no test should fail")
     }),
+  ])
+}
+
+/// Every test passes, but the cleanup fails.
+fn suite_with_a_failed_cleanup() {
+  describe("Uploads", [
+    after_all(fn() { Error("could not delete the upload folder") }),
+    it("stores a file", fn() { Ok(succeed()) }),
   ])
 }

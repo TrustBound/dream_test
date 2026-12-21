@@ -2,25 +2,30 @@
 
 import dream_test/context
 import dream_test/gherkin/feature.{feature, given, scenario, then}
-import dream_test/gherkin/steps
+import dream_test/gherkin/steps.{type StepContext, get_string}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel
-import dream_test/runner
-import dream_test/types.{type Status, type TestInfo, type TestResult, Passed}
+import dream_test/parallel.{default_config}
+import dream_test/runner.{
+  add_suites, add_suites_with_config, after_each_test, before_each_test,
+  max_concurrency, run, silent,
+}
+import dream_test/types.{
+  type Status, type TestInfo, type TestResult, Passed, full_name, report_tests,
+}
 import dream_test/unit.{describe, it}
 import dream_test/unit_context
-import gleam/erlang/process.{type Subject}
-import gleam/list
+import gleam/erlang/process.{type Subject, new_subject, receive, send}
+import gleam/list.{map, reverse}
 import gleam/result
 
 pub fn tests() {
   describe("mixed suites", [
     it("runner.new runs a unit, a context and a feature suite", fn() {
       runner.new([plain_suite(), number_suite(), word_feature()])
-      |> runner.silent()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(full_name_and_status)
+      |> silent()
+      |> run()
+      |> report_tests
+      |> map(full_name_and_status)
       |> should
       |> be_equal(all_passed())
       |> or_fail_with("each suite should run with its own context")
@@ -28,27 +33,26 @@ pub fn tests() {
 
     it("add_suites adds suites with another context type", fn() {
       runner.new([plain_suite()])
-      |> runner.add_suites([number_suite()])
-      |> runner.add_suites_with_config(
-        config: parallel.default_config(),
-        suites: [word_feature()],
-      )
-      |> runner.silent()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(full_name_and_status)
+      |> add_suites([number_suite()])
+      |> add_suites_with_config(config: default_config(), suites: [
+        word_feature(),
+      ])
+      |> silent()
+      |> run()
+      |> report_tests
+      |> map(full_name_and_status)
       |> should
       |> be_equal(all_passed())
       |> or_fail_with("added suites should keep their own context")
     }),
 
     it("before_each_test gets the TestInfo of a test of each suite", fn() {
-      let names = process.new_subject()
+      let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])
-      |> runner.max_concurrency(1)
-      |> runner.before_each_test(fn(info) { send_name(names, info) })
-      |> runner.silent()
-      |> runner.run()
+      |> max_concurrency(1)
+      |> before_each_test(fn(info) { send_name(names, info) })
+      |> silent()
+      |> run()
       receive_names(names, [])
       |> should
       |> be_equal(all_names())
@@ -56,12 +60,12 @@ pub fn tests() {
     }),
 
     it("after_each_test gets the TestInfo of a test of each suite", fn() {
-      let names = process.new_subject()
+      let names = new_subject()
       runner.new([plain_suite(), number_suite(), word_feature()])
-      |> runner.max_concurrency(1)
-      |> runner.after_each_test(fn(info) { send_name(names, info) })
-      |> runner.silent()
-      |> runner.run()
+      |> max_concurrency(1)
+      |> after_each_test(fn(info) { send_name(names, info) })
+      |> silent()
+      |> run()
       receive_names(names, [])
       |> should
       |> be_equal(all_names())
@@ -100,12 +104,12 @@ fn word_feature() {
   ])
 }
 
-fn set_word(_word: String, context: steps.StepContext) {
-  steps.get_string(context.captures, 0)
+fn set_word(_word: String, context: StepContext) {
+  get_string(context.captures, 0)
 }
 
-fn check_word(word: String, context: steps.StepContext) {
-  use expected <- result.try(steps.get_string(context.captures, 0))
+fn check_word(word: String, context: StepContext) {
+  use expected <- result.try(get_string(context.captures, 0))
   word
   |> should
   |> be_equal(expected)
@@ -113,7 +117,7 @@ fn check_word(word: String, context: steps.StepContext) {
 }
 
 fn all_passed() -> List(#(List(String), Status)) {
-  list.map(all_names(), passed)
+  map(all_names(), passed)
 }
 
 fn all_names() -> List(List(String)) {
@@ -125,11 +129,11 @@ fn passed(name: List(String)) -> #(List(String), Status) {
 }
 
 fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(types.full_name(result.groups, result.name), result.status)
+  #(full_name(result.groups, result.name), result.status)
 }
 
 fn send_name(names: Subject(List(String)), info: TestInfo) {
-  process.send(names, types.full_name(info.groups, info.name))
+  send(names, full_name(info.groups, info.name))
   Ok(Nil)
 }
 
@@ -137,8 +141,8 @@ fn receive_names(
   names: Subject(List(String)),
   received_rev: List(List(String)),
 ) -> List(List(String)) {
-  case process.receive(names, 0) {
+  case receive(names, 0) {
     Ok(name) -> receive_names(names, [name, ..received_rev])
-    Error(Nil) -> list.reverse(received_rev)
+    Error(Nil) -> reverse(received_rev)
   }
 }

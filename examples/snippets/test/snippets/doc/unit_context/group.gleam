@@ -13,10 +13,6 @@ pub type Context {
   Context(counter: Int)
 }
 
-fn increment_counter(context: Context) -> Result(Context, String) {
-  Ok(Context(counter: context.counter + 1))
-}
-
 pub fn suite() -> TestSuite {
   describe("Context-aware grouping", context.value(Context(counter: 0)), [
     // This outer hook applies everywhere under this describe, including groups.
@@ -46,4 +42,8 @@ pub fn main() -> RunReport {
   |> results_reporters([bdd.new()])
   |> exit_on_failure()
   |> run()
+}
+
+fn increment_counter(context: Context) -> Result(Context, String) {
+  Ok(Context(counter: context.counter + 1))
 }

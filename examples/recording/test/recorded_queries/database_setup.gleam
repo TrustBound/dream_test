@@ -61,6 +61,15 @@ pub fn stop_database(database: Database) -> Result(Nil, String) {
   recorder.stop(database.recorder)
 }
 
+/// The text of the `RecorderError` of a query that the recorder failed,
+/// or the query error of the database.
+pub fn describe_query_error(error: QueryError) -> String {
+  case recorder.error(error) {
+    Ok(recorder_error) -> recorder.describe_error(recorder_error)
+    Error(Nil) -> inspect(error)
+  }
+}
+
 // The schema queries go through the recorder too, so playback answers
 // them from the file.
 fn create_schema(db: Connection) -> Result(Nil, String) {
@@ -73,15 +82,6 @@ fn create_schema(db: Connection) -> Result(Nil, String) {
     |> execute(db)
     |> result.map_error(describe_query_error)
   })
-}
-
-/// The text of the `RecorderError` of a query that the recorder failed,
-/// or the query error of the database.
-pub fn describe_query_error(error: QueryError) -> String {
-  case recorder.error(error) {
-    Ok(recorder_error) -> recorder.describe_error(recorder_error)
-    Error(Nil) -> inspect(error)
-  }
 }
 
 /// Runs in record mode only, before the recorder writes a result: the

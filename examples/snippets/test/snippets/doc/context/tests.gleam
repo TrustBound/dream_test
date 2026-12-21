@@ -7,14 +7,6 @@ import gleam/list.{map}
 import snippets/doc/context/setup.{server_suite}
 import snippets/doc/context/value.{cart_suite}
 
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  new([suite])
-  |> silent()
-  |> run()
-  |> report_tests
-  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: context", [
     it("value.cart_suite passes with the fixed context", fn() {
@@ -38,4 +30,12 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the server test to pass")
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  new([suite])
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }

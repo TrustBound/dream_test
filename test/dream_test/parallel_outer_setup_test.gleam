@@ -1,29 +1,47 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/parallel.{
   type OuterSetup, type ParallelConfig, type RunTreeParallelWithReporterResult,
-  ParallelConfig, SetupRunning, SetupStopped,
+  ParallelConfig, RunTreeParallelWithReporterConfig, SetupRunning, SetupStopped,
+  default_config, run_tree_parallel_with_reporter,
 }
-import dream_test/sandbox
+import dream_test/sandbox.{format_exit_reason}
 import dream_test/types.{
-  type AssertionResult, type Status, type TestResult, AssertionOk,
-  BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed,
+  type AssertionResult, type SetupHook, type Status, type TestResult, type Tree,
+  AssertionOk, BeforeAllSuitesHook, BeforeEachSuiteHook, Passed, SetupFailed,
 }
-import dream_test/unit.{describe, it}
-import gleam/erlang/process
-import gleam/list
+import dream_test/unit.{before_all, describe, group, it}
+import gleam/erlang/process.{
+  type Down, type Monitor, type Pid, type Subject, kill, new_selector,
+  new_subject, receive, select_specific_monitor, selector_receive,
+  selector_receive_forever, send, sleep_forever, spawn_unlinked,
+}
+import gleam/list.{map}
 import gleam/option.{None}
+
+/// What a test sees of the result: each test, and each outer setup.
+type Summary {
+  Summary(
+    tests: List(#(String, Status, List(#(String, String)))),
+    setups: List(#(SetupHook, SetupState)),
+  )
+}
+
+type SetupState {
+  Running
+  Stopped(reason: String, not_run: List(List(String)))
+}
 
 pub fn tests() {
   describe("dream_test/parallel outer setups", [
     it("a stopped outer setup gives SetupFailed to each test", fn() {
-      let reports = process.new_subject()
+      let reports = new_subject()
       types.tree("suite", Nil, [
-        unit.before_all(fn() {
-          process.send(reports, "before_all ran")
+        before_all(fn() {
+          send(reports, "before_all ran")
           Ok(Nil)
         }),
         it("a", passing_test),
-        unit.group("inner", [it("b", passing_test)]),
+        group("inner", [it("b", passing_test)]),
       ])
       |> run_in_setups([
         SetupStopped(
@@ -154,8 +172,7 @@ pub fn tests() {
     it(
       "a setup that stops while the tests run stops the tests not started",
       fn() {
-        let setup_process =
-          process.spawn_unlinked(fn() { process.sleep_forever() })
+        let setup_process = spawn_unlinked(fn() { sleep_forever() })
         let monitor = process.monitor(setup_process)
         types.tree("suite", Nil, [
           it("a", fn() {
@@ -195,28 +212,15 @@ pub fn tests() {
   ])
 }
 
-/// What a test sees of the result: each test, and each outer setup.
-type Summary {
-  Summary(
-    tests: List(#(String, Status, List(#(String, String)))),
-    setups: List(#(types.SetupHook, SetupState)),
-  )
-}
-
-type SetupState {
-  Running
-  Stopped(reason: String, not_run: List(List(String)))
-}
-
 fn run_in_setups(
-  tree: types.Tree(Nil),
+  tree: Tree(Nil),
   setups: List(OuterSetup),
 ) -> RunTreeParallelWithReporterResult {
-  run_with_config(tree, parallel.default_config(), setups)
+  run_with_config(tree, default_config(), setups)
 }
 
 fn run_with_concurrency_one(
-  tree: types.Tree(Nil),
+  tree: Tree(Nil),
   setups: List(OuterSetup),
 ) -> RunTreeParallelWithReporterResult {
   run_with_config(
@@ -227,29 +231,27 @@ fn run_with_concurrency_one(
 }
 
 fn run_with_config(
-  tree: types.Tree(Nil),
+  tree: Tree(Nil),
   config: ParallelConfig,
   setups: List(OuterSetup),
 ) -> RunTreeParallelWithReporterResult {
-  parallel.run_tree_parallel_with_reporter(
-    parallel.RunTreeParallelWithReporterConfig(
-      config: config,
-      tree: tree,
-      progress_reporter: None,
-      write: ignore,
-      total: 0,
-      completed: 0,
-      runner_before_each_test: [],
-      runner_after_each_test: [],
-      outer_setups: setups,
-    ),
-  )
+  run_tree_parallel_with_reporter(RunTreeParallelWithReporterConfig(
+    config: config,
+    tree: tree,
+    progress_reporter: None,
+    write: ignore,
+    total: 0,
+    completed: 0,
+    runner_before_each_test: [],
+    runner_after_each_test: [],
+    outer_setups: setups,
+  ))
 }
 
 fn summary(result: RunTreeParallelWithReporterResult) -> Summary {
   Summary(
-    tests: list.map(result.results, test_summary),
-    setups: list.map(result.outer_setups, setup_summary),
+    tests: map(result.results, test_summary),
+    setups: map(result.outer_setups, setup_summary),
   )
 }
 
@@ -259,13 +261,11 @@ fn test_summary(
   #(
     result.name,
     result.status,
-    list.map(result.failures, fn(failure) {
-      #(failure.operator, failure.message)
-    }),
+    map(result.failures, fn(failure) { #(failure.operator, failure.message) }),
   )
 }
 
-fn setup_summary(setup: OuterSetup) -> #(types.SetupHook, SetupState) {
+fn setup_summary(setup: OuterSetup) -> #(SetupHook, SetupState) {
   case setup {
     SetupRunning(setup: setup, path: _, check_setup_process: _) -> #(
       setup,
@@ -280,25 +280,25 @@ fn setup_summary(setup: OuterSetup) -> #(types.SetupHook, SetupState) {
 
 fn with_report(
   value: value,
-  reports: process.Subject(report),
+  reports: Subject(report),
 ) -> #(value, Result(report, Nil)) {
-  #(value, process.receive(reports, 0))
+  #(value, receive(reports, 0))
 }
 
 /// `Ok(Nil)` while the monitored process is alive, or `Error(reason)` with
 /// its exit reason after it stopped.
-fn check_process(monitor: process.Monitor) -> Result(Nil, String) {
+fn check_process(monitor: Monitor) -> Result(Nil, String) {
   let selector =
-    process.new_selector()
-    |> process.select_specific_monitor(monitor, down_reason)
-  case process.selector_receive(selector, 0) {
+    new_selector()
+    |> select_specific_monitor(monitor, down_reason)
+  case selector_receive(selector, 0) {
     Ok(reason) -> Error(reason)
     Error(Nil) -> Ok(Nil)
   }
 }
 
-fn down_reason(down: process.Down) -> String {
-  sandbox.format_exit_reason(down.reason)
+fn down_reason(down: Down) -> String {
+  format_exit_reason(down.reason)
 }
 
 fn passing_test() -> Result(AssertionResult, String) {
@@ -310,10 +310,10 @@ fn ignore(_text: String) -> Nil {
 }
 
 /// Kill a process and wait until it has exited.
-fn kill_and_wait(pid: process.Pid) -> Nil {
+fn kill_and_wait(pid: Pid) -> Nil {
   let monitor = process.monitor(pid)
-  process.kill(pid)
-  process.new_selector()
-  |> process.select_specific_monitor(monitor, fn(_down) { Nil })
-  |> process.selector_receive_forever
+  kill(pid)
+  new_selector()
+  |> select_specific_monitor(monitor, fn(_down) { Nil })
+  |> selector_receive_forever
 }

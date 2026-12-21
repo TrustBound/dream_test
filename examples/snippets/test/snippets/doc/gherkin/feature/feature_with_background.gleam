@@ -12,6 +12,32 @@ pub type Cart {
   Cart(server_running: Bool, items: Int)
 }
 
+pub fn shopping_cart_feature() -> TestSuite {
+  let steps =
+    steps.new(initial: Cart(server_running: False, items: 0))
+    |> steps.given("the server is running", step_server_running)
+    |> steps.given("the cart is empty", step_empty_cart)
+    |> steps.when("I add {int} items", step_add_items)
+    |> steps.then("the cart should have {int} items", step_verify_count)
+
+  let bg = background([given("the server is running")])
+
+  feature_with_background("Shopping Cart", steps, bg, [
+    scenario("Adding items", [
+      given("the cart is empty"),
+      when("I add 3 items"),
+      then("the cart should have 3 items"),
+    ])
+      |> with_tags(["smoke"]),
+    scenario("Adding more items", [
+      given("the cart is empty"),
+      when("I add 2 items"),
+      and("I add 3 items"),
+      then("the cart should have 5 items"),
+    ]),
+  ])
+}
+
 fn step_server_running(
   cart: Cart,
   _context: StepContext,
@@ -37,30 +63,4 @@ fn step_verify_count(
   |> should
   |> be_equal(expected)
   |> or_fail_with("Cart count mismatch")
-}
-
-pub fn shopping_cart_feature() -> TestSuite {
-  let steps =
-    steps.new(initial: Cart(server_running: False, items: 0))
-    |> steps.given("the server is running", step_server_running)
-    |> steps.given("the cart is empty", step_empty_cart)
-    |> steps.when("I add {int} items", step_add_items)
-    |> steps.then("the cart should have {int} items", step_verify_count)
-
-  let bg = background([given("the server is running")])
-
-  feature_with_background("Shopping Cart", steps, bg, [
-    scenario("Adding items", [
-      given("the cart is empty"),
-      when("I add 3 items"),
-      then("the cart should have 3 items"),
-    ])
-      |> with_tags(["smoke"]),
-    scenario("Adding more items", [
-      given("the cart is empty"),
-      when("I add 2 items"),
-      and("I add 3 items"),
-      then("the cart should have 5 items"),
-    ]),
-  ])
 }

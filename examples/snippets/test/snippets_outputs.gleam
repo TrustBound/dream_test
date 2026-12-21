@@ -17,7 +17,7 @@ import dream_test/types.{
   type RunReport, type TestResult, TestResult, report_hook_failures,
   report_reporter_crashes, report_tests, run_report,
 }
-import gleam/list
+import gleam/list.{map}
 import gleam/result
 import snippets_child_vm.{
   type ChildRun, replace, run_with_coverage_lock, without_progress_and_durations,
@@ -39,22 +39,14 @@ pub fn read_after_blank_line(name: String) -> Result(String, FileError) {
   |> result.map(after_blank_line)
 }
 
-fn after_blank_line(text: String) -> String {
-  "\n" <> text
-}
-
 /// The report with the duration of every test set to 0, so that a
 /// reporter gives the same text in every run.
 pub fn without_durations(report: RunReport) -> RunReport {
   run_report(
-    tests: list.map(report_tests(report), without_duration),
+    tests: map(report_tests(report), without_duration),
     hook_failures: report_hook_failures(report),
     reporter_crashes: report_reporter_crashes(report),
   )
-}
-
-fn without_duration(result: TestResult) -> TestResult {
-  TestResult(..result, duration_ms: 0)
 }
 
 /// Reads `test/outputs/<name>.txt`, with a file error as text.
@@ -95,15 +87,6 @@ pub fn child_output(
   |> result.map(status_and_stable_output)
 }
 
-fn status_and_stable_output(run: ChildRun) -> #(Int, String) {
-  #(run.status, stable_output(run.output))
-}
-
-fn stable_output(output: String) -> String {
-  without_progress_and_durations(output)
-  |> replace(" in <duration>", " in 0ms")
-}
-
 /// The exit status and the output file `test/outputs/<name>.txt` that a
 /// child VM run must give.
 pub fn expected_run(
@@ -112,10 +95,6 @@ pub fn expected_run(
 ) -> Result(#(Int, String), String) {
   expected(name)
   |> result.map(with_status(status, _))
-}
-
-fn with_status(status: Int, output: String) -> #(Int, String) {
-  #(status, output)
 }
 
 /// The JSON report of a run, pretty, with every duration set to 0, the
@@ -136,6 +115,27 @@ pub fn child_output_with_coverage(
 ) -> Result(#(Int, String, String), String) {
   run_with_coverage_lock(module, function, [])
   |> result.map(status_and_both_outputs)
+}
+
+fn after_blank_line(text: String) -> String {
+  "\n" <> text
+}
+
+fn without_duration(result: TestResult) -> TestResult {
+  TestResult(..result, duration_ms: 0)
+}
+
+fn status_and_stable_output(run: ChildRun) -> #(Int, String) {
+  #(run.status, stable_output(run.output))
+}
+
+fn stable_output(output: String) -> String {
+  without_progress_and_durations(output)
+  |> replace(" in <duration>", " in 0ms")
+}
+
+fn with_status(status: Int, output: String) -> #(Int, String) {
+  #(status, output)
 }
 
 fn status_and_both_outputs(run: ChildRun) -> #(Int, String, String) {

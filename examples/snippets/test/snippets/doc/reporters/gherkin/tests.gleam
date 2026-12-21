@@ -15,12 +15,6 @@ import snippets_child_vm.{
   ChildRun, it_runs_in_child_vm, without_progress_and_durations_in,
 }
 
-fn run_silently(suite: TestSuite) -> RunReport {
-  new([suite])
-  |> silent()
-  |> runner.run()
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: reporters/gherkin", [
     it("report_shows_the_feature_and_scenario passes", fn() {
@@ -75,4 +69,10 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the Gherkin report of the example suite")
     }),
   ])
+}
+
+fn run_silently(suite: TestSuite) -> RunReport {
+  new([suite])
+  |> silent()
+  |> runner.run()
 }

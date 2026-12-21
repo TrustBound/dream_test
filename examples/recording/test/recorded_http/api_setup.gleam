@@ -1,7 +1,9 @@
 //// The setup and the teardown of the HTTP suites: a recorder, and in
 //// record mode a mock server that stands in for the real API.
 
-import dream_http_client/client.{type ClientRequest, add_header, host, scheme}
+import dream_http_client/client.{
+  type ClientRequest, add_header, host, new, scheme,
+}
 import dream_http_client/recorder.{type Recorder}
 import dream_http_client/recording.{
   type RecordedRequest, type RecordedResponse, BlockingResponse, RecordedRequest,
@@ -53,7 +55,7 @@ pub fn start_api(
     |> recorder.start(),
   )
   let base =
-    client.new()
+    new()
     |> scheme(Http)
     |> host("localhost")
     |> client.port(port)
@@ -66,12 +68,6 @@ pub fn stop_api(api: Api) -> Result(Nil, String) {
   let stopped = recorder.stop(api.recorder)
   option.map(api.server, server.stop)
   stopped
-}
-
-// A record run against the real API needs a real token. Playback sends
-// nothing, so any text works.
-fn api_token() -> String {
-  get("WEATHER_API_TOKEN") |> unwrap("test-token")
 }
 
 /// Runs on each request before the recorder saves it or looks it up, so
@@ -98,6 +94,12 @@ pub fn drop_date(
     StreamingResponse(status:, headers:, chunks:) ->
       StreamingResponse(status:, headers: without_date(headers), chunks:)
   }
+}
+
+// A record run against the real API needs a real token. Playback sends
+// nothing, so any text works.
+fn api_token() -> String {
+  get("WEATHER_API_TOKEN") |> unwrap("test-token")
 }
 
 fn without_date(headers: List(#(String, String))) -> List(#(String, String)) {

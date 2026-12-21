@@ -1,55 +1,17 @@
-import dream_test/discover.{LoadResult, from_path, list_modules}
+import dream_test/discover.{
+  LoadResult, from_path, list_modules, load, to_suite, to_suites,
+}
 import dream_test/matchers.{be_equal, contain, have_length, or_fail_with, should}
-import dream_test/runner
+import dream_test/runner.{run, silent}
 import dream_test/suite.{type TestSuite}
 import dream_test/types.{
-  type AssertionFailure, type Status, type TestResult, AssertionFailure, Failed,
-  Passed,
+  type AssertionFailure, type Status, type TestInfo, type TestResult,
+  AssertionFailure, Failed, Passed, full_name, report_tests,
 }
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{flat_map, length, map, wrap}
 import gleam/option.{type Option, None, Some}
-import gleam/string
-
-/// The load errors of the discovery fixture `name`.
-fn load_errors(name: String) -> List(String) {
-  let LoadResult(suites: _, errors: errors) =
-    discover.new()
-    |> from_path("discovery_fixtures/" <> name <> ".gleam")
-    |> discover.load()
-  errors
-}
-
-fn suite_test_sources(suite: TestSuite) -> List(Option(String)) {
-  list.map(suite.tests(suite), test_source)
-}
-
-fn test_source(info: types.TestInfo) -> Option(String) {
-  info.source
-}
-
-/// Whether the fixture has one load error, and it starts with the text.
-fn has_one_load_error_starting_with(fixture: #(String, String)) -> Bool {
-  case load_errors(fixture.0) {
-    [error] -> string.starts_with(error, fixture.1)
-    _ -> False
-  }
-}
-
-/// The name, the status and the failure messages of a result.
-fn name_status_and_messages(
-  result: TestResult,
-) -> #(String, Status, List(String)) {
-  #(result.name, result.status, list.map(result.failures, failure_message))
-}
-
-fn failure_message(failure: AssertionFailure) -> String {
-  failure.message
-}
-
-fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
-  #(types.full_name(result.groups, result.name), result.status)
-}
+import gleam/string.{contains, starts_with}
 
 pub fn tests() {
   describe("dream_test/discover", [
@@ -106,12 +68,12 @@ pub fn tests() {
     it("to_suites fails a run whose pattern matches no module", fn() {
       discover.new()
       |> from_path("no_such_folder/**_test.gleam")
-      |> discover.to_suites()
+      |> to_suites()
       |> runner.new()
-      |> runner.silent()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(name_status_and_messages)
+      |> silent()
+      |> run()
+      |> report_tests
+      |> map(name_status_and_messages)
       |> should
       |> be_equal([
         #(
@@ -145,12 +107,12 @@ pub fn tests() {
       runner.new(
         discover.new()
         |> from_path("discovery_fixtures/context_suite.gleam")
-        |> discover.to_suites(),
+        |> to_suites(),
       )
-      |> runner.silent()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(name_status_and_messages)
+      |> silent()
+      |> run()
+      |> report_tests
+      |> map(name_status_and_messages)
       |> should
       |> be_equal([#("gets the context", Passed, [])])
       |> or_fail_with("the context suite should get the context 41")
@@ -159,8 +121,8 @@ pub fn tests() {
     it("keeps the .feature path as the source of a Gherkin suite", fn() {
       discover.new()
       |> from_path("discovery_fixtures/feature_suite.gleam")
-      |> discover.to_suites()
-      |> list.flat_map(suite_test_sources)
+      |> to_suites()
+      |> flat_map(suite_test_sources)
       |> should
       |> be_equal([Some("test/discovery_fixtures/feature_suite.feature")])
       |> or_fail_with("the source should stay the path of the .feature file")
@@ -171,12 +133,12 @@ pub fn tests() {
         discover.new()
         |> from_path("discovery_fixtures/context_suite.gleam")
         |> from_path("discovery_fixtures/hooked_suite.gleam")
-        |> discover.to_suite("all"),
+        |> to_suite("all"),
       ])
-      |> runner.silent()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(full_name_and_status)
+      |> silent()
+      |> run()
+      |> report_tests
+      |> map(full_name_and_status)
       |> should
       |> be_equal([
         #(["all", "context_suite", "gets the context"], Passed),
@@ -207,15 +169,15 @@ pub fn tests() {
       let LoadResult(suites: suites, errors: errors) =
         discover.new()
         |> from_path("discovery_fixtures/crashing_suite.gleam")
-        |> discover.load()
+        |> load()
 
       #(
-        list.length(suites),
-        list.map(errors, string.starts_with(
+        length(suites),
+        map(errors, starts_with(
           _,
           "discovery_fixtures@crashing_suite: tests() crashed: error:#{",
         )),
-        list.map(errors, string.contains(_, "crashing_suite fixture")),
+        map(errors, contains(_, "crashing_suite fixture")),
       )
       |> should
       |> be_equal(#(0, [True], [True]))
@@ -224,7 +186,7 @@ pub fn tests() {
 
     it("load reports a module whose tests function gives no suite", fn() {
       ["not_a_suite", "bad_root_tags_suite"]
-      |> list.flat_map(load_errors)
+      |> flat_map(load_errors)
       |> should
       |> be_equal([
         "discovery_fixtures@not_a_suite: tests() did not return a test suite: 42",
@@ -244,7 +206,7 @@ pub fn tests() {
           "discovery_fixtures@bad_test_info_suite: tests() did not return a test suite: {test_suite,<<\"bad_test_info_suite\">>,[{part,{place,[],none},[nil],",
         ),
       ]
-      |> list.map(has_one_load_error_starting_with)
+      |> map(has_one_load_error_starting_with)
       |> should
       |> be_equal([True, True])
       |> or_fail_with("load should name the module and the value")
@@ -253,11 +215,11 @@ pub fn tests() {
     it("to_suites adds a failing test for each load error", fn() {
       discover.new()
       |> from_path("discovery_fixtures/not_a_suite.gleam")
-      |> discover.to_suites()
+      |> to_suites()
       |> runner.new()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(summary)
+      |> run()
+      |> report_tests
+      |> map(summary)
       |> should
       |> be_equal([
         #(
@@ -282,13 +244,13 @@ pub fn tests() {
       discover.new()
       |> from_path("discovery_fixtures/hooked_suite.gleam")
       |> from_path("discovery_fixtures/not_a_suite.gleam")
-      |> discover.to_suite("all")
-      |> list.wrap()
+      |> to_suite("all")
+      |> wrap()
       |> runner.new()
-      |> runner.run()
-      |> types.report_tests
-      |> list.map(fn(result) {
-        #(types.full_name(result.groups, result.name), result.status)
+      |> run()
+      |> report_tests
+      |> map(fn(result) {
+        #(full_name(result.groups, result.name), result.status)
       })
       |> should
       |> be_equal([
@@ -308,8 +270,8 @@ pub fn tests() {
     it("gives the module as the source of tests in nested groups", fn() {
       discover.new()
       |> from_path("discovery_fixtures/hooked_suite.gleam")
-      |> discover.to_suites()
-      |> list.flat_map(suite_test_sources)
+      |> to_suites()
+      |> flat_map(suite_test_sources)
       |> should
       |> be_equal([
         Some("discovery_fixtures@hooked_suite"),
@@ -361,6 +323,46 @@ pub fn tests() {
   ])
 }
 
+/// The load errors of the discovery fixture `name`.
+fn load_errors(name: String) -> List(String) {
+  let LoadResult(suites: _, errors: errors) =
+    discover.new()
+    |> from_path("discovery_fixtures/" <> name <> ".gleam")
+    |> load()
+  errors
+}
+
+fn suite_test_sources(suite: TestSuite) -> List(Option(String)) {
+  map(suite.tests(suite), test_source)
+}
+
+fn test_source(info: TestInfo) -> Option(String) {
+  info.source
+}
+
+/// Whether the fixture has one load error, and it starts with the text.
+fn has_one_load_error_starting_with(fixture: #(String, String)) -> Bool {
+  case load_errors(fixture.0) {
+    [error] -> starts_with(error, fixture.1)
+    _ -> False
+  }
+}
+
+/// The name, the status and the failure messages of a result.
+fn name_status_and_messages(
+  result: TestResult,
+) -> #(String, Status, List(String)) {
+  #(result.name, result.status, map(result.failures, failure_message))
+}
+
+fn failure_message(failure: AssertionFailure) -> String {
+  failure.message
+}
+
+fn full_name_and_status(result: TestResult) -> #(List(String), Status) {
+  #(full_name(result.groups, result.name), result.status)
+}
+
 /// Put `directory` first in the code path, with a broken `<module>.beam`.
 @external(erlang, "dream_test_coverage_test_ffi", "add_broken_beam_first_in_path")
 fn add_broken_beam_first_in_path(directory: String, module: String) -> Nil
@@ -371,5 +373,5 @@ fn remove_from_path(directory: String) -> Nil
 fn summary(
   result: TestResult,
 ) -> #(List(String), Status, List(AssertionFailure)) {
-  #(types.full_name(result.groups, result.name), result.status, result.failures)
+  #(full_name(result.groups, result.name), result.status, result.failures)
 }

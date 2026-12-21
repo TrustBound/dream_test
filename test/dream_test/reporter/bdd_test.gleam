@@ -1,204 +1,38 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/reporters/bdd
+import dream_test/reporters/bdd.{
+  failures_only, format, format_incremental,
+  format_incremental_parts_with_test_indent, format_incremental_with_test_indent,
+  format_summary_only, render, summary_only,
+}
 import dream_test/reporters/json
-import dream_test/reporters/types as reporter_types
-import dream_test/types
+import dream_test/reporters/types.{
+  type BddOutputMode, Bdd, BddFailuresOnly, BddFull, BddReporterConfig,
+  BddSummaryOnly,
+} as _
+import dream_test/types.{
+  type AssertionFailure, type FailurePayload, type Status, type TestKind,
+  type TestResult, AssertionFailed, AssertionFailure, AssertionOk,
+  BooleanFailure, CollectionFailure, ComparisonFailure, CustomMatcherFailure,
+  EqualityFailure, Failed, GherkinScenario, OptionFailure, Passed, Pending,
+  ResultFailure, SetupFailed, Skipped, SnapshotFailure, StepFailure,
+  StringMatchFailure, TestResult, TimedOut, Unit, allow_no_tests,
+}
 import dream_test/unit.{describe, group, it}
 import fixtures/test_results.{report_of, report_with_cleanup_failure}
-import gleam/list
+import gleam/list.{first}
 import gleam/option.{None, Some}
-import gleam/string
-
-fn sample_results() -> List(types.TestResult) {
-  [
-    types.TestResult(
-      name: "t1",
-      groups: ["suite"],
-      status: types.Passed,
-      duration_ms: 1,
-      tags: [],
-      failures: [],
-      kind: types.Unit,
-    ),
-    types.TestResult(
-      name: "t2",
-      groups: ["suite"],
-      status: types.Failed,
-      duration_ms: 1,
-      tags: [],
-      failures: [
-        types.AssertionFailure(operator: "fail", message: "nope", payload: None),
-      ],
-      kind: types.Unit,
-    ),
-  ]
-}
-
-fn result_of(
-  groups: List(String),
-  name: String,
-  status: types.Status,
-  failures: List(types.AssertionFailure),
-  kind: types.TestKind,
-) -> types.TestResult {
-  types.TestResult(
-    name: name,
-    groups: groups,
-    status: status,
-    duration_ms: 0,
-    tags: [],
-    failures: failures,
-    kind: kind,
-  )
-}
-
-fn failure(
-  message: String,
-  payload: types.FailurePayload,
-) -> types.AssertionFailure {
-  types.AssertionFailure(
-    operator: "check",
-    message: message,
-    payload: Some(payload),
-  )
-}
-
-fn timeout_failure() -> types.AssertionFailure {
-  types.AssertionFailure(
-    operator: "timeout",
-    message: "too slow",
-    payload: None,
-  )
-}
-
-/// One test of each status, in one group.
-fn every_status() -> List(types.TestResult) {
-  [
-    result_of(["s"], "passes", types.Passed, [], types.Unit),
-    result_of(
-      ["s"],
-      "fails",
-      types.Failed,
-      [failure("bad", types.EqualityFailure(actual: "1", expected: "2"))],
-      types.Unit,
-    ),
-    result_of(["s"], "skips", types.Skipped, [], types.Unit),
-    result_of(["s"], "waits", types.Pending, [], types.Unit),
-    result_of(
-      ["s"],
-      "times out",
-      types.TimedOut,
-      [timeout_failure()],
-      types.Unit,
-    ),
-    result_of(
-      ["s"],
-      "has no setup",
-      types.SetupFailed,
-      [
-        types.AssertionFailure(
-          operator: "before_each",
-          message: "no db",
-          payload: None,
-        ),
-      ],
-      types.Unit,
-    ),
-  ]
-}
-
-/// One failure of each payload, with both values of every Bool.
-fn every_payload() -> List(types.AssertionFailure) {
-  [
-    failure("", types.BooleanFailure(actual: True, expected: False)),
-    failure("", types.BooleanFailure(actual: False, expected: True)),
-    failure("", types.OptionFailure(actual: "None", expected_some: True)),
-    failure("", types.OptionFailure(actual: "Some(1)", expected_some: False)),
-    failure("", types.ResultFailure(actual: "Error(1)", expected_ok: True)),
-    failure("", types.ResultFailure(actual: "Ok(1)", expected_ok: False)),
-    failure(
-      "",
-      types.CollectionFailure(
-        actual: "[1]",
-        expected: "2",
-        operation: "contain",
-      ),
-    ),
-    failure(
-      "",
-      types.ComparisonFailure(actual: "1", expected: "2", operator: "greater"),
-    ),
-    failure(
-      "",
-      types.StringMatchFailure(
-        actual: "abc",
-        pattern: "x",
-        operation: "start_with",
-      ),
-    ),
-    failure(
-      "",
-      types.SnapshotFailure(
-        actual: "new",
-        expected: "",
-        snapshot_path: "a.snap",
-        is_missing: True,
-      ),
-    ),
-    failure(
-      "",
-      types.SnapshotFailure(
-        actual: "new",
-        expected: "old",
-        snapshot_path: "b.snap",
-        is_missing: False,
-      ),
-    ),
-    failure("", types.CustomMatcherFailure(actual: "7", description: "is even")),
-  ]
-}
-
-fn config(color: Bool, mode: reporter_types.BddOutputMode) {
-  reporter_types.BddReporterConfig(color: color, mode: mode)
-}
-
-fn gherkin_results() -> List(types.TestResult) {
-  [
-    result_of(
-      ["Cart"],
-      "adds",
-      types.Passed,
-      [],
-      types.GherkinScenario(
-        scenario_id: "c1",
-        feature: Some("Cart"),
-        rule: None,
-      ),
-    ),
-    result_of(
-      ["Cart"],
-      "removes",
-      types.Failed,
-      [failure("gone", types.EqualityFailure(actual: "1", expected: "0"))],
-      types.GherkinScenario(
-        scenario_id: "c2",
-        feature: Some("Cart"),
-        rule: None,
-      ),
-    ),
-  ]
-}
+import gleam/string.{contains}
 
 pub fn tests() {
   describe("dream_test/reporters/bdd", [
     group("format", [
       it("includes test names", fn() {
-        let out = bdd.format(report_of(sample_results()))
-        case string.contains(out, "t1") && string.contains(out, "t2") {
-          True -> Ok(types.AssertionOk)
+        let out = format(report_of(sample_results()))
+        case contains(out, "t1") && contains(out, "t2") {
+          True -> Ok(AssertionOk)
           False ->
             Ok(
-              types.AssertionFailed(types.AssertionFailure(
+              AssertionFailed(AssertionFailure(
                 operator: "bdd.format",
                 message: "expected formatted output to contain test names",
                 payload: None,
@@ -209,32 +43,32 @@ pub fn tests() {
 
       it("renders a basic BDD-style report (exact)", fn() {
         let passing =
-          types.TestResult(
+          TestResult(
             name: "adds numbers",
             groups: ["Math"],
-            status: types.Passed,
+            status: Passed,
             duration_ms: 0,
             tags: [],
             failures: [],
-            kind: types.Unit,
+            kind: Unit,
           )
 
         let failure =
-          types.AssertionFailure(
+          AssertionFailure(
             operator: "equal",
             message: "1 + 2 should equal 3",
-            payload: Some(types.EqualityFailure(actual: "4", expected: "3")),
+            payload: Some(EqualityFailure(actual: "4", expected: "3")),
           )
 
         let failing =
-          types.TestResult(
+          TestResult(
             name: "adds numbers incorrectly",
             groups: ["Math"],
-            status: types.Failed,
+            status: Failed,
             duration_ms: 0,
             tags: [],
             failures: [failure],
-            kind: types.Unit,
+            kind: Unit,
           )
 
         let results = [passing, failing]
@@ -251,7 +85,7 @@ pub fn tests() {
           <> "\n"
           <> "Summary: 2 run, 1 failed, 1 passed in 0ms\n"
 
-        bdd.format(report_of(results))
+        format(report_of(results))
         |> should
         |> be_equal(expected)
         |> or_fail_with("bdd.format should render a basic BDD-style report")
@@ -267,14 +101,14 @@ pub fn tests() {
       }),
 
       it("summary_only leaves a JSON reporter as it is", fn() {
-        bdd.summary_only(json.new())
+        summary_only(json.new())
         |> should
         |> be_equal(json.new())
         |> or_fail_with("summary_only should change only a BDD reporter")
       }),
 
       it("failures_only leaves a JSON reporter as it is", fn() {
-        bdd.failures_only(json.new())
+        failures_only(json.new())
         |> should
         |> be_equal(json.new())
         |> or_fail_with("failures_only should change only a BDD reporter")
@@ -283,21 +117,19 @@ pub fn tests() {
       it("failures_only keeps the colour setting", fn() {
         bdd.new()
         |> bdd.color()
-        |> bdd.failures_only()
+        |> failures_only()
         |> should
-        |> be_equal(
-          reporter_types.Bdd(config(True, reporter_types.BddFailuresOnly)),
-        )
+        |> be_equal(Bdd(config(True, BddFailuresOnly)))
         |> or_fail_with("failures_only should keep colour on")
       }),
     ]),
 
     group("render", [
       it("writes the hook failures before the summary", fn() {
-        bdd.render(
-          config(False, reporter_types.BddFull),
+        render(
+          config(False, BddFull),
           report_with_cleanup_failure([
-            result_of(["root"], "adds", types.Passed, [], types.Unit),
+            result_of(["root"], "adds", Passed, [], Unit),
           ]),
         )
         |> should
@@ -315,9 +147,9 @@ pub fn tests() {
       }),
 
       it("writes the hook failures in colour", fn() {
-        bdd.render(
-          config(True, reporter_types.BddFailuresOnly),
-          report_with_cleanup_failure([]) |> types.allow_no_tests,
+        render(
+          config(True, BddFailuresOnly),
+          report_with_cleanup_failure([]) |> allow_no_tests,
         )
         |> should
         |> be_equal(
@@ -332,10 +164,10 @@ pub fn tests() {
       }),
 
       it("writes the hook failures in failures-only mode", fn() {
-        bdd.render(
-          config(False, reporter_types.BddFailuresOnly),
+        render(
+          config(False, BddFailuresOnly),
           report_with_cleanup_failure([
-            result_of(["root"], "adds", types.Passed, [], types.Unit),
+            result_of(["root"], "adds", Passed, [], Unit),
           ]),
         )
         |> should
@@ -351,10 +183,7 @@ pub fn tests() {
       }),
 
       it("writes every status without colour", fn() {
-        bdd.render(
-          config(False, reporter_types.BddFull),
-          report_of(every_status()),
-        )
+        render(config(False, BddFull), report_of(every_status()))
         |> should
         |> be_equal(
           "s\n"
@@ -399,10 +228,7 @@ pub fn tests() {
       }),
 
       it("writes every status with colour", fn() {
-        bdd.render(
-          config(True, reporter_types.BddFull),
-          report_of(every_status()),
-        )
+        render(config(True, BddFull), report_of(every_status()))
         |> should
         |> be_equal(
           "\u{001B}[1m\u{001B}[36ms\u{001B}[0m\u{001B}[0m\n"
@@ -447,10 +273,7 @@ pub fn tests() {
       }),
 
       it("writes only the failures in failures_only mode", fn() {
-        bdd.render(
-          config(False, reporter_types.BddFailuresOnly),
-          report_of(every_status()),
-        )
+        render(config(False, BddFailuresOnly), report_of(every_status()))
         |> should
         |> be_equal(
           "s\n"
@@ -475,10 +298,7 @@ pub fn tests() {
       }),
 
       it("writes only the summary in summary_only mode", fn() {
-        bdd.render(
-          config(False, reporter_types.BddSummaryOnly),
-          report_of(every_status()),
-        )
+        render(config(False, BddSummaryOnly), report_of(every_status()))
         |> should
         |> be_equal(
           "Summary: 6 run, 1 failed, 1 passed, 1 skipped, 1 pending, 1 timed out, 1 setup failed in 0ms\n",
@@ -487,10 +307,10 @@ pub fn tests() {
       }),
 
       it("writes the hook failures in summary_only mode", fn() {
-        bdd.render(
-          config(False, reporter_types.BddSummaryOnly),
+        render(
+          config(False, BddSummaryOnly),
           report_with_cleanup_failure([
-            result_of(["root"], "adds", types.Passed, [], types.Unit),
+            result_of(["root"], "adds", Passed, [], Unit),
           ]),
         )
         |> should
@@ -506,10 +326,7 @@ pub fn tests() {
       }),
 
       it("writes Feature and Scenario for Gherkin results", fn() {
-        bdd.render(
-          config(False, reporter_types.BddFull),
-          report_of(gherkin_results()),
-        )
+        render(config(False, BddFull), report_of(gherkin_results()))
         |> should
         |> be_equal(
           "Feature: Cart\n"
@@ -540,9 +357,9 @@ pub fn tests() {
 
     group("format with hook failures", [
       it("format writes the hook failures before the summary", fn() {
-        bdd.format(
+        format(
           report_with_cleanup_failure([
-            result_of(["root"], "adds", types.Passed, [], types.Unit),
+            result_of(["root"], "adds", Passed, [], Unit),
           ]),
         )
         |> should
@@ -562,15 +379,9 @@ pub fn tests() {
 
     group("format", [
       it("writes every failure payload", fn() {
-        bdd.format(
+        format(
           report_of([
-            result_of(
-              ["p"],
-              "payloads",
-              types.Failed,
-              every_payload(),
-              types.Unit,
-            ),
+            result_of(["p"], "payloads", Failed, every_payload(), Unit),
           ]),
         )
         |> should
@@ -624,16 +435,10 @@ pub fn tests() {
       }),
 
       it("writes every failure payload with colour", fn() {
-        bdd.render(
-          config(True, reporter_types.BddFailuresOnly),
+        render(
+          config(True, BddFailuresOnly),
           report_of([
-            result_of(
-              ["p"],
-              "payloads",
-              types.Failed,
-              every_payload(),
-              types.Unit,
-            ),
+            result_of(["p"], "payloads", Failed, every_payload(), Unit),
           ]),
         )
         |> should
@@ -687,20 +492,18 @@ pub fn tests() {
       }),
 
       it("writes a test with no group at the top level", fn() {
-        bdd.format(
-          report_of([result_of([], "alone", types.Passed, [], types.Unit)]),
-        )
+        format(report_of([result_of([], "alone", Passed, [], Unit)]))
         |> should
         |> be_equal("✓ alone\n\nSummary: 1 run, 0 failed, 1 passed in 0ms\n")
         |> or_fail_with("a test with no group should have no indent")
       }),
 
       it("sorts a group before the tests of a longer path", fn() {
-        bdd.format(
+        format(
           report_of([
-            result_of(["a", "b"], "c", types.Passed, [], types.Unit),
-            result_of(["a"], "b", types.Passed, [], types.Unit),
-            result_of(["a"], "b", types.Skipped, [], types.Unit),
+            result_of(["a", "b"], "c", Passed, [], Unit),
+            result_of(["a"], "b", Passed, [], Unit),
+            result_of(["a"], "b", Skipped, [], Unit),
           ]),
         )
         |> should
@@ -717,7 +520,7 @@ pub fn tests() {
       }),
 
       it("writes Gherkin results with one summary", fn() {
-        bdd.format(report_of(gherkin_results()))
+        format(report_of(gherkin_results()))
         |> should
         |> be_equal(
           "Feature: Cart\n"
@@ -735,9 +538,9 @@ pub fn tests() {
       }),
 
       it("writes unit and Gherkin results together", fn() {
-        bdd.format(
+        format(
           report_of([
-            result_of(["Math"], "adds", types.Passed, [], types.Unit),
+            result_of(["Math"], "adds", Passed, [], Unit),
             ..gherkin_results()
           ]),
         )
@@ -760,10 +563,10 @@ pub fn tests() {
       }),
 
       it("shows the duration of a slow test", fn() {
-        bdd.format(
+        format(
           report_of([
-            types.TestResult(
-              ..result_of(["s"], "slow", types.Passed, [], types.Unit),
+            TestResult(
+              ..result_of(["s"], "slow", Passed, [], Unit),
               duration_ms: 1500,
             ),
           ]),
@@ -777,16 +580,16 @@ pub fn tests() {
     ]),
 
     it("format_summary_only writes the skipped count without colour", fn() {
-      bdd.format_summary_only(
+      format_summary_only(
         report_of([
-          types.TestResult(
+          TestResult(
             name: "later",
             groups: ["suite"],
-            status: types.Skipped,
+            status: Skipped,
             duration_ms: 0,
             tags: [],
             failures: [],
-            kind: types.Unit,
+            kind: Unit,
           ),
         ]),
       )
@@ -796,34 +599,34 @@ pub fn tests() {
     }),
 
     it("format_summary_only returns a non-empty summary", fn() {
-      let out = bdd.format_summary_only(report_of(sample_results()))
+      let out = format_summary_only(report_of(sample_results()))
       case out == "" {
         True ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "bdd.format_summary_only",
               message: "expected non-empty summary",
               payload: None,
             )),
           )
-        False -> Ok(types.AssertionOk)
+        False -> Ok(AssertionOk)
       }
     }),
 
     it("format_incremental and friends do not crash", fn() {
-      case list.first(sample_results()) {
+      case first(sample_results()) {
         Ok(_r) -> {
           // Any crash here should fail the test run.
           let previous = []
-          let assert Ok(r) = list.first(sample_results())
-          let _ = bdd.format_incremental(r, previous)
-          let _ = bdd.format_incremental_with_test_indent(r, previous, 2)
-          let _ = bdd.format_incremental_parts_with_test_indent(r, previous, 2)
-          Ok(types.AssertionOk)
+          let assert Ok(r) = first(sample_results())
+          let _ = format_incremental(r, previous)
+          let _ = format_incremental_with_test_indent(r, previous, 2)
+          let _ = format_incremental_parts_with_test_indent(r, previous, 2)
+          Ok(AssertionOk)
         }
         Error(_) ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "bdd",
               message: "expected sample_results to have at least one element",
               payload: None,
@@ -835,22 +638,21 @@ pub fn tests() {
     it("report does not crash", fn() {
       let write = fn(_s: String) { Nil }
       bdd.report(report_of(sample_results()), write)
-      Ok(types.AssertionOk)
+      Ok(AssertionOk)
     }),
 
     it("bdd.color renders ANSI escapes", fn() {
       let reporter = bdd.new() |> bdd.color()
       let report = case reporter {
-        reporter_types.Bdd(config) ->
-          bdd.render(config, report_of(sample_results()))
+        Bdd(config) -> render(config, report_of(sample_results()))
         _ -> ""
       }
 
-      case string.contains(report, "\u{1b}[") {
-        True -> Ok(types.AssertionOk)
+      case contains(report, "\u{1b}[") {
+        True -> Ok(AssertionOk)
         False ->
           Ok(
-            types.AssertionFailed(types.AssertionFailure(
+            AssertionFailed(AssertionFailure(
               operator: "bdd.color",
               message: "expected colored report to include ANSI escape sequences",
               payload: None,
@@ -866,11 +668,11 @@ pub fn tests() {
             result_of(
               ["s"],
               "renders",
-              types.Failed,
+              Failed,
               [
                 failure(
                   "the receipt should match",
-                  types.SnapshotFailure(
+                  SnapshotFailure(
                     actual: "a\nB\nc",
                     expected: "a\nb\nc",
                     snapshot_path: "r.snap",
@@ -878,12 +680,12 @@ pub fn tests() {
                   ),
                 ),
               ],
-              types.Unit,
+              Unit,
             ),
           ])
 
         // Act
-        let text = bdd.format(report)
+        let text = format(report)
 
         // Assert
         text
@@ -914,19 +716,16 @@ pub fn tests() {
               result_of(
                 ["s"],
                 "compares",
-                types.Failed,
+                Failed,
                 [
-                  failure(
-                    "",
-                    types.EqualityFailure(actual: "x\nz", expected: "x\ny"),
-                  ),
+                  failure("", EqualityFailure(actual: "x\nz", expected: "x\ny")),
                 ],
-                types.Unit,
+                Unit,
               ),
             ])
 
           // Act
-          let text = bdd.format(report)
+          let text = format(report)
 
           // Assert
           text
@@ -953,28 +752,28 @@ pub fn tests() {
             result_of(
               ["s"],
               "checks",
-              types.Failed,
+              Failed,
               [
                 failure(
                   "the total should match",
-                  types.StepFailure(
+                  StepFailure(
                     keyword: "Then",
                     text: "the total is 15.00",
                     file: Some("test/cart.feature"),
                     line: Some(7),
-                    cause: Some(types.EqualityFailure(
+                    cause: Some(EqualityFailure(
                       actual: "14.0",
                       expected: "15.0",
                     )),
                   ),
                 ),
               ],
-              types.Unit,
+              Unit,
             ),
           ])
 
         // Act
-        let text = bdd.format(report)
+        let text = format(report)
 
         // Assert
         text
@@ -1002,16 +801,16 @@ pub fn tests() {
               result_of(
                 ["s"],
                 "misses",
-                types.Failed,
+                Failed,
                 [
                   failure(
                     "No recording matches GET /a\nNearest recording: a.json\n  origin:\n\n  - x\r\n  + y",
-                    types.StepFailure(
+                    StepFailure(
                       keyword: "Then",
                       text: "the text is\nlong",
                       file: None,
                       line: None,
-                      cause: Some(types.StringMatchFailure(
+                      cause: Some(StringMatchFailure(
                         actual: "one\r\ntwo",
                         pattern: "x\ny",
                         operation: "contain",
@@ -1020,18 +819,18 @@ pub fn tests() {
                   ),
                   failure(
                     "plain",
-                    types.CustomMatcherFailure(
+                    CustomMatcherFailure(
                       actual: "7\n8",
                       description: "is even\nand small",
                     ),
                   ),
                 ],
-                types.Unit,
+                Unit,
               ),
             ])
 
           // Act
-          let text = bdd.format(report)
+          let text = format(report)
 
           // Assert
           text
@@ -1075,15 +874,14 @@ pub fn tests() {
             result_of(
               ["s"],
               "misses",
-              types.Failed,
-              [types.AssertionFailure("check", "first\nsecond", None)],
-              types.Unit,
+              Failed,
+              [AssertionFailure("check", "first\nsecond", None)],
+              Unit,
             ),
           ])
 
         // Act
-        let text =
-          bdd.render(config(True, reporter_types.BddFailuresOnly), report)
+        let text = render(config(True, BddFailuresOnly), report)
 
         // Assert
         text
@@ -1107,7 +905,7 @@ pub fn tests() {
         let step_failure = fn(file, line) {
           failure(
             "Undefined step: When I pay",
-            types.StepFailure(
+            StepFailure(
               keyword: "When",
               text: "I pay",
               file: file,
@@ -1121,18 +919,18 @@ pub fn tests() {
             result_of(
               ["s"],
               "pays",
-              types.Failed,
+              Failed,
               [
                 step_failure(None, Some(4)),
                 step_failure(Some("pay.feature"), None),
                 step_failure(None, None),
               ],
-              types.Unit,
+              Unit,
             ),
           ])
 
         // Act
-        let text = bdd.format(report)
+        let text = format(report)
 
         // Assert
         text
@@ -1162,16 +960,16 @@ pub fn tests() {
             result_of(
               ["s"],
               "checks",
-              types.Failed,
+              Failed,
               [
                 failure(
                   "",
-                  types.StepFailure(
+                  StepFailure(
                     keyword: "Then",
                     text: "the receipt matches",
                     file: None,
                     line: Some(9),
-                    cause: Some(types.SnapshotFailure(
+                    cause: Some(SnapshotFailure(
                       actual: "a\nc",
                       expected: "a\nb",
                       snapshot_path: "r.snap",
@@ -1180,13 +978,12 @@ pub fn tests() {
                   ),
                 ),
               ],
-              types.Unit,
+              Unit,
             ),
           ])
 
         // Act
-        let text =
-          bdd.render(config(True, reporter_types.BddFailuresOnly), report)
+        let text = render(config(True, BddFailuresOnly), report)
 
         // Assert
         text
@@ -1209,4 +1006,151 @@ pub fn tests() {
       }),
     ]),
   ])
+}
+
+fn sample_results() -> List(TestResult) {
+  [
+    TestResult(
+      name: "t1",
+      groups: ["suite"],
+      status: Passed,
+      duration_ms: 1,
+      tags: [],
+      failures: [],
+      kind: Unit,
+    ),
+    TestResult(
+      name: "t2",
+      groups: ["suite"],
+      status: Failed,
+      duration_ms: 1,
+      tags: [],
+      failures: [
+        AssertionFailure(operator: "fail", message: "nope", payload: None),
+      ],
+      kind: Unit,
+    ),
+  ]
+}
+
+fn result_of(
+  groups: List(String),
+  name: String,
+  status: Status,
+  failures: List(AssertionFailure),
+  kind: TestKind,
+) -> TestResult {
+  TestResult(
+    name: name,
+    groups: groups,
+    status: status,
+    duration_ms: 0,
+    tags: [],
+    failures: failures,
+    kind: kind,
+  )
+}
+
+fn failure(message: String, payload: FailurePayload) -> AssertionFailure {
+  AssertionFailure(operator: "check", message: message, payload: Some(payload))
+}
+
+fn timeout_failure() -> AssertionFailure {
+  AssertionFailure(operator: "timeout", message: "too slow", payload: None)
+}
+
+/// One test of each status, in one group.
+fn every_status() -> List(TestResult) {
+  [
+    result_of(["s"], "passes", Passed, [], Unit),
+    result_of(
+      ["s"],
+      "fails",
+      Failed,
+      [failure("bad", EqualityFailure(actual: "1", expected: "2"))],
+      Unit,
+    ),
+    result_of(["s"], "skips", Skipped, [], Unit),
+    result_of(["s"], "waits", Pending, [], Unit),
+    result_of(["s"], "times out", TimedOut, [timeout_failure()], Unit),
+    result_of(
+      ["s"],
+      "has no setup",
+      SetupFailed,
+      [
+        AssertionFailure(
+          operator: "before_each",
+          message: "no db",
+          payload: None,
+        ),
+      ],
+      Unit,
+    ),
+  ]
+}
+
+/// One failure of each payload, with both values of every Bool.
+fn every_payload() -> List(AssertionFailure) {
+  [
+    failure("", BooleanFailure(actual: True, expected: False)),
+    failure("", BooleanFailure(actual: False, expected: True)),
+    failure("", OptionFailure(actual: "None", expected_some: True)),
+    failure("", OptionFailure(actual: "Some(1)", expected_some: False)),
+    failure("", ResultFailure(actual: "Error(1)", expected_ok: True)),
+    failure("", ResultFailure(actual: "Ok(1)", expected_ok: False)),
+    failure(
+      "",
+      CollectionFailure(actual: "[1]", expected: "2", operation: "contain"),
+    ),
+    failure(
+      "",
+      ComparisonFailure(actual: "1", expected: "2", operator: "greater"),
+    ),
+    failure(
+      "",
+      StringMatchFailure(actual: "abc", pattern: "x", operation: "start_with"),
+    ),
+    failure(
+      "",
+      SnapshotFailure(
+        actual: "new",
+        expected: "",
+        snapshot_path: "a.snap",
+        is_missing: True,
+      ),
+    ),
+    failure(
+      "",
+      SnapshotFailure(
+        actual: "new",
+        expected: "old",
+        snapshot_path: "b.snap",
+        is_missing: False,
+      ),
+    ),
+    failure("", CustomMatcherFailure(actual: "7", description: "is even")),
+  ]
+}
+
+fn config(color: Bool, mode: BddOutputMode) {
+  BddReporterConfig(color: color, mode: mode)
+}
+
+fn gherkin_results() -> List(TestResult) {
+  [
+    result_of(
+      ["Cart"],
+      "adds",
+      Passed,
+      [],
+      GherkinScenario(scenario_id: "c1", feature: Some("Cart"), rule: None),
+    ),
+    result_of(
+      ["Cart"],
+      "removes",
+      Failed,
+      [failure("gone", EqualityFailure(actual: "1", expected: "0"))],
+      GherkinScenario(scenario_id: "c2", feature: Some("Cart"), rule: None),
+    ),
+  ]
 }

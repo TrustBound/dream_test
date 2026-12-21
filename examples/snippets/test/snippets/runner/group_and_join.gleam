@@ -7,21 +7,6 @@ import dream_test/unit.{describe, it}
 import dream_test/unit_context
 import gleam/list.{map}
 
-fn cart_suite() -> TestSuite {
-  describe("Cart", [it("starts empty", fn() { Ok(succeed()) })])
-}
-
-fn stock_suite() -> TestSuite {
-  unit_context.describe("Stock", value(3), [
-    unit_context.it("has 3 items", fn(items: Int) {
-      items
-      |> should
-      |> be_equal(3)
-      |> or_fail_with("the stock should have 3 items")
-    }),
-  ])
-}
-
 /// Each suite becomes a group inside "Shop".
 pub fn grouped() -> TestSuite {
   group(name: "Shop", suites: [cart_suite(), stock_suite()])
@@ -30,18 +15,6 @@ pub fn grouped() -> TestSuite {
 /// One suite named "Shop" that holds both suites as they are.
 pub fn joined() -> TestSuite {
   join(name: "Shop", suites: [cart_suite(), stock_suite()])
-}
-
-fn full_names(suites: List(TestSuite)) -> List(List(String)) {
-  new(suites)
-  |> silent()
-  |> run()
-  |> report_tests
-  |> map(full_name)
-}
-
-fn full_name(result: TestResult) -> List(String) {
-  types.full_name(result.groups, result.name)
 }
 
 pub fn tests() {
@@ -62,4 +35,31 @@ pub fn tests() {
       |> or_fail_with("expected the names of the suites")
     }),
   ])
+}
+
+fn cart_suite() -> TestSuite {
+  describe("Cart", [it("starts empty", fn() { Ok(succeed()) })])
+}
+
+fn stock_suite() -> TestSuite {
+  unit_context.describe("Stock", value(3), [
+    unit_context.it("has 3 items", fn(items: Int) {
+      items
+      |> should
+      |> be_equal(3)
+      |> or_fail_with("the stock should have 3 items")
+    }),
+  ])
+}
+
+fn full_names(suites: List(TestSuite)) -> List(List(String)) {
+  new(suites)
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(full_name)
+}
+
+fn full_name(result: TestResult) -> List(String) {
+  types.full_name(result.groups, result.name)
 }

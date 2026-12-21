@@ -15,14 +15,6 @@ import snippets/doc/suite/run.{run_one_suite} as _
 import snippets/doc/suite/tests_of_suite.{cart_test_names}
 import snippets/doc/suite/with_source.{cart_suite_with_source}
 
-fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
-  new([suite])
-  |> silent()
-  |> run()
-  |> report_tests
-  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
-}
-
 pub fn tests() -> TestSuite {
   describe("Doc examples: suite", [
     it("run_one_suite runs the test of the suite", fn() {
@@ -137,4 +129,12 @@ pub fn tests() -> TestSuite {
       |> or_fail_with("expected the source cart_test")
     }),
   ])
+}
+
+fn statuses(suite: TestSuite) -> List(#(List(String), Status)) {
+  new([suite])
+  |> silent()
+  |> run()
+  |> report_tests
+  |> map(fn(result) { #(full_name(result.groups, result.name), result.status) })
 }

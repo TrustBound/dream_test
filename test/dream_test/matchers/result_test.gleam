@@ -1,5 +1,5 @@
 import dream_test/matchers.{be_equal, or_fail_with, should}
-import dream_test/matchers/result
+import dream_test/matchers/result.{be_error, be_ok}
 import dream_test/types.{AssertionFailure, MatchFailed, MatchOk, ResultFailure}
 import dream_test/unit.{describe, it}
 import gleam/option.{Some}
@@ -10,14 +10,14 @@ pub fn tests() {
     it("be_ok passes for Ok", fn() {
       Ok(1)
       |> should
-      |> result.be_ok()
+      |> be_ok()
       |> or_fail_with("Ok(1) should be ok")
     }),
 
     it("be_ok unwraps the Ok value", fn() {
       Ok(1)
       |> should
-      |> result.be_ok()
+      |> be_ok()
       |> should
       |> be_equal(MatchOk(1))
       |> or_fail_with("be_ok should give the Ok value")
@@ -26,7 +26,7 @@ pub fn tests() {
     it("be_ok reports a ResultFailure for Error", fn() {
       Error("nope")
       |> should
-      |> result.be_ok()
+      |> be_ok()
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -43,7 +43,7 @@ pub fn tests() {
 
     it("be_ok passes an earlier failure through", fn() {
       prior_failure()
-      |> result.be_ok()
+      |> be_ok()
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("be_ok should keep the earlier failure")
@@ -52,14 +52,14 @@ pub fn tests() {
     it("be_error passes for Error", fn() {
       Error("nope")
       |> should
-      |> result.be_error()
+      |> be_error()
       |> or_fail_with("Error(\"nope\") should be error")
     }),
 
     it("be_error reports a ResultFailure for Ok", fn() {
       Ok(42)
       |> should
-      |> result.be_error()
+      |> be_error()
       |> should
       |> be_equal(
         MatchFailed(AssertionFailure(
@@ -73,7 +73,7 @@ pub fn tests() {
 
     it("be_error passes an earlier failure through", fn() {
       prior_failure()
-      |> result.be_error()
+      |> be_error()
       |> should
       |> be_equal(prior_failure())
       |> or_fail_with("be_error should keep the earlier failure")

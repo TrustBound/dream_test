@@ -7,10 +7,6 @@ import dream_test/unit.{describe, it}
 import gleam/int.{to_string}
 import gleam/result.{map_error, try}
 
-fn tmp_path() {
-  "./test/tmp/file_helpers_" <> to_string(unique_port()) <> ".txt"
-}
-
 pub fn tests() {
   describe("File helpers", [
     it("write + read roundtrip", fn() {
@@ -62,4 +58,8 @@ pub fn tests() {
       |> or_fail_with("expected two deleted snapshots")
     }),
   ])
+}
+
+fn tmp_path() {
+  "./test/tmp/file_helpers_" <> to_string(unique_port()) <> ".txt"
 }

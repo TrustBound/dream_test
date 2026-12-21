@@ -2,16 +2,16 @@
 //// a minor release breaks nothing (rule 12.5). Each import here is the
 //// import of the 3.0.0 docs.
 
-import dream_test/coverage/format
-import dream_test/gherkin/step_trie.{CapturedInt, StepMatch}
+import dream_test/coverage/format.{line_counts}
+import dream_test/gherkin/step_trie.{CapturedInt, StepMatch, insert, lookup, new}
 import dream_test/gherkin/types.{GivenPhase}
 import dream_test/matchers.{be_equal, or_fail_with, should, succeed}
-import dream_test/parallel.{ParallelConfig}
+import dream_test/parallel.{ParallelConfig, run_tree_parallel}
 import dream_test/reporters/hook_failures
-import dream_test/sandbox.{SandboxCompleted, SandboxConfig}
-import dream_test/types as dream_types
+import dream_test/sandbox.{SandboxCompleted, SandboxConfig, run_isolated}
+import dream_test/types.{report_tests} as dream_types
 import dream_test/unit.{describe, it}
-import gleam/list
+import gleam/list.{length}
 import gleam/option.{Some}
 
 pub fn tests() {
@@ -27,12 +27,12 @@ pub fn tests() {
 
       // Act
       let results =
-        parallel.run_tree_parallel(config, tree)
-        |> dream_types.report_tests
+        run_tree_parallel(config, tree)
+        |> report_tests
 
       // Assert
       results
-      |> list.length
+      |> length
       |> should
       |> be_equal(2)
       |> or_fail_with("both tests of the tree must run")
@@ -42,7 +42,7 @@ pub fn tests() {
       let config = SandboxConfig(timeout_ms: 1000, show_crash_reports: False)
 
       // Act
-      let result = sandbox.run_isolated(config, fn(number) { number * 2 }, 21)
+      let result = run_isolated(config, fn(number) { number * 2 }, 21)
 
       // Assert
       result
@@ -53,11 +53,11 @@ pub fn tests() {
     it("finds a step and its captured number in a step trie", fn() {
       // Arrange
       let assert Ok(trie) =
-        step_trie.new()
-        |> step_trie.insert(GivenPhase, "I have {int} apples", "apples")
+        new()
+        |> insert(GivenPhase, "I have {int} apples", "apples")
 
       // Act
-      let found = step_trie.lookup(trie, GivenPhase, "I have 3 apples")
+      let found = lookup(trie, GivenPhase, "I have 3 apples")
 
       // Assert
       found
@@ -70,7 +70,7 @@ pub fn tests() {
     it("writes coverage numbers and hook failures as text", fn() {
       // Act
       let texts = #(
-        format.line_counts(hit: 3, total: 4),
+        line_counts(hit: 3, total: 4),
         hook_failures.format(failures: []),
       )
 
