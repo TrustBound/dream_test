@@ -38,8 +38,8 @@
 import dream_test/reporters/ansi.{apply_if, dim, green, red}
 import gleam/int.{max, min, to_string}
 import gleam/list.{
-  append, drop, first, flat_map, flatten, fold, index_map, length, map, repeat,
-  reverse, take, zip,
+  append, drop, first, flat_map, flatten, fold, length, map, repeat, reverse,
+  take, zip,
 }
 import gleam/result.{unwrap}
 import gleam/string.{
@@ -333,12 +333,7 @@ fn get_last_without_newline(
   parts: List(String),
   newline_matters: Bool,
 ) -> List(Token) {
-  let last_index = length(parts) - 1
-  // list.index_map passes only the part and index. The final index and
-  // newline policy belong to this comparison.
-  index_map(parts, fn(part, index) {
-    create_token(part, index, last_index, newline_matters)
-  })
+  build_tokens(parts, newline_matters, [])
 }
 
 /// The tokens that both lists start with, newest first, and the rest of
@@ -389,12 +384,7 @@ fn format_newline_marker(token: Token) -> List(DiffLine) {
 fn match_middle(expected: List(Token), actual: List(Token)) -> List(DiffLine) {
   let actual_reversed = reverse(actual)
   let last_row = repeat(0, length(actual) + 1)
-  // list.fold supplies only the rows and token. Each row uses the same
-  // reversed right-hand side, computed once for the whole table.
-  let rows =
-    fold(reverse(expected), [last_row], fn(rows_below, token) {
-      add_diff_row(rows_below, token, actual_reversed)
-    })
+  let rows = build_rows(reverse(expected), actual_reversed, [last_row])
   walk(
     expected,
     actual,
@@ -688,24 +678,37 @@ fn has_different_endings(expected: String, actual: String) -> Bool {
   expected != actual && trim_end(expected) == trim_end(actual)
 }
 
-fn create_token(
-  part: String,
-  index: Int,
-  last_index: Int,
+// Look ahead one element so the final line can omit its newline. Walking
+// the list once also avoids finding its length before making the tokens.
+fn build_tokens(
+  parts: List(String),
   newline_matters: Bool,
-) -> Token {
-  Token(part, index != last_index || !newline_matters)
+  reversed: List(Token),
+) -> List(Token) {
+  case parts {
+    [] -> reverse(reversed)
+    [part, ..rest] ->
+      build_tokens(rest, newline_matters, [
+        Token(part, rest != [] || !newline_matters),
+        ..reversed
+      ])
+  }
 }
 
-fn add_diff_row(
-  rows_below: List(List(Int)),
-  token: Token,
+// The first row accumulated so far is immediately below the next row.
+fn build_rows(
+  expected_reversed: List(Token),
   actual_reversed: List(Token),
+  rows: List(List(Int)),
 ) -> List(List(Int)) {
-  [
-    get_row_above(token, actual_reversed, format_below_row(rows_below)),
-    ..rows_below
-  ]
+  case expected_reversed {
+    [] -> rows
+    [token, ..rest] ->
+      build_rows(rest, actual_reversed, [
+        get_row_above(token, actual_reversed, format_below_row(rows)),
+        ..rows
+      ])
+  }
 }
 
 fn is_downward(position: Walk) -> Bool {
