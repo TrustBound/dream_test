@@ -199,6 +199,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -209,12 +210,20 @@ jobs:
           otp-version: "28"
           gleam-version: "1.19.2"
           rebar3-version: "3"
-      - name: Build the package and collect review metadata
+      # The opened event can precede application of the labels by the client.
+      # Read the current review data before executing any project code.
+      - name: Read the current pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p build
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '{title, body, labels}' > build/pull_request.json
+      - name: Build the package
         run: |
           gleam deps download
           gleam build --warnings-as-errors
           gleam format --check standards/dev
-          jq '.pull_request | {title, body, labels}' "$GITHUB_EVENT_PATH" > build/pull_request.json
       - name: Run the published package and check the 4.x matcher names
         working-directory: standards
         env:
