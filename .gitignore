@@ -19,9 +19,11 @@ erl_crash.dump
 /examples/**/test/tmp/
 PLAN.md
 
-# Analysis reports (generated files)
+# Track the release reports at the package root. Ignore scratch reports elsewhere.
 COMPATIBILITY_REPORT.md
 CONSTRAINT_ANALYSIS.md
+!/COMPATIBILITY_REPORT.md
+!/CONSTRAINT_ANALYSIS.md
 
 # Keep credentials and machine-local settings out of Git.
 **/.env

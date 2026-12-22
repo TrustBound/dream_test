@@ -56,13 +56,15 @@ The left column uses the 3.1 names. Arguments retain their order and labels. The
 
 ## Testing
 
+The local release checks use Gleam 1.19.2 and Erlang/OTP 29. CI uses Erlang/OTP 28. Native line coverage needs the JIT. See the [locked packages](../manifest.toml) and [tested dependency versions](../COMPATIBILITY.md). The [constraint analysis](../CONSTRAINT_ANALYSIS.md) describes the input to Rangefinder, before the lock changed.
+
 Run `gleam build --warnings-as-errors` and `gleam test` in each project that uses Dream Test. Check custom runner hooks, reporters, failure output, snapshot cleanup and timeout paths. In this repository `make check BASE=release/4.0.0` includes standards, the self-hosted suite, the source coverage gate, HexDocs and snippet tests. Run `make examples` and `make recording` for the other projects.
 
 ## Upgrading
 
 ### Migration Guide
 
-1. Once the release is available on Hex, set `dream_test = ">= 4.0.0 and < 5.0.0"` in `[dev-dependencies]` and run `gleam deps update dream_test`. Check that any direct Dream Errors dependency permits version 2.
+1. Once the release is available on Hex, set `dream_test = ">= 4.0.0 and < 5.0.0"` in `[dev-dependencies]` and run `gleam deps update dream_test`. Check that any direct Dream Errors dependency permits version 2. If you pin dependencies, allow `gleam_erlang` from 1.1.0, `gleam_otp` from 1.3.0 and `gleam_stdlib` from 1.0.0 within their 1.x series. Refresh any lock that still selects an older version.
 2. Update import paths first. The `dream_test/matchers` facade remains available. Individual matcher modules move under `dream_test/matcher`.
 3. Rename imports and their uses, including function values passed to higher-order functions. Leave data fields and report keys unchanged. There are no forwarding aliases.
 4. Adapt the result handling above, then rerun the checks. Update custom assertion checkers to recognize `require_match`, `match_true` and `match_false`.
