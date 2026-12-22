@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Use `gleam_erlang` from 1.1.0, `gleam_otp` from 1.3.0 and `gleam_stdlib` from 1.0.0. [Rangefinder](COMPATIBILITY.md) verified all six minimum versions together.
 - Renamed public matchers, configuration steps, report helpers and discovery functions. Moved the individual matcher and coverage report modules. See the [migration tables](releases/release-4.0.0.md) for old and new names, imports and return types.
 - Actor startup returns the OTP start error on failure. Polling a fallible check preserves the last error at the deadline.
 - Discovery, step lookup, capture access, registry validation, phase resolution, snapshot deletion and sandbox operations report typed causes.
