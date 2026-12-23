@@ -1,5 +1,5 @@
 //// A Gherkin registry whose scenarios start from the value of a setup:
-//// `steps.new_with_setup`.
+//// `steps.create_with_setup`.
 
 import dream_test/file.{write}
 import dream_test/gherkin/discover.{features, load_feature_suite, set_registry}
@@ -16,7 +16,7 @@ import dream_test/suite.{type TestSuite, join}
 import dream_test/types.{
   type AssertionFailure, type RunReport, type Status, type TestInfo,
   type TestResult, AssertionFailure, Failed, GherkinScenario, Passed,
-  SetupFailed, get_full_name, get_tests,
+  SetupFailed, get_full_name, get_hook_failures, get_tests,
 }
 import dream_test/unit.{describe, it}
 import dream_test/unit_context.{before_each}
@@ -25,6 +25,14 @@ import gleam/int.{to_string}
 import gleam/list.{map, reverse}
 import gleam/option.{None}
 import gleam/result
+import gleam/string.{inspect}
+
+type Listener
+
+type ListenerEvent {
+  Starting
+  Stopped(port: Int)
+}
 
 pub fn tests() {
   describe("steps.create_with_setup", [
@@ -51,11 +59,45 @@ pub fn tests() {
       |> require_match("each scenario should start from 10")
     }),
 
+    it(
+      "two scenarios share a TCP listener that closes before the run returns",
+      fn() {
+        // Arrange
+        let events = new_subject()
+        let suite = create_listener_feature(events)
+
+        // Act
+        let report = run([suite])
+        let actual_value = #(
+          statuses(report),
+          get_hook_failures(report),
+          run_reconnect(receive_all(events, [])),
+        )
+
+        // Assert
+        actual_value
+        |> should
+        |> match_equal(#(
+          [
+            #(["TCP", "first connection"], Passed),
+            #(["TCP", "second connection"], Passed),
+          ],
+          [],
+          Error("econnrefused"),
+        ))
+        |> require_match(
+          "one listener should serve both scenarios and then refuse connections",
+        )
+      },
+    ),
+
     it("does not run the setup when no scenario runs", fn() {
       // Arrange
       let events = new_subject()
+      let listener_events = new_subject()
       let report =
         runner.new([
+          create_listener_feature(listener_events),
           counter_feature(counter_steps(events, Ok(10))),
           describe("plain", [
             it("passes", fn() {
@@ -72,12 +114,16 @@ pub fn tests() {
         |> runner.run()
 
       // Act
-      let actual_value = #(statuses(report), receive_all(events, []))
+      let actual_value = #(
+        statuses(report),
+        receive_all(events, []),
+        receive_all(listener_events, []),
+      )
 
       // Assert
       actual_value
       |> should
-      |> match_equal(#([#(["plain", "passes"], Passed)], []))
+      |> match_equal(#([#(["plain", "passes"], Passed)], [], []))
       |> require_match("the setup should not run")
     }),
 
@@ -347,6 +393,50 @@ pub fn tests() {
   ])
 }
 
+fn create_listener_feature(events: Subject(ListenerEvent)) -> TestSuite {
+  let registry =
+    create_with_setup(
+      setup: fn() {
+        send(events, Starting)
+        start_listener()
+      },
+      teardown: fn(listener) {
+        stop_listener(listener.0)
+        send(events, Stopped(listener.1))
+        Ok(Nil)
+      },
+    )
+    |> steps.when("I connect", handle_connection)
+
+  feature("TCP", registry, [
+    scenario("first connection", [when("I connect")]),
+    scenario("second connection", [when("I connect")]),
+  ])
+}
+
+fn handle_connection(
+  listener: #(Listener, Int),
+  _context: StepContext,
+) -> Result(#(Listener, Int), String) {
+  run_connection(listener.1) |> result.replace(listener)
+}
+
+fn run_reconnect(events: List(ListenerEvent)) -> Result(Nil, String) {
+  case events {
+    [Starting, Stopped(port)] -> run_connection(port)
+    other -> Error("Unexpected listener events " <> inspect(other))
+  }
+}
+
+@external(erlang, "dream_test_listener_test_ffi", "start_listener")
+fn start_listener() -> Result(#(Listener, Int), String)
+
+@external(erlang, "dream_test_listener_test_ffi", "stop_listener")
+fn stop_listener(listener: Listener) -> Nil
+
+@external(erlang, "dream_test_listener_test_ffi", "run_connection")
+fn run_connection(port: Int) -> Result(Nil, String)
+
 /// A registry whose setup sends `setup` and gives `start`.
 fn counter_steps(
   events: Subject(String),
@@ -526,10 +616,7 @@ fn full_name_status_and_failures(
   #(get_full_name(result.groups, result.name), result.status, result.failures)
 }
 
-fn receive_all(
-  subject: Subject(String),
-  received_rev: List(String),
-) -> List(String) {
+fn receive_all(subject: Subject(item), received_rev: List(item)) -> List(item) {
   case receive(subject, 0) {
     Ok(item) -> receive_all(subject, [item, ..received_rev])
     Error(Nil) -> reverse(received_rev)
