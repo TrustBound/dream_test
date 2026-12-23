@@ -274,6 +274,33 @@ pub fn tests() {
       |> require_match("{word} should capture user42")
     }),
 
+    it("lookup captures a versioned URL path as one word", fn() {
+      // Arrange
+      let patterns =
+        new()
+        |> insert(WhenPhase, "I request {word} {} {} {}", "parts")
+        |> try(insert(_, WhenPhase, "I request {word} {}", "path"))
+
+      // Act
+      let actual_value =
+        patterns |> result.map(lookup(_, WhenPhase, "I request GET /v1/me"))
+
+      // Assert
+      actual_value
+      |> should
+      |> match_equal(
+        Ok(
+          Some(
+            StepMatch("path", [
+              CapturedWord("GET"),
+              CapturedWord("/v1/me"),
+            ]),
+          ),
+        ),
+      )
+      |> require_match("the digit in /v1/me should stay inside the path")
+    }),
+
     it("lookup matches a literal pattern that mixes digits and letters", fn() {
       // Act
       let actual_value =
