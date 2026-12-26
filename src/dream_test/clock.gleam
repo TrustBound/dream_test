@@ -6,10 +6,10 @@
 //// using the clock. Its exit releases the queue and stops the clock process.
 //// Calls wait for the clock to reply and exit if it dies.
 ////
-//// To synchronize, supply a fresh registration subject, start the worker,
-//// receive the registration and check its caller before advancing. Messages
-//// remain in the mailbox even if registration precedes the receive. A
-//// registration records an event. Use get_timers to check current state.
+//// In a test body, call `start_test_clock` and pass `get_clock(time)` to
+//// the worker. Call `get_next_timer(time, worker)` before advancing each
+//// retry. For direct control of notifications use `start_frozen` instead.
+//// Registrations record events. Use `get_timers` for current state.
 
 import dream_errors.{Invalid}
 import dream_test/timing.{now_ms}
@@ -25,10 +25,19 @@ pub opaque type Clock {
   Virtual(Pid)
 }
 
-/// Test controls for a single frozen clock.
-pub opaque type Frozen {
+/// Controls shared by both kinds of frozen clock. The type parameter
+/// distinguishes clocks that keep registrations from those that do not.
+pub opaque type FrozenClock(tracking) {
   Frozen(Pid)
 }
+
+/// A frozen clock with an optional external observer.
+pub type Frozen =
+  FrozenClock(Nil)
+
+/// A frozen clock that keeps unread timer registrations for each worker.
+pub type TestClock =
+  FrozenClock(Registration)
 
 /// A handle that cancels only the timer that created it.
 pub opaque type Timer {
@@ -113,6 +122,95 @@ pub fn start_frozen(
   Frozen(start_process(at_ms, observer))
 }
 
+/// Start a frozen clock inside an individual test, including a test that
+/// already has a context. The test process owns the clock and its unread
+/// registrations. Both are released when the test process exits.
+///
+/// ### Use a clock alongside a suite context <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/clock/start_test_clock.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/clock.{get_clock, get_time, start_test_clock}
+/// import dream_test/context.{value}
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/unit_context.{describe, it}
+///
+/// pub fn tests() {
+///   describe("Invoice reminders", value(1200), [
+///     it("starts at the invoice issue time", fn(issued_at) {
+///       // Arrange
+///       let time = start_test_clock(at_ms: issued_at)
+///
+///       // Act
+///       let reading = get_time(get_clock(time))
+///
+///       // Assert
+///       reading
+///       |> should
+///       |> match_equal(1200)
+///       |> require_match("expected the issue time from the existing context")
+///     }),
+///   ])
+/// }
+/// ```
+pub fn start_test_clock(at_ms at_ms: Int) -> TestClock {
+  Frozen(start_tracking(at_ms))
+}
+
+/// Take the next unread registration by the scheduling process on this clock.
+/// Earlier registrations from other workers stay available. Registration
+/// order is independent of expiry order, cancellation and delivery.
+///
+/// If no registration is ready, this waits under the enclosing test's
+/// timeout. There is no separate deadline or worker-exit check. Outside a
+/// timed test this can block indefinitely. Pass the PID of the scheduler,
+/// which can differ from the recipient of the delayed message.
+///
+/// ### Wait for each retry before advancing time <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/clock/get_next_timer.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_test/clock.{
+///   type Clock, Request, add_time, get_clock, get_next_timer, start_test_clock,
+///   start_timer,
+/// }
+/// import dream_test/matchers.{match_equal, require_match, should}
+/// import dream_test/unit.{describe, it}
+/// import gleam/erlang/process.{new_subject, receive_forever, spawn}
+///
+/// pub fn tests() {
+///   describe("Retry worker", [
+///     it("doubles the delay after the first retry", fn() {
+///       // Arrange
+///       let time = start_test_clock(at_ms: 0)
+///       let source = get_clock(time)
+///       let worker = spawn(fn() { run_worker(source) })
+///       let first = get_next_timer(time, worker)
+///       let assert Ok(_) = add_time(time, first.delay_ms)
+///
+///       // Act
+///       let retry = get_next_timer(time, worker)
+///
+///       // Assert
+///       retry.delay_ms
+///       |> should
+///       |> match_equal(2000)
+///       |> require_match("expected a two-second delay after the first retry")
+///     }),
+///   ])
+/// }
+///
+/// fn run_worker(source: Clock) {
+///   let inbox = new_subject()
+///   let assert Ok(_) = start_timer(source, Request(inbox, 1000, Nil))
+///   receive_forever(inbox)
+///   let assert Ok(_) = start_timer(source, Request(inbox, 2000, Nil))
+///   Nil
+/// }
+/// ```
+pub fn get_next_timer(time: TestClock, worker: Pid) -> Registration {
+  let Frozen(pid) = time
+  get_registration(pid, worker)
+}
+
 /// Give a worker the time source while retaining the controls in the test.
 ///
 /// ### Inject time into a worker <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/doc/clock/get_clock.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
@@ -148,7 +246,7 @@ pub fn start_frozen(
 ///   ])
 /// }
 /// ```
-pub fn get_clock(frozen: Frozen) -> Clock {
+pub fn get_clock(frozen: FrozenClock(tracking)) -> Clock {
   let Frozen(pid) = frozen
   Virtual(pid)
 }
@@ -305,7 +403,7 @@ pub fn stop_timer(timer: Timer) -> Bool {
 ///   ])
 /// }
 /// ```
-pub fn get_timers(frozen: Frozen) -> List(Registration) {
+pub fn get_timers(frozen: FrozenClock(tracking)) -> List(Registration) {
   let Frozen(pid) = frozen
   get_pending(pid)
 }
@@ -342,7 +440,7 @@ pub fn get_timers(frozen: Frozen) -> List(Registration) {
 /// }
 /// ```
 pub fn add_time(
-  frozen: Frozen,
+  frozen: FrozenClock(tracking),
   milliseconds milliseconds: Int,
 ) -> Result(Int, dream_errors.Error(Int)) {
   let Frozen(pid) = frozen
@@ -392,3 +490,9 @@ fn start_native(
   subject: Subject(message),
   message: message,
 ) -> Result(Timer, Int)
+
+@external(erlang, "dream_test_clock_ffi", "start_tracking")
+fn start_tracking(at_ms: Int) -> Pid
+
+@external(erlang, "dream_test_clock_ffi", "next_timer")
+fn get_registration(pid: Pid, worker: Pid) -> Registration

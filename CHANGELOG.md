@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Start an isolated clock with `start_test_clock(at_ms: 0)` inside any test. Use `get_next_timer(time, worker)` to wait for that worker’s next registration without setting up a notification subject.
 - Use `dream_test/clock` to inject real Erlang time or an isolated frozen clock. Inspect pending timers, observe registrations from workers and advance time explicitly.
 - Regression tests for Gherkin steps that capture a versioned URL and for a shared TCP listener that closes after the scenarios finish. A filter that selects no scenarios skips the listener setup.
 - Argument injection for embedded runners, selection validation and 13 conversions to Dream Errors 2.
