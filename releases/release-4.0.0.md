@@ -58,7 +58,7 @@ The left column uses the 3.1 names. Arguments retain their order and labels. The
 
 ## Testing
 
-On a Mac13,1 running macOS 27.2.1, all 1,372 tests passed and covered all 4,473 executable source lines. The separate documentation suite ran 739 examples. It passed 732 and demonstrated three skipped and four pending cases.
+On a Mac13,1 running macOS 27.2.1, all 1,372 tests passed and covered all 4,473 executable source lines. The separate documentation suite ran 741 examples. It passed 734 and demonstrated three skipped and four pending cases.
 
 The local release checks use Gleam 1.19.2 and Erlang/OTP 29. CI uses Erlang/OTP 28. Native line coverage needs the JIT. See the [locked packages](../manifest.toml) and [tested dependency versions](../COMPATIBILITY.md). The [constraint analysis](../CONSTRAINT_ANALYSIS.md) describes the input to Rangefinder, before the lock changed.
 

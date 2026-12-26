@@ -11,6 +11,7 @@ Plain hooks return `Ok(Nil)`, so they can make a file or start a server, but the
 - [Step 2: Change the context in hooks](#step-2-change-the-context-in-hooks)
 - [Step 3: Get the context from a setup](#step-3-get-the-context-from-a-setup)
 - [Step 4: Run context suites with other suites](#step-4-run-context-suites-with-other-suites)
+- [Test retries with a virtual clock](#test-retries-with-a-virtual-clock)
 - [When the setup fails](#when-the-setup-fails)
 - [Test your code](#test-your-code)
 - [Common pitfalls](#common-pitfalls)
@@ -23,6 +24,7 @@ In this guide you'll:
 - Give a suite a start value that every test receives.
 - Change that value in `before_each` hooks, with nested groups.
 - Start a user store process once for a suite, hand it to every test, and stop it after the last one.
+- Give each test its own virtual clock while keeping the suite context.
 - Read the report of a setup that can't start the store.
 - Test the setup and teardown functions on their own.
 
@@ -34,7 +36,7 @@ You need Dream Test as a dev dependency and a test runner module. [Write and run
 gleam add --dev dream_test
 ```
 
-The store example uses `gleam_erlang` for processes. The outputs on this page are real outputs of the code shown, with every time set to 0, so they stay the same from run to run.
+The store and retry examples use `gleam_erlang` for processes. The outputs on this page are real outputs of the code shown, with every time set to 0, so they stay the same from run to run.
 
 ## Which kind of suite to use
 
@@ -269,6 +271,89 @@ The tests run in parallel against the one store, so each test must leave the oth
 The context stays inside the suite, so a context suite has the same type as any other: `TestSuite`. One `runner.new` takes `unit` suites, `unit_context` suites with different context types, and Gherkin features. Module discovery loads a context suite too, and runs it with its own context. [Write Gherkin features](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md#step-6-start-a-server-once-for-all-scenarios) shows a run with all three kinds.
 
 `suite.group` and `suite.join` make one suite from several, and each keeps its context. Two suites with `context.setup` in one `suite.join` still run two setups, one for each.
+
+## Test retries with a virtual clock
+
+A delivery service is unavailable twice and accepts the third attempt. The suite context supplies those responses. Start the clock inside `it` so each test controls its own time, even when the suite runs in parallel.
+
+The worker records the time of each attempt and doubles the delay after each failure. The test advances by the delay the worker actually requested. If the worker repeats the first delay, the test sees `[0, 1000, 2000]` and fails.
+
+### Retry a delivery after two failures <a href="https://github.com/TrustBound/dream_test/blob/4.0.0/examples/snippets/test/snippets/guides/context_retry_worker.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```gleam
+import dream_test/clock.{
+  type Clock, Request, add_time, get_clock, get_next_timer, get_time,
+  start_test_clock, start_timer,
+}
+import dream_test/context.{value}
+import dream_test/matchers.{match_equal, require_match, should}
+import dream_test/runner.{new, run, set_exit_on_failure}
+import dream_test/unit_context.{describe, it}
+import gleam/erlang/process.{new_subject, receive_forever, send, spawn}
+import gleam/list.{reverse}
+
+type Response {
+  Unavailable
+  Accepted
+}
+
+pub fn main() {
+  new([tests()]) |> set_exit_on_failure |> run
+}
+
+pub fn tests() {
+  let context = value([Unavailable, Unavailable, Accepted])
+
+  describe("Delivery worker", context, [
+    it("retries after one second and then two seconds", fn(responses) {
+      // Arrange
+      let time = start_test_clock(at_ms: 0)
+      let source = get_clock(time)
+      let completed = new_subject()
+      let worker =
+        spawn(fn() { send(completed, run_worker(source, responses, 1000, [])) })
+
+      let first = get_next_timer(time, worker)
+      let assert Ok(_) = add_time(time, first.delay_ms)
+      let second = get_next_timer(time, worker)
+      let assert Ok(_) = add_time(time, second.delay_ms)
+
+      // Act
+      let attempt_times = receive_forever(completed)
+
+      // Assert
+      attempt_times
+      |> should
+      |> match_equal([0, 1000, 3000])
+      |> require_match("expected attempts at 0 ms, 1000 ms and 3000 ms")
+    }),
+  ])
+}
+
+fn run_worker(
+  source: Clock,
+  responses: List(Response),
+  delay_ms: Int,
+  attempts: List(Int),
+) -> List(Int) {
+  let assert [response, ..remaining] = responses
+  let recorded = [get_time(source), ..attempts]
+
+  case response {
+    Accepted -> reverse(recorded)
+    Unavailable -> {
+      let inbox = new_subject()
+      let assert Ok(_) = start_timer(source, Request(inbox, delay_ms, Nil))
+      receive_forever(inbox)
+      run_worker(source, remaining, delay_ms * 2, recorded)
+    }
+  }
+}
+```
+
+Use `tests()` with your existing runner, or use the included `main()` to run this suite on its own.
+
+`get_next_timer(time, worker)` waits for that worker’s next registration, even if the worker registered before the test called it. Advancing the clock sends the first retry message. The worker still has to process it, so the test waits for the second registration before advancing again. The final receive waits for the worker to finish. The enclosing test timeout applies if a registration never arrives.
 
 ## When the setup fails
 
