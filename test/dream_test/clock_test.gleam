@@ -1,20 +1,163 @@
 import dream_errors.{Invalid}
 import dream_test/clock.{
   type Clock, type Timer, Registration, Request, add_time, create_real,
-  get_clock, get_time, get_timers, start_frozen, start_timer, stop_timer,
+  get_clock, get_next_timer, get_time, get_timers, start_frozen,
+  start_test_clock, start_timer, stop_timer,
 }
 import dream_test/matchers.{match_equal, match_in_range, require_match, should}
 import dream_test/timing.{now_ms}
 import dream_test/unit.{describe, it}
 import gleam/erlang/process.{
-  type Subject, named_subject, new_name, new_subject, receive, receive_forever,
-  self, send, spawn,
+  type Pid, type Subject, named_subject, new_name, new_subject, receive,
+  receive_forever, self, send, spawn, spawn_unlinked,
 }
 import gleam/list.{length}
 import gleam/option.{None, Some}
 
 pub fn tests() {
   describe("dream_test/clock", [
+    it("keeps the registration when a waiting reader exits", fn() {
+      // Arrange
+      let time = start_test_clock(at_ms: 0)
+      let worker = self()
+      let reader = spawn_unlinked(fn() { get_next_timer(time, worker) })
+      stop_waiting_reader(reader)
+      let assert Ok(timer) = schedule(get_clock(time), new_subject())
+
+      // Act
+      let registration = get_next_timer(time, worker)
+
+      // Assert
+      registration.timer
+      |> should
+      |> match_equal(timer)
+      |> require_match("expected the unread registration after reader exit")
+    }),
+
+    it("starts a test clock at the requested reading", fn() {
+      // Arrange
+      let time = start_test_clock(at_ms: -42)
+
+      // Act
+      let reading = get_time(get_clock(time))
+
+      // Assert
+      reading
+      |> should
+      |> match_equal(-42)
+      |> require_match("expected the chosen starting instant")
+    }),
+
+    it("reports the retry scheduled after the first timer fires", fn() {
+      // Arrange
+      let time = start_test_clock(at_ms: 100)
+      let source = get_clock(time)
+      let worker = spawn(fn() { run_retries(source) })
+      let first = get_next_timer(time, worker)
+      let assert Ok(_) = add_time(time, first.delay_ms)
+
+      // Act
+      let retry = get_next_timer(time, worker)
+
+      // Assert
+      retry.deadline_ms
+      |> should
+      |> match_equal(115)
+      |> require_match("expected the second deadline after both delays")
+    }),
+
+    it(
+      "reads earlier registrations in scheduling order even after cancellation and expiry",
+      fn() {
+        // Arrange
+        let time = start_test_clock(at_ms: 0)
+        let source = get_clock(time)
+        let inbox = new_subject()
+        let assert Ok(later) = start_timer(source, Request(inbox, 20, Nil))
+        let assert Ok(sooner) = start_timer(source, Request(inbox, 10, Nil))
+        let assert True = stop_timer(later)
+        let assert Ok(_) = add_time(time, 10)
+
+        // Act
+        let registrations = #(
+          get_next_timer(time, self()),
+          get_next_timer(time, self()),
+        )
+
+        // Assert
+        registrations
+        |> should
+        |> match_equal(#(
+          Registration(later, self(), 20, 20),
+          Registration(sooner, self(), 10, 10),
+        ))
+        |> require_match("expected each registration once in scheduling order")
+      },
+    ),
+
+    it(
+      "preserves another worker's earlier registration on the same clock",
+      fn() {
+        // Arrange
+        let time = start_test_clock(at_ms: 0)
+        let source = get_clock(time)
+        let inbox = new_subject()
+        let assert Ok(earlier) = schedule(source, inbox)
+        let worker = spawn(fn() { schedule(source, inbox) })
+
+        // Act
+        let registrations = #(
+          get_next_timer(time, worker).caller,
+          get_next_timer(time, self()).timer,
+        )
+
+        // Assert
+        registrations
+        |> should
+        |> match_equal(#(worker, earlier))
+        |> require_match(
+          "expected the scheduling worker to identify each event",
+        )
+      },
+    ),
+
+    it("keeps one worker's registrations separate across test clocks", fn() {
+      // Arrange
+      let first = start_test_clock(at_ms: 0)
+      let second = start_test_clock(at_ms: 0)
+      let inbox = new_subject()
+      let assert Ok(left) = schedule(get_clock(first), inbox)
+      let assert Ok(right) = schedule(get_clock(second), inbox)
+
+      // Act
+      let timers = #(
+        get_next_timer(second, self()).timer,
+        get_next_timer(first, self()).timer,
+      )
+
+      // Assert
+      timers
+      |> should
+      |> match_equal(#(right, left))
+      |> require_match("expected timer identities from the selected clocks")
+    }),
+
+    it("reading a registration leaves the timer outstanding", fn() {
+      // Arrange
+      let time = start_test_clock(at_ms: 0)
+      let assert Ok(_) = schedule(get_clock(time), new_subject())
+      let registration = get_next_timer(time, self())
+
+      // Act
+      let pending = get_timers(time)
+
+      // Assert
+      pending
+      |> should
+      |> match_equal([registration])
+      |> require_match("expected the timer to remain scheduled")
+    }),
+
     it("keeps the supplied reading until a step", fn() {
       // Arrange
       let frozen = start_frozen(-9, None)
@@ -318,3 +461,14 @@ fn schedule(
 ) -> Result(Timer, dream_errors.Error(Int)) {
   start_timer(source, Request(inbox, 5, "ready"))
 }
+
+fn run_retries(source: Clock) {
+  let inbox = new_subject()
+  let assert Ok(_) = start_timer(source, Request(inbox, 5, Nil))
+  receive_forever(inbox)
+  let assert Ok(_) = start_timer(source, Request(inbox, 10, Nil))
+  Nil
+}
+
+@external(erlang, "dream_test_clock_test_ffi", "stop_waiting_reader")
+fn stop_waiting_reader(reader: Pid) -> Nil

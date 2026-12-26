@@ -47,7 +47,7 @@ Write tests in the style that fits the code, and share setup between them. [Read
 
 | Feature | What you get |
 |---|---|
-| ⏱️ **Virtual clocks** | Inject [a clock](https://hexdocs.pm/dream_test/dream_test/clock.html), wait for a worker to register its timer and advance time without sleeping. Use the same interface with Erlang timers in production. |
+| ⏱️ **Virtual clocks** | Call [`start_test_clock`](https://hexdocs.pm/dream_test/dream_test/clock.html#start_test_clock) inside any test, wait for a worker’s registration with `get_next_timer` and advance time without sleeping. Use the same interface with Erlang timers in production. |
 | 🧪 **Unit tests** | Put tests into named groups, so the output reads as a list of what your code does |
 | 🥒 **Gherkin specs** | Write behavior as Given, When and Then scenarios that people who do not write code can read. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/gherkin-bdd.md) |
 | 📸 **Snapshot testing** | Test big output, such as a page or a JSON document, with no hand-written checks. The first run saves the output, and later runs compare with it. [Read more](https://github.com/TrustBound/dream_test/blob/main/docs/guides/snapshot-testing.md) |

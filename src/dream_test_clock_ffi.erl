@@ -2,12 +2,16 @@
 %% covers normal test exits, which a link alone would miss.
 -module(dream_test_clock_ffi).
 -export([start/2, init/3, now/1, pending/1, advance/2, cancel/2, schedule/4,
-         start_real/3]).
+         start_real/3, start_tracking/1, next_timer/2]).
 
 -record(state, {owner, now, observer, sequence = 0, queue}).
 
 start(Now, Observer) ->
     spawn(?MODULE, init, [self(), Now, Observer]).
+
+start_tracking(Now) -> start(Now, #{}).
+
+next_timer(Pid, Worker) -> gen_server:call(Pid, {next_timer, Worker}, infinity).
 
 init(Owner, Now, Observer) ->
     loop(#state{owner = monitor(process, Owner), now = Now,
@@ -30,6 +34,10 @@ start_real(Delay, Subject, Message) ->
 loop(#state{owner = Monitor} = State) ->
     receive
         {'DOWN', Monitor, process, _, _} -> ok;
+        {'$gen_call', From, {next_timer, Worker}} ->
+            %% Defer the reply without blocking the worker's schedule call.
+            Tracking = track(Worker, {reader, From}, State#state.observer),
+            loop(State#state{observer = Tracking});
         {'$gen_call', From, Request} ->
             {Reply, Next} = handle(Request, From, State),
             gen_server:reply(From, Reply),
@@ -62,11 +70,50 @@ register_timer(Delay, Caller, Subject, Message,
     Timer = {simulated, self(), Key},
     Entry = {registration, Timer, Caller, Delay, Deadline},
     Next = gb_trees:insert(Key, {Entry, Subject, Message}, Queue),
-    notify(State#state.observer, Entry),
-    {{ok, Timer}, State#state{queue = Next, sequence = Sequence + 1}}.
+    Observer = notify(State#state.observer, Entry),
+    {{ok, Timer}, State#state{queue = Next, observer = Observer,
+                              sequence = Sequence + 1}}.
 
-notify(none, _) -> ok;
-notify({some, Observer}, Entry) -> deliver(Observer, Entry).
+notify(none, _) -> none;
+notify({some, Observer} = External, Entry) ->
+    deliver(Observer, Entry),
+    External;
+notify(Tracking, {registration, _, Worker, _, _} = Entry) ->
+    track(Worker, {event, Entry}, Tracking).
+
+%% Only test clocks keep history. Match the oldest unread event with the
+%% oldest live reader. At most one side can remain nonempty for a worker.
+track(Worker, Input, Tracking) ->
+    Pair = maps:get(Worker, Tracking, {queue:new(), queue:new()}),
+    {Events, Readers} = enqueue(Input, Pair),
+    %% Calling out/1 without consuming its result can repeatedly reverse
+    %% the same backlog. Only take heads when a match is possible.
+    case queue:is_empty(Events) orelse queue:is_empty(Readers) of
+        true -> Tracking#{Worker => {Events, Readers}};
+        false -> dispatch(Worker, Events, Readers, Tracking)
+    end.
+
+dispatch(Worker, Events, Readers, Tracking) ->
+    case queue:out(queue:filter(fun live_reader/1, Readers)) of
+        {{value, From}, Waiting} ->
+            {{value, Entry}, Rest} = queue:out(Events),
+            gen_server:reply(From, Entry),
+            store(Worker, Rest, Waiting, Tracking);
+        {empty, Empty} -> store(Worker, Events, Empty, Tracking)
+    end.
+
+enqueue({event, Entry}, {Events, Readers}) ->
+    {queue:in(Entry, Events), Readers};
+enqueue({reader, From}, {Events, Readers}) ->
+    {Events, queue:in(From, Readers)}.
+
+live_reader({Pid, _}) -> is_process_alive(Pid).
+
+store(Worker, Events, Readers, Tracking) ->
+    case queue:is_empty(Events) andalso queue:is_empty(Readers) of
+        true -> maps:remove(Worker, Tracking);
+        false -> Tracking#{Worker => {Events, Readers}}
+    end.
 
 expire(Target, Queue) ->
     case gb_trees:is_empty(Queue) of
