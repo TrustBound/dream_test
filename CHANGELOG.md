@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Use `dream_test/clock` to inject real Erlang time or an isolated frozen clock. Inspect pending timers, observe registrations from workers and advance time explicitly.
 - Regression tests for Gherkin steps that capture a versioned URL and for a shared TCP listener that closes after the scenarios finish. A filter that selects no scenarios skips the listener setup.
 - Argument injection for embedded runners, selection validation and 13 conversions to Dream Errors 2.
 - A standalone Dream Standards checker, a supplemental assertion check for both generations of names and CI validation of the pull request.
