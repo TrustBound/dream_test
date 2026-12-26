@@ -10,6 +10,7 @@ This major release changes the names of matchers, report helpers and configurati
 
 ## What's New
 
+- Use `dream_test/clock` to inject real Erlang time or an isolated frozen clock. Inspect pending timers, observe registrations from workers and advance time explicitly.
 - Hosts can supply their own arguments through `runner.set_arguments` and validate a requested test selection with `dream_test/selection` before starting a run.
 - `dream_test/errors` provides 13 conversions to Dream Errors 2. Each conversion keeps the original typed cause. Use the relevant formatter only at a reporting boundary.
 - The repository runs the published Dream Standards package and additionally checks for dropped assertions and comparisons passed to Boolean matchers under the 4.x names.
@@ -56,7 +57,7 @@ The left column uses the 3.1 names. Arguments retain their order and labels. The
 
 ## Testing
 
-On a Mac13,1 running macOS 27.2.1, all 1,350 tests passed and covered all 4,380 executable source lines. The separate documentation suite ran 729 examples. It passed 722 and demonstrated three skipped and four pending cases.
+On a Mac13,1 running macOS 27.2.1, all 1,365 tests passed and covered all 4,448 executable source lines. The separate documentation suite ran 737 examples. It passed 730 and demonstrated three skipped and four pending cases.
 
 The local release checks use Gleam 1.19.2 and Erlang/OTP 29. CI uses Erlang/OTP 28. Native line coverage needs the JIT. See the [locked packages](../manifest.toml) and [tested dependency versions](../COMPATIBILITY.md). The [constraint analysis](../CONSTRAINT_ANALYSIS.md) describes the input to Rangefinder, before the lock changed.
 
